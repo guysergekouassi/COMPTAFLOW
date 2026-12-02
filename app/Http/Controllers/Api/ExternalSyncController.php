@@ -15,6 +15,7 @@ use App\Models\PlanTiers;
 use App\Models\User;
 use App\Services\UniformisationImport;
 use App\Services\NumerotationSaisie;
+use App\Support\SourceDeversement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -69,8 +70,8 @@ class ExternalSyncController extends Controller
 
         if ($sFin->lt($nDebut) || $sDebut->gt($nFin)) {
             return sprintf(
-                'Les exercices ne se recouvrent pas : Selflow travaille du %s au %s, '
-                . 'Comptaflow du %s au %s. Alignez les exercices avant de déverser.',
+                'Les exercices ne se recouvrent pas : la source travaille du %s au %s, '
+                . 'l\'exercice COMPTAFLOW de cette date va du %s au %s. Alignez les exercices avant de déverser.',
                 $sDebut->format('d/m/Y'), $sFin->format('d/m/Y'),
                 $nDebut->format('d/m/Y'), $nFin->format('d/m/Y')
             );
@@ -241,10 +242,18 @@ class ExternalSyncController extends Controller
      */
     private static function daterLaReception(Company $company, ?string $origine = 'SELFLOW'): void
     {
-        $colonne = $origine === 'GESTION_DE_SITES'
-            ? 'gestionsites_last_deposit_at'
-            : 'selflow_last_deposit_at';
-        $company->forceFill([$colonne => now()])->save();
+        // Chaque liaison historique date sa propre réception. Une application
+        // COMPTA-APK la date dans le registre (`last_deposit_at`, posé par le
+        // filtre) : elle ne doit pas écrire « dernière synchronisation SELFLOW :
+        // aujourd'hui » à la place de SELFLOW, comme elle le faisait.
+        $colonne = match ($origine) {
+            SourceDeversement::GESTION_DE_SITES => 'gestionsites_last_deposit_at',
+            SourceDeversement::SELFLOW, null    => 'selflow_last_deposit_at',
+            default                             => null,
+        };
+        if ($colonne) {
+            $company->forceFill([$colonne => now()])->save();
+        }
     }
 
     /**
@@ -512,44 +521,155 @@ class ExternalSyncController extends Controller
             return response()->json(['success' => false, 'message' => 'Entreprise non trouvée ou non connectée.'], 404);
         }
 
+        // Les clés reçues sont rangées dans l'espace de la source avant toute
+        // recherche : une source ne peut regrouper que ses propres lignes, et
+        // jamais sous le numéro d'une opération d'une autre source.
+        $source = SourceDeversement::deLaRequete($request, $company);
+
         $bilan = ['regroupees' => 0, 'deja' => 0, 'refus' => []];
 
         foreach ($request->input('operations') as $op) {
-            $lignes = EcritureComptable::where('company_id', $company->id)
-                ->whereIn('cle_selflow', $op['cles'])
-                ->get();
-
-            if ($lignes->count() !== count(array_unique($op['cles']))) {
-                $bilan['refus'][] = $op['operation'] . ' : ' . $lignes->count() . ' ligne(s) sur ' . count($op['cles']) . ' reçues';
+            [$operation, $motif] = $source->cle($op['operation']);
+            if (!$operation) {
+                $bilan['refus'][] = $op['operation'] . ' : ' . $motif;
                 continue;
             }
 
-            if (round((float) $lignes->sum('debit') - (float) $lignes->sum('credit'), 2) != 0.0) {
+            $cles = [];
+            foreach (array_unique($op['cles']) as $brute) {
+                [$cle, $motif] = $source->cle($brute);
+                if (!$cle) {
+                    $bilan['refus'][] = $op['operation'] . ' : ' . $motif;
+                    continue 2;
+                }
+                $cles[] = $cle;
+            }
+
+            $lignes = EcritureComptable::where('company_id', $company->id)
+                ->whereIn('cle_selflow', $cles)
+                ->get();
+
+            if ($lignes->count() !== count($cles)) {
+                $bilan['refus'][] = $op['operation'] . ' : ' . $lignes->count() . ' ligne(s) sur ' . count($cles) . ' reçues';
+                continue;
+            }
+
+            if (self::centimes($lignes->sum('debit')) !== self::centimes($lignes->sum('credit'))) {
                 $bilan['refus'][] = $op['operation'] . ' : opération déséquilibrée';
                 continue;
             }
 
             if ($lignes->pluck('n_saisie')->unique()->count() === 1
-                && $lignes->every(fn ($l) => $l->operation_selflow === $op['operation'])) {
+                && $lignes->every(fn ($l) => $l->operation_selflow === $operation)) {
                 $bilan['deja']++;
                 continue;
             }
 
             $premiere = $lignes->sortBy('id')->first();
-            $numero = EcritureComptable::where('company_id', $company->id)
-                ->where('operation_selflow', $op['operation'])
-                ->value('n_saisie')
-                ?? NumerotationSaisie::global($company->id, $premiere->exercices_comptables_id, $premiere->date);
+            $numero = self::numeroDeLOperation($company, $source, $operation, $op['operation'])
+                ?? self::numeroNeuf($company, $premiere->date);
 
             EcritureComptable::whereIn('id', $lignes->pluck('id'))->update([
                 'n_saisie'          => $numero,
-                'operation_selflow' => $op['operation'],
+                'operation_selflow' => $operation,
             ]);
 
             $bilan['regroupees']++;
         }
 
         return response()->json(['success' => true] + $bilan);
+    }
+
+    /**
+     * Le numéro de saisie déjà donné à une opération de **cette** source.
+     *
+     * Cherché sous la clé préfixée, puis — pour les lignes reçues avant que
+     * l'opération ne soit préfixée (GESTION-DE-SITES rangeait `OP12` tel quel
+     * jusqu'au 01/12/2026) — sous la clé brute, **mais seulement parmi les
+     * lignes de cette source** : l'`OP12` d'une autre source porte un autre
+     * numéro, et le reprendre fondrait deux pièces en une.
+     */
+    private static function numeroDeLOperation(Company $company, SourceDeversement $source, string $operation, ?string $brute): ?string
+    {
+        $numero = EcritureComptable::where('company_id', $company->id)
+            ->where('operation_selflow', $operation)
+            ->value('n_saisie');
+
+        if ($numero || !$brute || $brute === $operation) {
+            return $numero;
+        }
+
+        return EcritureComptable::where('company_id', $company->id)
+            ->where('operation_selflow', $brute)
+            ->where('cle_selflow', 'like', $source->motif())
+            ->value('n_saisie');
+    }
+
+    /**
+     * Un numéro de saisie qu'aucune ligne du dossier ne porte encore.
+     *
+     * `NumerotationSaisie` garde en mémoire la dernière séquence servie et ne
+     * relit plus la base ensuite : deux déversements concurrents — SELFLOW et
+     * GESTION-DE-SITES au même instant — pouvaient donc recevoir le même
+     * numéro, et deux opérations de deux sources se seraient fondues en une
+     * pièce. Le verrou posé sur le dossier par `deverserEcritures` sérialise
+     * les déversements ; cette vérification couvre le reste.
+     */
+    private static function numeroNeuf(Company $company, $date): string
+    {
+        do {
+            $numero = NumerotationSaisie::global($company->id, null, $date);
+        } while (EcritureComptable::where('company_id', $company->id)->where('n_saisie', $numero)->exists());
+
+        return $numero;
+    }
+
+    /**
+     * Un montant en centimes, pour comparer débit et crédit sans les erreurs
+     * de la virgule flottante. Rien n'est arrondi à l'enregistrement : ce
+     * n'est qu'une mesure d'égalité.
+     */
+    private static function centimes($montant): int
+    {
+        return (int) round(((float) $montant) * 100);
+    }
+
+    /**
+     * L'exercice qui contient une date, ou le motif pour lequel la ligne ne
+     * peut pas y entrer.
+     *
+     * On prenait l'exercice **actif** du dossier, quelle que soit la date de
+     * l'écriture : une pièce de décembre 2025 arrivée en février 2026 se
+     * rangeait dans 2026, et une pièce postérieure à la clôture entrait dans
+     * un exercice clos. C'est la date qui choisit l'exercice.
+     *
+     * @return array{0: ?ExerciceComptable, 1: ?string}
+     */
+    private static function exerciceDeLaDate(Company $company, string $date, array &$cache): array
+    {
+        if (array_key_exists($date, $cache)) {
+            return $cache[$date];
+        }
+
+        $exercice = ExerciceComptable::withoutGlobalScopes()
+            ->where('company_id', $company->id)
+            ->whereDate('date_debut', '<=', $date)
+            ->whereDate('date_fin', '>=', $date)
+            ->orderByDesc('date_debut')
+            ->first();
+
+        if (!$exercice) {
+            return $cache[$date] = [null, sprintf('la date du %s est hors de tout exercice du dossier',
+                \Carbon\Carbon::parse($date)->format('d/m/Y'))];
+        }
+
+        if ($exercice->cloturer) {
+            return $cache[$date] = [null, sprintf('l\'exercice du %s au %s est clos',
+                \Carbon\Carbon::parse($exercice->date_debut)->format('d/m/Y'),
+                \Carbon\Carbon::parse($exercice->date_fin)->format('d/m/Y'))];
+        }
+
+        return $cache[$date] = [$exercice, null];
     }
 
     public function deverserEcritures(Request $request)
@@ -568,8 +688,7 @@ class ExternalSyncController extends Controller
         ]);
 
         $atomique = $request->boolean('atomique');
-        $origine = $request->attributes->get('integration_origine', 'SELFLOW');
-        $prefixeSource = $origine === 'GESTION_DE_SITES' ? 'GESTION-DE-SITES' : ($origine === 'SELFLOW' ? 'SELFLOW' : $origine);
+        $origine = $request->attributes->get('integration_origine', SourceDeversement::SELFLOW);
 
         $company = self::entrepriseDeLaRequete($request);
 
@@ -578,91 +697,132 @@ class ExternalSyncController extends Controller
         }
 
         // L'identité source est issue de la liaison enregistrée, jamais du JSON.
-        $idSource = $origine === 'GESTION_DE_SITES'
-            ? ($company->gestionsites_company_id ?? $company->id)
-            : ($origine === 'SELFLOW' ? ($company->selflow_company_id ?? $company->id) : $company->id);
+        $source = SourceDeversement::deLaRequete($request, $company);
 
-        $exercice = ExerciceComptable::where('company_id', $company->id)
-            ->where('is_active', true)
-            ->first() ?? ExerciceComptable::where('company_id', $company->id)->first();
-
-        if (!$exercice) {
+        if (!ExerciceComptable::withoutGlobalScopes()->where('company_id', $company->id)->exists()) {
             return response()->json(['success' => false, 'message' => 'Aucun exercice comptable trouvé pour cette entreprise.'], 422);
-        }
-
-        // ── L'exercice des deux côtés doit être le même ──
-        //
-        // On prenait le nôtre, actif, sans jamais comparer : une pièce d'un
-        // exercice que Selflow vient de clore se serait rangée dans l'exercice
-        // courant de Comptaflow, et les deux balances auraient divergé sans
-        // qu'aucun écran ne le dise. Mieux vaut refuser franchement et laisser
-        // l'utilisateur aligner ses exercices.
-        $desaccord = self::desaccordDExercice($exercice, $request->input('exercice_debut'), $request->input('exercice_fin'));
-
-        if ($desaccord) {
-            return response()->json(['success' => false, 'message' => $desaccord], 409);
         }
 
         $count = 0;
         $ignorees = 0;
         $refus = [];
+        $desaccords = [];
+        $exercices = [];
 
         // ── Le numéro de saisie est celui de l'OPÉRATION, pas de la ligne ──
         //
-        // `n_saisie` recevait `cle_selflow`, l'identité d'une seule ligne chez
-        // Selflow : chaque ligne devenait une pièce à elle seule, aucune
-        // équilibrée, et la balance par pièce ne tombait jamais (constat du
-        // propriétaire, 05/10/2026). Toutes les lignes d'une même opération
-        // partagent désormais un numéro, attribué à la convention du dossier ;
-        // l'opération d'origine reste dessous, dans `operation_selflow`.
+        // Toutes les lignes d'une même opération partagent un numéro, attribué
+        // à la convention du dossier ; l'opération d'origine reste dessous,
+        // dans `operation_selflow` — **préfixée par sa source**, comme la clé
+        // de ligne. Rangée brute, l'`OP7` de GESTION-DE-SITES retrouvait le
+        // numéro de l'`OP7` d'une autre source, et deux pièces n'en faisaient
+        // plus qu'une (écart relevé le 25/11).
         //
         // Une opération déjà commencée chez nous — envoi précédent
         // partiellement accepté — garde son numéro : la suite s'y rattache.
         $numerosDesOperations = [];
-        $numeroDeSaisie = function (array $ec, string $date) use ($request, $company, $exercice, &$numerosDesOperations, $prefixeSource, $idSource): ?array {
-            $operation = $ec['operation_source'] ?? $ec['operation_selflow'] ?? null;
-
-            if (!$operation && $request->filled('operation')) {
-                $operation = $prefixeSource . '-' . $idSource . '-OP' . $request->input('operation');
-            }
-
-            if (!$operation) {
-                return null;
-            }
-
-            if (!isset($numerosDesOperations[$operation])) {
-                $numerosDesOperations[$operation] = EcritureComptable::where('company_id', $company->id)
-                    ->where('operation_selflow', $operation)
-                    ->value('n_saisie')
-                    ?? NumerotationSaisie::global($company->id, $exercice->id, $date);
-            }
-
-            return [$operation, $numerosDesOperations[$operation]];
-        };
+        $numeroSansOperation = null;
 
         DB::beginTransaction();
         try {
-            foreach ($request->ecritures as $ec) {
+            // Un déversement à la fois par dossier : la numérotation lit la
+            // plus grande séquence en base, et deux sources qui la liraient au
+            // même instant recevraient le même numéro.
+            Company::withoutGlobalScopes()->whereKey($company->id)->lockForUpdate()->first();
+            NumerotationSaisie::oublierReservations();
+
+            $aRanger = [];
+
+            foreach (array_values((array) $request->ecritures) as $index => $ec) {
+                $ec = (array) $ec;
                 $refPiece = $ec['reference_document'] ?? '';
+                $nom = 'ligne ' . ($index + 1) . ($refPiece !== '' ? ' (' . $refPiece . ')' : '');
                 $libelle = $ec['libelle'] ?? '';
                 $debitVal = $ec['debit'] ?? 0;
                 $creditVal = $ec['credit'] ?? 0;
 
-                // ── Idempotence ──
+                // ── Idempotence, par clé préfixée ──
                 //
-                // `n_saisie` recevait la référence de pièce, ou `SELF_ . time()`
-                // à défaut : ni l'une ni l'autre ne distingue un **renvoi**
-                // d'une écriture **nouvelle**. Rejouer une synchronisation —
-                // après une coupure réseau, après un retry — dupliquait tout,
-                // et la balance doublait sans que rien ne le signale.
-                $cleSelflow = $ec['cle_source'] ?? $ec['cle_selflow'] ?? null;
-                if ($cleSelflow && !str_starts_with($cleSelflow, $prefixeSource . '-')) {
-                    $cleSelflow = $prefixeSource . '-' . $idSource . '-' . $cleSelflow;
+                // Rejouer une synchronisation — après une coupure réseau, après
+                // un retry — ne duplique rien : la ligne est reconnue à sa clé,
+                // et sa clé ne peut appartenir qu'à sa source.
+                [$cle, $motif] = $source->cle($ec['cle_source'] ?? $ec['cle_selflow'] ?? null);
+                if ($motif) {
+                    $refus[] = $nom . ' : ' . $motif;
+                    continue;
                 }
 
-                if ($cleSelflow && EcritureComptable::where('company_id', $company->id)
-                        ->where('cle_selflow', $cleSelflow)->exists()) {
+                $operationBrute = $ec['operation_source'] ?? $ec['operation_selflow'] ?? null;
+                if (!$operationBrute && $request->filled('operation')) {
+                    $operationBrute = 'OP' . $request->input('operation');
+                }
+                [$operation, $motif] = $source->cle($operationBrute);
+                if ($motif) {
+                    $refus[] = $nom . ' : ' . $motif;
+                    continue;
+                }
+
+                if ($cle && EcritureComptable::where('company_id', $company->id)
+                        ->where('cle_selflow', $cle)->exists()) {
                     $ignorees++;
+                    $aRanger[] = ['ignoree' => true, 'operation' => $operation, 'debit' => $debitVal, 'credit' => $creditVal];
+                    continue;
+                }
+
+                // ── Les montants ──
+                if (!is_numeric($debitVal) || !is_numeric($creditVal) || $debitVal < 0 || $creditVal < 0) {
+                    $refus[] = $nom . ' : montants invalides (nombres positifs attendus au débit et au crédit)';
+                    continue;
+                }
+
+                // ── Un compte par ligne ──
+                //
+                // `compte_debit` l'emportait en silence quand les deux étaient
+                // remplis : le second compte disparaissait, avec la moitié de
+                // l'opération qu'il portait. Une ligne porte un compte, et son
+                // montant d'un seul côté — la règle que SELFLOW applique déjà
+                // avant d'envoyer.
+                $compteDebit = trim((string) ($ec['compte_debit'] ?? ''));
+                $compteCredit = trim((string) ($ec['compte_credit'] ?? ''));
+
+                if ($compteDebit !== '' && $compteCredit !== '') {
+                    $refus[] = $nom . ' : deux comptes sur une même ligne (compte_debit ' . $compteDebit
+                        . ' et compte_credit ' . $compteCredit . ') ; une ligne ne porte qu\'un compte';
+                    continue;
+                }
+
+                if (self::centimes($debitVal) > 0 && self::centimes($creditVal) > 0) {
+                    $refus[] = $nom . ' : débit et crédit sur une même ligne ; une ligne ne porte qu\'un côté';
+                    continue;
+                }
+
+                $accountCode = $compteDebit !== '' ? $compteDebit : $compteCredit;
+
+                if ($accountCode === '') {
+                    $refus[] = $nom . ' : aucun compte';
+                    continue;
+                }
+
+                // ── La date, et l'exercice qu'elle désigne ──
+                $date = (string) ($ec['date_ecriture'] ?? '');
+                if ($date === '' || strtotime($date) === false) {
+                    $refus[] = $nom . ' : date d\'écriture absente ou invalide';
+                    continue;
+                }
+                $date = \Carbon\Carbon::parse($date)->toDateString();
+
+                [$exercice, $motif] = self::exerciceDeLaDate($company, $date, $exercices);
+                if (!$exercice) {
+                    $refus[] = $nom . ' : ' . $motif;
+                    continue;
+                }
+
+                // L'exercice annoncé par la source doit recouvrir celui de la
+                // date : sinon les deux balances divergent sans qu'aucun écran
+                // ne le dise. Comparé ici à l'exercice **de la date**, et non
+                // plus à l'exercice actif du dossier.
+                if ($desaccord = self::desaccordDExercice($exercice, $request->input('exercice_debut'), $request->input('exercice_fin'))) {
+                    $desaccords[$desaccord] = true;
                     continue;
                 }
 
@@ -670,80 +830,67 @@ class ExternalSyncController extends Controller
                 //
                 // Un code inconnu retombait sur **le premier journal de la
                 // liste** : une vente pouvait ainsi atterrir au journal de
-                // caisse, et personne ne s'en apercevait avant la révision.
-                // Le journal de Comptaflow fait foi — c'est sa configuration
-                // d'origine — mais un code qu'il ne connaît pas est une erreur
-                // à signaler, pas à rattraper au hasard.
-                //
-                // Le code est cherché à la convention du dossier **puis** sur
-                // le code d'origine : `VTE` de Selflow est rangé `VTE0` dans un
-                // dossier à quatre caractères, et seul `numero_original` fait
-                // le lien. Sans lui, tout un déversement se refusait sur
-                // « journal inconnu » dès que les deux conventions différaient.
+                // caisse. Le journal de Comptaflow fait foi, mais un code
+                // qu'il ne connaît pas est une erreur à signaler, pas à
+                // rattraper au hasard. Cherché à la convention du dossier puis
+                // sur le code d'origine (`numero_original`).
                 $cjCode = $ec['code_journal'] ?? null;
                 $codeJournal = $cjCode
                     ? UniformisationImport::journal($company, $cjCode)
                     : null;
 
                 if (!$codeJournal) {
-                    $refus[] = ($refPiece ?: '?') . ' : journal « ' . ($cjCode ?? '—') . ' » inconnu';
+                    $refus[] = $nom . ' : journal « ' . ($cjCode ?? '—') . ' » inconnu';
                     continue;
                 }
 
-                // ── Le compte, et le tiers ──
-                //
-                // Une écriture de Selflow porte un compte général **et**, pour
-                // un client ou un fournisseur, un compte de tiers. Le tiers
-                // n'était pas transmis : on le cherchait dans `plan_tiers` à
-                // partir du compte général, on ne le trouvait pas, et
-                // l'écriture se rattachait au seul compte collectif. Le relevé
-                // d'un client particulier devenait impossible à établir.
-                $accountCode = !empty($ec['compte_debit']) ? $ec['compte_debit'] : ($ec['compte_credit'] ?? null);
+                $aRanger[] = [
+                    'ignoree' => false, 'ec' => $ec, 'cle' => $cle, 'operation' => $operation,
+                    'operation_brute' => $operationBrute, 'exercice' => $exercice, 'date' => $date,
+                    'journal' => $codeJournal, 'compte' => $accountCode, 'libelle' => $libelle,
+                    'reference' => $refPiece, 'debit' => $debitVal, 'credit' => $creditVal,
+                ];
+            }
 
-                if (empty($accountCode)) {
-                    $refus[] = ($refPiece ?: '?') . ' : aucun compte';
-                    continue;
+            if ($desaccords) {
+                DB::rollBack();
+
+                return response()->json([
+                    'success' => false,
+                    'count'   => 0,
+                    'refus'   => array_keys($desaccords),
+                    'message' => implode(' ', array_keys($desaccords)),
+                ], 409);
+            }
+
+            // ── L'équilibre, en mode atomique ──
+            //
+            // Une opération entière qui ne balance pas est une erreur de la
+            // source : la ranger ferait une pièce boiteuse sous un numéro qui
+            // aurait l'air d'aller bien. Vérifié opération par opération, sur
+            // tout ce qui est reçu — lignes déjà présentes comprises.
+            if ($atomique && !$refus) {
+                $soldes = [];
+                foreach ($aRanger as $ligne) {
+                    $op = $ligne['operation'] ?? '';
+                    $soldes[$op] = ($soldes[$op] ?? 0)
+                        + self::centimes($ligne['debit']) - self::centimes($ligne['credit']);
                 }
-
-                $planComptable = self::compteGeneral($company, $accountCode, $libelle);
-                $planTiersId = self::tiers($company, $ec['compte_tiers'] ?? null, $planComptable->id);
-
-                [$operationSelflow, $nSaisie] = $numeroDeSaisie($ec, (string) $ec['date_ecriture']) ?? [null, null];
-
-                // ── L'écriture ──
-                EcritureComptable::create([
-                    'company_id'              => $company->id,
-                    'user_id'                 => $company->user_id,
-                    'exercices_comptables_id' => $exercice->id,
-                    'code_journal_id'         => $codeJournal->id,
-                    'date'                    => $ec['date_ecriture'],
-                    'description_operation'   => $libelle,
-                    'reference_piece'         => $refPiece,
-                    'n_saisie'                => $nSaisie ?? ($cleSelflow ?: ($refPiece ?: 'SELF_' . time() . '_' . $count)),
-                    'cle_selflow'             => $cleSelflow,
-                    'operation_selflow'       => $operationSelflow,
-                    'plan_comptable_id'       => $planComptable->id,
-                    'plan_tiers_id'           => $planTiersId,
-                    'debit'                   => $debitVal,
-                    'credit'                  => $creditVal,
-                    'statut'                  => 'approved',
-                ]);
-
-                $count++;
+                foreach ($soldes as $op => $solde) {
+                    if ($solde !== 0) {
+                        $refus[] = sprintf('opération %s déséquilibrée : écart de %s entre débit et crédit',
+                            $op !== '' ? $op : '(sans clé d\'opération)',
+                            number_format(abs($solde) / 100, 2, ',', ' '));
+                    }
+                }
             }
 
             /*
              * L'opération passe entière, ou pas du tout.
              *
-             * Selflow envoyait ses écritures une par une : si la ligne du
-             * client passait et que celle de la vente était refusée — journal
-             * inconnu, compte absent —, nous gardions un débit sans son
-             * crédit. Rien ne recollait les morceaux, et la balance mentait.
-             *
-             * Depuis qu'il envoie l'opération d'un bloc, un refus partiel est
-             * une raison suffisante de tout annuler : mieux vaut une opération
-             * absente, que la reprise de Selflow repassera, qu'une opération
-             * boiteuse que personne ne verra.
+             * Un refus partiel est une raison suffisante de tout annuler :
+             * mieux vaut une opération absente, que la reprise de la source
+             * repassera, qu'une opération boiteuse que personne ne verra.
              */
             if ($atomique && $refus) {
                 DB::rollBack();
@@ -753,9 +900,54 @@ class ExternalSyncController extends Controller
                     'count'   => 0,
                     'refus'   => $refus,
                     'message' => "Opération refusée en entier : " . count($refus)
-                        . " ligne(s) sur " . count($request->ecritures)
-                        . " n'ont pas pu être rangées. Rien n'a été enregistré.",
+                        . " motif(s) sur " . count($request->ecritures)
+                        . " ligne(s) reçue(s). Rien n'a été enregistré.",
                 ], 422);
+            }
+
+            foreach ($aRanger as $ligne) {
+                if ($ligne['ignoree']) {
+                    continue;
+                }
+
+                $ec = $ligne['ec'];
+                $planComptable = self::compteGeneral($company, $ligne['compte'], $ligne['libelle']);
+                $planTiersId = self::tiers($company, $ec['compte_tiers'] ?? null, $planComptable->id);
+
+                // Le numéro de saisie : celui de l'opération, dans l'espace de
+                // la source ; à défaut d'opération, un numéro neuf — commun à
+                // tout l'envoi en mode atomique, propre à la ligne sinon. Plus
+                // jamais la référence de pièce : « FA-042 » existe chez deux
+                // sources, et les deux pièces se seraient fondues.
+                if ($ligne['operation']) {
+                    $nSaisie = $numerosDesOperations[$ligne['operation']] ??=
+                        self::numeroDeLOperation($company, $source, $ligne['operation'], $ligne['operation_brute'])
+                        ?? self::numeroNeuf($company, $ligne['date']);
+                } elseif ($atomique) {
+                    $nSaisie = $numeroSansOperation ??= self::numeroNeuf($company, $ligne['date']);
+                } else {
+                    $nSaisie = self::numeroNeuf($company, $ligne['date']);
+                }
+
+                EcritureComptable::create([
+                    'company_id'              => $company->id,
+                    'user_id'                 => $company->user_id,
+                    'exercices_comptables_id' => $ligne['exercice']->id,
+                    'code_journal_id'         => $ligne['journal']->id,
+                    'date'                    => $ligne['date'],
+                    'description_operation'   => $ligne['libelle'],
+                    'reference_piece'         => $ligne['reference'],
+                    'n_saisie'                => $nSaisie,
+                    'cle_selflow'             => $ligne['cle'],
+                    'operation_selflow'       => $ligne['operation'],
+                    'plan_comptable_id'       => $planComptable->id,
+                    'plan_tiers_id'           => $planTiersId,
+                    'debit'                   => $ligne['debit'],
+                    'credit'                  => $ligne['credit'],
+                    'statut'                  => 'approved',
+                ]);
+
+                $count++;
             }
 
             self::daterLaReception($company, $origine);
@@ -770,6 +962,7 @@ class ExternalSyncController extends Controller
                 'count'    => $count,
                 'ignorees' => $ignorees,
                 'refus'    => $refus,
+                'source'   => rtrim($source->espace, '-'),
                 'message'  => "$count écriture(s) déversée(s)"
                     . ($ignorees ? ", $ignorees déjà présente(s)" : '')
                     . ($refus ? ', ' . count($refus) . ' refusée(s)' : '')
@@ -896,7 +1089,16 @@ class ExternalSyncController extends Controller
             }
         }
 
-        $bilan = DB::transaction(function () use ($company, $resolus) {
+        // Quand plusieurs applications déversent dans le dossier, une source
+        // ne réaffecte que **ses** écritures et ne touche pas aux fiches de
+        // tiers, partagées : la renumérotation du plan de SELFLOW ne doit pas
+        // déplacer les lignes de GESTION-DE-SITES. Un dossier à une seule
+        // source garde le comportement d'origine — ses anciennes lignes,
+        // parties avant la clé d'idempotence, n'ont pas de clé à reconnaître.
+        $source = SourceDeversement::deLaRequete($request, $company);
+        $plusieursSources = SourceDeversement::sourcesActives($company) > 1;
+
+        $bilan = DB::transaction(function () use ($company, $resolus, $source, $plusieursSources) {
             $ecritures = 0;
             $tiers = 0;
             $details = [];
@@ -905,9 +1107,10 @@ class ExternalSyncController extends Controller
                 $ecrituresMaj = EcritureComptable::withoutGlobalScopes()
                     ->where('company_id', $company->id)
                     ->where('plan_comptable_id', $ligne['ancien_id'])
+                    ->when($plusieursSources, fn ($q) => $q->where('cle_selflow', 'like', $source->motif()))
                     ->update(['plan_comptable_id' => $ligne['nouveau_id']]);
 
-                $tiersMaj = PlanTiers::withoutGlobalScopes()
+                $tiersMaj = $plusieursSources ? 0 : PlanTiers::withoutGlobalScopes()
                     ->where('company_id', $company->id)
                     ->where('compte_general', $ligne['ancien_id'])
                     ->update(['compte_general' => $ligne['nouveau_id']]);
@@ -925,6 +1128,8 @@ class ExternalSyncController extends Controller
             return [
                 'ecritures_mises_a_jour' => $ecritures,
                 'tiers_mis_a_jour' => $tiers,
+                'perimetre' => $plusieursSources ? 'ecritures_de_la_source' : 'dossier',
+                'tiers_partages_non_modifies' => $plusieursSources,
                 'remplacements' => $details,
             ];
         }, 5);
@@ -974,6 +1179,17 @@ class ExternalSyncController extends Controller
         }
 
         $refus = [];
+
+        // ── Les tiers d'une autre source ──
+        //
+        // Le référentiel de plusieurs sources se dépose dans le même plan de
+        // tiers. L'import reconnaît un tiers déjà présent à son numéro
+        // d'origine et ne le recrée pas — pas de doublon, rien d'écrasé. Mais
+        // deux applications numérotent chacune de leur côté : le `C001` de
+        // GESTION-DE-SITES n'est pas forcément le `C001` de SELFLOW. Quand
+        // l'intitulé reçu contredit celui de la fiche en place, on le dit, et
+        // on ne complète pas cette fiche avec les coordonnées d'un autre.
+        $alertes = self::tiersEnConflit($company, (array) $request->input('tiers', []));
 
         // ── Un déversement est un import ──
         //
@@ -1026,7 +1242,8 @@ class ExternalSyncController extends Controller
             ];
 
             // Le reste de la fiche d'un tiers ne demande aucune vérification.
-            self::completerLesTiers($company, (array) $request->input('tiers', []));
+            self::completerLesTiers($company, array_filter((array) $request->input('tiers', []),
+                fn ($l) => !isset($alertes[strtoupper(trim((string) (((array) $l)['numero_de_tiers'] ?? '')))])));
 
             self::daterLaReception($company, $origine);
         } catch (\Throwable $e) {
@@ -1054,6 +1271,7 @@ class ExternalSyncController extends Controller
                 'success' => false,
                 'message' => 'Référentiel incomplet : certaines références Selflow n\'ont pas été acceptées. Corrigez les éléments signalés puis relancez la synchronisation.',
                 'refus'   => array_values(array_unique($refus)),
+                'alertes' => array_values($alertes),
                 'detail'  => $bilan,
             ], 422);
         }
@@ -1065,6 +1283,7 @@ class ExternalSyncController extends Controller
             'tiers'    => $bilan['tiers']['recues'],
             'detail'   => $bilan,
             'refus'    => $refus,
+            'alertes'  => array_values($alertes),
             'message'  => sprintf(
                 '%d compte(s), %d journal(aux) et %d tiers reçus par l\'import : %d créé(s), %d déjà présent(s)%s.',
                 $bilan['plan_comptable']['recues'],
@@ -1148,6 +1367,44 @@ class ExternalSyncController extends Controller
             'deja_la'  => $statuts->where('status', 'duplicate')->count(),
             'ecartees' => $statuts->where('status', 'error')->count(),
         ];
+    }
+
+    /**
+     * Les tiers reçus dont le numéro désigne déjà, dans le dossier, une fiche
+     * d'un autre intitulé.
+     *
+     * @return array<string, string> numéro reçu => avertissement
+     */
+    private static function tiersEnConflit(Company $company, array $lignes): array
+    {
+        $normaliser = function (?string $texte): string {
+            $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string) $texte);
+
+            return preg_replace('/[^A-Z0-9]/', '', strtoupper($ascii !== false ? $ascii : (string) $texte));
+        };
+
+        $alertes = [];
+        foreach ($lignes as $ligne) {
+            $ligne = (array) $ligne;
+            $numero = strtoupper(trim((string) ($ligne['numero_de_tiers'] ?? '')));
+            $intitule = trim((string) ($ligne['intitule'] ?? ''));
+            if ($numero === '' || $intitule === '') {
+                continue;
+            }
+
+            $existant = UniformisationImport::tiers($company,
+                strtoupper(trim((string) ($ligne['numero_original'] ?? $numero))));
+
+            if ($existant && $normaliser($existant->intitule) !== $normaliser($intitule)) {
+                $alertes[$numero] = sprintf(
+                    'Tiers « %s » : le dossier porte déjà ce numéro pour « %s » (reçu : « %s »). '
+                    . 'La fiche existante est conservée telle quelle ; vérifiez qu\'il s\'agit bien du même tiers.',
+                    $numero, $existant->intitule, $intitule
+                );
+            }
+        }
+
+        return $alertes;
     }
 
     private const NOMS_D_IMPORT = [
