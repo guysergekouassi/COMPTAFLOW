@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use App\Support\LienDActivation;
+use App\Support\SourceDeversement;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -189,6 +190,32 @@ class SuperAdminIntegrationController extends Controller
         )) {
             return back()->with('error', 'Pour SELFLOW, établissez ou rétablissez d’abord la liaison depuis le parcours SELFLOW. Le registre central reprend ensuite automatiquement le dossier et son identifiant source.');
         }
+        // Un dossier peut être lié à plusieurs applications à la fois ; ce
+        // qui reste interdit, c'est qu'une même source y annonce deux
+        // entreprises. Pour GESTION-DE-SITES, la famille entière compte
+        // (`gestion-de-sites`, `gestion-de-sites-2`…) et la liaison par clé
+        // aussi : tous désignent la même source dans le dossier.
+        if (SourceDeversement::estGestionDeSites($app->code)) {
+            if ($company->gestionsites_company_id !== null
+                && (string) $company->gestionsites_company_id !== (string) $data['partner_company_id']) {
+                return back()->with('error', 'Ce dossier est déjà lié à une autre entreprise GESTION-DE-SITES. Une même source ne peut pas y annoncer deux entreprises.');
+            }
+            $famille = SourceDeversement::applicationsGestionDeSites()->pluck('id');
+            $contradiction = DB::table('integration_application_companies')
+                ->whereIn('integration_application_id', $famille)
+                ->where('status', 'active')
+                ->where(function ($q) use ($company, $data) {
+                    $q->where(fn ($q) => $q->where('company_id', $company->id)
+                            ->where('partner_company_id', '<>', $data['partner_company_id']))
+                        ->orWhere(fn ($q) => $q->where('company_id', '<>', $company->id)
+                            ->where('partner_company_id', $data['partner_company_id']));
+                })->exists()
+                || Company::query()->where('gestionsites_company_id', $data['partner_company_id'])
+                    ->where('id', '<>', $company->id)->exists();
+            if ($contradiction) {
+                return back()->with('error', 'Liaison GESTION-DE-SITES contradictoire : ce dossier ou cette entreprise source est déjà lié ailleurs.');
+            }
+        }
         if ($app->type === 'externe' && DB::table('integration_application_companies')
             ->where('integration_application_id', $id)->where('status', 'active')->where('company_id', '<>', $company->id)->exists()) {
             return back()->with('error', 'Une application externe ne peut être liée qu’à son unique dossier dédié. Révoquez d’abord la liaison existante.');
@@ -360,7 +387,7 @@ class SuperAdminIntegrationController extends Controller
 
     public function delier(int $id, int $companyId)
     {
-        $this->application($id);
+        $app = $this->application($id);
 
         $deleted = DB::transaction(function () use ($id, $companyId) {
             // Supprimer d'abord tous les jetons, y compris ceux déjà révoqués,
@@ -377,6 +404,18 @@ class SuperAdminIntegrationController extends Controller
         });
 
         abort_unless($deleted > 0, 404, 'Cette liaison n’existe plus.');
+
+        // Pour GESTION-DE-SITES, supprimer le lien doit aussi couper la clé
+        // X-Company-Key du dossier : sans lien, le filtre ne saurait plus
+        // distinguer une liaison supprimée d'une liaison par clé jamais
+        // reportée au registre, et la clé continuerait de déverser. Le
+        // dossier et ses écritures restent ; un nouveau provisionnement
+        // rendra une clé neuve.
+        if (SourceDeversement::estGestionDeSites($app->code)) {
+            Company::query()->whereKey($companyId)->whereNotNull('gestionsites_sync_key_hash')
+                ->whereNull('gestionsites_sync_key_revoked_at')
+                ->update(['gestionsites_sync_key_revoked_at' => now()]);
+        }
 
         // Conserver la trace d'audit, mais supprimer les données techniques
         // qui autorisaient effectivement cette liaison.
