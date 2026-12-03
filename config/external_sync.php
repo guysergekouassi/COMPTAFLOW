@@ -35,6 +35,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Applications maison qui choisissent elles-mêmes leurs dossiers
+    |--------------------------------------------------------------------------
+    | Codes d'application (integration_applications.code), séparés par des
+    | virgules : INTEGRATION_AUTO_LIAISON=rh-flow. Une application listée peut,
+    | avec ses identifiants applicatifs, lister les dossiers COMPTAFLOW et lier
+    | l'une de ses entreprises à un dossier (POST /api/integration/dossiers…),
+    | sans passer par le Super Admin.
+    |
+    | **Vide par défaut** : la liste de tous les dossiers n'est ouverte à aucune
+    | application tant que ce n'est pas décidé sur le serveur.
+    */
+    'applications_auto_liaison' => array_values(array_filter(array_map('trim',
+        explode(',', (string) env('INTEGRATION_AUTO_LIAISON', ''))))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Timeout des requêtes HTTP sortantes (secondes)
     |--------------------------------------------------------------------------
     */
