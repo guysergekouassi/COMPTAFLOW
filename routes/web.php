@@ -771,6 +771,9 @@ Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datata
 
         Route::get('/sections', [SectionAnalytiqueController::class, 'index'])->name('sections.index');
         Route::post('/sections', [SectionAnalytiqueController::class, 'store'])->name('sections.store');
+        Route::post('/sections/import', [SectionAnalytiqueController::class, 'import'])->name('sections.import');
+        Route::get('/sections/export', [SectionAnalytiqueController::class, 'export'])->name('sections.export');
+        Route::get('/sections/modele', [SectionAnalytiqueController::class, 'modele'])->name('sections.modele');
         Route::put('/sections/{id}', [SectionAnalytiqueController::class, 'update'])->name('sections.update');
         Route::delete('/sections/{id}', [SectionAnalytiqueController::class, 'destroy'])->name('sections.destroy');
 

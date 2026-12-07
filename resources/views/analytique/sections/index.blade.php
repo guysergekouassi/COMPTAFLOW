@@ -68,6 +68,18 @@
         width: 100%;
         border: none !important;
     }
+    .axes-choix {
+        max-height: 180px; overflow-y: auto;
+        border: 2px solid #f1f5f9; background: #f8fafc; border-radius: 12px; padding: .35rem;
+    }
+    .axe-option {
+        display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem;
+        border-radius: 8px; cursor: pointer; margin: 0; font-size: .85rem;
+    }
+    .axe-option:hover { background: #eef2ff; }
+    .axe-option input { width: 16px; height: 16px; accent-color: #1e40af; }
+    .axe-option-nom { font-weight: 600; color: #334155; flex: 1; }
+    .axe-option-code { font-family: monospace; font-size: .75rem; color: #1e40af; background: #e0e7ff; padding: 1px 6px; border-radius: 4px; }
     .btn-cancel-premium {
         padding: 0.75rem 1rem !important;
         border-radius: 12px !important;
@@ -97,6 +109,16 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                             </div>
                         @endif
+                        @if (session('erreurs_import'))
+                            <div class="alert alert-warning mb-4">
+                                <strong>Lignes non importées :</strong>
+                                <ul class="mb-0 mt-1" style="font-size:.85rem;">
+                                    @foreach (session('erreurs_import') as $erreurImport)
+                                        <li>{{ $erreurImport }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
                         @if (session('error'))
                             <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
                                 {{ session('error') }}
@@ -123,9 +145,17 @@
                                         <i class="fas fa-filter text-blue-600 mr-2"></i>Filtrer
                                     </button>
                                 </div>
-                                <div class="text-right">
+                                <div class="flex justify-end gap-2">
+                                    <a href="{{ route('analytique.sections.export', array_filter(['axe_id' => request('axe_id')])) }}"
+                                        class="btn-action flex items-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-semibold text-sm">
+                                        <i class="fas fa-file-export text-emerald-600"></i>Exporter
+                                    </a>
+                                    <button type="button" data-bs-toggle="modal" data-bs-target="#modalImportSections"
+                                        class="btn-action flex items-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-semibold text-sm">
+                                        <i class="fas fa-file-import text-blue-600"></i>Importer
+                                    </button>
                                     <button type="button" data-bs-toggle="modal" data-bs-target="#modalCreateSection"
-                                        class="btn-action flex items-center justify-center gap-2 px-4 py-2.5 text-white rounded-lg font-semibold text-sm border-0 shadow-md hover:opacity-90 transition-all max-w-max ml-auto"
+                                        class="btn-action flex items-center justify-center gap-2 px-4 py-2.5 text-white rounded-lg font-semibold text-sm border-0 shadow-md hover:opacity-90 transition-all max-w-max"
                                         style="background-color: #1e40af !important; color: white !important;">
                                         <i class="fas fa-plus"></i>
                                         Nouvelle Section
@@ -147,6 +177,7 @@
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom de l'Axe</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Type d'Axe</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Code Section</th>
+                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Abrégé</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom de la Section</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                                         </tr>
@@ -163,6 +194,7 @@
                                             <td class="px-8 py-6">
                                                 <span class="font-mono font-bold text-blue-700">{{ $section->code }}</span>
                                             </td>
+                                            <td class="px-8 py-6 text-sm text-slate-500">{{ $section->abrege ?: '—' }}</td>
                                             <td class="px-8 py-6">
                                                 <span class="font-medium text-slate-800">{{ $section->libelle }}</span>
                                             </td>
@@ -180,7 +212,7 @@
                                         @endforeach
                                         @if($sections->isEmpty())
                                         <tr>
-                                            <td colspan="5" class="text-center py-12">
+                                            <td colspan="6" class="text-center py-12">
                                                 <div class="flex flex-col items-center">
                                                     <i class="fa-solid fa-folder-open text-slate-200 text-5xl mb-4"></i>
                                                     <p class="text-slate-400 font-medium">Aucune section trouvée.</p>
@@ -211,17 +243,33 @@
                     </div>
                     <div class="space-y-4">
                         <div>
-                            <label class="input-label-premium">Axe Analytique</label>
-                            <select name="axe_id" class="input-field-premium" required>
-                                <option value="">Choisir un axe...</option>
-                                @foreach ($axes as $axe)
-                                    <option value="{{ $axe->id }}">{{ $axe->libelle }} ({{ $axe->code }})</option>
-                                @endforeach
-                            </select>
+                            <div class="flex items-center justify-between">
+                                <label class="input-label-premium">Axes analytiques</label>
+                                <button type="button" class="text-xs font-bold text-blue-700" onclick="toutCocherAxes()">Tout cocher</button>
+                            </div>
+                            <div class="axes-choix" id="axesChoix">
+                                @forelse ($axes as $axe)
+                                    <label class="axe-option">
+                                        <input type="checkbox" name="axe_ids[]" value="{{ $axe->id }}"
+                                            {{ request('axe_id') == $axe->id ? 'checked' : '' }}>
+                                        <span class="axe-option-nom">{{ $axe->libelle }}</span>
+                                        <span class="axe-option-code">{{ $axe->code }}</span>
+                                    </label>
+                                @empty
+                                    <p class="text-sm text-slate-400 m-0">Aucun axe : créez d'abord un axe analytique.</p>
+                                @endforelse
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1 mb-0">Cochez un ou plusieurs axes : la section sera rattachée à chacun.</p>
                         </div>
-                        <div>
-                            <label class="input-label-premium">Code Section</label>
-                            <input type="text" name="code" class="input-field-premium" placeholder="Ex: S01" required>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="input-label-premium">Code Section</label>
+                                <input type="text" name="code" class="input-field-premium" placeholder="Ex: S01" required>
+                            </div>
+                            <div>
+                                <label class="input-label-premium">Abrégé</label>
+                                <input type="text" name="abrege" class="input-field-premium" placeholder="Ex: NORD" maxlength="50">
+                            </div>
                         </div>
                         <div>
                             <label class="input-label-premium">Nom de la Section</label>
@@ -231,6 +279,51 @@
                     <div class="grid grid-cols-2 gap-4 pt-8">
                         <button type="button" class="btn-cancel-premium" data-bs-dismiss="modal">Annuler</button>
                         <button type="submit" class="btn-save-premium">Enregistrer</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Import -->
+    <div class="modal fade" id="modalImportSections" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form action="{{ route('analytique.sections.import') }}" method="POST" enctype="multipart/form-data" class="w-full">
+                @csrf
+                <div class="modal-content premium-modal-content">
+                    <div class="text-center mb-6">
+                        <h1 class="text-xl font-extrabold text-slate-900">Importer le <span class="text-blue-600">plan analytique</span></h1>
+                        <div class="h-1 w-8 bg-blue-700 mx-auto mt-2 rounded-full"></div>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="input-label-premium">Axe de destination</label>
+                            <select name="axe_id" class="input-field-premium">
+                                <option value="">Celui indiqué dans le fichier (colonne A)</option>
+                                @foreach ($axes as $axe)
+                                    <option value="{{ $axe->id }}" {{ request('axe_id') == $axe->id ? 'selected' : '' }}>{{ $axe->libelle }} ({{ $axe->code }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="input-label-premium">Fichier (.xlsx, .xls, .csv)</label>
+                            <input type="file" name="fichier" accept=".xlsx,.xls,.csv" class="input-field-premium" required>
+                        </div>
+                        <div class="p-3 rounded-xl" style="background:#eff6ff;font-size:.78rem;color:#1e3a8a;">
+                            <strong>4 colonnes, dans cet ordre :</strong>
+                            <table class="w-full mt-2" style="font-size:.75rem;">
+                                <tr><td class="font-mono font-bold pr-2">A</td><td>N° plan analytique (code de l'axe — vide = l'axe choisi ci-dessus)</td></tr>
+                                <tr><td class="font-mono font-bold pr-2">B</td><td>Abrégé</td></tr>
+                                <tr><td class="font-mono font-bold pr-2">C</td><td>Intitulé</td></tr>
+                                <tr><td class="font-mono font-bold pr-2">D</td><td>N° compte analytique (lettres ou chiffres)</td></tr>
+                            </table>
+                            <div class="mt-2">Une section déjà présente (même code dans le même axe) est mise à jour. Les codes chiffrés se reconnaissent même si Excel a retiré les zéros (0101 = 101).</div>
+                            <a href="{{ route('analytique.sections.modele') }}" class="font-bold text-blue-700 d-inline-block mt-2"><i class="fas fa-download me-1"></i>Télécharger le modèle</a>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 pt-8">
+                        <button type="button" class="btn-cancel-premium" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn-save-premium">Importer</button>
                     </div>
                 </div>
             </form>
@@ -260,6 +353,10 @@
                         <div>
                             <label class="input-label-premium">Code Section</label>
                             <input type="text" id="edit_code" name="code" class="input-field-premium" required>
+                        </div>
+                        <div>
+                            <label class="input-label-premium">Abrégé</label>
+                            <input type="text" id="edit_abrege" name="abrege" class="input-field-premium" maxlength="50">
                         </div>
                         <div>
                             <label class="input-label-premium">Nom de la Section</label>
@@ -304,10 +401,24 @@
         window.editSection = function(section) {
             $('#edit_axe_id').val(section.axe_id);
             $('#edit_code').val(section.code);
+            $('#edit_abrege').val(section.abrege || '');
             $('#edit_libelle').val(section.libelle);
             $('#editForm').attr('action', `/analytique/sections/${section.id}`);
             new bootstrap.Modal(document.getElementById('modalEditSection')).show();
         };
+
+        window.toutCocherAxes = function() {
+            const cases = document.querySelectorAll('#axesChoix input[type=checkbox]');
+            const tout = Array.from(cases).every(c => c.checked);
+            cases.forEach(c => c.checked = !tout);
+        };
+
+        document.querySelector('#modalCreateSection form').addEventListener('submit', function (e) {
+            if (!this.querySelector('input[name="axe_ids[]"]:checked')) {
+                e.preventDefault();
+                alert('Cochez au moins un axe.');
+            }
+        });
 
         window.confirmDelete = function(id, name) {
             $('#deleteSectionName').text(name);

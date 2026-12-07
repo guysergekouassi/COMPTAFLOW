@@ -2042,13 +2042,7 @@ class AdminConfigController extends Controller
         }
 
         // --- SECTIONS ANALYTIQUES (pour la ventilation portée directement sur la ligne générale) ---
-        $sectionsByCode = [];
-        \App\Models\SectionAnalytique::where('company_id', $targetCompanyId)
-            ->get(['id', 'code'])
-            ->each(function ($s) use (&$sectionsByCode) {
-                $code = strtoupper(trim($s->code));
-                if ($code !== '') $sectionsByCode[$code] = $s->id;
-            });
+        $correspondanceSections = new \App\Services\Analytique\CorrespondanceSections($targetCompanyId);
 
         // --- DICTIONNAIRES DE CORRESPONDANCE (AUTO-LOOKUP) ---
         $accountMapping = [];
@@ -3356,12 +3350,12 @@ class AdminConfigController extends Controller
                 // (une paire par axe potentiellement ventilé en parallèle sur cette même ligne)
                 $sectionsResoluesApercu = [];
                 foreach (['', '_2', '_3'] as $suffixe) {
-                    $codeChamp = 'section_analytique' . $suffixe;
-                    $sectionCodeApercu = strtoupper(trim((string)($row[$codeChamp] ?? '')));
+                    $sectionCodeApercu = strtoupper(trim((string)($row['section_analytique' . $suffixe] ?? '')));
                     if ($sectionCodeApercu === '') continue;
 
-                    if (!isset($sectionsByCode[$sectionCodeApercu])) {
-                        $errors[] = "Section analytique inconnue (axe" . ($suffixe ?: ' 1') . ") : {$sectionCodeApercu} (créez-la d'abord dans Analytique > Sections)";
+                    [, $erreur] = $correspondanceSections->resoudre($row['axe_analytique' . $suffixe] ?? null, $sectionCodeApercu);
+                    if ($erreur) {
+                        $errors[] = "Axe" . ($suffixe ?: ' 1') . " : {$erreur}";
                     } else {
                         $sectionsResoluesApercu[] = $sectionCodeApercu;
                     }

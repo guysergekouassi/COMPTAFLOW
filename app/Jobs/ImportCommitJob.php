@@ -128,10 +128,9 @@ class ImportCommitJob implements ShouldQueue
         $journalIdToCode = CodeJournal::where('company_id', $targetCompanyId)
             ->pluck('code_journal', 'id')->toArray();
 
-        // Sections analytiques disponibles, indexées par code (majuscules)
-        $sectionsByCode = SectionAnalytique::where('company_id', $targetCompanyId)
-            ->pluck('id', 'code')->toArray();
-        $sectionsByCode = array_change_key_case($sectionsByCode, CASE_UPPER);
+        // Sections analytiques : retrouvées par axe et par code, codes
+        // numériques comparés sans zéros de tête (voir CorrespondanceSections).
+        $correspondanceSections = new \App\Services\Analytique\CorrespondanceSections($targetCompanyId);
 
         // ─────────────────────────────────────────────
         // OPTIMISATION CLÉ : Pré-calcul des compteurs ECR/RAN UNE SEULE FOIS
@@ -432,17 +431,20 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             // à 100% du montant de la ligne (même logique que le modal de saisie manuelle).
             $sectionsIdsResolues = [];
             foreach (['', '_2', '_3'] as $suffixe) {
-                $codeChamp = 'section_analytique' . $suffixe;
-                $sectionCode = strtoupper(trim($rowMapped[$codeChamp] ?? ''));
+                $sectionCode = trim((string) ($rowMapped['section_analytique' . $suffixe] ?? ''));
                 if ($sectionCode === '') continue;
 
-                $sectionIdResolved = $sectionsByCode[$sectionCode] ?? null;
-                if (!$sectionIdResolved) {
-                    $errors[] = "L{$index}: Section analytique '{$sectionCode}' (axe" . ($suffixe ?: ' 1') . ") introuvable. Créez-la d'abord dans Analytique > Sections.";
+                [$ids, $erreur] = $correspondanceSections->resoudre(
+                    $rowMapped['axe_analytique' . $suffixe] ?? null, $sectionCode
+                );
+                if ($erreur) {
+                    $errors[] = "L{$index} (axe" . ($suffixe ?: ' 1') . ") : {$erreur}.";
                     continue 2; // ligne invalide, on passe à la suivante
                 }
-                $sectionsIdsResolues[] = $sectionIdResolved;
+                array_push($sectionsIdsResolues, ...$ids);
             }
+            // Une section rattachée à plusieurs axes ne se ventile qu'une fois par axe.
+            $sectionsIdsResolues = array_values(array_unique($sectionsIdsResolues));
 
             // Conserver la ligne mappée validée
             $mappedRows[] = [
