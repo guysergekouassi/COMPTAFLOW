@@ -1973,6 +1973,13 @@ class AdminConfigController extends Controller
 
         $ignoredEmptyLines = count($rawRows) - count($data);
 
+        // Écritures : les lignes analytiques d'un export Sage rejoignent leur ligne générale.
+        $lignesAnalytiquesRattachees = 0;
+        if ($import->type === 'courant') {
+            $data = \App\Services\Analytique\LignesAnalytiquesSage::regrouper($data, $mapping);
+            $lignesAnalytiquesRattachees = \App\Services\Analytique\LignesAnalytiquesSage::compter($data);
+        }
+
         $allAccounts = PlanComptable::where('company_id', $targetCompanyId)
             ->select('id', 'numero_de_compte', 'intitule', 'numero_original')
             ->get();
@@ -2542,6 +2549,8 @@ class AdminConfigController extends Controller
             } elseif (empty($processedRow['libelle']) && !empty($processedRow['intitule'])) {
                 $processedRow['libelle'] = $processedRow['intitule'];
             }
+
+            $processedRow['_ventilations'] = $rowRaw[\App\Services\Analytique\LignesAnalytiquesSage::CLE] ?? [];
 
             // On bascule sur le tableau nommé
             $row = $processedRow;
@@ -3349,20 +3358,28 @@ class AdminConfigController extends Controller
                 // Information (non bloquante) : la ligne porte-t-elle une ou plusieurs ventilations analytiques ?
                 // (une paire par axe potentiellement ventilé en parallèle sur cette même ligne)
                 $sectionsResoluesApercu = [];
+                $aVentilerApercu = [];
                 foreach (['', '_2', '_3'] as $suffixe) {
                     $sectionCodeApercu = strtoupper(trim((string)($row['section_analytique' . $suffixe] ?? '')));
-                    if ($sectionCodeApercu === '') continue;
-
-                    [, $erreur] = $correspondanceSections->resoudre($row['axe_analytique' . $suffixe] ?? null, $sectionCodeApercu);
+                    if ($sectionCodeApercu !== '') {
+                        $aVentilerApercu[] = ['axe' => $row['axe_analytique' . $suffixe] ?? null, 'section' => $sectionCodeApercu, 'montant' => null];
+                    }
+                }
+                foreach (($row['_ventilations'] ?? []) as $v) {
+                    $aVentilerApercu[] = $v;
+                }
+                foreach ($aVentilerApercu as $v) {
+                    [, $erreur] = $correspondanceSections->resoudre($v['axe'], $v['section']);
                     if ($erreur) {
-                        $errors[] = "Axe" . ($suffixe ?: ' 1') . " : {$erreur}";
+                        $errors[] = "Analytique : {$erreur}";
                     } else {
-                        $sectionsResoluesApercu[] = $sectionCodeApercu;
+                        $sectionsResoluesApercu[] = $v['section'] . ($v['montant'] !== null ? ' (' . number_format($v['montant'], 0, ',', ' ') . ')' : '');
                     }
                 }
                 if (!empty($sectionsResoluesApercu)) {
                     $row['section_resolue_info'] = "Ventilée sur : " . implode(', ', $sectionsResoluesApercu);
                 }
+                unset($row['_ventilations']);
 
                 // 1. Journal
                 if (!empty($rowJournal)) {
@@ -3884,7 +3901,7 @@ class AdminConfigController extends Controller
                 'currentPage', 'totalPages', 'totalRows', 'perPage',
                 'statusFilter', 'searchFilter', 'mapping',
                 'missingAccounts', 'missingJournals', 'missingTiers',
-                'viewStats'
+                'viewStats', 'lignesAnalytiquesRattachees'
             ));
         }
 
@@ -3895,7 +3912,7 @@ class AdminConfigController extends Controller
             'currentPage', 'totalPages', 'totalRows', 'perPage',
             'statusFilter', 'searchFilter', 'mapping',
             'missingAccounts', 'missingJournals', 'missingTiers',
-            'viewStats'
+            'viewStats', 'lignesAnalytiquesRattachees'
         ));
     }
 

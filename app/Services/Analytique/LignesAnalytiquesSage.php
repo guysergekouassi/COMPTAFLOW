@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Services\Analytique;
+
+/**
+ * Rattache les lignes analytiques d'un export Sage à leur ligne générale.
+ *
+ * Dans le format « Écritures comptables » de Sage avec les champs
+ * « N° plan analytique » et « N° section », chaque ligne de charge ou de
+ * produit sort deux fois (ou plus) :
+ *
+ *   010126  41  ACHB  601005  Glace alimentaire  52000  0           ← ligne générale
+ *   010126  41  ACHB  601005  Glace alimentaire  52000  0  1  MAG01 ← ligne analytique
+ *
+ * La ligne analytique n'est pas une écriture : elle dit sur quelle section
+ * ventiler la ligne générale qui la précède, et pour quel montant (une ligne
+ * générale peut se partager entre plusieurs sections, ou plusieurs axes).
+ * L'importer comme une écriture doublerait les charges.
+ *
+ * Une ligne est donc rattachée à la précédente quand elle porte une section
+ * et que la précédente, sans section, a la même date, le même journal, la
+ * même pièce, le même compte et le même sens. Une ligne qui porte sa section
+ * sans ligne générale devant elle reste une écriture ventilée à 100 %.
+ */
+class LignesAnalytiquesSage
+{
+    /** Clé ajoutée à la ligne générale : liste de ['axe', 'section', 'montant', 'ligne']. */
+    public const CLE = '_ventilations';
+
+    /**
+     * @param  array<int|string, array>  $lignes  lignes brutes du fichier, indexées par n° de ligne
+     * @param  array<string, mixed>       $mapping champ => index de colonne
+     * @return array<int|string, array> les lignes sans les lignes analytiques, celles-ci rangées sous self::CLE
+     */
+    public static function regrouper(array $lignes, array $mapping): array
+    {
+        if (!self::colonne($mapping, 'section_analytique')) {
+            return $lignes;
+        }
+
+        $resultat = [];
+        $cleGenerale = null;
+
+        foreach ($lignes as $index => $ligne) {
+            $section = self::valeur($ligne, $mapping, 'section_analytique');
+
+            if ($section !== '' && $cleGenerale !== null && self::memeLigne($resultat[$cleGenerale], $ligne, $mapping)) {
+                $resultat[$cleGenerale][self::CLE][] = [
+                    'axe' => self::valeur($ligne, $mapping, 'axe_analytique'),
+                    'section' => $section,
+                    'montant' => self::montant($ligne, $mapping),
+                    'ligne' => $index,
+                ];
+                continue;
+            }
+
+            $resultat[$index] = $ligne;
+            // Seule une ligne sans section peut recevoir des lignes analytiques.
+            $cleGenerale = $section === '' ? $index : null;
+        }
+
+        return $resultat;
+    }
+
+    /** Nombre de lignes analytiques rattachées. */
+    public static function compter(array $lignes): int
+    {
+        return array_sum(array_map(fn ($l) => count($l[self::CLE] ?? []), $lignes));
+    }
+
+    private static function memeLigne(array $generale, array $analytique, array $mapping): bool
+    {
+        foreach (['jour', 'journal', 'n_saisie', 'reference', 'compte'] as $champ) {
+            if (!self::colonne($mapping, $champ)) {
+                continue;
+            }
+            $a = self::valeur($generale, $mapping, $champ);
+            $b = self::valeur($analytique, $mapping, $champ);
+            // Sage peut laisser vides les champs répétés : on ne compare que s'ils sont remplis.
+            if ($a !== '' && $b !== '' && strtoupper($a) !== strtoupper($b)) {
+                return false;
+            }
+        }
+
+        $sensGenerale = self::sens($generale, $mapping);
+        $sensAnalytique = self::sens($analytique, $mapping);
+
+        return $sensGenerale === $sensAnalytique || $sensAnalytique === 0;
+    }
+
+    /** 1 débit, -1 crédit, 0 inconnu. */
+    private static function sens(array $ligne, array $mapping): int
+    {
+        if (abs(self::nombre(self::valeur($ligne, $mapping, 'debit'))) >= 0.01) {
+            return 1;
+        }
+
+        return abs(self::nombre(self::valeur($ligne, $mapping, 'credit'))) >= 0.01 ? -1 : 0;
+    }
+
+    private static function montant(array $ligne, array $mapping): float
+    {
+        $debit = self::nombre(self::valeur($ligne, $mapping, 'debit'));
+
+        return abs($debit) >= 0.01 ? abs($debit) : abs(self::nombre(self::valeur($ligne, $mapping, 'credit')));
+    }
+
+    private static function colonne(array $mapping, string $champ): bool
+    {
+        $c = $mapping[$champ] ?? null;
+
+        return $c !== null && $c !== '' && !(is_string($c) && str_starts_with($c, 'FIXED:'));
+    }
+
+    private static function valeur(array $ligne, array $mapping, string $champ): string
+    {
+        if (!self::colonne($mapping, $champ)) {
+            return '';
+        }
+
+        return trim((string) ($ligne[$mapping[$champ]] ?? ''));
+    }
+
+    /** Montant écrit à la française ou à l'anglaise (espaces, virgule, point). */
+    public static function nombre($valeur): float
+    {
+        $v = str_replace([' ', "\xC2\xA0", "\xE2\x80\xAF"], '', trim((string) $valeur));
+        if ($v === '') {
+            return 0.0;
+        }
+        $negatif = str_starts_with($v, '-');
+        $v = ltrim($v, '-');
+        if (str_contains($v, ',') && str_contains($v, '.')) {
+            $v = strrpos($v, ',') > strrpos($v, '.') ? str_replace(['.', ','], ['', '.'], $v) : str_replace(',', '', $v);
+        } else {
+            $v = str_replace(',', '.', $v);
+        }
+        $v = (float) preg_replace('/[^0-9.]/', '', $v);
+
+        return $negatif ? -$v : $v;
+    }
+}

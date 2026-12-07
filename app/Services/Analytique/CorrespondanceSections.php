@@ -75,14 +75,20 @@ class CorrespondanceSections
         $axe = trim((string) $axe);
         if ($axe !== '') {
             $axeId = $this->axes[SectionAnalytique::cleDeCorrespondance($axe)] ?? null;
-            if (!$axeId) {
-                return [[], "Axe analytique inconnu : {$axe} (créez-le d'abord dans Analytique > Axes)"];
-            }
-            $id = $this->parAxe[$axeId][$cle] ?? null;
+            if ($axeId) {
+                $id = $this->parAxe[$axeId][$cle] ?? null;
 
-            return $id
-                ? [[$id], null]
-                : [[], "Section analytique {$code} introuvable dans l'axe {$axe} (créez-la ou importez le plan analytique)"];
+                return $id
+                    ? [[$id], null]
+                    : [[], "Section analytique {$code} introuvable dans l'axe {$axe} (créez-la ou importez le plan analytique)"];
+            }
+            // Axe inconnu (Sage numérote ses plans 1, 2, 3…) : le code de
+            // section, propre à un seul axe, suffit à retrouver la section.
+            [$ids, $erreur] = $this->resoudre(null, $code);
+
+            return $erreur
+                ? [[], "Axe analytique inconnu : {$axe}, et {$erreur}"]
+                : [$ids, null];
         }
 
         $ids = $this->tousAxes[$cle] ?? $this->abreges[$cle] ?? [];

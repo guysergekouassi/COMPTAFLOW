@@ -162,7 +162,7 @@
                             <div class="tab-pane fade show active" id="tabReferentiels">
                                 <div class="row g-6">
                                     <!-- Carte Plan Comptable -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div class="glass-card p-6 h-100">
                                             <div class="d-flex align-items-center mb-4">
                                                 <div class="p-3 rounded-xl bg-blue-50 text-blue-600 me-3">
@@ -199,7 +199,7 @@
                                     </div>
 
                                     <!-- Carte Plan Tiers -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div class="glass-card p-6 h-100">
                                             <div class="d-flex align-items-center mb-4">
                                                 <div class="p-3 rounded-xl bg-indigo-50 text-indigo-600 me-3">
@@ -236,7 +236,7 @@
                                     </div>
 
                                     <!-- Carte Codes Journaux -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div class="glass-card p-6 h-100">
                                             <div class="d-flex align-items-center mb-4">
                                                 <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600 me-3">
@@ -266,6 +266,44 @@
                                                     </div>
                                                 </div>
                                                 <button type="submit" class="btn btn-emerald w-100 rounded-xl py-2 font-bold shadow-lg shadow-emerald-500/20 text-white" style="background:#059669;">
+                                                    <i class="fa-solid fa-upload me-2"></i> Charger
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+
+                                    <!-- Carte Plan Analytique -->
+                                    <div class="col-md-6 col-xl-3">
+                                        <div class="glass-card p-6 h-100">
+                                            <div class="d-flex align-items-center mb-4">
+                                                <div class="p-3 rounded-xl bg-amber-50 text-amber-600 me-3">
+                                                    <i class="fa-solid fa-chart-pie fa-xl"></i>
+                                                </div>
+                                                <h5 class="font-bold mb-0">Plan Analytique</h5>
+                                            </div>
+                                            <p class="text-slate-500 text-sm mb-6">Sections analytiques en 4 colonnes : N° plan analytique, Abrégé, Intitulé, N° compte analytique.
+                                                <a href="{{ route('analytique.sections.modele') }}" class="font-bold">Télécharger le modèle</a></p>
+                                            @php $axesImport = \App\Models\AxeAnalytique::where('company_id', session('current_company_id', auth()->user()->company_id))->orderBy('code')->get(); @endphp
+                                            <form action="{{ route('analytique.sections.import') }}" method="POST" enctype="multipart/form-data">
+                                                @csrf
+                                                <div class="mb-4">
+                                                    <div class="row g-2">
+                                                        <div class="col-7">
+                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Fichier</label>
+                                                            <input type="file" name="fichier" class="form-control rounded-xl border-slate-200" accept=".xlsx,.xls,.csv,.txt" required>
+                                                        </div>
+                                                        <div class="col-5">
+                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Axe</label>
+                                                            <select name="axe_id" class="form-select rounded-xl border-slate-200" placeholder="Selon le fichier">
+                                                                <option value="">Selon le fichier</option>
+                                                                @foreach($axesImport as $axeImport)
+                                                                    <option value="{{ $axeImport->id }}">{{ $axeImport->code }} - {{ $axeImport->libelle }}</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <button type="submit" class="btn w-100 rounded-xl py-2 font-bold shadow-lg shadow-amber-500/20 text-white" style="background:#d97706;">
                                                     <i class="fa-solid fa-upload me-2"></i> Charger
                                                 </button>
                                             </form>
@@ -308,6 +346,12 @@
                                                 <div class="bg-blue-50 p-6 rounded-2xl mb-8">
                                                     <h6 class="font-black text-blue-900 mb-2"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Import Intelligent</h6>
                                                     <p class="text-sm text-blue-700 mb-0">Notre système analysera automatiquement les colonnes. Si des comptes ou journaux sont manquants, vous pourrez les créer à l'étape suivante.</p>
+                                                </div>
+
+                                                <div class="bg-amber-50 p-6 rounded-2xl mb-8">
+                                                    <h6 class="font-black text-amber-900 mb-2"><i class="fa-solid fa-chart-pie me-2"></i>Écritures avec analytique</h6>
+                                                    <p class="text-sm text-amber-800 mb-2">Ajoutez au fichier les colonnes <strong>N° plan analytique</strong> et <strong>N° section</strong> (dans Sage : format d'export des écritures, champs « N° plan analytique » et « N° section »), puis associez-les à l'étape suivante.</p>
+                                                    <p class="text-sm text-amber-800 mb-0">Les lignes analytiques que Sage place sous chaque ligne de charge ou de produit sont reconnues : elles ne créent pas d'écriture en plus, elles ventilent la ligne qui les précède, pour leur montant. Les sections doivent exister (onglet Référentiels › Plan Analytique).</p>
                                                 </div>
 
                                                 <div class="alert alert-warning border-0 d-flex align-items-center" role="alert">
