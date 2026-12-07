@@ -46,8 +46,13 @@ class EntryController extends Controller
 
         $user = $request->user();
 
+        // Ce qui est validé appartient au dossier : tous ceux qui le tiennent le
+        // voient. Le reste (en attente, rejeté) n'est montré qu'à son auteur,
+        // sauf à qui approuve.
         if (!$user->isSuperAdmin() && !$user->hasPermission('admin.approvals')) {
-            $query->where('user_id', $user->id);
+            $query->where(function ($q) use ($user) {
+                $q->where('statut', 'approved')->orWhere('user_id', $user->id);
+            });
         }
 
         if ($request->has('search')) {

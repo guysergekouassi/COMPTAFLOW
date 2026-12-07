@@ -558,7 +558,8 @@ class AccountantSpaceController extends Controller
 
         // On n'accorde plus un rôle opaque : soit l'accès total, soit les cases
         // cochées, pour qu'on sache toujours ce que le collaborateur peut faire.
-        $accesTotal = $request->input('acces') === 'total';
+        // Sans choix explicite, l'accès est total : restreindre est l'exception.
+        $accesTotal = $request->input('acces', 'total') !== 'habilitations';
         $habilitations = $accesTotal
             ? User::catalogueMetier()
             : $this->habilitationsCochees($request->input('habilitations', []));
@@ -832,7 +833,7 @@ class AccountantSpaceController extends Controller
         $request->validate([
             'company_id'      => 'required|exists:companies,id',
             'user_id'         => 'required|exists:users,id',
-            'acces'           => 'required|in:total,habilitations',
+            'acces'           => 'nullable|in:total,habilitations',
             'habilitations'   => 'required_if:acces,habilitations|array',
             'habilitations.*' => 'string',
         ], [
@@ -842,7 +843,8 @@ class AccountantSpaceController extends Controller
 
         // Ce que l'affectation accorde ne vaut que pour cette comptabilité :
         // accès total, ou les seules cases cochées.
-        $accesTotal = $request->input('acces') === 'total';
+        // Sans choix explicite, l'accès est total : restreindre est l'exception.
+        $accesTotal = $request->input('acces', 'total') !== 'habilitations';
         $roleDossier = $accesTotal ? 'admin' : 'comptable';
         $habilitationsDossier = $accesTotal
             ? null

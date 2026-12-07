@@ -117,12 +117,15 @@ class SuperAdminAffectationController extends Controller
         $donnees = $request->validate([
             'company_id' => ['required', Rule::exists('companies', 'id')],
             'email_adresse' => ['required', 'email', 'max:191'],
-            'role' => ['required', Rule::in(['admin', 'comptable'])],
+            'role' => ['nullable', Rule::in(['admin', 'comptable'])],
             'name' => ['nullable', 'string', 'max:100'],
             'last_name' => ['nullable', 'string', 'max:100'],
         ], [
             'email_adresse.email' => "Cette adresse n'est pas valide (exemple : jean@societe.com).",
         ]);
+
+        // Confier un dossier, c'est en donner l'acces total, sauf choix contraire.
+        $donnees['role'] = $donnees['role'] ?? 'admin';
 
         $company = Company::findOrFail($donnees['company_id']);
         [$user, $cree] = $this->trouverOuCreer($donnees);

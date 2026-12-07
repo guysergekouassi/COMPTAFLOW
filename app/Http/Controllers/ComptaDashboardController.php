@@ -102,7 +102,6 @@ class ComptaDashboardController extends Controller
 
         $recentTreasuryEntries = EcritureComptable::with(['planComptable', 'codeJournal'])
             ->where('company_id', $companyId)
-            ->where('user_id', auth()->id())
             ->where('statut', 'approved')
             ->whereHas('planComptable', function ($query) {
                 $query->where('numero_de_compte', 'like', '5%');
@@ -139,7 +138,6 @@ class ComptaDashboardController extends Controller
 
         // Alerte 1: Écritures sans pièce justificative
         $entriesWithoutDocs = EcritureComptable::where('company_id', $companyId)
-            ->where('user_id', auth()->id()) // Filtre utilisateur
             ->when($exerciceId, function($query) use ($exerciceId) {
                 return $query->where('exercices_comptables_id', $exerciceId);
             })
@@ -172,7 +170,6 @@ class ComptaDashboardController extends Controller
 
         // Alerte 3: Solde des comptes de trésorerie négatif (Global ou Perso? "Tous ce que l'admin passe" -> Perso pour le dashboard standard)
         $negativeBalances = EcritureComptable::where('company_id', $companyId)
-            ->where('user_id', auth()->id()) // Filtre utilisateur
             ->when($exerciceId, function($query) use ($exerciceId) {
                 return $query->where('exercices_comptables_id', $exerciceId);
             })

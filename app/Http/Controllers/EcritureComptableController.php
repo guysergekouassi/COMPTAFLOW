@@ -1011,18 +1011,12 @@ class EcritureComptableController extends Controller
             $baseQuery->whereRaw('1 = 0');
         }
 
-        // Logique de filtrage par rôle/permission
-        if (!$user->isSuperAdmin() && !$user->hasPermission('admin.approvals')) {
-            // Un collaborateur ne voit que ses propres écritures (tous statuts)
-            $baseQuery->where('ecriture_comptables.user_id', $user->id);
-        }
-        else {
-            // Un admin voit tout ce qui est validé + ses propres écritures en attente (s'il y en a)
-            $baseQuery->where(function ($q) use ($user) {
-                $q->where('ecriture_comptables.statut', 'approved')
-                    ->orWhere('ecriture_comptables.user_id', $user->id);
-            });
-        }
+        // Tous ceux qui tiennent le dossier voient ce qui y est validé, quel
+        // qu'en soit l'auteur, plus leurs propres écritures encore en attente.
+        $baseQuery->where(function ($q) use ($user) {
+            $q->where('ecriture_comptables.statut', 'approved')
+                ->orWhere('ecriture_comptables.user_id', $user->id);
+        });
 
         if (!empty($data['numero_saisie']))
             $baseQuery->where('ecriture_comptables.n_saisie', 'like', '%' . $data['numero_saisie'] . '%');
