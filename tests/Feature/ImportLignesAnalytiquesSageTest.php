@@ -77,6 +77,34 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         $this->assertSame(['3' => 1], LignesAnalytiquesSage::sansSection($regroupees));
     }
 
+    public function test_six_plans_une_colonne_de_section_par_plan(): void
+    {
+        // Format Sage d'un dossier à six plans : un seul « N° plan analytique »,
+        // six champs « N° section », chacun réglé sur son plan. Chaque ligne
+        // analytique ne remplit que la colonne de son plan.
+        $mapping = ['_header_index' => -1, 'jour' => 0, 'n_saisie' => 1, 'journal' => 2, 'compte' => 3,
+            'debit' => 4, 'credit' => 5, 'axe_analytique' => 6];
+        foreach (LignesAnalytiquesSage::SUFFIXES as $i => $suffixe) {
+            $mapping['section_analytique' . $suffixe] = 7 + $i;
+        }
+        $ligne = fn (string $plan, int $colonne = -1, string $section = '') => array_replace(
+            ['010926', '1771', 'ACH', '605810', '600', '0', $plan, '', '', '', '', '', ''],
+            $colonne >= 0 ? [7 + $colonne => $section] : []
+        );
+
+        $lignes = [$ligne('0')];
+        foreach (range(1, 6) as $plan) {
+            $lignes[] = $ligne((string) $plan, $plan - 1, 'S' . $plan);
+        }
+
+        $regroupees = LignesAnalytiquesSage::regrouper($lignes, $mapping);
+
+        $this->assertCount(1, $regroupees);
+        $this->assertSame(['1', '2', '3', '4', '5', '6'], array_column($regroupees[0][LignesAnalytiquesSage::CLE], 'axe'));
+        $this->assertSame(['S1', 'S2', 'S3', 'S4', 'S5', 'S6'], array_column($regroupees[0][LignesAnalytiquesSage::CLE], 'section'));
+        $this->assertSame([], LignesAnalytiquesSage::sansSection($regroupees));
+    }
+
     public function test_une_ligne_qui_porte_sa_section_seule_reste_une_ecriture(): void
     {
         $lignes = [

@@ -28,6 +28,13 @@ class LignesAnalytiquesSage
     public const CLE = '_ventilations';
 
     /**
+     * Les colonnes « N° section » lues, une par plan : Sage n'écrit la section
+     * d'une ligne que dans le champ réglé sur son plan. Six plans couverts —
+     * un dossier en compte six (07/12/2026).
+     */
+    public const SUFFIXES = ['', '_2', '_3', '_4', '_5', '_6'];
+
+    /**
      * @param  array<int|string, array>  $lignes  lignes brutes du fichier, indexées par n° de ligne
      * @param  array<string, mixed>       $mapping champ => index de colonne
      * @return array<int|string, array> les lignes sans les lignes analytiques, celles-ci rangées sous self::CLE
@@ -35,7 +42,8 @@ class LignesAnalytiquesSage
     public static function regrouper(array $lignes, array $mapping): array
     {
         $avecPlan = self::colonne($mapping, 'axe_analytique');
-        if (!$avecPlan && !self::colonne($mapping, 'section_analytique')) {
+        $avecSection = collect(self::SUFFIXES)->contains(fn ($x) => self::colonne($mapping, 'section_analytique' . $x));
+        if (!$avecPlan && !$avecSection) {
             return $lignes;
         }
 
@@ -74,8 +82,8 @@ class LignesAnalytiquesSage
      */
     private static function section(array $ligne, array $mapping): string
     {
-        foreach (['section_analytique', 'section_analytique_2', 'section_analytique_3'] as $champ) {
-            $v = self::valeur($ligne, $mapping, $champ);
+        foreach (self::SUFFIXES as $suffixe) {
+            $v = self::valeur($ligne, $mapping, 'section_analytique' . $suffixe);
             if ($v !== '') {
                 return $v;
             }

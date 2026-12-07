@@ -1671,6 +1671,48 @@ class AdminConfigController extends Controller
                     'icon' => 'fa-chart-pie',
                     'match' => ['section_3', 'n_section_3', 'section3'],
                     'info' => 'Code de section pour le 3ème axe. Crée une ventilation supplémentaire, indépendante des Axes 1 et 2.'
+                ],
+                'axe_analytique_4' => [
+                    'label' => 'N° Plan Analytique (Axe 4)',
+                    'required' => false,
+                    'icon' => 'fa-sitemap',
+                    'match' => ['plan_analytique_4', 'axe_4', 'axe4'],
+                    'info' => 'Optionnel : uniquement si un 4ème axe doit être ventilé en parallèle sur la même ligne.'
+                ],
+                'section_analytique_4' => [
+                    'label' => 'N° Section (Axe 4)',
+                    'required' => false,
+                    'icon' => 'fa-chart-pie',
+                    'match' => ['section_4', 'n_section_4', 'section4'],
+                    'info' => 'Code de section pour le 4ème axe (format Sage : le champ « N° section » réglé sur le plan 4).'
+                ],
+                'axe_analytique_5' => [
+                    'label' => 'N° Plan Analytique (Axe 5)',
+                    'required' => false,
+                    'icon' => 'fa-sitemap',
+                    'match' => ['plan_analytique_5', 'axe_5', 'axe5'],
+                    'info' => 'Optionnel : uniquement si un 5ème axe doit être ventilé en parallèle sur la même ligne.'
+                ],
+                'section_analytique_5' => [
+                    'label' => 'N° Section (Axe 5)',
+                    'required' => false,
+                    'icon' => 'fa-chart-pie',
+                    'match' => ['section_5', 'n_section_5', 'section5'],
+                    'info' => 'Code de section pour le 5ème axe (format Sage : le champ « N° section » réglé sur le plan 5).'
+                ],
+                'axe_analytique_6' => [
+                    'label' => 'N° Plan Analytique (Axe 6)',
+                    'required' => false,
+                    'icon' => 'fa-sitemap',
+                    'match' => ['plan_analytique_6', 'axe_6', 'axe6'],
+                    'info' => 'Optionnel : uniquement si un 6ème axe doit être ventilé en parallèle sur la même ligne.'
+                ],
+                'section_analytique_6' => [
+                    'label' => 'N° Section (Axe 6)',
+                    'required' => false,
+                    'icon' => 'fa-chart-pie',
+                    'match' => ['section_6', 'n_section_6', 'section6'],
+                    'info' => 'Code de section pour le 6ème axe (format Sage : le champ « N° section » réglé sur le plan 6).'
                 ]
             ]
         ];
@@ -2570,6 +2612,12 @@ class AdminConfigController extends Controller
                 'section_analytique_2' => null,
                 'axe_analytique_3' => null,
                 'section_analytique_3' => null,
+                'axe_analytique_4' => null,
+                'section_analytique_4' => null,
+                'axe_analytique_5' => null,
+                'section_analytique_5' => null,
+                'axe_analytique_6' => null,
+                'section_analytique_6' => null,
             ];
 
             foreach($mapping as $fKey => $cId) {
@@ -3407,7 +3455,7 @@ class AdminConfigController extends Controller
                 // (une paire par axe potentiellement ventilé en parallèle sur cette même ligne)
                 $sectionsResoluesApercu = [];
                 $aVentilerApercu = [];
-                foreach (['', '_2', '_3'] as $suffixe) {
+                foreach (\App\Services\Analytique\LignesAnalytiquesSage::SUFFIXES as $suffixe) {
                     $sectionCodeApercu = strtoupper(trim((string)($row['section_analytique' . $suffixe] ?? '')));
                     if ($sectionCodeApercu !== '') {
                         $aVentilerApercu[] = ['axe' => $row['axe_analytique' . $suffixe] ?? null, 'section' => $sectionCodeApercu, 'montant' => null];
