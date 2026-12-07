@@ -33,6 +33,9 @@ class CorrespondanceSections
     /** @var array<string, array<int, int>> clé d'abrégé => ids, tous axes */
     private array $abreges = [];
 
+    /** @var array<int, array<string, int>> id d'axe => (clé d'abrégé => id) */
+    private array $abregesParAxe = [];
+
     /** @var array<int, string> id de section => libellé de son axe */
     private array $axeDe = [];
 
@@ -50,6 +53,7 @@ class CorrespondanceSections
             $abrege = SectionAnalytique::cleDeCorrespondance($s->abrege);
             if ($abrege !== '') {
                 $this->abreges[$abrege][] = $s->id;
+                $this->abregesParAxe[$s->axe_id][$abrege] ??= $s->id;
             }
             $cle = SectionAnalytique::cleDeCorrespondance($s->code);
             if ($cle === '') {
@@ -76,7 +80,9 @@ class CorrespondanceSections
         if ($axe !== '') {
             $axeId = $this->axes[SectionAnalytique::cleDeCorrespondance($axe)] ?? null;
             if ($axeId) {
-                $id = $this->parAxe[$axeId][$cle] ?? null;
+                // Le numéro, ou à défaut l'abrégé : dans Sage, un plan saisi à
+                // l'envers range le numéro dans l'abrégé (et l'inverse).
+                $id = $this->parAxe[$axeId][$cle] ?? $this->abregesParAxe[$axeId][$cle] ?? null;
 
                 return $id
                     ? [[$id], null]

@@ -181,6 +181,10 @@ class PlanAnalytiqueTest extends TestCase
         $c = new CorrespondanceSections($this->company->id);
         $this->assertSame([[$sud->id], null], $c->resoudre(null, 'S9'));
         $this->assertSame([[$sud->id], null], $c->resoudre('', 'sud'));
+        // Plan saisi à l'envers dans Sage : l'écriture donne le numéro, rangé dans l'abrégé
+        $inverse = SectionAnalytique::create(['axe_id' => $this->projets->id, 'code' => 'BOUTI', 'abrege' => '920000', 'libelle' => 'Boutique', 'company_id' => $this->company->id]);
+        $c = new CorrespondanceSections($this->company->id);
+        $this->assertSame([[$inverse->id], null], $c->resoudre('02', '920000'));
         // Inconnue : une erreur lisible
         $this->assertNotNull($c->resoudre('AGE', 'XX')[1]);
     }
