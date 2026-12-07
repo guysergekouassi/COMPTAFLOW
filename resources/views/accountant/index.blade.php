@@ -838,8 +838,8 @@ body {
                                         <div class="col-md-4">
                                             <label class="dark-label">Étendue de l'accès sur cette comptabilité</label>
                                             <select name="acces" id="assign_acces" class="dark-input" required>
-                                                <option value="total">Accès total (gérant du dossier)</option>
-                                                <option value="habilitations" selected>Habilitations à cocher</option>
+                                                <option value="total" selected>Accès total au dossier (par défaut)</option>
+                                                <option value="habilitations">Restreindre : habilitations à cocher</option>
                                             </select>
                                         </div>
                                     </div>
@@ -1324,8 +1324,8 @@ body {
                 <div class="col-12 member-acces-fields">
                     <label class="dark-label">Étendue de l'accès</label>
                     <select name="acces" id="member_acces" class="dark-input">
-                        <option value="total">Accès total</option>
-                        <option value="habilitations" selected>Habilitations à cocher</option>
+                        <option value="total" selected>Accès total au dossier (par défaut)</option>
+                        <option value="habilitations">Restreindre : habilitations à cocher</option>
                     </select>
                 </div>
                 <div class="col-12 member-acces-fields" id="member_habilitations">

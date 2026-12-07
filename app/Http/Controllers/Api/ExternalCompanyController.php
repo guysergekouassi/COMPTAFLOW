@@ -431,6 +431,12 @@ class ExternalCompanyController extends Controller
             return;
         }
 
+        // Registre absent (migration pas encore jouée) : la liaison par clé
+        // suffit, elle n'a rien à y reporter.
+        if (!\App\Support\SourceDeversement::registrePresent()) {
+            return;
+        }
+
         $application = DB::table('integration_applications')->where('code', 'selflow')->first();
         if (!$application || $application->status !== 'active') {
             return;
@@ -550,7 +556,9 @@ class ExternalCompanyController extends Controller
             'selflow_sync_key_precedente_expire_at' => null,
         ])->save();
 
-        $application = DB::table('integration_applications')->where('code', 'selflow')->first();
+        $application = \App\Support\SourceDeversement::registrePresent()
+            ? DB::table('integration_applications')->where('code', 'selflow')->first()
+            : null;
         if ($application) {
             $now = now();
             DB::table('integration_application_companies')

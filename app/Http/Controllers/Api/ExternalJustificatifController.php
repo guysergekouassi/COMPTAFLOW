@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\EcritureComptable;
+use App\Support\SourceDeversement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,13 +57,40 @@ class ExternalJustificatifController extends Controller
             return response()->json(['success' => false, 'message' => 'L’empreinte SHA-256 ne correspond pas au fichier reçu.'], 422);
         }
 
+        // L'opération est rangée dans l'espace de la source, comme au
+        // déversement des écritures : `OP12` de GESTION-DE-SITES ne désigne
+        // jamais l'`OP12` d'une autre application du même dossier. La source
+        // peut continuer d'envoyer sa clé brute ; le préfixe est posé ici.
+        $source = SourceDeversement::deLaRequete($request, $company);
+        [$operation, $motif] = $source->cle($donnees['operation_source']);
+        if (!$operation) {
+            return response()->json(['success' => false, 'message' => 'Clé d’opération refusée : ' . $motif . '.'], 422);
+        }
+        $brute = trim($donnees['operation_source']);
+
+        // Les lignes de l'opération : sous la clé préfixée, ou — reçues avant
+        // le préfixe — sous la clé brute, parmi les seules lignes de la source.
+        $lignesDeLOperation = function () use ($company, $operation, $brute, $source) {
+            $prefixees = EcritureComptable::withoutGlobalScopes()
+                ->where('company_id', $company->id)
+                ->where('operation_selflow', $operation);
+
+            if ($brute === $operation || (clone $prefixees)->exists()) {
+                return $prefixees;
+            }
+
+            return EcritureComptable::withoutGlobalScopes()
+                ->where('company_id', $company->id)
+                ->where('operation_selflow', $brute)
+                ->where('cle_selflow', 'like', $source->motif());
+        };
+        $donnees['operation_source'] = $operation;
+
         $chemin = null;
 
         try {
-            $resultat = DB::transaction(function () use ($company, $donnees, $contenu, $empreinte, &$chemin) {
-                $lignes = EcritureComptable::withoutGlobalScopes()
-                    ->where('company_id', $company->id)
-                    ->where('operation_selflow', $donnees['operation_source'])
+            $resultat = DB::transaction(function () use ($company, $donnees, $contenu, $empreinte, &$chemin, $lignesDeLOperation) {
+                $lignes = $lignesDeLOperation()
                     ->lockForUpdate()
                     ->get();
 
@@ -88,9 +116,7 @@ class ExternalJustificatifController extends Controller
                         if (hash_equals($hashExistant, $empreinte)) {
                             // Réparer aussi les lignes qui n'auraient pas reçu
                             // le chemin lors d'une ancienne tentative partielle.
-                            EcritureComptable::withoutGlobalScopes()
-                                ->where('company_id', $company->id)
-                                ->where('operation_selflow', $donnees['operation_source'])
+                            $lignesDeLOperation()
                                 ->whereNull('piece_justificatif')
                                 ->update(['piece_justificatif' => $existant]);
 
@@ -127,9 +153,7 @@ class ExternalJustificatifController extends Controller
                     throw new \RuntimeException('Impossible d’enregistrer le fichier PDF.');
                 }
 
-                EcritureComptable::withoutGlobalScopes()
-                    ->where('company_id', $company->id)
-                    ->where('operation_selflow', $donnees['operation_source'])
+                $lignesDeLOperation()
                     ->update(['piece_justificatif' => $chemin]);
 
                 Log::info('Pièce justificative externe rattachée', [
@@ -200,8 +224,13 @@ class ExternalJustificatifController extends Controller
         $company = $request->attributes->get('entreprise_liee');
         abort_unless($company, 401);
 
+        // Une application ne lit que les pièces de ses propres écritures : le
+        // dossier peut porter celles d'autres sources et du comptable.
+        $source = SourceDeversement::deLaRequete($request, $company);
+
         $ecriture = EcritureComptable::withoutGlobalScopes()
             ->where('company_id', $company->id)
+            ->where('cle_selflow', 'like', $source->motif())
             ->findOrFail($id);
 
         return $this->reponseFichierPrive($ecriture->piece_justificatif);

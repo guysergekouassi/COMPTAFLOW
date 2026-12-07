@@ -63,4 +63,10 @@ return [
         'redirect'      => env('GOOGLE_REDIRECT_URI'),
     ],
 
+
+    // Adresse du bouton « Retour à CGA Connect » ; à défaut, le site d'où vient le clic.
+    'cga_connect' => [
+        'url' => env('CGA_CONNECT_URL'),
+    ],
+
 ];

@@ -65,6 +65,27 @@
                             </div>
                         @endif
 
+                        @if(($lignesAnalytiquesRattachees ?? 0) > 0)
+                            <div class="alert border-0 bg-blue-50 text-blue-900 rounded-xl mb-4 d-flex align-items-center gap-3">
+                                <i class="fa-solid fa-chart-pie fs-5"></i>
+                                <div class="text-sm">
+                                    <strong>{{ $lignesAnalytiquesRattachees }} ligne(s) analytique(s)</strong> rattachée(s) à leur écriture :
+                                    elles ne seront pas importées comme des écritures, elles ventilent la ligne qui les précède sur sa section
+                                    (voir « Ventilée sur » dans le détail).
+                                    @if(!empty($lignesAnalytiquesSansSection))
+                                        <div class="mt-2 text-amber-800">
+                                            <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                            Sans N° de section dans le fichier, donc non ventilées :
+                                            @foreach($lignesAnalytiquesSansSection as $plan => $nombre)
+                                                plan {{ $plan }} : {{ $nombre }} ligne(s){{ $loop->last ? '.' : ',' }}
+                                            @endforeach
+                                            Dans Sage, ajoutez au format le champ « N° section » de chaque plan (propriétés : plan 2, plan 3…).
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
+
                         @if($errorCount > 0)
                         <div class="row mb-6">
                             <div class="col-12">

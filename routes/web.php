@@ -14,6 +14,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\JournauxSaisisController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\CgaController;
 use App\Http\Controllers\PlanComptableController;
 use App\Http\Controllers\PlanComptableEcritureController;
 use App\Http\Controllers\PlanTiersEcritureController;
@@ -89,6 +90,12 @@ Route::get('/login', function () {
     return view('login');
 })->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+
+Route::get('/cga_connect/{userId}', [CgaController::class, 'connexion'])
+    ->whereNumber('userId')
+    ->middleware('signed')
+    ->name('cga.connect');
+
 Route::post('/login/company', [AuthController::class, 'loginCompany'])->name('login.company');
 
 // L'activation d'un compte ouvert par `companies/provision`.
@@ -771,6 +778,9 @@ Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datata
 
         Route::get('/sections', [SectionAnalytiqueController::class, 'index'])->name('sections.index');
         Route::post('/sections', [SectionAnalytiqueController::class, 'store'])->name('sections.store');
+        Route::post('/sections/import', [SectionAnalytiqueController::class, 'import'])->name('sections.import');
+        Route::get('/sections/export', [SectionAnalytiqueController::class, 'export'])->name('sections.export');
+        Route::get('/sections/modele', [SectionAnalytiqueController::class, 'modele'])->name('sections.modele');
         Route::put('/sections/{id}', [SectionAnalytiqueController::class, 'update'])->name('sections.update');
         Route::delete('/sections/{id}', [SectionAnalytiqueController::class, 'destroy'])->name('sections.destroy');
 
@@ -782,11 +792,13 @@ Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datata
         Route::get('/balance', [AnalyticalReportController::class, 'balance'])->name('balance');
         Route::post('/balance/generate', [AnalyticalReportController::class, 'generateBalance'])->name('balance.generate');
         Route::post('/balance/preview', [AnalyticalReportController::class, 'previewBalance'])->name('balance.preview');
+        Route::post('/balance/apercu', [AnalyticalReportController::class, 'apercuBalance'])->name('balance.apercu');
         Route::delete('/balance/{id}', [AnalyticalReportController::class, 'destroyBalance'])->name('balance.destroy');
 
         Route::get('/grand-livre', [AnalyticalReportController::class, 'grandLivre'])->name('grand_livre');
         Route::post('/grand-livre/generate', [AnalyticalReportController::class, 'generateGrandLivre'])->name('grand_livre.generate');
         Route::post('/grand-livre/preview', [AnalyticalReportController::class, 'previewGrandLivre'])->name('grand_livre.preview');
+        Route::post('/grand-livre/apercu', [AnalyticalReportController::class, 'apercuGrandLivre'])->name('grand_livre.apercu');
         Route::delete('/grand-livre/{id}', [AnalyticalReportController::class, 'destroyGrandLivre'])->name('grand_livre.destroy');
 
         Route::get('/resultat', [AnalyticalReportController::class, 'resultat'])->name('resultat');
@@ -888,6 +900,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'superadmin'])->group(function () {
 
     Route::get('/superadmin/payloads', [\App\Http\Controllers\Super\SuperAdminPayloadController::class, 'index'])->name('superadmin.payloads.index');
+
     Route::get('/superadmin/payloads/{type}', [\App\Http\Controllers\Super\SuperAdminPayloadController::class, 'telecharger'])->name('superadmin.payloads.download');
 
     // Tableau de Bord Super Admin (Statistiques Globales)

@@ -84,6 +84,9 @@ class ImportCommitJob implements ShouldQueue
             }
         );
 
+        // Les lignes analytiques d'un export Sage rejoignent leur ligne générale.
+        $data = \App\Services\Analytique\LignesAnalytiquesSage::regrouper($data, $mapping);
+
         $totalRows     = count($data);
         $exercice      = ExerciceComptable::find($import->exercice_id);
         $accountDigits = $targetCompany->account_digits ?? 8;
@@ -128,10 +131,9 @@ class ImportCommitJob implements ShouldQueue
         $journalIdToCode = CodeJournal::where('company_id', $targetCompanyId)
             ->pluck('code_journal', 'id')->toArray();
 
-        // Sections analytiques disponibles, indexées par code (majuscules)
-        $sectionsByCode = SectionAnalytique::where('company_id', $targetCompanyId)
-            ->pluck('id', 'code')->toArray();
-        $sectionsByCode = array_change_key_case($sectionsByCode, CASE_UPPER);
+        // Sections analytiques : retrouvées par axe et par code, codes
+        // numériques comparés sans zéros de tête (voir CorrespondanceSections).
+        $correspondanceSections = new \App\Services\Analytique\CorrespondanceSections($targetCompanyId);
 
         // ─────────────────────────────────────────────
         // OPTIMISATION CLÉ : Pré-calcul des compteurs ECR/RAN UNE SEULE FOIS
@@ -427,21 +429,32 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 $nsValue  = $cachedRanNumber;
             }
 
-            // Ventilation analytique portée par la ligne elle-même (format Sage réel).
-            // Plusieurs axes peuvent être ventilés en parallèle sur la MÊME ligne, chacun indépendamment
-            // à 100% du montant de la ligne (même logique que le modal de saisie manuelle).
-            $sectionsIdsResolues = [];
+            // Ventilation analytique :
+            //  - portée par la ligne elle-même : une section par axe, à 100 % du montant ;
+            //  - ou par les lignes analytiques Sage qui la suivent, chacune pour son montant.
+            $montantLigne = abs($debit) >= 0.01 ? abs($debit) : abs($credit);
+            $ventilations = [];
+            $aVentiler = [];
             foreach (['', '_2', '_3'] as $suffixe) {
-                $codeChamp = 'section_analytique' . $suffixe;
-                $sectionCode = strtoupper(trim($rowMapped[$codeChamp] ?? ''));
-                if ($sectionCode === '') continue;
-
-                $sectionIdResolved = $sectionsByCode[$sectionCode] ?? null;
-                if (!$sectionIdResolved) {
-                    $errors[] = "L{$index}: Section analytique '{$sectionCode}' (axe" . ($suffixe ?: ' 1') . ") introuvable. Créez-la d'abord dans Analytique > Sections.";
+                $sectionCode = trim((string) ($rowMapped['section_analytique' . $suffixe] ?? ''));
+                if ($sectionCode !== '') {
+                    $aVentiler[] = ['axe' => $rowMapped['axe_analytique' . $suffixe] ?? null, 'section' => $sectionCode, 'montant' => $montantLigne, 'ligne' => $index];
+                }
+            }
+            foreach (($rowOrig[\App\Services\Analytique\LignesAnalytiquesSage::CLE] ?? []) as $v) {
+                if ($v['section'] !== '') { // sans section : rien à ventiler (signalé à l'aperçu)
+                    $aVentiler[] = $v;
+                }
+            }
+            foreach ($aVentiler as $v) {
+                [$ids, $erreur] = $correspondanceSections->resoudre($v['axe'], $v['section']);
+                if ($erreur) {
+                    $errors[] = "L{$v['ligne']} : {$erreur}.";
                     continue 2; // ligne invalide, on passe à la suivante
                 }
-                $sectionsIdsResolues[] = $sectionIdResolved;
+                foreach ($ids as $sectionId) {
+                    $ventilations[] = ['section_id' => $sectionId, 'montant' => round((float) $v['montant'], 2)];
+                }
             }
 
             // Conserver la ligne mappée validée
@@ -460,7 +473,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 'credit'            => $credit,
                 'libelle'           => strtoupper(trim($rowMapped['libelle'] ?? 'IMPORTATION EXTERNE')),
                 'plan_analytique'   => (isset($rowMapped['plan_analytique']) && $rowMapped['plan_analytique'] == 1) ? 1 : 0,
-                'section_ids'       => $sectionsIdsResolues, // 0, 1, 2 ou 3 sections (une par axe ventilé)
+                'ventilations'      => $ventilations,
             ];
         }
 
@@ -633,7 +646,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                         // ── Ce groupe contient-il au moins une ligne avec une section analytique ? ──
                         $groupeAAnalytique = false;
                         foreach ($rows as $r) {
-                            if (!empty($r['section_ids'])) { $groupeAAnalytique = true; break; }
+                            if (!empty($r['ventilations'])) { $groupeAAnalytique = true; break; }
                         }
 
                         if (!$groupeAAnalytique) {
@@ -682,7 +695,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                     'reference_piece'           => ($r['reference'] !== '') ? $r['reference'] : 'IMPORT',
                                     'plan_comptable_id'         => $r['compte_id'],
                                     'plan_tiers_id'             => $r['tiers_id'],
-                                    'plan_analytique'           => !empty($r['section_ids']) ? 1 : $r['plan_analytique'],
+                                    'plan_analytique'           => !empty($r['ventilations']) ? 1 : $r['plan_analytique'],
                                     'code_journal_id'           => $r['journal_id'],
                                     'journaux_saisis_id'        => $journalSaisiId,
                                     'description_operation'     => $r['libelle'],
@@ -695,14 +708,14 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                 ]);
                                 $importedCount++;
 
-                                // La ligne porte directement ses sections : une ventilation par axe, chacune
-                                // à 100% du montant de la ligne (même principe que le modal manuel : chaque
-                                // axe est indépendant, pas de partage du montant entre les axes).
-                                foreach (($r['section_ids'] ?? []) as $sectionIdA) {
+                                // Une ventilation par section, pour son montant (100 % quand la
+                                // ligne porte elle-même sa section).
+                                $montantEcriture = abs($r['debit'] ?: $r['credit']);
+                                foreach (($r['ventilations'] ?? []) as $v) {
                                     $ecriture->ventilations()->create([
-                                        'section_id'  => $sectionIdA,
-                                        'montant'     => $r['debit'] ?: $r['credit'],
-                                        'pourcentage' => 100,
+                                        'section_id'  => $v['section_id'],
+                                        'montant'     => $v['montant'],
+                                        'pourcentage' => $montantEcriture > 0 ? round($v['montant'] / $montantEcriture * 100, 2) : 100,
                                     ]);
                                 }
                             }
@@ -892,6 +905,14 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             $rowsWithStatus = $staged['rowsWithStatus'] ?? [];
             $importedCount  = 0;
             $errors         = [];
+
+            // Sections analytiques livrées avec le plan comptable (export Sage
+            // « Comptes généraux/analytiques ») : rangées dans leur axe.
+            $bilanSections = null;
+            if (!empty($staged['sectionsDuPlan'])) {
+                $bilanSections = app(\App\Services\Analytique\PlanAnalytiqueFichier::class)
+                    ->importerLignes($staged['sectionsDuPlan'], $targetCompanyId, null);
+            }
 
             $this->updateProgress($import, 15, 'Traitement des lignes…');
 
@@ -1095,12 +1116,18 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 'new_accounts' => ($import->type === 'initial' ? $importedCount : 0),
                 'new_tiers'    => ($import->type === 'tiers' ? $importedCount : 0),
                 'errors'       => [],
-                'warnings'     => [],
+                'warnings'     => $bilanSections ? $bilanSections['erreurs'] : [],
             ];
+
+            $messageSections = $bilanSections
+                ? sprintf(' Plan analytique : %d section(s) créée(s), %d mise(s) à jour%s.',
+                    $bilanSections['crees'], $bilanSections['modifiees'],
+                    $bilanSections['ignorees'] ? ', ' . $bilanSections['ignorees'] . ' ignorée(s)' : '')
+                : '';
 
             $import->update([
                 'status'    => 'committed',
-                'error_log' => "Importation réussie : {$importedCount} enregistrement(s) créé(s).",
+                'error_log' => "Importation réussie : {$importedCount} enregistrement(s) créé(s).{$messageSections}",
                 'metadata'  => array_merge($import->metadata ?? [], [
                     'commit_status'   => 'done',
                     'commit_progress' => 100,

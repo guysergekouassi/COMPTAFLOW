@@ -20,6 +20,7 @@ class AnalyticalReportingService
             ->join('ecriture_comptables as e', 'v.ecriture_id', '=', 'e.id')
             ->join('sections_analytiques as s', 'v.section_id', '=', 's.id')
             ->join('plan_comptables as pc', 'e.plan_comptable_id', '=', 'pc.id')
+            ->leftJoin('axes_analytiques as ax', 's.axe_id', '=', 'ax.id')
             ->where('s.company_id', $companyId)
             ->where('e.company_id', $companyId)
             ->where('pc.company_id', $companyId)
@@ -46,12 +47,16 @@ class AnalyticalReportingService
             's.id as section_id',
             's.code as section_code',
             's.libelle as section_libelle',
+            's.axe_id',
+            'ax.code as axe_code',
+            'ax.libelle as axe_libelle',
             'pc.numero_de_compte',
             'pc.intitule as compte_libelle',
             DB::raw('SUM(CASE WHEN e.debit > 0 THEN v.montant ELSE 0 END) as total_debit'),
             DB::raw('SUM(CASE WHEN e.credit > 0 THEN v.montant ELSE 0 END) as total_credit')
         )
-        ->groupBy('s.id', 's.code', 's.libelle', 'pc.numero_de_compte', 'pc.intitule')
+        ->groupBy('s.id', 's.code', 's.libelle', 's.axe_id', 'ax.code', 'ax.libelle', 'pc.numero_de_compte', 'pc.intitule')
+        ->orderBy('ax.code')
         ->orderBy('s.code')
         ->orderBy('pc.numero_de_compte')
         ->get();
@@ -65,6 +70,9 @@ class AnalyticalReportingService
                     'section_id'      => $row->section_id,
                     'section_code'    => $row->section_code,
                     'section_libelle' => $row->section_libelle,
+                    'axe_id'          => $row->axe_id,
+                    'axe_code'        => $row->axe_code,
+                    'axe_libelle'     => $row->axe_libelle,
                     'total_debit'     => 0,
                     'total_credit'    => 0,
                     'lignes'          => [],
@@ -89,6 +97,7 @@ class AnalyticalReportingService
             ->join('sections_analytiques as s', 'v.section_id', '=', 's.id')
             ->join('plan_comptables as pc', 'e.plan_comptable_id', '=', 'pc.id')
             ->leftJoin('code_journals as cj', 'e.code_journal_id', '=', 'cj.id')
+            ->leftJoin('axes_analytiques as ax', 's.axe_id', '=', 'ax.id')
             ->where('e.company_id', $companyId)
             ->where('pc.company_id', $companyId)
             ->where('e.statut', 'approved');
@@ -112,14 +121,18 @@ class AnalyticalReportingService
             'e.reference_piece',
             'e.n_saisie',
             'e.description_operation',
+            's.id as section_id',
             's.code as section_code',
             's.libelle as section_libelle',
+            'ax.code as axe_code',
+            'ax.libelle as axe_libelle',
             'pc.numero_de_compte',
             'pc.intitule as compte_libelle',
             'v.pourcentage',
             DB::raw('CASE WHEN e.debit > 0 THEN v.montant ELSE 0 END as mouvement_debit'),
             DB::raw('CASE WHEN e.credit > 0 THEN v.montant ELSE 0 END as mouvement_credit')
         )
+        ->orderBy('ax.code')
         ->orderBy('s.code')
         ->orderBy('e.date')
         ->orderBy('e.n_saisie')

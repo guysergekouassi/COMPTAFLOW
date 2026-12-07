@@ -1487,6 +1487,21 @@ class AdminConfigController extends Controller
                     'icon' => 'fa-font',
                     'match' => ['intitule', 'libelle', 'nom', 'desc', 'label', 'designation', 'intitule_compte', 'label_compte', 'accountname', 'libelledelasaisie', 'description', 'nomcompte', 'compte_intitule'],
                     'pattern' => '/^[a-zA-Z]/i'
+                ],
+                // Export Sage « Comptes généraux/analytiques » : une ligne qui porte
+                // un N° de plan est une section analytique de cet axe.
+                'plan_analytique' => [
+                    'label' => 'N° Plan Analytique (sections)',
+                    'required' => false,
+                    'icon' => 'fa-chart-pie',
+                    'match' => ['plan_analytique', 'n_plan_analytique', 'plananalytique', 'no_plan_analytique', 'num_plan_analytique'],
+                    'info' => 'Rempli : la ligne est une section analytique de l\'axe portant ce code (N° compte = N° de la section). Vide : compte général.'
+                ],
+                'abrege' => [
+                    'label' => 'Abrégé (sections analytiques)',
+                    'required' => false,
+                    'icon' => 'fa-tag',
+                    'match' => ['abrege', 'abr', 'abreviation', 'intitule_abrege']
                 ]
             ],
             'tiers' => [
@@ -1973,6 +1988,46 @@ class AdminConfigController extends Controller
 
         $ignoredEmptyLines = count($rawRows) - count($data);
 
+        // Plan comptable Sage « Comptes généraux/analytiques » : les lignes qui
+        // portent un N° de plan sont des sections analytiques, mises de côté.
+        $sectionsDuPlan = [];
+        $sectionsDuPlanApercu = null;
+        $colonnePlan = $mapping['plan_analytique'] ?? null;
+        if ($import->type === 'initial' && $colonnePlan !== null && $colonnePlan !== '' && $colonnePlan !== 'AUTO' && !str_starts_with((string) $colonnePlan, 'FIXED:')) {
+            $valeur = function ($ligne, $champ) use ($mapping) {
+                $c = $mapping[$champ] ?? null;
+                if (array_key_exists($champ, $ligne)) return trim((string) $ligne[$champ]);
+                return ($c === null || $c === '' || $c === 'AUTO' || str_starts_with((string) $c, 'FIXED:')) ? '' : trim((string) ($ligne[(int) $c] ?? ''));
+            };
+            foreach ($data as $cle => $ligne) {
+                $plan = $valeur($ligne, 'plan_analytique');
+                if ($plan === '') continue;
+                $sectionsDuPlan[] = [$plan, $valeur($ligne, 'abrege'), $valeur($ligne, 'intitule'), $valeur($ligne, 'numero_de_compte')];
+                unset($data[$cle]);
+            }
+            if ($sectionsDuPlan) {
+                $codesAxes = \App\Models\AxeAnalytique::where('company_id', $targetCompanyId)->get(['code', 'libelle'])
+                    ->mapWithKeys(fn ($a) => [\App\Models\SectionAnalytique::cleDeCorrespondance($a->code) => $a->libelle]);
+                $parPlan = collect($sectionsDuPlan)->countBy(fn ($l) => $l[0]);
+                $sectionsDuPlanApercu = [
+                    'total' => count($sectionsDuPlan),
+                    'plans' => $parPlan->map(fn ($n, $plan) => [
+                        'plan' => $plan, 'nombre' => $n,
+                        'axe' => $codesAxes[\App\Models\SectionAnalytique::cleDeCorrespondance($plan)] ?? null,
+                    ])->values()->all(),
+                ];
+            }
+        }
+
+        // Écritures : les lignes analytiques d'un export Sage rejoignent leur ligne générale.
+        $lignesAnalytiquesRattachees = 0;
+        $lignesAnalytiquesSansSection = [];
+        if ($import->type === 'courant') {
+            $data = \App\Services\Analytique\LignesAnalytiquesSage::regrouper($data, $mapping);
+            $lignesAnalytiquesRattachees = \App\Services\Analytique\LignesAnalytiquesSage::compter($data);
+            $lignesAnalytiquesSansSection = \App\Services\Analytique\LignesAnalytiquesSage::sansSection($data);
+        }
+
         $allAccounts = PlanComptable::where('company_id', $targetCompanyId)
             ->select('id', 'numero_de_compte', 'intitule', 'numero_original')
             ->get();
@@ -2042,13 +2097,7 @@ class AdminConfigController extends Controller
         }
 
         // --- SECTIONS ANALYTIQUES (pour la ventilation portée directement sur la ligne générale) ---
-        $sectionsByCode = [];
-        \App\Models\SectionAnalytique::where('company_id', $targetCompanyId)
-            ->get(['id', 'code'])
-            ->each(function ($s) use (&$sectionsByCode) {
-                $code = strtoupper(trim($s->code));
-                if ($code !== '') $sectionsByCode[$code] = $s->id;
-            });
+        $correspondanceSections = new \App\Services\Analytique\CorrespondanceSections($targetCompanyId);
 
         // --- DICTIONNAIRES DE CORRESPONDANCE (AUTO-LOOKUP) ---
         $accountMapping = [];
@@ -2548,6 +2597,8 @@ class AdminConfigController extends Controller
             } elseif (empty($processedRow['libelle']) && !empty($processedRow['intitule'])) {
                 $processedRow['libelle'] = $processedRow['intitule'];
             }
+
+            $processedRow['_ventilations'] = $rowRaw[\App\Services\Analytique\LignesAnalytiquesSage::CLE] ?? [];
 
             // On bascule sur le tableau nommé
             $row = $processedRow;
@@ -3355,20 +3406,30 @@ class AdminConfigController extends Controller
                 // Information (non bloquante) : la ligne porte-t-elle une ou plusieurs ventilations analytiques ?
                 // (une paire par axe potentiellement ventilé en parallèle sur cette même ligne)
                 $sectionsResoluesApercu = [];
+                $aVentilerApercu = [];
                 foreach (['', '_2', '_3'] as $suffixe) {
-                    $codeChamp = 'section_analytique' . $suffixe;
-                    $sectionCodeApercu = strtoupper(trim((string)($row[$codeChamp] ?? '')));
-                    if ($sectionCodeApercu === '') continue;
-
-                    if (!isset($sectionsByCode[$sectionCodeApercu])) {
-                        $errors[] = "Section analytique inconnue (axe" . ($suffixe ?: ' 1') . ") : {$sectionCodeApercu} (créez-la d'abord dans Analytique > Sections)";
+                    $sectionCodeApercu = strtoupper(trim((string)($row['section_analytique' . $suffixe] ?? '')));
+                    if ($sectionCodeApercu !== '') {
+                        $aVentilerApercu[] = ['axe' => $row['axe_analytique' . $suffixe] ?? null, 'section' => $sectionCodeApercu, 'montant' => null];
+                    }
+                }
+                foreach (($row['_ventilations'] ?? []) as $v) {
+                    if ($v['section'] !== '') {
+                        $aVentilerApercu[] = $v;
+                    }
+                }
+                foreach ($aVentilerApercu as $v) {
+                    [, $erreur] = $correspondanceSections->resoudre($v['axe'], $v['section']);
+                    if ($erreur) {
+                        $errors[] = "Analytique : {$erreur}";
                     } else {
-                        $sectionsResoluesApercu[] = $sectionCodeApercu;
+                        $sectionsResoluesApercu[] = $v['section'] . ($v['montant'] !== null ? ' (' . number_format($v['montant'], 0, ',', ' ') . ')' : '');
                     }
                 }
                 if (!empty($sectionsResoluesApercu)) {
                     $row['section_resolue_info'] = "Ventilée sur : " . implode(', ', $sectionsResoluesApercu);
                 }
+                unset($row['_ventilations']);
 
                 // 1. Journal
                 if (!empty($rowJournal)) {
@@ -3878,7 +3939,8 @@ class AdminConfigController extends Controller
                 'duplicateCount' => $duplicateCount,
                 'user' => $user,
                 'accountDigits' => $accountDigits,
-                'viewStats' => $viewStats
+                'viewStats' => $viewStats,
+                'sectionsDuPlan' => $sectionsDuPlan,
             ];
         }
 
@@ -3890,7 +3952,7 @@ class AdminConfigController extends Controller
                 'currentPage', 'totalPages', 'totalRows', 'perPage',
                 'statusFilter', 'searchFilter', 'mapping',
                 'missingAccounts', 'missingJournals', 'missingTiers',
-                'viewStats'
+                'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
             ));
         }
 
@@ -3901,7 +3963,7 @@ class AdminConfigController extends Controller
             'currentPage', 'totalPages', 'totalRows', 'perPage',
             'statusFilter', 'searchFilter', 'mapping',
             'missingAccounts', 'missingJournals', 'missingTiers',
-            'viewStats'
+            'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
         ));
     }
 

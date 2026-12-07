@@ -337,8 +337,15 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Vérifier si la section sauvegardée existe bien pour cet utilisateur (permission)
     let sectionToActivate = 'pilotage'; 
-    
-    if (savedSection && document.querySelector(`.nav-h-item[data-target="${savedSection}"]`) && document.querySelector(`.nav-h-item[data-target="${savedSection}"]`).style.display !== 'none') {
+
+    // La page ouverte décide de l'onglet : une page analytique reste sous
+    // « Analytique », quel que soit l'onglet consulté auparavant.
+    const lienCourant = document.querySelector('.sidebar-new .menu-section .menu-link-new.active');
+    const sectionCourante = lienCourant ? lienCourant.closest('.menu-section')?.getAttribute('data-section-id') : null;
+
+    if (sectionCourante && document.querySelector(`.nav-h-item[data-target="${sectionCourante}"]`)) {
+        sectionToActivate = sectionCourante;
+    } else if (savedSection && document.querySelector(`.nav-h-item[data-target="${savedSection}"]`) && document.querySelector(`.nav-h-item[data-target="${savedSection}"]`).style.display !== 'none') {
         sectionToActivate = savedSection;
     } else {
         // Trouver la première section visible

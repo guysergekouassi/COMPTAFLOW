@@ -123,6 +123,28 @@
                             </div>
                         @endif
 
+                        @if(!empty($sectionsDuPlanApercu))
+                            <div class="alert border-0 bg-amber-50 text-amber-900 rounded-xl mb-4">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="fa-solid fa-chart-pie"></i>
+                                    <strong>{{ $sectionsDuPlanApercu['total'] }} section(s) analytique(s)</strong> repérée(s) (lignes avec un N° plan analytique) :
+                                    elles seront créées ou mises à jour dans le plan analytique, pas dans le plan comptable.
+                                </div>
+                                <ul class="mb-0 text-sm">
+                                    @foreach($sectionsDuPlanApercu['plans'] as $plan)
+                                        <li>
+                                            Plan <strong>{{ $plan['plan'] }}</strong> : {{ $plan['nombre'] }} section(s)
+                                            @if($plan['axe'])
+                                                → axe <strong>{{ $plan['axe'] }}</strong>
+                                            @else
+                                                → <span class="text-rose-700 font-bold">aucun axe n'a le code {{ $plan['plan'] }}</span> : créez-le dans Analytique › Axes (code {{ $plan['plan'] }}), sinon ces sections seront ignorées.
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
                         @if($errorCount > 0)
                         <div class="row mb-6">
                             <div class="col-12">

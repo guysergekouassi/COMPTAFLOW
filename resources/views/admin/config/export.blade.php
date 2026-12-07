@@ -98,7 +98,7 @@
                             <div class="tab-pane fade show active" id="tabReferentiels">
                                 <div class="row g-6">
                                     <!-- Carte Plan Comptable -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div class="glass-card p-6 h-100">
                                             <div class="d-flex align-items-center mb-4">
                                                 <div class="p-3 rounded-xl bg-blue-50 text-blue-600 me-3">
@@ -126,7 +126,7 @@
                                     </div>
 
                                     <!-- Carte Plan Tiers -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div class="glass-card p-6 h-100">
                                             <div class="d-flex align-items-center mb-4">
                                                 <div class="p-3 rounded-xl bg-indigo-50 text-indigo-600 me-3">
@@ -153,7 +153,7 @@
                                     </div>
 
                                     <!-- Carte Codes Journaux -->
-                                    <div class="col-md-4">
+                                    <div class="col-md-6 col-xl-3">
                                         <div class="glass-card p-6 h-100">
                                             <div class="d-flex align-items-center mb-4">
                                                 <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600 me-3">
@@ -174,6 +174,34 @@
                                                 </div>
                                                 <button class="btn btn-primary w-100 rounded-xl py-2 font-bold">
                                                     <i class="fa-solid fa-download me-2"></i> Exporter
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+
+                                    <!-- Carte Plan Analytique -->
+                                    <div class="col-md-6 col-xl-3">
+                                        <div class="glass-card p-6 h-100">
+                                            <div class="d-flex align-items-center mb-4">
+                                                <div class="p-3 rounded-xl bg-amber-50 text-amber-600 me-3">
+                                                    <i class="fa-solid fa-chart-pie fa-xl"></i>
+                                                </div>
+                                                <h5 class="font-bold mb-0">Plan Analytique</h5>
+                                            </div>
+                                            <p class="text-slate-500 text-sm mb-6">Sections analytiques en 4 colonnes, au même format que l'import : le fichier se réimporte tel quel.</p>
+                                            @php $axesImport = \App\Models\AxeAnalytique::where('company_id', session('current_company_id', auth()->user()->company_id))->orderBy('code')->get(); @endphp
+                                            <form action="{{ route('analytique.sections.export') }}" method="GET">
+                                                <div class="mb-4">
+                                                    <label class="form-label text-xs font-black text-slate-400 uppercase">Axe</label>
+                                                    <select name="axe_id" class="form-select rounded-xl border-slate-200" placeholder="Tous les axes">
+                                                        <option value="">Tous les axes</option>
+                                                        @foreach($axesImport as $axeImport)
+                                                            <option value="{{ $axeImport->id }}">{{ $axeImport->code }} - {{ $axeImport->libelle }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <button type="submit" class="btn w-100 rounded-xl py-2 font-bold shadow-lg shadow-amber-500/20 text-white" style="background:#d97706;">
+                                                    <i class="fa-solid fa-download me-2"></i> Exporter (Excel)
                                                 </button>
                                             </form>
                                         </div>

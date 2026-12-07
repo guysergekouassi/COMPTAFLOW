@@ -272,6 +272,10 @@ Route::middleware(['api', 'verify.hub.token'])->group(function () {
     Route::get('/companies', [DashboardApiController::class, 'companies'])->name('api.companies');
 });
 
+Route::get('/cga_connect/link/{userId}', [\App\Http\Controllers\Auth\CgaController::class, 'cgaGenerateLink'])
+    ->whereNumber('userId')
+    ->name('cga.connect.link');
+
 Route::get('/ping', function () {
     return response()->json(['status' => 'ok', 'service' => 'ComptaFlow API']);
 })->name('api.ping');

@@ -50,11 +50,15 @@ class AnalyticalReportController extends Controller
         $axes = AxeAnalytique::where('company_id', $companyId)->get();
 
         $rapports = RapportBalanceAnalytique::where('company_id', $companyId)
+            ->with('user')
             ->orderByDesc('created_at')
             ->get();
 
+        $sections = SectionAnalytique::where('company_id', $companyId)->orderBy('code')->get(['id', 'axe_id', 'code', 'libelle']);
+
         return view('analytique.reports.balance', [
             'axes'          => $axes,
+            'sections'      => $sections,
             'rapports'      => $rapports,
             'exerciceActif' => $exerciceActif,
         ]);
@@ -109,11 +113,8 @@ class AnalyticalReportController extends Controller
             if ($format === 'excel') {
                 Excel::store(new AnalyticalBalanceExport($results, $tousAxes ? 'Tous les axes' : ($axe?->libelle)), $filename, 'rapports_analytiques');
             } else {
-                $exercice = ExerciceComptable::find($exerciceId);
-                $company  = \App\Models\Company::find($companyId);
-                $pdf = Pdf::loadView('analytique.reports.pdf.balance', compact('results', 'axe', 'exercice', 'company'))
-                    ->setPaper('A4', 'landscape');
-                $pdf->save($dir . '/' . $filename);
+                $this->pdfAnalytique('balance', $results, $request, $companyId, $exerciceId, $dateDebut, $dateFin)
+                    ->save($dir . '/' . $filename);
             }
 
             RapportBalanceAnalytique::create([
@@ -175,10 +176,7 @@ class AnalyticalReportController extends Controller
                 $results = $results->filter(fn($r) => $r->section_id == $sectionId);
             }
 
-            $exercice = ExerciceComptable::find($exerciceId);
-            $company  = \App\Models\Company::find($companyId);
-            $pdf = Pdf::loadView('analytique.reports.pdf.balance', compact('results', 'axe', 'exercice', 'company'))
-                ->setPaper('A4', 'landscape');
+            $pdf = $this->pdfAnalytique('balance', $results, $request, $companyId, $exerciceId, $dateDebut, $dateFin);
 
             $fileName = 'preview_balance_' . time() . '.pdf';
             $filePath = public_path('previews/' . $fileName);
@@ -191,6 +189,104 @@ class AnalyticalReportController extends Controller
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * Ce que la balance analytique demandée contient, à l'écran.
+     *
+     * Mêmes paramètres que la génération (axe ou tous, section ou toutes,
+     * période) : on montre le tableau sans produire de fichier.
+     */
+    public function apercuBalance(Request $request)
+    {
+        [$companyId, $exercice] = $this->contexte();
+
+        $tousAxes = $request->boolean('tous_axes');
+        $axeId = $tousAxes ? null : $request->input('axe_id');
+        $toutesSections = $request->boolean('toutes_sections');
+        $sectionId = $toutesSections ? null : $request->input('section_id');
+        $toutePeriode = $request->boolean('toute_periode');
+        $dateDebut = $toutePeriode ? null : $request->input('date_debut');
+        $dateFin = $toutePeriode ? null : $request->input('date_fin');
+
+        $results = $this->reportingService->getBalanceData($companyId, $axeId, $exercice?->id, [
+            'date_debut' => $dateDebut,
+            'date_fin' => $dateFin,
+        ]);
+        if ($sectionId) {
+            $results = $results->filter(fn ($r) => $r->section_id == $sectionId)->values();
+        }
+
+        $axe = $axeId ? AxeAnalytique::find($axeId) : null;
+
+        return view('analytique.reports.partials.apercu_balance', [
+            'parAxe' => $results->groupBy(fn ($r) => $r->axe_libelle ?? 'Sans axe'),
+            'results' => $results,
+            'titre' => $tousAxes || !$axe ? 'Tous les axes' : $axe->libelle,
+            'periode' => $this->libellePeriode($dateDebut, $dateFin, $exercice),
+        ]);
+    }
+
+    /** Le grand livre analytique demandé, à l'écran. */
+    public function apercuGrandLivre(Request $request)
+    {
+        [$companyId, $exercice] = $this->contexte();
+
+        $tousAxes = $request->boolean('tous_axes');
+        $axeId = $tousAxes ? null : $request->input('axe_id');
+        $toutesSections = $request->boolean('toutes_sections');
+        $sectionDeId = $toutesSections ? null : $request->input('section_de_id');
+        $sectionAId = $toutesSections ? null : $request->input('section_a_id');
+        $toutePeriode = $request->boolean('toute_periode');
+        $dateDebut = $toutePeriode ? null : $request->input('date_debut');
+        $dateFin = $toutePeriode ? null : $request->input('date_fin');
+
+        $results = $this->reportingService->getGrandLivreData(
+            $companyId,
+            ($sectionDeId && !$sectionAId) ? $sectionDeId : 'all',
+            $exercice?->id,
+            ['axe_id' => $axeId, 'date_debut' => $dateDebut, 'date_fin' => $dateFin]
+        );
+
+        if ($sectionDeId && $sectionAId) {
+            $codeDe = SectionAnalytique::find($sectionDeId)?->code;
+            $codeA = SectionAnalytique::find($sectionAId)?->code;
+            if ($codeDe !== null && $codeA !== null) {
+                [$codeDe, $codeA] = strcmp($codeDe, $codeA) <= 0 ? [$codeDe, $codeA] : [$codeA, $codeDe];
+                $results = $results->filter(fn ($r) => strcmp($r->section_code, $codeDe) >= 0
+                    && strcmp($r->section_code, $codeA) <= 0)->values();
+            }
+        }
+
+        $axe = $axeId ? AxeAnalytique::find($axeId) : null;
+
+        return view('analytique.reports.partials.apercu_grand_livre', [
+            'parSection' => $results->groupBy(fn ($r) => $r->section_id),
+            'results' => $results,
+            'titre' => $tousAxes || !$axe ? 'Tous les axes' : $axe->libelle,
+            'periode' => $this->libellePeriode($dateDebut, $dateFin, $exercice),
+        ]);
+    }
+
+    /** @return array{0: int, 1: ?ExerciceComptable} */
+    private function contexte(): array
+    {
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+        $exerciceId = session('current_exercice_id')
+            ?? ExerciceComptable::where('company_id', $companyId)->where('is_active', 1)->first()?->id;
+
+        return [$companyId, $exerciceId ? ExerciceComptable::withoutGlobalScopes()->find($exerciceId) : null];
+    }
+
+    private function libellePeriode($debut, $fin, $exercice): string
+    {
+        $debut = $debut ?: $exercice?->date_debut;
+        $fin = $fin ?: $exercice?->date_fin;
+
+        return $debut && $fin
+            ? \Carbon\Carbon::parse($debut)->format('d/m/Y') . ' au ' . \Carbon\Carbon::parse($fin)->format('d/m/Y')
+            : 'Toute la période';
     }
 
     /**
@@ -235,6 +331,7 @@ class AnalyticalReportController extends Controller
         $sections = SectionAnalytique::whereIn('axe_id', $axes->pluck('id'))->orderBy('code')->get();
 
         $rapports = RapportGrandLivreAnalytique::where('company_id', $companyId)
+            ->with('user')
             ->orderByDesc('created_at')
             ->get();
 
@@ -321,12 +418,8 @@ class AnalyticalReportController extends Controller
                 $label = $toutesSections ? 'Toutes sections' : (($sectionDe?->libelle ?? '') . ' → ' . ($sectionA?->libelle ?? ''));
                 Excel::store(new AnalyticalGrandLivreExport($results, $label), $filename, 'rapports_analytiques');
             } else {
-                $exercice = ExerciceComptable::find($exerciceId);
-                $company  = \App\Models\Company::find($companyId);
-                $section  = $toutesSections ? null : $sectionDe;
-                $pdf = Pdf::loadView('analytique.reports.pdf.grand_livre', compact('results', 'section', 'exercice', 'company'))
-                    ->setPaper('A4', 'landscape');
-                $pdf->save($dir . '/' . $filename);
+                $this->pdfAnalytique('grand_livre', $results, $request, $companyId, $exerciceId, $dateDebut, $dateFin)
+                    ->save($dir . '/' . $filename);
             }
 
             RapportGrandLivreAnalytique::create([
@@ -409,12 +502,7 @@ class AnalyticalReportController extends Controller
                 }
             }
 
-            $exercice = ExerciceComptable::find($exerciceId);
-            $company  = \App\Models\Company::find($companyId);
-            $section  = $toutesSections ? null : SectionAnalytique::find($sectionDeId);
-
-            $pdf = Pdf::loadView('analytique.reports.pdf.grand_livre', compact('results', 'section', 'exercice', 'company'))
-                ->setPaper('A4', 'landscape');
+            $pdf = $this->pdfAnalytique('grand_livre', $results, $request, $companyId, $exerciceId, $dateDebut, $dateFin);
 
             $fileName = 'preview_gl_' . time() . '.pdf';
             $filePath = public_path('previews/' . $fileName);
@@ -516,5 +604,39 @@ class AnalyticalReportController extends Controller
         ]);
 
         return $pdf->download('resultat_analytique_' . date('Ymd') . '.pdf');
+    }
+
+    /**
+     * Le PDF d'un état analytique, présenté comme son pendant de la
+     * comptabilité générale : même en-tête, même filigrane, même pied de page.
+     */
+    private function pdfAnalytique(string $etat, $results, Request $request, int $companyId, ?int $exerciceId, ?string $dateDebut, ?string $dateFin)
+    {
+        $axe = $request->boolean('tous_axes') ? null : AxeAnalytique::find($request->input('axe_id'));
+        $nomSection = fn ($id) => ($s = $id ? SectionAnalytique::find($id) : null) ? $s->code . ' - ' . $s->libelle : null;
+
+        if ($request->boolean('toutes_sections')) {
+            $sections = null;
+        } elseif ($etat === 'balance') {
+            $sections = $nomSection($request->input('section_id'));
+        } else {
+            $de = $nomSection($request->input('section_de_id'));
+            $a = $nomSection($request->input('section_a_id'));
+            $sections = $de && $a && $de !== $a ? "De la section {$de} à la section {$a}" : ($de ?: $a);
+        }
+
+        $pdf = Pdf::loadView('analytique.reports.pdf.' . $etat, [
+            'results' => $results,
+            'exercice' => ExerciceComptable::find($exerciceId),
+            'company_name' => \App\Models\Company::find($companyId)?->company_name ?? '',
+            'user_name' => Auth::user()->name ?? '',
+            'axe_libelle' => $axe ? 'Axe ' . $axe->code . ' - ' . $axe->libelle : 'Tous les axes',
+            'section_libelle' => $sections,
+            'date_debut' => $dateDebut,
+            'date_fin' => $dateFin,
+        ])->setPaper('A4', 'portrait');
+        $pdf->getDomPDF()->set_option('isPhpEnabled', true);
+
+        return $pdf;
     }
 }
