@@ -272,11 +272,8 @@ Route::middleware(['api', 'verify.hub.token'])->group(function () {
     Route::get('/companies', [DashboardApiController::class, 'companies'])->name('api.companies');
 });
 
-// CGA Connect : l'application CGA, avec sa clé (X-CGA-Key), obtient le lien
-// signé qui ouvrira la session de l'utilisateur.
 Route::get('/cga_connect/link/{userId}', [\App\Http\Controllers\Auth\CgaController::class, 'cgaGenerateLink'])
     ->whereNumber('userId')
-    ->middleware(['cga.cle', 'throttle:60,1'])
     ->name('cga.connect.link');
 
 Route::get('/ping', function () {

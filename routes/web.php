@@ -14,6 +14,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\JournauxSaisisController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\CgaController;
 use App\Http\Controllers\PlanComptableController;
 use App\Http\Controllers\PlanComptableEcritureController;
 use App\Http\Controllers\PlanTiersEcritureController;
@@ -90,11 +91,11 @@ Route::get('/login', function () {
 })->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 
-// CGA Connect : le lien signé (5 minutes) délivré par l'API ouvre la session.
-Route::get('/cga_connect/{userId}', [\App\Http\Controllers\Auth\CgaController::class, 'connexion'])
+Route::get('/cga_connect/{userId}', [CgaController::class, 'connexion'])
     ->whereNumber('userId')
-    ->middleware(['signed', 'throttle:30,1'])
+    ->middleware('signed')
     ->name('cga.connect');
+
 Route::post('/login/company', [AuthController::class, 'loginCompany'])->name('login.company');
 
 // L'activation d'un compte ouvert par `companies/provision`.
@@ -900,12 +901,6 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
     Route::get('/superadmin/payloads', [\App\Http\Controllers\Super\SuperAdminPayloadController::class, 'index'])->name('superadmin.payloads.index');
 
-    // CGA Connect : clé, retrait, réactivation, test et journal.
-    Route::get('/superadmin/cga-connect', [\App\Http\Controllers\Super\SuperAdminCgaController::class, 'index'])->name('superadmin.cga.index');
-    Route::post('/superadmin/cga-connect/cle', [\App\Http\Controllers\Super\SuperAdminCgaController::class, 'genererCle'])->name('superadmin.cga.cle');
-    Route::post('/superadmin/cga-connect/retirer', [\App\Http\Controllers\Super\SuperAdminCgaController::class, 'retirer'])->name('superadmin.cga.retirer');
-    Route::post('/superadmin/cga-connect/reactiver', [\App\Http\Controllers\Super\SuperAdminCgaController::class, 'reactiver'])->name('superadmin.cga.reactiver');
-    Route::post('/superadmin/cga-connect/tester', [\App\Http\Controllers\Super\SuperAdminCgaController::class, 'tester'])->name('superadmin.cga.tester');
     Route::get('/superadmin/payloads/{type}', [\App\Http\Controllers\Super\SuperAdminPayloadController::class, 'telecharger'])->name('superadmin.payloads.download');
 
     // Tableau de Bord Super Admin (Statistiques Globales)
