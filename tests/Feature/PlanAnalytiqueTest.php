@@ -104,13 +104,37 @@ class PlanAnalytiqueTest extends TestCase
         $this->assertSame('ADBoutique', $boutique->libelle);
     }
 
-    public function test_limport_cree_puis_met_a_jour_sans_doubler(): void
+    public function test_limport_pose_les_sections_dans_chaque_axe_choisi(): void
     {
         $this->post(route('analytique.sections.import'), [
-            'axe_id' => $this->agences->id,
+            'axe_ids' => [$this->agences->id, $this->projets->id],
             'fichier' => $this->fichier([
                 ['N° plan analytique', 'Abrégé', 'Intitulé', 'N° compte analytique'],
-                ['', 'NORD', 'Agence Nord', '0101'],
+                ['9', 'Boutique', 'ADBoutique', 'BOUTI'],
+            ]),
+        ])->assertSessionHas('success');
+
+        $this->assertEqualsCanonicalizing(
+            [$this->agences->id, $this->projets->id],
+            SectionAnalytique::where('code', 'BOUTI')->pluck('axe_id')->all()
+        );
+    }
+
+    public function test_la_liste_du_numero_propose_le_plan_comptable(): void
+    {
+        \App\Models\PlanComptable::create(['company_id' => $this->company->id, 'user_id' => $this->user->id, 'numero_de_compte' => '60110000', 'intitule' => 'ACHATS']);
+
+        $this->get(route('analytique.sections.index'))->assertOk()
+            ->assertSee('60110000 - ACHATS')->assertSee('Saisie libre');
+    }
+
+    public function test_limport_cree_puis_met_a_jour_sans_doubler(): void
+    {
+        // Aucun axe choisi : chaque ligne va dans l'axe de son N° plan.
+        $this->post(route('analytique.sections.import'), [
+            'fichier' => $this->fichier([
+                ['N° plan analytique', 'Abrégé', 'Intitulé', 'N° compte analytique'],
+                ['AGE', 'NORD', 'Agence Nord', '0101'],
                 ['02', 'CHT', 'Chantier A', 'P-A'],
                 ['ZZ', 'X', 'Axe inconnu', 'Q1'],
             ]),

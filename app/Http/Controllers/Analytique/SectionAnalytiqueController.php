@@ -28,16 +28,22 @@ class SectionAnalytiqueController extends Controller
         
         $totalSections = $sections->count();
 
-        return view('analytique.sections.index', compact('sections', 'axes', 'totalSections'));
+        // Liste du N° compte analytique : le plan comptable, puis les numéros
+        // de section déjà saisis hors plan comptable.
+        $comptes = \App\Models\PlanComptable::where('company_id', $companyId)
+            ->orderBy('numero_de_compte')
+            ->get(['numero_de_compte', 'intitule']);
+        $dejaListes = $comptes->pluck('numero_de_compte')->map(fn ($n) => SectionAnalytique::cleDeCorrespondance($n))->flip();
+        $numerosLibres = SectionAnalytique::where('company_id', $companyId)
+            ->orderBy('code')
+            ->get(['code', 'libelle'])
+            ->unique(fn ($s) => SectionAnalytique::cleDeCorrespondance($s->code))
+            ->reject(fn ($s) => $dejaListes->has(SectionAnalytique::cleDeCorrespondance($s->code)))
+            ->values();
+
+        return view('analytique.sections.index', compact('sections', 'axes', 'totalSections', 'comptes', 'numerosLibres'));
     }
 
-    /**
-     * Crée une section, dans un ou plusieurs axes à la fois.
-     *
-     * Une même section (même code, même nom) peut servir à plusieurs axes :
-     * elle est posée dans chacun. La ventilation se fait axe par axe, chacun à
-     * 100 % : chaque axe garde donc sa propre fiche de la section.
-     */
     /**
      * Crée la section dans un ou plusieurs axes (plans analytiques).
      *
@@ -113,8 +119,12 @@ class SectionAnalytiqueController extends Controller
     {
         $companyId = Session::get('current_company_id') ?? auth()->user()->company_id;
 
+        if ($request->filled('axe_id') && !$request->filled('axe_ids')) {
+            $request->merge(['axe_ids' => [$request->input('axe_id')]]);
+        }
         $request->validate([
-            'axe_id' => ['nullable', Rule::exists('axes_analytiques', 'id')->where('company_id', $companyId)],
+            'axe_ids' => 'nullable|array',
+            'axe_ids.*' => [Rule::exists('axes_analytiques', 'id')->where('company_id', $companyId)],
             'fichier' => 'required|file|max:10240',
         ], [
             'fichier.required' => 'Choisissez le fichier du plan analytique.',
@@ -127,7 +137,7 @@ class SectionAnalytiqueController extends Controller
         $bilan = $fichier->importer(
             $request->file('fichier')->getRealPath(),
             (int) $companyId,
-            $request->axe_id ? (int) $request->axe_id : null,
+            array_map('intval', (array) $request->input('axe_ids', [])),
             $request->file('fichier')->getClientOriginalName()
         );
 
@@ -136,7 +146,7 @@ class SectionAnalytiqueController extends Controller
             $message .= sprintf(' %d ligne(s) ignorée(s).', $bilan['ignorees']);
         }
 
-        return redirect()->route('analytique.sections.index', array_filter(['axe_id' => $request->axe_id]))
+        return redirect()->route('analytique.sections.index')
             ->with($bilan['crees'] + $bilan['modifiees'] ? 'success' : 'error', $message)
             ->with('erreurs_import', array_slice($bilan['erreurs'], 0, 50));
     }

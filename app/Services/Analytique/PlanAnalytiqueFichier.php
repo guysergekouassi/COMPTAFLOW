@@ -34,9 +34,13 @@ class PlanAnalytiqueFichier
     /**
      * @return array{crees: int, modifiees: int, ignorees: int, erreurs: array<int, string>}
      */
-    public function importer(string $chemin, int $companyId, ?int $axeParDefautId, ?string $nomOriginal = null): array
+    /**
+     * @param  int|array<int, int>|null $axesChoisis axes choisis à l'écran : chaque
+     *         section du fichier y est posée ; aucun = l'axe du N° plan de la ligne
+     */
+    public function importer(string $chemin, int $companyId, int|array|null $axesChoisis, ?string $nomOriginal = null): array
     {
-        return $this->importerLignes($this->lire($chemin, $nomOriginal), $companyId, $axeParDefautId);
+        return $this->importerLignes($this->lire($chemin, $nomOriginal), $companyId, $axesChoisis);
     }
 
     /**
@@ -93,8 +97,10 @@ class PlanAnalytiqueFichier
      * @param  array<int, array<int, mixed>> $lignes [plan, abrégé, intitulé, numéro]
      * @return array{crees: int, modifiees: int, ignorees: int, erreurs: array<int, string>}
      */
-    public function importerLignes(array $lignes, int $companyId, ?int $axeParDefautId): array
+    public function importerLignes(array $lignes, int $companyId, int|array|null $axesChoisis): array
     {
+        $axesChoisis = array_values(array_filter(array_map('intval', (array) $axesChoisis)));
+
 
         $axes = [];
         $nomsAxes = [];
@@ -111,7 +117,7 @@ class PlanAnalytiqueFichier
 
         $bilan = ['crees' => 0, 'modifiees' => 0, 'ignorees' => 0, 'erreurs' => []];
 
-        DB::transaction(function () use ($lignes, $axes, $nomsAxes, &$existantes, $companyId, $axeParDefautId, &$bilan) {
+        DB::transaction(function () use ($lignes, $axes, $nomsAxes, &$existantes, $companyId, $axesChoisis, &$bilan) {
             foreach ($lignes as $i => $ligne) {
                 $numero = $i + 1;
                 [$axeLu, $abrege, $intitule, $code] = array_map(
@@ -134,34 +140,39 @@ class PlanAnalytiqueFichier
                     continue;
                 }
 
-                $axeId = $axeLu !== ''
-                    ? ($axes[SectionAnalytique::cleDeCorrespondance($axeLu)] ?? null)
-                    : $axeParDefautId;
-
-                if (!$axeId) {
+                // Axes choisis à l'écran : la section va dans chacun.
+                // Sinon : l'axe dont le code est le N° plan de la ligne.
+                if ($axesChoisis) {
+                    $axesLigne = $axesChoisis;
+                } elseif ($axeLu !== '' && isset($axes[SectionAnalytique::cleDeCorrespondance($axeLu)])) {
+                    $axesLigne = [$axes[SectionAnalytique::cleDeCorrespondance($axeLu)]];
+                } else {
                     $bilan['erreurs'][] = $axeLu !== ''
-                        ? "Ligne {$numero} : axe « {$axeLu} » inconnu. Créez-le d'abord, ou videz la colonne pour utiliser l'axe choisi."
-                        : "Ligne {$numero} : aucun axe indiqué. Choisissez l'axe avant d'importer.";
+                        ? "Ligne {$numero} : aucun axe n'a le code « {$axeLu} ». Créez-le (code {$axeLu}), ou choisissez les axes avant d'importer."
+                        : "Ligne {$numero} : aucun N° plan analytique. Choisissez les axes avant d'importer.";
                     $bilan['ignorees']++;
                     continue;
                 }
 
                 $libelle = $intitule !== '' ? $intitule : ($abrege !== '' ? $abrege : $code);
                 $cle = SectionAnalytique::cleDeCorrespondance($code);
-                $section = $existantes[$axeId][$cle] ?? null;
 
-                if ($section) {
-                    $section->update(['libelle' => $libelle, 'abrege' => $abrege ?: null]);
-                    $bilan['modifiees']++;
-                } else {
-                    $existantes[$axeId][$cle] = SectionAnalytique::create([
-                        'axe_id' => $axeId,
-                        'code' => mb_substr($code, 0, 20),
-                        'abrege' => $abrege !== '' ? mb_substr($abrege, 0, 50) : null,
-                        'libelle' => mb_substr($libelle, 0, 255),
-                        'company_id' => $companyId,
-                    ]);
-                    $bilan['crees']++;
+                foreach ($axesLigne as $axeId) {
+                    $section = $existantes[$axeId][$cle] ?? null;
+
+                    if ($section) {
+                        $section->update(['libelle' => $libelle, 'abrege' => $abrege ?: null]);
+                        $bilan['modifiees']++;
+                    } else {
+                        $existantes[$axeId][$cle] = SectionAnalytique::create([
+                            'axe_id' => $axeId,
+                            'code' => mb_substr($code, 0, 20),
+                            'abrege' => $abrege !== '' ? mb_substr($abrege, 0, 50) : null,
+                            'libelle' => mb_substr($libelle, 0, 255),
+                            'company_id' => $companyId,
+                        ]);
+                        $bilan['crees']++;
+                    }
                 }
             }
         });

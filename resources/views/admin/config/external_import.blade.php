@@ -281,7 +281,7 @@
                                                 </div>
                                                 <h5 class="font-bold mb-0">Plan Analytique</h5>
                                             </div>
-                                            <p class="text-slate-500 text-sm mb-6">Sections analytiques en 4 colonnes : N° plan analytique, Abrégé, Intitulé, N° compte analytique.
+                                            <p class="text-slate-500 text-sm mb-6">Sections analytiques en 4 colonnes : N° plan analytique, Abrégé, Intitulé, N° compte analytique. Sans axe choisi, chaque ligne va dans l'axe de son N° plan ; avec un ou plusieurs axes choisis, chaque section est créée dans chacun.
                                                 <a href="{{ route('analytique.sections.modele') }}" class="font-bold">Télécharger le modèle</a></p>
                                             @php $axesImport = \App\Models\AxeAnalytique::where('company_id', session('current_company_id', auth()->user()->company_id))->orderBy('code')->get(); @endphp
                                             <form action="{{ route('analytique.sections.import') }}" method="POST" enctype="multipart/form-data">
@@ -293,9 +293,8 @@
                                                             <input type="file" name="fichier" class="form-control rounded-xl border-slate-200" accept=".xlsx,.xls,.csv,.txt" required>
                                                         </div>
                                                         <div class="col-5">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Axe</label>
-                                                            <select name="axe_id" class="form-select rounded-xl border-slate-200" placeholder="Selon le fichier">
-                                                                <option value="">Selon le fichier</option>
+                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Axe(s)</label>
+                                                            <select name="axe_ids[]" class="form-select rounded-xl border-slate-200" multiple placeholder="Selon le fichier (N° plan)">
                                                                 @foreach($axesImport as $axeImport)
                                                                     <option value="{{ $axeImport->id }}">{{ $axeImport->code }} - {{ $axeImport->libelle }}</option>
                                                                 @endforeach

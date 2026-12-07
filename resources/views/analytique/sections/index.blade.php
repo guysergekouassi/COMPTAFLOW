@@ -79,6 +79,9 @@
     .axe-option:hover { background: #eef2ff; }
     .axe-option input { width: 16px; height: 16px; accent-color: #1e40af; }
     .axe-option-nom { font-weight: 600; color: #334155; flex: 1; }
+    .saisie-libre { display: inline-flex; align-items: center; gap: .3rem; margin: 0; font-size: .7rem; font-weight: 700; color: #1e40af; cursor: pointer; }
+    .saisie-libre input { width: 14px; height: 14px; accent-color: #1e40af; }
+    #choixCompte .select2-container .select2-selection { min-height: 46px; border-radius: 12px; border: 2px solid #f1f5f9; background: #f8fafc; display: flex; align-items: center; }
     .identifiants { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 0; }
     .identifiants:empty { display: none; }
     .identifiants .ident { font-family: monospace; font-size: .75rem; font-weight: 700; color: #1e40af; background: #e0e7ff; padding: 3px 8px; border-radius: 6px; }
@@ -266,8 +269,34 @@
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="input-label-premium">N° compte analytique</label>
-                                <input type="text" name="code" id="nouveauCode" class="input-field-premium" placeholder="Ex : BOUTI" maxlength="20" value="{{ old('code') }}" required>
+                                <div class="flex items-center justify-between">
+                                    <label class="input-label-premium">N° compte analytique</label>
+                                    <label class="saisie-libre" title="Saisir un numéro qui n'est pas dans la liste">
+                                        <input type="checkbox" id="saisieLibre" {{ old('code_libre') ? 'checked' : '' }}> Saisie libre
+                                    </label>
+                                </div>
+                                <div id="choixCompte">
+                                    <select id="listeComptes" class="select2-enable" placeholder="Choisir dans le plan comptable">
+                                        <option value=""></option>
+                                        <optgroup label="Plan comptable">
+                                            @foreach ($comptes as $compte)
+                                                <option value="{{ $compte->numero_de_compte }}" data-intitule="{{ $compte->intitule }}"
+                                                    {{ old('code') === $compte->numero_de_compte ? 'selected' : '' }}>{{ $compte->numero_de_compte }} - {{ $compte->intitule }}</option>
+                                            @endforeach
+                                        </optgroup>
+                                        @if ($numerosLibres->isNotEmpty())
+                                            <optgroup label="Numéros déjà saisis">
+                                                @foreach ($numerosLibres as $libre)
+                                                    <option value="{{ $libre->code }}" data-intitule="{{ $libre->libelle }}"
+                                                        {{ old('code') === $libre->code ? 'selected' : '' }}>{{ $libre->code }} - {{ $libre->libelle }}</option>
+                                                @endforeach
+                                            </optgroup>
+                                        @endif
+                                    </select>
+                                </div>
+                                <input type="text" id="nouveauCode" class="input-field-premium" placeholder="Ex : BOUTI" maxlength="20" value="{{ old('code') }}" style="display:none">
+                                <input type="hidden" name="code" id="codeChoisi" value="{{ old('code') }}">
+                                <input type="hidden" name="code_libre" id="codeLibre" value="{{ old('code_libre') }}">
                             </div>
                             <div>
                                 <label class="input-label-premium">Abrégé</label>
@@ -301,13 +330,13 @@
                     </div>
                     <div class="space-y-4">
                         <div>
-                            <label class="input-label-premium">Axe de destination</label>
-                            <select name="axe_id" class="input-field-premium">
-                                <option value="">Celui indiqué dans le fichier (colonne A)</option>
+                            <label class="input-label-premium">Axe(s) de destination</label>
+                            <select name="axe_ids[]" class="select2-enable" multiple placeholder="Selon le fichier (N° plan analytique)">
                                 @foreach ($axes as $axe)
-                                    <option value="{{ $axe->id }}" {{ request('axe_id') == $axe->id ? 'selected' : '' }}>{{ $axe->libelle }} ({{ $axe->code }})</option>
+                                    <option value="{{ $axe->id }}" {{ request('axe_id') == $axe->id ? 'selected' : '' }}>{{ $axe->code }} - {{ $axe->libelle }}</option>
                                 @endforeach
                             </select>
+                            <p class="text-xs text-slate-400 mt-1 mb-0">Aucun axe : chaque ligne va dans l'axe de son N° plan. Un ou plusieurs axes : chaque section du fichier est créée dans chacun.</p>
                         </div>
                         <div>
                             <label class="input-label-premium">Fichier (.xlsx, .xls, .csv ou texte Sage .txt)</label>
@@ -316,7 +345,7 @@
                         <div class="p-3 rounded-xl" style="background:#eff6ff;font-size:.78rem;color:#1e3a8a;">
                             <strong>4 colonnes, dans cet ordre :</strong>
                             <table class="w-full mt-2" style="font-size:.75rem;">
-                                <tr><td class="font-mono font-bold pr-2">A</td><td>N° plan analytique (code de l'axe — vide = l'axe choisi ci-dessus)</td></tr>
+                                <tr><td class="font-mono font-bold pr-2">A</td><td>N° plan analytique (= code de l'axe)</td></tr>
                                 <tr><td class="font-mono font-bold pr-2">B</td><td>Abrégé</td></tr>
                                 <tr><td class="font-mono font-bold pr-2">C</td><td>Intitulé</td></tr>
                                 <tr><td class="font-mono font-bold pr-2">D</td><td>N° compte analytique (lettres ou chiffres)</td></tr>
@@ -411,9 +440,35 @@
             new bootstrap.Modal(document.getElementById('modalEditSection')).show();
         };
 
+        // N° compte analytique : choisi dans le plan comptable, ou saisi
+        // librement quand la case « Saisie libre » est cochée.
+        function codeCourant() {
+            return document.getElementById('saisieLibre').checked
+                ? document.getElementById('nouveauCode').value.trim()
+                : (document.getElementById('listeComptes').value || '');
+        }
+        function basculerSaisie() {
+            const libre = document.getElementById('saisieLibre').checked;
+            document.getElementById('choixCompte').style.display = libre ? 'none' : '';
+            const champ = document.getElementById('nouveauCode');
+            champ.style.display = libre ? '' : 'none';
+            document.getElementById('codeLibre').value = libre ? '1' : '';
+            if (libre) champ.focus();
+            majIdentifiants();
+        }
+        document.getElementById('saisieLibre').addEventListener('change', basculerSaisie);
+        $('#listeComptes').on('change', function () {
+            const option = this.selectedOptions[0];
+            const intitule = option ? option.dataset.intitule : '';
+            const nom = document.querySelector('#modalCreateSection input[name=libelle]');
+            if (intitule && !nom.value.trim()) nom.value = intitule;
+            majIdentifiants();
+        });
+
         // Aperçu des sections créées : N° plan / N° compte, comme dans Sage.
         function majIdentifiants() {
-            const code = document.getElementById('nouveauCode').value.trim() || '…';
+            const code = codeCourant() || '…';
+            document.getElementById('codeChoisi').value = codeCourant();
             const cases = Array.from(document.querySelectorAll('#axesChoix .axe-case:checked'));
             const zone = document.getElementById('identifiants');
             zone.innerHTML = cases.length
@@ -423,7 +478,7 @@
         }
         document.querySelectorAll('#axesChoix .axe-case').forEach(c => c.addEventListener('change', majIdentifiants));
         document.getElementById('nouveauCode').addEventListener('input', majIdentifiants);
-        majIdentifiants();
+        basculerSaisie();
 
         window.toutCocherAxes = function() {
             const cases = document.querySelectorAll('#axesChoix .axe-case');
@@ -433,9 +488,13 @@
         };
 
         document.querySelector('#modalCreateSection form').addEventListener('submit', function (e) {
+            document.getElementById('codeChoisi').value = codeCourant();
             if (!this.querySelector('.axe-case:checked')) {
                 e.preventDefault();
                 alert('Cochez au moins un axe.');
+            } else if (!codeCourant()) {
+                e.preventDefault();
+                alert('Choisissez le N° compte analytique, ou cochez « Saisie libre » pour le taper.');
             }
         });
 
