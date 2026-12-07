@@ -58,20 +58,39 @@ class PlanAnalytiqueTest extends TestCase
     public function test_la_page_des_sections_saffiche(): void
     {
         $this->get(route('analytique.sections.index'))->assertOk()
-            ->assertSee('axe_ids[]', false)->assertSee('Importer le');
+            ->assertSee('sections[', false)->assertSee('Importer le');
     }
 
-    public function test_une_section_se_cree_dans_plusieurs_axes_a_la_fois(): void
+    public function test_une_section_se_cree_dans_plusieurs_axes_avec_un_code_par_axe(): void
     {
         $this->post(route('analytique.sections.store'), [
-            'axe_ids' => [$this->agences->id, $this->projets->id],
-            'code' => 'BOUTI', 'abrege' => 'BTQ', 'libelle' => 'Boutique',
+            'libelle' => 'Boutique',
+            'sections' => [
+                $this->agences->id => ['code' => 'AG-BTQ', 'abrege' => 'BTQ-A'],
+                $this->projets->id => ['code' => 'PR-BTQ', 'abrege' => 'BTQ-P'],
+            ],
         ])->assertSessionHas('success');
 
-        $this->assertEqualsCanonicalizing(
-            [$this->agences->id, $this->projets->id],
-            SectionAnalytique::where('code', 'BOUTI')->pluck('axe_id')->all()
-        );
+        $this->assertSame('AG-BTQ', SectionAnalytique::where('axe_id', $this->agences->id)->value('code'));
+        $this->assertSame('BTQ-P', SectionAnalytique::where('axe_id', $this->projets->id)->value('abrege'));
+    }
+
+    public function test_un_meme_code_dans_deux_axes_est_refuse(): void
+    {
+        $this->post(route('analytique.sections.store'), [
+            'libelle' => 'Boutique',
+            'sections' => [
+                $this->agences->id => ['code' => 'BOUTI'],
+                $this->projets->id => ['code' => 'bouti'],
+            ],
+        ])->assertSessionHas('error');
+        $this->assertSame(0, SectionAnalytique::count());
+
+        SectionAnalytique::create(['axe_id' => $this->agences->id, 'code' => '0101', 'libelle' => 'Nord', 'company_id' => $this->company->id]);
+        $this->post(route('analytique.sections.store'), [
+            'libelle' => 'Nord projet', 'sections' => [$this->projets->id => ['code' => '101']],
+        ])->assertSessionHas('error');
+        $this->assertSame(1, SectionAnalytique::count());
     }
 
     public function test_limport_cree_puis_met_a_jour_sans_doubler(): void
@@ -118,8 +137,15 @@ class PlanAnalytiqueTest extends TestCase
 
         // Axe donné : une seule section
         $this->assertSame([[$nordProjet->id], null], $c->resoudre('2', '101'));
-        // Sans axe : la section rattachée à deux axes ventile sur les deux
-        $this->assertEqualsCanonicalizing([$nordAgence->id, $nordProjet->id], $c->resoudre(null, '0101')[0]);
+        // Sans axe, un code présent dans deux axes est refusé : on ne devine pas
+        [$ids, $erreur] = $c->resoudre(null, '0101');
+        $this->assertSame([], $ids);
+        $this->assertStringContainsString('plusieurs axes', $erreur);
+        // Un code propre à un axe se retrouve sans axe, et par son abrégé
+        $sud = SectionAnalytique::create(['axe_id' => $this->agences->id, 'code' => 'S9', 'abrege' => 'SUD', 'libelle' => 'Sud', 'company_id' => $this->company->id]);
+        $c = new CorrespondanceSections($this->company->id);
+        $this->assertSame([[$sud->id], null], $c->resoudre(null, 'S9'));
+        $this->assertSame([[$sud->id], null], $c->resoudre('', 'sud'));
         // Inconnue : une erreur lisible
         $this->assertNotNull($c->resoudre('AGE', 'XX')[1]);
     }

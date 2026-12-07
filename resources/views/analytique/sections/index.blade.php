@@ -69,7 +69,7 @@
         border: none !important;
     }
     .axes-choix {
-        max-height: 180px; overflow-y: auto;
+        max-height: 320px; overflow-y: auto;
         border: 2px solid #f1f5f9; background: #f8fafc; border-radius: 12px; padding: .35rem;
     }
     .axe-option {
@@ -79,6 +79,13 @@
     .axe-option:hover { background: #eef2ff; }
     .axe-option input { width: 16px; height: 16px; accent-color: #1e40af; }
     .axe-option-nom { font-weight: 600; color: #334155; flex: 1; }
+    .axe-ligne { border-radius: 10px; padding: .1rem 0; }
+    .axe-ligne.coche { background: #eef2ff; }
+    .axe-codes { display: none; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 0 .6rem .55rem 2.2rem; }
+    .axe-ligne.coche .axe-codes { display: grid; }
+    .axe-mini { display: block; margin: 0; font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
+    .axe-mini input { margin-top: 2px; }
+    .axe-codes .input-field-premium { padding: .45rem .7rem !important; font-size: .82rem !important; background: #fff !important; }
     .axe-option-code { font-family: monospace; font-size: .75rem; color: #1e40af; background: #e0e7ff; padding: 1px 6px; border-radius: 4px; }
     .btn-cancel-premium {
         padding: 0.75rem 1rem !important;
@@ -249,31 +256,27 @@
                             </div>
                             <div class="axes-choix" id="axesChoix">
                                 @forelse ($axes as $axe)
-                                    <label class="axe-option">
-                                        <input type="checkbox" name="axe_ids[]" value="{{ $axe->id }}"
-                                            {{ request('axe_id') == $axe->id ? 'checked' : '' }}>
-                                        <span class="axe-option-nom">{{ $axe->libelle }}</span>
-                                        <span class="axe-option-code">{{ $axe->code }}</span>
-                                    </label>
+                                    @php $coche = request('axe_id') == $axe->id || old("sections.{$axe->id}"); @endphp
+                                    <div class="axe-ligne {{ $coche ? 'coche' : '' }}">
+                                        <label class="axe-option">
+                                            <input type="checkbox" class="axe-case" value="{{ $axe->id }}" {{ $coche ? 'checked' : '' }}>
+                                            <span class="axe-option-nom">{{ $axe->libelle }}</span>
+                                            <span class="axe-option-code">{{ $axe->code }}</span>
+                                        </label>
+                                        <div class="axe-codes">
+                                            <label class="axe-mini">Code<input type="text" name="sections[{{ $axe->id }}][code]" class="input-field-premium" placeholder="Code (ex : {{ $axe->code }}-01)" maxlength="20" value="{{ old("sections.{$axe->id}.code") }}" {{ $coche ? '' : 'disabled' }}></label>
+                                            <label class="axe-mini">Abrégé<input type="text" name="sections[{{ $axe->id }}][abrege]" class="input-field-premium" placeholder="Abrégé" maxlength="50" value="{{ old("sections.{$axe->id}.abrege") }}" {{ $coche ? '' : 'disabled' }}></label>
+                                        </div>
+                                    </div>
                                 @empty
                                     <p class="text-sm text-slate-400 m-0">Aucun axe : créez d'abord un axe analytique.</p>
                                 @endforelse
                             </div>
-                            <p class="text-xs text-slate-400 mt-1 mb-0">Cochez un ou plusieurs axes : la section sera rattachée à chacun.</p>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="input-label-premium">Code Section</label>
-                                <input type="text" name="code" class="input-field-premium" placeholder="Ex: S01" required>
-                            </div>
-                            <div>
-                                <label class="input-label-premium">Abrégé</label>
-                                <input type="text" name="abrege" class="input-field-premium" placeholder="Ex: NORD" maxlength="50">
-                            </div>
+                            <p class="text-xs text-slate-400 mt-1 mb-0">Cochez un ou plusieurs axes, puis donnez à chacun son code et son abrégé : un code ne peut servir qu'à une seule section du dossier.</p>
                         </div>
                         <div>
                             <label class="input-label-premium">Nom de la Section</label>
-                            <input type="text" name="libelle" class="input-field-premium" placeholder="Ex: Département Nord" required>
+                            <input type="text" name="libelle" class="input-field-premium" placeholder="Ex: Département Nord" value="{{ old('libelle') }}" required>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4 pt-8">
@@ -407,18 +410,48 @@
             new bootstrap.Modal(document.getElementById('modalEditSection')).show();
         };
 
+        function basculerAxe(caseAxe) {
+            const ligne = caseAxe.closest('.axe-ligne');
+            ligne.classList.toggle('coche', caseAxe.checked);
+            ligne.querySelectorAll('.axe-codes input').forEach(champ => {
+                champ.disabled = !caseAxe.checked;
+                champ.required = caseAxe.checked && champ.name.endsWith('[code]');
+            });
+            if (caseAxe.checked) ligne.querySelector('.axe-codes input').focus();
+        }
+        document.querySelectorAll('#axesChoix .axe-case').forEach(c => {
+            c.addEventListener('change', () => basculerAxe(c));
+            if (c.checked) basculerAxe(c);
+        });
+
         window.toutCocherAxes = function() {
-            const cases = document.querySelectorAll('#axesChoix input[type=checkbox]');
+            const cases = document.querySelectorAll('#axesChoix .axe-case');
             const tout = Array.from(cases).every(c => c.checked);
-            cases.forEach(c => c.checked = !tout);
+            cases.forEach(c => { c.checked = !tout; basculerAxe(c); });
         };
 
         document.querySelector('#modalCreateSection form').addEventListener('submit', function (e) {
-            if (!this.querySelector('input[name="axe_ids[]"]:checked')) {
+            if (!this.querySelector('.axe-case:checked')) {
                 e.preventDefault();
                 alert('Cochez au moins un axe.');
+                return;
+            }
+            const vus = {};
+            for (const champ of this.querySelectorAll('.axe-codes input[name$="[code]"]:not(:disabled)')) {
+                const cle = champ.value.trim().toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
+                if (vus[cle]) {
+                    e.preventDefault();
+                    alert('Le code « ' + champ.value + ' » est donné à deux axes : chaque axe doit avoir son propre code.');
+                    champ.focus();
+                    return;
+                }
+                vus[cle] = true;
             }
         });
+
+        @if ($errors->any() || old('sections'))
+            new bootstrap.Modal(document.getElementById('modalCreateSection')).show();
+        @endif
 
         window.confirmDelete = function(id, name) {
             $('#deleteSectionName').text(name);

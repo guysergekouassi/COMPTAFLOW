@@ -33,7 +33,9 @@ class PlanAnalytiqueFichier
         $lignes = IOFactory::load($chemin)->getActiveSheet()->toArray(null, true, false, false);
 
         $axes = [];
+        $nomsAxes = [];
         foreach (AxeAnalytique::where('company_id', $companyId)->get(['id', 'code', 'libelle']) as $axe) {
+            $nomsAxes[$axe->id] = $axe->libelle;
             $axes[SectionAnalytique::cleDeCorrespondance($axe->code)] = $axe->id;
             $axes += [SectionAnalytique::cleDeCorrespondance($axe->libelle) => $axe->id];
         }
@@ -45,7 +47,7 @@ class PlanAnalytiqueFichier
 
         $bilan = ['crees' => 0, 'modifiees' => 0, 'ignorees' => 0, 'erreurs' => []];
 
-        DB::transaction(function () use ($lignes, $axes, &$existantes, $companyId, $axeParDefautId, &$bilan) {
+        DB::transaction(function () use ($lignes, $axes, $nomsAxes, &$existantes, $companyId, $axeParDefautId, &$bilan) {
             foreach ($lignes as $i => $ligne) {
                 $numero = $i + 1;
                 [$axeLu, $abrege, $intitule, $code] = array_map(
@@ -83,6 +85,15 @@ class PlanAnalytiqueFichier
                 $libelle = $intitule !== '' ? $intitule : ($abrege !== '' ? $abrege : $code);
                 $cle = SectionAnalytique::cleDeCorrespondance($code);
                 $section = $existantes[$axeId][$cle] ?? null;
+
+                // Un code ne désigne qu'une section dans tout le dossier.
+                $ailleurs = collect($existantes)->except($axeId)->first(fn ($sections) => isset($sections[$cle]));
+                if (!$section && $ailleurs) {
+                    $autre = $ailleurs[$cle];
+                    $bilan['erreurs'][] = "Ligne {$numero} : le code {$code} est déjà utilisé dans l'axe " . ($nomsAxes[$autre->axe_id] ?? '?') . '. Donnez à cette section un code propre à son axe.';
+                    $bilan['ignorees']++;
+                    continue;
+                }
 
                 if ($section) {
                     $section->update(['libelle' => $libelle, 'abrege' => $abrege ?: null]);

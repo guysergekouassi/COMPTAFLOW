@@ -2,262 +2,206 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <title>Balance Analytique – {{ $exercice->intitule ?? 'N/A' }}</title>
+    <title>Balance analytique</title>
+    {{-- Même présentation que la balance générale (balance.blade.php), lue par section. --}}
     <style>
-        @page {
-            margin: 115px 18px 45px 18px;
-            size: A4 landscape;
-        }
-        /* ── FIXED HEADER ── */
-        header {
-            position: fixed;
-            top: -98px; left: 0; right: 0;
-            height: 86px;
-            border: 1px solid #1e40af;
-            padding: 4px 8px;
-            background: #fff;
-        }
-        /* ── FIXED FOOTER ── */
-        footer {
-            position: fixed;
-            bottom: -36px; left: 0; right: 0;
-            height: 28px;
-            border-top: 1px solid #bfdbfe;
-            padding: 3px 8px; background: #fff;
-        }
-        .footer-tbl { display: table; width: 100%; }
-        .f-l { display: table-cell; text-align: left;   width: 40%; font-size: 7.5px; color: #64748b; }
-        .f-c { display: table-cell; text-align: center; width: 20%; font-size: 7.5px; color: #64748b; }
-        .f-r { display: table-cell; text-align: right;  width: 40%; font-size: 7.5px; color: #64748b; }
-        .page-counter::before { content: counter(page); }
+        @page { margin: 15px 20px 40px 20px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 9px; margin: 0; padding: 0; }
 
-        /* ── BODY ── */
-        body {
-            font-family: 'DejaVu Sans', sans-serif;
-            font-size: 8.5px; color: #1a1a2e;
-            margin: 0; padding: 0;
-        }
-        /* ── WATERMARK ── */
+        .header-container { border: 1px solid #000; padding: 8px; margin-bottom: 5px; }
+        .header-row { display: table; width: 100%; margin-bottom: 3px; }
+        .header-left { display: table-cell; width: 30%; vertical-align: top; font-size: 9px; }
+        .header-center { display: table-cell; width: 40%; text-align: center; vertical-align: top; }
+        .header-right { display: table-cell; width: 30%; text-align: right; vertical-align: top; font-size: 8px; }
+        .main-title { font-size: 14px; font-weight: bold; margin-bottom: 2px; }
+        .sub-title { font-size: 10px; margin-bottom: 5px; }
+        .meta-info { font-size: 8px; margin-top: 3px; border-top: 1px solid #ccc; padding-top: 3px; }
+
+        table.balance-table { width: 100%; border-collapse: collapse; margin-top: 5px; font-size: 8px; }
+        table.balance-table th { border: 1px solid #000; padding: 4px 3px; background-color: #e8e8e8; font-weight: bold; text-align: center; font-size: 8px; }
+        table.balance-table td { border: 1px solid #000; padding: 2px 3px; font-size: 8px; }
+        .col-compte { width: 10%; text-align: left; }
+        .col-intitule { width: 35%; text-align: left; }
+        .col-montant { width: 13.75%; text-align: right; }
+        .axe-row td { background-color: #d9d9d9; font-weight: bold; font-size: 8.5px; text-transform: uppercase; }
+        .section-row td { background-color: #f3f3f3; font-weight: bold; }
+        .total-row { background-color: #f0f0f0; font-weight: bold; }
+        .total-label { text-align: center; font-weight: bold; }
+
         .watermark {
-            position: fixed; top: 36%; left: 0; width: 100%;
-            text-align: center; opacity: 0.04; transform: rotate(-45deg);
-            font-size: 100px; font-weight: bold; color: #1e40af;
-            z-index: -1000; text-transform: uppercase; pointer-events: none;
-        }
-        /* ── HEADER TABLE ── */
-        .hdr-tbl { width: 100%; border-collapse: collapse; }
-        .hdr-tbl td { vertical-align: middle; padding: 2px 4px; }
-        .co-name  { font-weight: bold; font-size: 10.5px; text-transform: uppercase; color: #1e40af; }
-        .co-sub   { font-size: 7.5px; color: #64748b; margin-top: 1px; }
-        .doc-title { text-align: center; font-weight: bold; font-size: 13px; text-transform: uppercase; color: #1e3a8a; }
-        .doc-sub   { text-align: center; font-size: 8px; color: #64748b; margin-top: 2px; }
-        .period-info { text-align: right; font-size: 8px; color: #334155; line-height: 1.5; }
-        .hdr-meta { font-size: 7.5px; color: #64748b; padding-top: 2px; }
-
-        /* ── MAIN TABLE ── */
-        table { width: 100%; border-collapse: collapse; }
-
-        /* Sage-style column group headers */
-        .th-grp {
-            background: #1e3a8a; color: #fff; text-align: center;
-            font-size: 7px; text-transform: uppercase; letter-spacing: 0.04em;
-            padding: 4px 4px; border-right: 1px solid rgba(255,255,255,0.3);
-            font-weight: bold;
-        }
-        .th-sub {
-            background: #1e40af; color: #fff; text-align: center;
-            font-size: 6.5px; text-transform: uppercase; letter-spacing: 0.03em;
-            padding: 3px 4px; border-right: 1px solid rgba(255,255,255,0.2);
-        }
-        /* Section label cols (sticky header style) */
-        .th-plain {
-            background: #1e40af; color: #fff; text-align: left;
-            font-size: 7px; text-transform: uppercase; letter-spacing: 0.03em;
-            padding: 4px 6px; border-right: 1px solid rgba(255,255,255,0.2);
-        }
-
-        /* Data rows */
-        tbody tr:nth-child(even) { background: #f8fafc; }
-        tbody tr:nth-child(odd)  { background: #fff; }
-        tbody td {
-            padding: 4px 6px; border-bottom: 1px solid #e2e8f0;
-            font-size: 8px; color: #334155;
-        }
-        .tr { text-align: right; }
-        .tc { text-align: center; }
-        .fw { font-weight: bold; }
-        .it { font-style: italic; }
-
-        /* Section rows */
-        .row-section td {
-            background: #1e3a8a; color: #fff; font-weight: bold;
-            font-size: 8.5px; padding: 4px 8px;
-        }
-        /* Section total rows */
-        .row-sect-total td {
-            background: #dbeafe; color: #1e3a8a; font-weight: bold;
-            font-size: 8px; padding: 4px 6px;
-            border-top: 1.5px solid #1e40af;
-        }
-        /* Account sub-rows */
-        .row-acc td {
-            background: #f0f4ff; color: #1e3a8a;
-            font-size: 7.5px; padding: 3px 6px 3px 20px;
-            border-bottom: 1px solid #e0e7ff;
-        }
-        /* Grand total row */
-        .row-grand td {
-            background: #1e3a8a; color: #fff; font-weight: bold;
-            font-size: 9px; padding: 6px 8px; border: none;
-        }
-
-        /* Amount colors */
-        .col-d   { color: #16a34a; }
-        .col-c   { color: #dc2626; }
-        .col-db  { color: #16a34a; font-weight: bold; }
-        .col-cb  { color: #dc2626; font-weight: bold; }
-        .col-dw  { color: #86efac; font-weight: bold; }
-        .col-cw  { color: #fca5a5; font-weight: bold; }
-        .sec-badge {
-            display: inline-block; background: #dbeafe; color: #1e40af;
-            border-radius: 3px; padding: 1px 5px; font-size: 7.5px; font-weight: bold;
+            position: fixed; top: 35%; left: 0; width: 100%; text-align: center;
+            opacity: 0.08; transform: rotate(-45deg); font-size: 110px; font-weight: bold;
+            color: #000; z-index: -1000; text-transform: uppercase;
         }
     </style>
 </head>
+
 <body>
+    <div class="watermark">COMPTAFLOW</div>
 
-<div class="watermark">COMPTAFLOW</div>
+    @php
+        $fmt = fn ($n) => $n > 0 ? number_format($n, 0, ',', ' ') : '';
+        $debut = $date_debut ?? $exercice?->date_debut;
+        $fin = $date_fin ?? $exercice?->date_fin;
 
-<header>
-    <table class="hdr-tbl">
-        <tr>
-            <td style="width:30%; border-right:1px solid #1e40af;">
-                <div class="co-name">{{ $company->company_name ?? 'MA COMPAGNIE' }}</div>
-                <div class="co-sub">© ComptaFlow – Logiciel de comptabilité</div>
-            </td>
-            <td style="width:40%;">
-                <div class="doc-title">Balance Analytique</div>
-                <div class="doc-sub">
-                    Axe : <strong>{{ $axe->libelle ?? 'Tous les axes' }}</strong>
-                    @if(isset($axe)) ({{ $axe->code ?? '' }}) @endif
-                </div>
-            </td>
-            <td style="width:30%; border-left:1px solid #1e40af; text-align:right;">
-                <div class="period-info">
-                    Exercice : <strong>{{ $exercice->intitule ?? 'N/A' }}</strong><br>
-                    @if(isset($exercice) && $exercice->date_debut && $exercice->date_fin)
-                        Période du {{ \Carbon\Carbon::parse($exercice->date_debut)->format('d/m/Y') }}
-                        au {{ \Carbon\Carbon::parse($exercice->date_fin)->format('d/m/Y') }}<br>
-                    @endif
-                    Tenue de compte : {{ $company->currency ?? 'FCFA' }}
-                </div>
-            </td>
-        </tr>
-        <tr style="border-top:1px solid #bfdbfe;">
-            <td class="hdr-meta">Date de tirage : {{ date('d/m/Y à H:i:s') }}</td>
-            <td class="hdr-meta" style="text-align:center;">{{ $results->count() }} section(s)</td>
-            <td class="hdr-meta" style="text-align:right;">Page : <span class="page-counter"></span></td>
-        </tr>
-    </table>
-</header>
+        // Les sections, rangées par axe
+        $parAxe = collect($results)->groupBy(fn ($s) => ($s->axe_code ?? '') . '|' . ($s->axe_libelle ?? 'Sans axe'));
 
-<footer>
-    <div class="footer-tbl">
-        <div class="f-l">© ComptaFlow – Solution de gestion comptable</div>
-        <div class="f-c">Balance Analytique — {{ $exercice->intitule ?? '' }}</div>
-        <div class="f-r">Page <span class="page-counter"></span></div>
+        $tot = ['md' => 0, 'mc' => 0, 'sd' => 0, 'sc' => 0];
+        $charges = ['md' => 0, 'mc' => 0];
+        $produits = ['md' => 0, 'mc' => 0];
+    @endphp
+
+    <div class="header-container">
+        <div class="header-row">
+            <div class="header-left">
+                <strong>{{ $company_name }}</strong><br>
+                <span style="font-size: 8px;">Impression définitive</span>
+            </div>
+            <div class="header-center">
+                <div class="main-title">Balance analytique</div>
+                <div class="sub-title">{{ $axe_libelle }}@if($section_libelle) — {{ $section_libelle }}@endif</div>
+            </div>
+            <div class="header-right">
+                @if($debut && $fin)
+                    Période du {{ \Carbon\Carbon::parse($debut)->format('d/m/y') }}<br>
+                    au {{ \Carbon\Carbon::parse($fin)->format('d/m/y') }}<br>
+                @endif
+                Tenue de compte : FCFA
+            </div>
+        </div>
+        <div class="meta-info">
+            <div class="header-row">
+                <div class="header-left">© ComptaFlow - Logiciel de comptabilité</div>
+                <div class="header-center">Date de tirage : {{ now()->format('d/m/y') }} à {{ now()->format('H:i:s') }}</div>
+                <div class="header-right">{{ $exercice?->intitule }}</div>
+            </div>
+        </div>
     </div>
-</footer>
 
-@php
-    $grandDebit   = 0;
-    $grandCredit  = 0;
-@endphp
-
-<table>
-    {{-- ── Column group headers (Sage style) ── --}}
-    <thead>
-        <tr>
-            <th class="th-plain" style="width:80px;">Section</th>
-            <th class="th-plain">Intitulé de section</th>
-            {{-- Mouvements --}}
-            <th colspan="2" class="th-grp" style="width:200px; border-left:1px solid rgba(255,255,255,0.4);">Mouvements</th>
-            {{-- Soldes --}}
-            <th class="th-grp" style="width:100px; border-left:1px solid rgba(255,255,255,0.4);">Soldes</th>
-            <th class="th-grp" style="width:110px; border-left:1px solid rgba(255,255,255,0.4);">Soldes exercice précédent</th>
-        </tr>
-        <tr>
-            <th class="th-sub" style="width:80px;"></th>
-            <th class="th-sub"></th>
-            <th class="th-sub" style="width:100px; border-left:1px solid rgba(255,255,255,0.4);">Débit</th>
-            <th class="th-sub" style="width:100px;">Crédit</th>
-            <th class="th-sub" style="width:100px; border-left:1px solid rgba(255,255,255,0.4);">Soldes</th>
-            <th class="th-sub" style="width:110px; border-left:1px solid rgba(255,255,255,0.4);">Soldes N-1</th>
-        </tr>
-    </thead>
-    <tbody>
-        @forelse($results as $section)
-            @php
-                $grandDebit  += $section->total_debit;
-                $grandCredit += $section->total_credit;
-                $solde = $section->total_debit - $section->total_credit;
-            @endphp
-
-            {{-- ── Section summary row ── --}}
-            <tr class="row-section">
-                <td><span class="sec-badge" style="background:rgba(219,234,254,0.25); color:#dbeafe;">{{ $section->section_code }}</span></td>
-                <td>{{ $section->section_libelle }}</td>
-                <td class="tr col-dw">{{ number_format($section->total_debit, 2, ',', ' ') }}</td>
-                <td class="tr col-cw">{{ number_format($section->total_credit, 2, ',', ' ') }}</td>
-                <td class="tr fw" style="color: {{ $solde >= 0 ? '#86efac' : '#fca5a5' }}">
-                    {{ number_format(abs($solde), 2, ',', ' ') }} {{ $solde >= 0 ? 'D' : 'C' }}
-                </td>
-                <td class="tr" style="color:#cbd5e1; font-style:italic;">—</td>
+    <table class="balance-table">
+        <thead>
+            <tr>
+                <th rowspan="2" class="col-compte">Numéro<br>de<br>compte</th>
+                <th rowspan="2" class="col-intitule">Intitulé des comptes</th>
+                <th colspan="2">Mouvements</th>
+                <th colspan="2">Soldes</th>
             </tr>
+            <tr>
+                <th class="col-montant">Débit</th>
+                <th class="col-montant">Crédit</th>
+                <th class="col-montant">Débit</th>
+                <th class="col-montant">Crédit</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($parAxe as $cleAxe => $sections)
+                @php
+                    [$axeCode, $axeNom] = explode('|', $cleAxe, 2);
+                    $totAxe = ['md' => 0, 'mc' => 0, 'sd' => 0, 'sc' => 0];
+                @endphp
+                <tr class="axe-row"><td colspan="6">Axe {{ $axeCode }} — {{ $axeNom }}</td></tr>
 
-            {{-- ── Account detail lines ── --}}
-            @if(isset($section->lignes) && count($section->lignes) > 0)
-                @foreach($section->lignes as $ligne)
+                @foreach ($sections as $section)
+                    @php $totSection = ['md' => 0, 'mc' => 0, 'sd' => 0, 'sc' => 0]; @endphp
+                    <tr class="section-row"><td colspan="6">Section {{ $section->section_code }} — {{ $section->section_libelle }}</td></tr>
+
+                    @foreach ($section->lignes as $ligne)
+                        @php
+                            $md = (float) $ligne->total_debit;
+                            $mc = (float) $ligne->total_credit;
+                            $solde = $md - $mc;
+                            $sd = $solde > 0 ? $solde : 0;
+                            $sc = $solde < 0 ? -$solde : 0;
+                            foreach (['md' => $md, 'mc' => $mc, 'sd' => $sd, 'sc' => $sc] as $k => $v) {
+                                $totSection[$k] += $v;
+                            }
+                            $classe = substr((string) $ligne->numero_de_compte, 0, 1);
+                            if ($classe === '6') { $charges['md'] += $md; $charges['mc'] += $mc; }
+                            if ($classe === '7') { $produits['md'] += $md; $produits['mc'] += $mc; }
+                        @endphp
+                        <tr>
+                            <td class="col-compte">{{ $ligne->numero_de_compte }}</td>
+                            <td class="col-intitule">{{ $ligne->compte_libelle }}</td>
+                            <td class="col-montant">{{ $fmt($md) }}</td>
+                            <td class="col-montant">{{ $fmt($mc) }}</td>
+                            <td class="col-montant">{{ $fmt($sd) }}</td>
+                            <td class="col-montant">{{ $fmt($sc) }}</td>
+                        </tr>
+                    @endforeach
+
                     @php
-                        $ligneSolde = $ligne->total_debit - $ligne->total_credit;
+                        $diff = $totSection['md'] - $totSection['mc'];
+                        foreach ($totSection as $k => $v) { $totAxe[$k] += $v; }
                     @endphp
-                    <tr class="row-acc">
-                        <td style="padding-left:20px;">{{ $ligne->numero_de_compte }}</td>
-                        <td class="it">{{ $ligne->compte_libelle }}</td>
-                        <td class="tr {{ $ligne->total_debit > 0 ? 'col-d' : '' }}">
-                            {{ $ligne->total_debit > 0 ? number_format($ligne->total_debit, 2, ',', ' ') : '' }}
-                        </td>
-                        <td class="tr {{ $ligne->total_credit > 0 ? 'col-c' : '' }}">
-                            {{ $ligne->total_credit > 0 ? number_format($ligne->total_credit, 2, ',', ' ') : '' }}
-                        </td>
-                        <td class="tr {{ $ligneSolde >= 0 ? 'col-d' : 'col-c' }}">
-                            {{ number_format(abs($ligneSolde), 2, ',', ' ') }} {{ $ligneSolde >= 0 ? 'D' : 'C' }}
-                        </td>
-                        <td class="tr it" style="color:#94a3b8;">—</td>
+                    <tr class="total-row">
+                        <td colspan="2" class="total-label">Total section {{ $section->section_code }}</td>
+                        <td class="col-montant">{{ number_format($totSection['md'], 0, ',', ' ') }}</td>
+                        <td class="col-montant">{{ number_format($totSection['mc'], 0, ',', ' ') }}</td>
+                        <td class="col-montant">{{ $fmt($diff) }}</td>
+                        <td class="col-montant">{{ $fmt(-$diff) }}</td>
                     </tr>
                 @endforeach
 
-                {{-- ── Section total row ── --}}
-                <tr class="row-sect-total">
-                    <td colspan="2" class="fw">Total {{ $section->section_code }} — {{ $section->section_libelle }}</td>
-                    <td class="tr fw col-db">{{ number_format($section->total_debit, 2, ',', ' ') }}</td>
-                    <td class="tr fw col-cb">{{ number_format($section->total_credit, 2, ',', ' ') }}</td>
-                    <td class="tr fw {{ $solde >= 0 ? 'col-db' : 'col-cb' }}">
-                        {{ number_format(abs($solde), 2, ',', ' ') }} {{ $solde >= 0 ? 'D' : 'C' }}
-                    </td>
-                    <td class="tr" style="color:#94a3b8; font-style:italic;">—</td>
+                @php
+                    $diff = $totAxe['md'] - $totAxe['mc'];
+                    foreach ($totAxe as $k => $v) { $tot[$k] += $v; }
+                @endphp
+                <tr class="total-row">
+                    <td colspan="2" class="total-label">Total axe {{ $axeNom }}</td>
+                    <td class="col-montant">{{ number_format($totAxe['md'], 0, ',', ' ') }}</td>
+                    <td class="col-montant">{{ number_format($totAxe['mc'], 0, ',', ' ') }}</td>
+                    <td class="col-montant">{{ $fmt($diff) }}</td>
+                    <td class="col-montant">{{ $fmt(-$diff) }}</td>
                 </tr>
-            @endif
+            @empty
+                <tr><td colspan="6" style="text-align:center; padding: 12px;">Aucune ventilation analytique sur la période.</td></tr>
+            @endforelse
 
-        @empty
-            <tr>
-                <td colspan="6" style="text-align:center; padding:20px; color:#94a3b8; font-style:italic;">
-                    Aucune donnée disponible pour les critères sélectionnés.
-                </td>
+            @php
+                $dCharges = $charges['md'] - $charges['mc'];
+                $dProduits = $produits['md'] - $produits['mc'];
+                $diff = $tot['md'] - $tot['mc'];
+            @endphp
+            <tr class="total-row">
+                <td colspan="2" class="total-label">Totaux comptes de charges (classe 6)</td>
+                <td class="col-montant">{{ number_format($charges['md'], 0, ',', ' ') }}</td>
+                <td class="col-montant">{{ number_format($charges['mc'], 0, ',', ' ') }}</td>
+                <td class="col-montant">{{ $fmt($dCharges) }}</td>
+                <td class="col-montant">{{ $fmt(-$dCharges) }}</td>
             </tr>
-        @endforelse
-    </tbody>
-</table>
+            <tr class="total-row">
+                <td colspan="2" class="total-label">Totaux comptes de produits (classe 7)</td>
+                <td class="col-montant">{{ number_format($produits['md'], 0, ',', ' ') }}</td>
+                <td class="col-montant">{{ number_format($produits['mc'], 0, ',', ' ') }}</td>
+                <td class="col-montant">{{ $fmt($dProduits) }}</td>
+                <td class="col-montant">{{ $fmt(-$dProduits) }}</td>
+            </tr>
+            <tr class="total-row">
+                <td colspan="2" class="total-label">Totaux de la balance analytique</td>
+                <td class="col-montant">{{ number_format($tot['md'], 0, ',', ' ') }}</td>
+                <td class="col-montant">{{ number_format($tot['mc'], 0, ',', ' ') }}</td>
+                <td class="col-montant">{{ $fmt($diff) }}</td>
+                <td class="col-montant">{{ $fmt(-$diff) }}</td>
+            </tr>
+        </tbody>
+    </table>
 
+    <script type="text/php">
+    if (isset($pdf)) {
+        $font = $fontMetrics->get_font("helvetica", "normal");
+        $size = 7;
+        $w = $pdf->get_width();
+        $h = $pdf->get_height();
+        $y = $h - 25;
+
+        $text = "Page {PAGE_NUM} / {PAGE_COUNT}";
+        $textWidth = $fontMetrics->get_text_width($text, $font, $size);
+        $pdf->page_text($w - $textWidth - 20, $y, $text, $font, $size, [0,0,0]);
+
+        $leftText = "© ComptaFlow | Impression générée par {{ addslashes($user_name) }} le {{ now()->format('d/m/Y à H:i') }}";
+        $pdf->page_text(20, $y, $leftText, $font, 7, [0,0,0]);
+    }
+    </script>
 </body>
 </html>
