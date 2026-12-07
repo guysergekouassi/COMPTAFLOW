@@ -59,6 +59,24 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         $this->assertSame([6000.0, 4000.0], array_column($regroupees[3][LignesAnalytiquesSage::CLE], 'montant'));
     }
 
+    public function test_format_neyd_plan_zero_et_plan_sans_section(): void
+    {
+        // Sage écrit « 0 » en N° plan sur les lignes générales, et peut sortir
+        // une ligne analytique d'un plan sans en donner la section.
+        $lignes = [
+            ['010926', '1771', 'ACH', 'FNE018', '605810', 'Ferronerie', '380000', '0', '', '0', ''],
+            ['010926', '1771', 'ACH', 'FNE018', '605810', 'Ferronerie', '75000', '0', '', '1', '907000'],
+            ['010926', '1771', 'ACH', 'FNE018', '605810', 'Ferronerie', '305000', '0', '', '3', ''],
+            ['010926', '1771', 'ACH', 'FNE018', '401000', 'Ferronerie', '0', '380000', '401070', '0', ''],
+        ];
+
+        $regroupees = LignesAnalytiquesSage::regrouper($lignes, self::MAPPING);
+
+        $this->assertCount(2, $regroupees, 'la ligne du plan 3 sans section ne doit pas devenir une écriture');
+        $this->assertSame(['907000', ''], array_column($regroupees[0][LignesAnalytiquesSage::CLE], 'section'));
+        $this->assertSame(['3' => 1], LignesAnalytiquesSage::sansSection($regroupees));
+    }
+
     public function test_une_ligne_qui_porte_sa_section_seule_reste_une_ecriture(): void
     {
         $lignes = [

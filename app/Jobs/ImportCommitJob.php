@@ -442,7 +442,9 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 }
             }
             foreach (($rowOrig[\App\Services\Analytique\LignesAnalytiquesSage::CLE] ?? []) as $v) {
-                $aVentiler[] = $v;
+                if ($v['section'] !== '') { // sans section : rien à ventiler (signalé à l'aperçu)
+                    $aVentiler[] = $v;
+                }
             }
             foreach ($aVentiler as $v) {
                 [$ids, $erreur] = $correspondanceSections->resoudre($v['axe'], $v['section']);

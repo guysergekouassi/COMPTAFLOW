@@ -2021,9 +2021,11 @@ class AdminConfigController extends Controller
 
         // Écritures : les lignes analytiques d'un export Sage rejoignent leur ligne générale.
         $lignesAnalytiquesRattachees = 0;
+        $lignesAnalytiquesSansSection = [];
         if ($import->type === 'courant') {
             $data = \App\Services\Analytique\LignesAnalytiquesSage::regrouper($data, $mapping);
             $lignesAnalytiquesRattachees = \App\Services\Analytique\LignesAnalytiquesSage::compter($data);
+            $lignesAnalytiquesSansSection = \App\Services\Analytique\LignesAnalytiquesSage::sansSection($data);
         }
 
         $allAccounts = PlanComptable::where('company_id', $targetCompanyId)
@@ -3412,7 +3414,9 @@ class AdminConfigController extends Controller
                     }
                 }
                 foreach (($row['_ventilations'] ?? []) as $v) {
-                    $aVentilerApercu[] = $v;
+                    if ($v['section'] !== '') {
+                        $aVentilerApercu[] = $v;
+                    }
                 }
                 foreach ($aVentilerApercu as $v) {
                     [, $erreur] = $correspondanceSections->resoudre($v['axe'], $v['section']);
@@ -3948,7 +3952,7 @@ class AdminConfigController extends Controller
                 'currentPage', 'totalPages', 'totalRows', 'perPage',
                 'statusFilter', 'searchFilter', 'mapping',
                 'missingAccounts', 'missingJournals', 'missingTiers',
-                'viewStats', 'lignesAnalytiquesRattachees', 'sectionsDuPlanApercu'
+                'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
             ));
         }
 
@@ -3959,7 +3963,7 @@ class AdminConfigController extends Controller
             'currentPage', 'totalPages', 'totalRows', 'perPage',
             'statusFilter', 'searchFilter', 'mapping',
             'missingAccounts', 'missingJournals', 'missingTiers',
-            'viewStats', 'lignesAnalytiquesRattachees', 'sectionsDuPlanApercu'
+            'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
         ));
     }
 

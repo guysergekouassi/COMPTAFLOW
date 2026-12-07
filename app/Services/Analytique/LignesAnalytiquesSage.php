@@ -34,7 +34,8 @@ class LignesAnalytiquesSage
      */
     public static function regrouper(array $lignes, array $mapping): array
     {
-        if (!self::colonne($mapping, 'section_analytique')) {
+        $avecPlan = self::colonne($mapping, 'axe_analytique');
+        if (!$avecPlan && !self::colonne($mapping, 'section_analytique')) {
             return $lignes;
         }
 
@@ -42,12 +43,17 @@ class LignesAnalytiquesSage
         $cleGenerale = null;
 
         foreach ($lignes as $index => $ligne) {
-            $section = self::valeur($ligne, $mapping, 'section_analytique');
+            $plan = self::valeur($ligne, $mapping, 'axe_analytique');
+            $section = self::section($ligne, $mapping);
 
-            if ($section !== '' && $cleGenerale !== null && self::memeLigne($resultat[$cleGenerale], $ligne, $mapping)) {
+            // Ligne analytique : elle porte un N° de plan (Sage écrit « 0 » sur
+            // les lignes générales), ou, sans colonne de plan, une section.
+            $analytique = $avecPlan ? ($plan !== '' && $plan !== '0') : $section !== '';
+
+            if ($analytique && $cleGenerale !== null && self::memeLigne($resultat[$cleGenerale], $ligne, $mapping)) {
                 $resultat[$cleGenerale][self::CLE][] = [
-                    'axe' => self::valeur($ligne, $mapping, 'axe_analytique'),
-                    'section' => $section,
+                    'axe' => $plan,
+                    'section' => $section, // vide : Sage n'a pas exporté la section de ce plan
                     'montant' => self::montant($ligne, $mapping),
                     'ligne' => $index,
                 ];
@@ -55,11 +61,43 @@ class LignesAnalytiquesSage
             }
 
             $resultat[$index] = $ligne;
-            // Seule une ligne sans section peut recevoir des lignes analytiques.
-            $cleGenerale = $section === '' ? $index : null;
+            // Seule une ligne générale sans section peut recevoir des lignes analytiques.
+            $cleGenerale = (!$analytique && $section === '') ? $index : null;
         }
 
         return $resultat;
+    }
+
+    /**
+     * La section d'une ligne : Sage met le N° de section dans la colonne
+     * « N° section » du plan concerné (N° section 1, 2, 3…).
+     */
+    private static function section(array $ligne, array $mapping): string
+    {
+        foreach (['section_analytique', 'section_analytique_2', 'section_analytique_3'] as $champ) {
+            $v = self::valeur($ligne, $mapping, $champ);
+            if ($v !== '') {
+                return $v;
+            }
+        }
+
+        return '';
+    }
+
+    /** Lignes analytiques dont Sage n'a pas donné la section, par N° de plan. */
+    public static function sansSection(array $lignes): array
+    {
+        $parPlan = [];
+        foreach ($lignes as $l) {
+            foreach ($l[self::CLE] ?? [] as $v) {
+                if ($v['section'] === '') {
+                    $parPlan[$v['axe']] = ($parPlan[$v['axe']] ?? 0) + 1;
+                }
+            }
+        }
+        ksort($parPlan);
+
+        return $parPlan;
     }
 
     /** Nombre de lignes analytiques rattachées. */
