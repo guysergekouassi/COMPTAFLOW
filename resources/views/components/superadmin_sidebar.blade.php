@@ -79,6 +79,10 @@
                 <i class="fa-solid fa-plug"></i>
                 <span>APPLICATION EXTERNE</span>
             </a>
+            <a href="{{ route('superadmin.cga.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.cga.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span>CGA CONNECT</span>
+            </a>
             <a href="{{ route('superadmin.integration-docs.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.integration-docs.*') ? 'active' : '' }}">
                 <i class="fa-solid fa-book-open"></i>
                 <span>Documentation des intégrations</span>
