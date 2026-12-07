@@ -1,498 +1,275 @@
 <!DOCTYPE html>
+{{--
+    Grand livre analytique — même page que le grand livre général : la liste
+    des grands livres produits, « Générer Grand Livre » ouvre la sélection
+    (période, axe ou tous les axes, plage de sections ou toutes), et l'aperçu
+    montre les mouvements à l'écran avant d'en faire un fichier.
+--}}
 <html lang="fr" class="layout-menu-fixed layout-compact">
 
 @include('components.head')
 
-<style>
-    .text-gradient {
-        background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
-    .glass-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
-    }
-    /* ── Modal Premium ── */
-    .anl-modal .modal-content {
-        border-radius: 20px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 20px 40px -10px rgba(0,0,0,0.12);
-    }
-    .anl-modal .modal-header {
-        background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
-        border-radius: 20px 20px 0 0;
-        padding: 1.2rem 1.5rem;
-    }
-    .anl-modal .modal-title { color: #fff; font-weight: 800; font-size: 0.95rem; letter-spacing: 0.02em; }
-    .anl-modal .modal-body { padding: 1.5rem; }
-    .anl-modal .modal-footer { background: #f8fafc; border-radius: 0 0 20px 20px; border-top: 1px solid #e2e8f0; padding: 1rem 1.5rem; }
-    /* Fields */
-    .field-label { font-size: 0.68rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem; display: block; }
-    .field-input {
-        width: 100%; padding: 0.6rem 1rem; border-radius: 10px;
-        border: 1.5px solid #e2e8f0; background: #f8fafc;
-        font-size: 0.82rem; font-weight: 500; color: #0f172a;
-        transition: all 0.2s;
-    }
-    .field-input:focus { border-color: #1e40af; background: #fff; outline: none; box-shadow: 0 0 0 3px rgba(30,64,175,0.08); }
-    /* Checkbox toggle row */
-    .toggle-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.8rem; background: #eff6ff; border-radius: 10px; border: 1.5px solid #bfdbfe; cursor: pointer; user-select: none; }
-    .toggle-row input[type=checkbox] { accent-color: #1e40af; width: 16px; height: 16px; cursor: pointer; }
-    .toggle-row span { font-size: 0.78rem; font-weight: 700; color: #1e40af; }
-    /* Btn */
-    .btn-gen { background: linear-gradient(135deg, #1e40af, #3b82f6); color: #fff; border: none; border-radius: 12px; padding: 0.7rem 1.6rem; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.04em; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 15px -3px rgba(30,64,175,0.3); }
-    .btn-gen:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -3px rgba(30,64,175,0.35); }
-    .btn-cancel { background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 0.7rem 1.4rem; font-weight: 700; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
-    .btn-cancel:hover { background: #e2e8f0; }
-    /* Table */
-    .table-premium { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    .table-premium thead th { padding: 1rem 1.5rem; background: #f8fafc; font-size: 0.68rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.07em; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
-    .table-premium thead th:first-child { border-radius: 0; }
-    .table-premium tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
-    .table-premium tbody tr:hover { background: #f8fafc; }
-    .table-premium tbody td { padding: 0.9rem 1.5rem; vertical-align: middle; color: #334155; }
-    /* Badges */
-    .badge-format { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; }
-    .badge-pdf  { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
-    .badge-excel { background: #dcfce7; color: #16a34a; border: 1px solid #bbf7d0; }
-    .badge-all { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
-    /* Action btns */
-    .btn-dl  { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer; transition: all 0.2s; text-decoration: none; border: none; }
-    .btn-dl-pdf   { background: #fee2e2; color: #dc2626; } .btn-dl-pdf:hover   { background: #dc2626; color: #fff; }
-    .btn-dl-excel { background: #dcfce7; color: #16a34a; } .btn-dl-excel:hover { background: #16a34a; color: #fff; }
-    .btn-dl-del   { background: #f1f5f9; color: #64748b; } .btn-dl-del:hover   { background: #ef4444; color: #fff; }
-    /* Scrollable table */
-    .scrollable-table-wrap { overflow-x: auto; overflow-y: auto; max-height: 65vh; }
-    .scrollable-table-wrap::-webkit-scrollbar { width: 7px; height: 7px; }
-    .scrollable-table-wrap::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
-    .scrollable-table-wrap::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .scrollable-table-wrap::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .table-premium thead th { position: sticky; top: 0; z-index: 2; }
-    /* Exercice badge */
-    .exercice-badge { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 6px 14px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
-    /* Open btn */
-    .btn-open { background: linear-gradient(135deg, #1e40af, #3b82f6); color: #fff; border: none; border-radius: 14px; padding: 0.7rem 1.6rem; font-weight: 800; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 15px -3px rgba(30,64,175,0.3); }
-    .btn-open:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -3px rgba(30,64,175,0.35); }
-    /* Alerts */
-    .alert-success-prem { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 14px; padding: 0.9rem 1.2rem; display: flex; align-items: center; gap: 0.7rem; font-weight: 600; font-size: 0.85rem; margin-bottom: 1.5rem; }
-    .alert-error-prem   { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 14px; padding: 0.9rem 1.2rem; display: flex; align-items: center; gap: 0.7rem; font-weight: 600; font-size: 0.85rem; margin-bottom: 1.5rem; }
-    /* Empty */
-    .empty-state { padding: 3.5rem 2rem; text-align: center; }
-    .empty-state i { font-size: 2.5rem; color: #e2e8f0; margin-bottom: 1rem; display: block; }
-    .empty-state p { color: #94a3b8; font-weight: 600; font-size: 0.9rem; margin: 0; }
-    /* Sections pills */
-    .sections-range { display: inline-flex; align-items: center; gap: 5px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 2px 10px; font-size: 0.72rem; font-weight: 700; color: #1e40af; }
-</style>
+@php
+    $debutEx = $exerciceActif ? \Carbon\Carbon::parse($exerciceActif->date_debut)->format('Y-m-d') : '';
+    $finEx = $exerciceActif ? \Carbon\Carbon::parse($exerciceActif->date_fin)->format('Y-m-d') : '';
+@endphp
 
 <body>
-<div class="layout-wrapper layout-content-navbar">
-    <div class="layout-container">
-        @include('components.sidebar')
-        <div class="layout-page">
-            @include('components.header', ['page_title' => 'Grand Livre <span class="text-gradient">Analytique</span>'])
+    <div class="layout-wrapper layout-content-navbar">
+        <div class="layout-container">
+            @include('components.sidebar')
 
-            <div class="content-wrapper">
-                <div class="container-xxl flex-grow-1 container-p-y">
+            <div class="layout-page">
+                @include('components.header', ['page_title' => 'Grand Livre <span class="text-gradient">Analytique</span> <span class="inline-block px-3 py-0.5 text-xs font-bold tracking-widest text-blue-700 uppercase bg-blue-50 rounded-full ml-3">États analytiques</span>'])
 
-                    {{-- Exercice badge --}}
-                    <div class="flex items-center justify-between mb-6">
-                        <div class="flex items-center gap-3">
-                            <span class="exercice-badge">
-                                <i class="fas fa-calendar-check"></i>
-                                Exercice : {{ $exerciceActif?->intitule ?? 'Non défini' }}
-                            </span>
-                            @if($exerciceActif)
-                                <span class="text-xs text-slate-400 font-medium">
-                                    {{ \Carbon\Carbon::parse($exerciceActif->date_debut)->format('d/m/Y') }}
-                                    → {{ \Carbon\Carbon::parse($exerciceActif->date_fin)->format('d/m/Y') }}
-                                </span>
-                            @endif
+                <div class="content-wrapper">
+                    <div class="container-fluid flex-grow-1 container-p-y">
+                        <div class="text-center mb-8 -mt-4">
+                            <p class="text-slate-500 font-medium max-w-xl mx-auto">
+                                Le détail des mouvements de chaque section analytique, avec le solde qui court.
+                            </p>
                         </div>
-                        <button type="button" class="btn-open" data-bs-toggle="modal" data-bs-target="#modalGenerateGL">
-                            <i class="fas fa-file-export"></i>
-                            Générer le Grand Livre Analytique
-                        </button>
-                    </div>
 
-                    {{-- Flash messages --}}
-                    @if(session('success'))
-                        <div class="alert-success-prem">
-                            <i class="fas fa-check-circle text-green-500 text-lg"></i>
-                            {{ session('success') }}
-                        </div>
-                    @endif
-                    @if(session('error'))
-                        <div class="alert-error-prem">
-                            <i class="fas fa-exclamation-circle text-red-500 text-lg"></i>
-                            {{ session('error') }}
-                        </div>
-                    @endif
-
-                    {{-- History Table --}}
-                    <div class="glass-card overflow-hidden">
-                        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                            <div>
-                                <h5 class="text-slate-800 font-black mb-0 text-base">Rapports Générés</h5>
-                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-0.5">
-                                    Grand Livre Analytique — Historique
-                                </p>
+                        @if (session('success'))
+                            <div class="alert alert-success alert-dismissible fade show mb-6 rounded-2xl shadow-sm border-0 bg-green-50 text-green-800" role="alert">
+                                <div class="flex items-center gap-3"><i class="fas fa-check-circle text-xl"></i><span class="font-medium">{{ session('success') }}</span></div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                             </div>
-                            <span class="bg-blue-50 text-blue-700 text-xs font-black px-3 py-1 rounded-full border border-blue-100">
-                                {{ $rapports->count() }} rapport(s)
-                            </span>
+                        @endif
+                        @if (session('error'))
+                            <div class="alert alert-danger alert-dismissible fade show mb-6 rounded-2xl shadow-sm border-0 bg-red-50 text-red-800" role="alert">
+                                <div class="flex items-center gap-3"><i class="fas fa-exclamation-circle text-xl"></i><span class="font-medium">{{ session('error') }}</span></div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                            </div>
+                        @endif
+
+                        <div class="flex justify-between items-center mb-8 w-full gap-4">
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="document.getElementById('panneauFiltre').classList.toggle('d-none')"
+                                    class="btn-action flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 rounded-2xl text-slate-700 font-semibold text-sm">
+                                    <i class="fas fa-filter text-blue-600"></i> Filtrer
+                                </button>
+                                @if ($exerciceActif)
+                                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">
+                                        <i class="bx bx-calendar"></i>{{ $exerciceActif->intitule }}
+                                    </span>
+                                @endif
+                            </div>
+                            <div class="flex items-center justify-end gap-3">
+                                <button type="button" data-bs-toggle="modal" data-bs-target="#modalCenterCreate"
+                                    class="btn-action flex items-center gap-2 px-6 py-3 bg-blue-700 text-white rounded-2xl font-semibold text-sm border-0 shadow-lg shadow-blue-200">
+                                    <i class="fas fa-file-export"></i> Générer Grand Livre
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="scrollable-table-wrap">
-                            <table class="table-premium">
-                                <thead>
-                                    <tr>
-                                        <th>Date de génération</th>
-                                        <th>Axe Analytique</th>
-                                        <th>Sections</th>
-                                        <th>Période</th>
-                                        <th>Mouvements</th>
-                                        <th>Format</th>
-                                        <th class="text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($rapports as $rapport)
+                        <div id="panneauFiltre" class="d-none mb-8">
+                            <div class="glass-card p-6">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <input type="text" id="filtreTexte" placeholder="Filtrer par axe ou section…" oninput="filtrerListe()"
+                                        class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl outline-none shadow-sm">
+                                    <select id="filtreFormat" onchange="filtrerListe()" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl outline-none shadow-sm">
+                                        <option value="">Tous les formats</option><option value="pdf">PDF</option><option value="excel">Excel</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="glass-card overflow-hidden">
+                            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-800 mb-0">Grand Livre Analytique</h3>
+                                    <p class="text-sm text-slate-500 mb-0">Les grands livres produits, à consulter ou télécharger</p>
+                                </div>
+                                <span class="inline-flex px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">{{ $rapports->count() }} grand(s) livre(s)</span>
+                            </div>
+                            <div class="scrollable-table-wrap">
+                                <table class="w-full text-left table-premium" id="listeRapports">
+                                    <thead>
                                         <tr>
-                                            <td class="font-medium text-slate-700 whitespace-nowrap">
-                                                {{ $rapport->created_at->format('d/m/Y H:i') }}
-                                            </td>
-                                            <td>
-                                                <span class="font-bold text-blue-700">{{ $rapport->axe_libelle ?? '—' }}</span>
-                                            </td>
-                                            <td>
-                                                @if($rapport->toutes_sections)
-                                                    <span class="sections-range"><i class="fas fa-layer-group me-1"></i>Toutes les sections</span>
+                                            <th>Période</th><th>Date de génération</th><th>Axe</th><th>Section(s)</th><th>Mouvements</th><th>Format</th><th>Fichier</th><th class="text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-50">
+                                    @forelse ($rapports as $rapport)
+                                        <tr class="table-row" data-texte="{{ strtolower($rapport->axe_libelle . ' ' . $rapport->section_de_libelle . ' ' . $rapport->section_a_libelle) }}" data-format="{{ $rapport->format }}">
+                                            <td class="font-medium text-slate-700">
+                                                @if ($rapport->toute_periode || !$rapport->date_debut)
+                                                    Tout l'exercice
                                                 @else
-                                                    <span class="sections-range">
-                                                        {{ $rapport->section_de_libelle ?? '—' }}
-                                                        <i class="fas fa-arrow-right text-blue-400 text-[9px]"></i>
-                                                        {{ $rapport->section_a_libelle ?? '—' }}
-                                                    </span>
+                                                    {{ \Carbon\Carbon::parse($rapport->date_debut)->format('d/m/Y') }} - {{ \Carbon\Carbon::parse($rapport->date_fin)->format('d/m/Y') }}
                                                 @endif
                                             </td>
-                                            <td class="whitespace-nowrap text-slate-600 font-medium">
-                                                @if($rapport->toute_periode)
-                                                    <span class="badge-format badge-all"><i class="fas fa-infinity me-1"></i>Toute la période</span>
-                                                @else
-                                                    {{ $rapport->date_debut?->format('d/m/Y') }} → {{ $rapport->date_fin?->format('d/m/Y') }}
-                                                @endif
-                                            </td>
+                                            <td class="text-slate-600">{{ $rapport->created_at->format('d/m/Y H:i') }}<br><small class="text-slate-400">{{ $rapport->user?->name }}</small></td>
+                                            <td><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">{{ $rapport->axe_libelle ?? '—' }}</span></td>
+                                            <td class="text-slate-600 text-sm">@if ($rapport->toutes_sections || !$rapport->section_de_libelle) Toutes les sections @else {{ $rapport->section_de_libelle }}@if ($rapport->section_a_libelle && $rapport->section_a_libelle !== $rapport->section_de_libelle) <i class="bx bx-right-arrow-alt"></i> {{ $rapport->section_a_libelle }}@endif @endif</td>
+                                            <td class="font-mono text-sm text-slate-600">{{ number_format($rapport->nb_mouvements ?? 0, 0, ',', ' ') }}</td>
+                                            <td><span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 uppercase">{{ $rapport->format }}</span></td>
                                             <td>
-                                                <span class="font-black text-slate-800">{{ number_format($rapport->nb_mouvements) }}</span>
-                                            </td>
-                                            <td>
-                                                @if($rapport->format === 'pdf')
-                                                    <span class="badge-format badge-pdf"><i class="fas fa-file-pdf"></i> PDF</span>
-                                                @else
-                                                    <span class="badge-format badge-excel"><i class="fas fa-file-excel"></i> Excel</span>
+                                                @if ($rapport->fichier)
+                                                    <a href="{{ asset('rapports_analytiques/' . $rapport->fichier) }}" target="_blank" class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800 font-semibold">
+                                                        <i class="fas {{ $rapport->format === 'excel' ? 'fa-file-excel' : 'fa-file-pdf' }} text-xl"></i>
+                                                        <span class="text-sm underline decoration-blue-200 underline-offset-4">Télécharger</span>
+                                                    </a>
                                                 @endif
                                             </td>
                                             <td class="text-right">
-                                                <div class="flex items-center justify-end gap-2">
-                                                    @if($rapport->fichier)
-                                                        <button type="button"
-                                                            onclick="dlFile('{{ asset('rapports_analytiques/' . $rapport->fichier) }}', '{{ $rapport->fichier }}')"
-                                                            class="btn-dl {{ $rapport->format === 'pdf' ? 'btn-dl-pdf' : 'btn-dl-excel' }}">
-                                                            <i class="fas {{ $rapport->format === 'pdf' ? 'fa-file-pdf' : 'fa-file-excel' }}"></i>
-                                                            Télécharger
-                                                        </button>
-                                                    @endif
-                                                    <form action="{{ route('analytique.grand_livre.destroy', $rapport->id) }}" method="POST"
-                                                          onsubmit="return confirm('Supprimer ce rapport ?')">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit" class="btn-dl btn-dl-del">
-                                                            <i class="fas fa-trash-alt"></i>
-                                                        </button>
+                                                <div class="flex justify-end gap-2">
+                                                    <button type="button" title="Consulter à l'écran"
+                                                        class="w-8 h-8 flex items-center justify-center rounded-lg border border-blue-100 text-blue-600 hover:bg-blue-50 bg-white shadow-sm"
+                                                        data-consulter="{{ json_encode($rapport->parametres()) }}">
+                                                        <i class="bx bx-show"></i>
+                                                    </button>
+                                                    <form method="POST" action="{{ route('analytique.grand_livre.destroy', $rapport->id) }}" onsubmit="return confirm('Supprimer ce grand livre ?')">
+                                                        @csrf @method('DELETE')
+                                                        <button class="w-8 h-8 flex items-center justify-center rounded-lg border border-red-100 text-red-500 hover:bg-red-50 bg-white shadow-sm"><i class="bx bx-trash"></i></button>
                                                     </form>
                                                 </div>
                                             </td>
                                         </tr>
                                     @empty
-                                        <tr>
-                                            <td colspan="7">
-                                                <div class="empty-state">
-                                                    <i class="fas fa-folder-open"></i>
-                                                    <p>Aucun rapport généré pour l'instant.</p>
-                                                    <p class="text-slate-300 text-xs mt-1">Cliquez sur "Générer le Grand Livre Analytique" pour créer votre premier rapport.</p>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                        <tr><td colspan="8" class="py-12 text-center text-slate-500">
+                                            <div class="flex flex-col items-center gap-3">
+                                                <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center text-slate-300"><i class="bx bx-file-blank text-3xl"></i></div>
+                                                <span class="font-medium">Aucun grand livre analytique généré pour le moment.</span>
+                                            </div>
+                                        </td></tr>
                                     @endforelse
-                                </tbody>
-                            </table>
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
+        <div class="layout-overlay layout-menu-toggle"></div>
     </div>
-</div>
 
-{{-- ════════════════════════════════════════════════════════════════════
-     MODAL — Générer Grand Livre Analytique
-══════════════════════════════════════════════════════════════════════ --}}
-<div class="modal fade anl-modal" id="modalGenerateGL" tabindex="-1" aria-labelledby="modalGLLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <div class="flex items-center gap-3">
-                    <div style="background:rgba(255,255,255,0.15); border-radius:10px; padding:8px 10px;">
-                        <i class="fas fa-book-open text-white"></i>
-                    </div>
-                    <div>
-                        <h5 class="modal-title" id="modalGLLabel">Générer le Grand Livre Analytique</h5>
-                        <p class="text-[10px] text-blue-200 font-semibold mt-0.5 mb-0">Configurez les paramètres du rapport</p>
-                    </div>
-                </div>
-                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
-            </div>
+    @include('components.footer')
 
-            <form action="{{ route('analytique.grand_livre.generate') }}" method="POST" id="formGenerateGL">
+    {{-- Fenêtre de sélection : la même que la balance générale --}}
+    <div class="modal fade" id="modalCenterCreate" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" role="document">
+            <form method="POST" action="{{ route('analytique.grand_livre.generate') }}" id="formGrandLivre" class="w-100">
                 @csrf
-                <div class="modal-body">
-
-                    {{-- Row 1 : Axe + Format --}}
-                    <div class="grid grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <label class="field-label mb-0">Axe Analytique *</label>
-                                <label class="toggle-row" id="toggleAllAxes">
-                                    <input type="checkbox" name="tous_axes" id="gl_tous_axes" value="1"
-                                           onchange="toggleGLAxes(this.checked)">
-                                    <span>✓ Tous les axes</span>
-                                </label>
-                            </div>
-                            <select name="axe_id" id="gl_axe_id" class="field-input" required onchange="loadSectionsForGL(this.value)">
-                                <option value="">— Choisir un axe —</option>
-                                @foreach($axes as $axe)
-                                    <option value="{{ $axe->id }}">{{ $axe->libelle }} ({{ $axe->code }})</option>
-                                @endforeach
-                            </select>
+                <div class="modal-content premium-modal-content-wide" style="padding:1.5rem 2rem;max-height:88vh;display:flex;flex-direction:column;overflow:hidden">
+                    <div class="text-center mb-4 position-relative">
+                        <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        <div class="d-inline-flex align-items-center justify-content-center mb-3" style="width:60px;height:60px;background:linear-gradient(135deg,#1e40af 0%,#3b82f6 100%);border-radius:16px;box-shadow:0 8px 16px rgba(30,64,175,.2)">
+                            <i class="bx bx-git-branch" style="font-size:28px;color:#fff"></i>
                         </div>
-                        <div>
-                            <label class="field-label">Format *</label>
-                            <select name="format" class="field-input" required>
-                                <option value="pdf">📄 PDF</option>
-                                <option value="excel">📊 Excel (.xlsx)</option>
-                            </select>
+                        <h1 class="text-slate-900" style="font-size:1.75rem;font-weight:800;margin-bottom:.4rem">Générer un <span class="text-blue-gradient-premium">Grand livre analytique</span></h1>
+                        <p class="text-muted mb-0" style="font-size:.9rem">Choisissez la période, l'axe et les sections</p>
+                    </div>
+
+                    <div class="modal-body" style="flex:1;overflow-y:auto;padding:.5rem">
+                        <div class="row g-4">
+                            <div class="col-12"><div class="card border-0 shadow-sm bloc-param"><div class="card-body p-4">
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="d-flex align-items-center"><div class="bloc-ic me-3"><i class="bx bx-calendar"></i></div><h6 class="mb-0" style="font-weight:700">Période</h6></div>
+                                    <label class="bascule form-check form-switch"><input class="form-check-input" type="checkbox" name="toute_periode" value="1" id="toutePeriode"> Tout l'exercice</label>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6"><label class="input-label-premium" for="date_debut">Date de début</label>
+                                        <input type="date" id="date_debut" name="date_debut" class="input-field-premium" value="{{ $debutEx }}" min="{{ $debutEx }}" max="{{ $finEx }}"></div>
+                                    <div class="col-md-6"><label class="input-label-premium" for="date_fin">Date de fin</label>
+                                        <input type="date" id="date_fin" name="date_fin" class="input-field-premium" value="{{ $finEx }}" min="{{ $debutEx }}" max="{{ $finEx }}"></div>
+                                </div>
+                            </div></div></div>
+
+                            <div class="col-12"><div class="card border-0 shadow-sm bloc-param"><div class="card-body p-4">
+                                <div class="d-flex align-items-center mb-3"><div class="bloc-ic me-3"><i class="bx bx-sitemap"></i></div><h6 class="mb-0" style="font-weight:700">Axe et sections</h6></div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="d-flex justify-content-between align-items-center"><label class="input-label-premium" for="axe_id">Axe analytique</label>
+                                            <label class="bascule form-check form-switch mb-1"><input class="form-check-input" type="checkbox" name="tous_axes" value="1" id="tousAxes"> Tous les axes</label></div>
+                                        <select id="axe_id" name="axe_id" class="input-field-premium">
+                                            @foreach ($axes as $axe)
+                                                <option value="{{ $axe->id }}">{{ $axe->libelle }} ({{ $axe->code }})</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 d-flex align-items-end justify-content-end">
+                                        <label class="bascule form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="toutes_sections" value="1" id="toutesSections" checked> Toutes les sections</label>
+                                    </div>
+                                    <div class="col-md-6"><label class="input-label-premium" for="section_de_id">De la section</label>
+                                        <select id="section_de_id" name="section_de_id" class="input-field-premium sections-axe">
+                                            @foreach ($sections as $s)
+                                                <option value="{{ $s->id }}" data-axe="{{ $s->axe_id }}">{{ $s->code }} — {{ $s->libelle }}</option>
+                                            @endforeach
+                                        </select></div>
+                                    <div class="col-md-6"><label class="input-label-premium" for="section_a_id">À la section</label>
+                                        <select id="section_a_id" name="section_a_id" class="input-field-premium sections-axe" data-derniere="1">
+                                            @foreach ($sections as $s)
+                                                <option value="{{ $s->id }}" data-axe="{{ $s->axe_id }}">{{ $s->code }} — {{ $s->libelle }}</option>
+                                            @endforeach
+                                        </select></div>
+                                </div>
+                                @if ($axes->isEmpty())
+                                    <div class="alert alert-warning mt-3 mb-0">Aucun axe analytique : créez d'abord vos axes et sections dans le plan analytique.</div>
+                                @endif
+                            </div></div></div>
+
+                            <div class="col-12"><div class="card border-0 shadow-sm bloc-param"><div class="card-body p-4">
+                                <div class="d-flex align-items-center mb-3"><div class="bloc-ic me-3"><i class="bx bx-cog"></i></div><h6 class="mb-0" style="font-weight:700">Options de génération</h6></div>
+                                <div class="row g-3"><div class="col-md-6"><label class="input-label-premium" for="format">Format de sortie</label>
+                                    <select id="format" name="format" class="input-field-premium"><option value="pdf">📄 PDF</option><option value="excel">📊 EXCEL</option></select></div></div>
+                            </div></div></div>
                         </div>
                     </div>
 
-                    {{-- Row 2 : Sections De → A + checkbox Toutes --}}
-                    <div class="mb-4">
-                        <div class="flex items-center justify-between mb-2">
-                            <label class="field-label mb-0">Sections Analytiques</label>
-                            <label class="toggle-row" id="toggleAllSections">
-                                <input type="checkbox" name="toutes_sections" id="gl_toutes_sections" value="1"
-                                       onchange="toggleGLSections(this.checked)">
-                                <span>✓ Toutes les sections</span>
-                            </label>
-                        </div>
-                        <div id="gl_sections_range" class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="field-label">De la section</label>
-                                <select name="section_de_id" id="gl_section_de" class="field-input">
-                                    <option value="">— Sélectionner —</option>
-                                    @foreach($sections as $sec)
-                                        <option value="{{ $sec->id }}">{{ $sec->code }} - {{ $sec->libelle }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="field-label">À la section</label>
-                                <select name="section_a_id" id="gl_section_a" class="field-input">
-                                    <option value="">— Sélectionner —</option>
-                                    @foreach($sections as $sec)
-                                        <option value="{{ $sec->id }}">{{ $sec->code }} - {{ $sec->libelle }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
+                    <div class="d-flex gap-3 mt-3 pt-3" style="border-top:1px solid #e2e8f0">
+                        <button type="button" class="btn btn-cancel-premium flex-fill" data-bs-dismiss="modal"><i class="bx bx-x me-2"></i>Annuler</button>
+                        <button type="button" class="btn btn-info flex-fill" id="btnApercu" style="border-radius:12px;font-weight:700"><i class="bx bx-show me-2"></i>Prévisualiser</button>
+                        <button type="submit" class="btn-save-premium flex-fill"><i class="bx bx-check me-2"></i>Générer</button>
                     </div>
-
-                    {{-- Row 3 : Dates + checkbox Toute la période --}}
-                    <div class="mb-2">
-                        <div class="flex items-center justify-between mb-2">
-                            <label class="field-label mb-0">Période</label>
-                            <label class="toggle-row" id="toggleAllPeriod">
-                                <input type="checkbox" name="toute_periode" id="gl_toute_periode" value="1"
-                                       onchange="toggleGLPeriod(this.checked)">
-                                <span>✓ Toute la période de l'exercice</span>
-                            </label>
-                        </div>
-                        <div id="gl_dates_range" class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="field-label">Date Début</label>
-                                <input type="date" name="date_debut" id="gl_date_debut" class="field-input"
-                                       value="{{ $exerciceActif ? \Carbon\Carbon::parse($exerciceActif->date_debut)->format('Y-m-d') : '' }}">
-                            </div>
-                            <div>
-                                <label class="field-label">Date Fin</label>
-                                <input type="date" name="date_fin" id="gl_date_fin" class="field-input"
-                                       value="{{ $exerciceActif ? \Carbon\Carbon::parse($exerciceActif->date_fin)->format('Y-m-d') : '' }}">
-                            </div>
-                        </div>
-                    </div>
-
-                </div>
-                <div class="modal-footer flex gap-3">
-                    <button type="button" class="btn-cancel flex-1" data-bs-dismiss="modal">Annuler</button>
-                    <button type="button" class="btn-cancel flex-1 flex items-center justify-center gap-2" id="btnGLPreview" style="background:#eff6ff; color:#1e40af; border-color:#bfdbfe;">
-                        <span class="spinner-border spinner-border-sm d-none" id="spinnerPreview" role="status"></span>
-                        <i class="fas fa-eye" id="iconPreview"></i> Prévisualiser
-                    </button>
-                    <button type="submit" class="btn-gen flex-1">
-                        <i class="fas fa-cogs me-2"></i> Générer
-                    </button>
                 </div>
             </form>
         </div>
     </div>
-</div>
 
-{{-- ── Modale de Prévisualisation PDF (plein écran sans barre) ── --}}
-<div class="modal fade" id="modalPreviewPDF" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen" role="document">
-        <div class="modal-content" style="border-radius:0; position:relative;">
-            {{-- Bouton fermer flottant --}}
-            <button type="button" data-bs-dismiss="modal" aria-label="Fermer"
-                    style="position:fixed; top:14px; right:18px; z-index:9999;
-                           background:#ef4444; border:none; border-radius:50%;
-                           width:36px; height:36px; cursor:pointer; color:#fff;
-                           font-size:18px; line-height:1; display:flex; align-items:center; justify-content:center;
-                           box-shadow:0 4px 12px rgba(0,0,0,0.35);">
-                &times;
-            </button>
-            <div class="modal-body p-0" style="background:#525659; height:100vh;">
-                <iframe id="pdfPreviewFrame" style="width:100%; height:100%; border:none; display:block;" frameborder="0"></iframe>
-            </div>
-        </div>
-    </div>
-</div>
+    @include('analytique.reports.partials.etat_commun', [
+        'apercuUrl' => route('analytique.grand_livre.apercu'),
+        'titreApercu' => 'Grand livre <span class="text-blue-gradient-premium">analytique</span>',
+    ])
 
-@include('components.footer')
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        abLierBascule('toutePeriode', ['date_debut', 'date_fin']);
+        abLierBascule('tousAxes', ['axe_id']);
+        abLierBascule('toutesSections', ['section_de_id', 'section_a_id']);
 
-<script>
-    // ── Axes toggle ───────────────────────────────────────────────────
-    function toggleGLAxes(checked) {
-        const axeSelect = document.getElementById('gl_axe_id');
-        axeSelect.disabled = checked;
-        axeSelect.required = !checked;
-        if (checked) {
-            axeSelect.value = '';
-            // Force toutes sections
-            document.getElementById('gl_toutes_sections').checked = true;
-            toggleGLSections(true);
-            // Empêche de décocher "Toutes sections"
-            document.getElementById('toggleAllSections').style.opacity = '0.4';
-            document.getElementById('toggleAllSections').style.pointerEvents = 'none';
-        } else {
-            document.getElementById('toggleAllSections').style.opacity = '1';
-            document.getElementById('toggleAllSections').style.pointerEvents = 'auto';
+        // Les sections proposées suivent l'axe choisi (toutes si « Tous les axes »).
+        const axe = document.getElementById('axe_id'), tous = document.getElementById('tousAxes');
+        function filtrerSections() {
+            document.querySelectorAll('.sections-axe').forEach(select => {
+                const visibles = Array.from(select.options).filter(o => {
+                    o.hidden = !(tous.checked || o.dataset.axe === axe.value);
+                    return !o.hidden;
+                });
+                if (visibles.length) {
+                    select.value = (select.dataset.derniere ? visibles[visibles.length - 1] : visibles[0]).value;
+                }
+            });
         }
-    }
-    // ── Sections toggle ───────────────────────────────────────────────
-    function toggleGLSections(checked) {
-        const range = document.getElementById('gl_sections_range');
-        range.style.opacity     = checked ? '0.4' : '1';
-        range.style.pointerEvents = checked ? 'none' : 'auto';
-        document.getElementById('gl_section_de').required = !checked;
-        document.getElementById('gl_section_a').required  = !checked;
-    }
-    // ── Period toggle ─────────────────────────────────────────────────
-    function toggleGLPeriod(checked) {
-        const range = document.getElementById('gl_dates_range');
-        range.style.opacity     = checked ? '0.4' : '1';
-        range.style.pointerEvents = checked ? 'none' : 'auto';
-        document.getElementById('gl_date_debut').required = !checked;
-        document.getElementById('gl_date_fin').required   = !checked;
-    }
-    // ── Load sections by axe ─────────────────────────────────────────
-    function loadSectionsForGL(axeId) {
-        if (!axeId) return;
-        fetch(`/analytique/axes/${axeId}/sections`)
-            .then(r => r.json())
-            .then(data => {
-                const placeholder = '<option value="">— Sélectionner —</option>';
-                const options = data.map(s => `<option value="${s.id}">${s.code} - ${s.libelle}</option>`).join('');
-                document.getElementById('gl_section_de').innerHTML = placeholder + options;
-                document.getElementById('gl_section_a').innerHTML  = placeholder + options;
-            })
-            .catch(() => {});
-    }
-    // ── Preview action ───────────────────────────────────────────────
-    document.getElementById('btnGLPreview').addEventListener('click', function() {
-        const form = document.getElementById('formGenerateGL');
-        if (!form.checkValidity() && !document.getElementById('gl_tous_axes').checked) {
-            form.reportValidity();
-            return;
-        }
+        axe.addEventListener('change', filtrerSections);
+        tous.addEventListener('change', filtrerSections);
+        filtrerSections();
 
-        const spin = document.getElementById('spinnerPreview');
-        const icon = document.getElementById('iconPreview');
-        spin.classList.remove('d-none');
-        icon.classList.add('d-none');
-        this.disabled = true;
-
-        const formData = new FormData(form);
-
-        fetch("{{ route('analytique.grand_livre.preview') }}", {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            }
-        })
-        .then(r => r.json())
-        .then(data => {
-            spin.classList.add('d-none');
-            icon.classList.remove('d-none');
-            this.disabled = false;
-
-            if (data.success) {
-                document.getElementById('pdfPreviewFrame').src = data.url + '#toolbar=0&navpanes=0&view=FitH';
-                const previewModal = new bootstrap.Modal(document.getElementById('modalPreviewPDF'));
-                previewModal.show();
-            } else {
-                alert('Erreur: ' + (data.error || 'Impossible de charger la prévisualisation.'));
-            }
-        })
-        .catch(err => {
-            spin.classList.add('d-none');
-            icon.classList.remove('d-none');
-            this.disabled = false;
-            alert('Une erreur réseau est survenue.');
+        document.getElementById('btnApercu').addEventListener('click', function () {
+            const form = document.getElementById('formGrandLivre');
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalCenterCreate')).hide();
+            abOuvrirApercu(new FormData(form), form);
         });
     });
-    // ── Direct download (sans quitter la page) ───────────────────────
-    function dlFile(url, filename) {
-        fetch(url)
-            .then(r => r.blob())
-            .then(blob => {
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-            })
-            .catch(() => { window.open(url, '_blank'); });
+
+    function filtrerListe() {
+        const t = document.getElementById('filtreTexte').value.toLowerCase(), f = document.getElementById('filtreFormat').value;
+        document.querySelectorAll('#listeRapports tbody tr[data-texte]').forEach(l => {
+            l.style.display = (!t || l.dataset.texte.includes(t)) && (!f || l.dataset.format === f) ? '' : 'none';
+        });
     }
-    // ── Dismiss alerts ───────────────────────────────────────────────
-    document.querySelectorAll('.alert-success-prem, .alert-error-prem').forEach(el => {
-        setTimeout(() => { el.style.opacity='0'; setTimeout(() => el.remove(), 400); }, 5000);
-        el.style.transition = 'opacity 0.4s';
-    });
-</script>
+    </script>
 </body>
 </html>

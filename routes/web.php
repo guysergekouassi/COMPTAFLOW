@@ -785,11 +785,13 @@ Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datata
         Route::get('/balance', [AnalyticalReportController::class, 'balance'])->name('balance');
         Route::post('/balance/generate', [AnalyticalReportController::class, 'generateBalance'])->name('balance.generate');
         Route::post('/balance/preview', [AnalyticalReportController::class, 'previewBalance'])->name('balance.preview');
+        Route::post('/balance/apercu', [AnalyticalReportController::class, 'apercuBalance'])->name('balance.apercu');
         Route::delete('/balance/{id}', [AnalyticalReportController::class, 'destroyBalance'])->name('balance.destroy');
 
         Route::get('/grand-livre', [AnalyticalReportController::class, 'grandLivre'])->name('grand_livre');
         Route::post('/grand-livre/generate', [AnalyticalReportController::class, 'generateGrandLivre'])->name('grand_livre.generate');
         Route::post('/grand-livre/preview', [AnalyticalReportController::class, 'previewGrandLivre'])->name('grand_livre.preview');
+        Route::post('/grand-livre/apercu', [AnalyticalReportController::class, 'apercuGrandLivre'])->name('grand_livre.apercu');
         Route::delete('/grand-livre/{id}', [AnalyticalReportController::class, 'destroyGrandLivre'])->name('grand_livre.destroy');
 
         Route::get('/resultat', [AnalyticalReportController::class, 'resultat'])->name('resultat');

@@ -51,5 +51,20 @@ class RapportBalanceAnalytique extends Model
     {
         return $this->fichier ? asset('rapports_analytiques/' . $this->fichier) : null;
     }
-}
 
+    /** Les paramètres de sélection, pour recalculer l'état à l'écran. */
+    public function parametres(): array
+    {
+        $date = fn ($d) => $d ? \Carbon\Carbon::parse($d)->format('Y-m-d') : null;
+
+        return [
+            'tous_axes' => (bool) $this->tous_axes,
+            'axe_id' => $this->axe_analytique_id,
+            'toutes_sections' => (bool) $this->toutes_sections,
+            'section_id' => $this->section_id,
+            'toute_periode' => (bool) $this->toute_periode,
+            'date_debut' => $date($this->date_debut),
+            'date_fin' => $date($this->date_fin),
+        ];
+    }
+}

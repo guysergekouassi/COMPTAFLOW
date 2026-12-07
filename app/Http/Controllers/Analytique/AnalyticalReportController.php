@@ -50,11 +50,15 @@ class AnalyticalReportController extends Controller
         $axes = AxeAnalytique::where('company_id', $companyId)->get();
 
         $rapports = RapportBalanceAnalytique::where('company_id', $companyId)
+            ->with('user')
             ->orderByDesc('created_at')
             ->get();
 
+        $sections = SectionAnalytique::where('company_id', $companyId)->orderBy('code')->get(['id', 'axe_id', 'code', 'libelle']);
+
         return view('analytique.reports.balance', [
             'axes'          => $axes,
+            'sections'      => $sections,
             'rapports'      => $rapports,
             'exerciceActif' => $exerciceActif,
         ]);
@@ -194,6 +198,104 @@ class AnalyticalReportController extends Controller
     }
 
     /**
+     * Ce que la balance analytique demandée contient, à l'écran.
+     *
+     * Mêmes paramètres que la génération (axe ou tous, section ou toutes,
+     * période) : on montre le tableau sans produire de fichier.
+     */
+    public function apercuBalance(Request $request)
+    {
+        [$companyId, $exercice] = $this->contexte();
+
+        $tousAxes = $request->boolean('tous_axes');
+        $axeId = $tousAxes ? null : $request->input('axe_id');
+        $toutesSections = $request->boolean('toutes_sections');
+        $sectionId = $toutesSections ? null : $request->input('section_id');
+        $toutePeriode = $request->boolean('toute_periode');
+        $dateDebut = $toutePeriode ? null : $request->input('date_debut');
+        $dateFin = $toutePeriode ? null : $request->input('date_fin');
+
+        $results = $this->reportingService->getBalanceData($companyId, $axeId, $exercice?->id, [
+            'date_debut' => $dateDebut,
+            'date_fin' => $dateFin,
+        ]);
+        if ($sectionId) {
+            $results = $results->filter(fn ($r) => $r->section_id == $sectionId)->values();
+        }
+
+        $axe = $axeId ? AxeAnalytique::find($axeId) : null;
+
+        return view('analytique.reports.partials.apercu_balance', [
+            'parAxe' => $results->groupBy(fn ($r) => $r->axe_libelle ?? 'Sans axe'),
+            'results' => $results,
+            'titre' => $tousAxes || !$axe ? 'Tous les axes' : $axe->libelle,
+            'periode' => $this->libellePeriode($dateDebut, $dateFin, $exercice),
+        ]);
+    }
+
+    /** Le grand livre analytique demandé, à l'écran. */
+    public function apercuGrandLivre(Request $request)
+    {
+        [$companyId, $exercice] = $this->contexte();
+
+        $tousAxes = $request->boolean('tous_axes');
+        $axeId = $tousAxes ? null : $request->input('axe_id');
+        $toutesSections = $request->boolean('toutes_sections');
+        $sectionDeId = $toutesSections ? null : $request->input('section_de_id');
+        $sectionAId = $toutesSections ? null : $request->input('section_a_id');
+        $toutePeriode = $request->boolean('toute_periode');
+        $dateDebut = $toutePeriode ? null : $request->input('date_debut');
+        $dateFin = $toutePeriode ? null : $request->input('date_fin');
+
+        $results = $this->reportingService->getGrandLivreData(
+            $companyId,
+            ($sectionDeId && !$sectionAId) ? $sectionDeId : 'all',
+            $exercice?->id,
+            ['axe_id' => $axeId, 'date_debut' => $dateDebut, 'date_fin' => $dateFin]
+        );
+
+        if ($sectionDeId && $sectionAId) {
+            $codeDe = SectionAnalytique::find($sectionDeId)?->code;
+            $codeA = SectionAnalytique::find($sectionAId)?->code;
+            if ($codeDe !== null && $codeA !== null) {
+                [$codeDe, $codeA] = strcmp($codeDe, $codeA) <= 0 ? [$codeDe, $codeA] : [$codeA, $codeDe];
+                $results = $results->filter(fn ($r) => strcmp($r->section_code, $codeDe) >= 0
+                    && strcmp($r->section_code, $codeA) <= 0)->values();
+            }
+        }
+
+        $axe = $axeId ? AxeAnalytique::find($axeId) : null;
+
+        return view('analytique.reports.partials.apercu_grand_livre', [
+            'parSection' => $results->groupBy(fn ($r) => $r->section_id),
+            'results' => $results,
+            'titre' => $tousAxes || !$axe ? 'Tous les axes' : $axe->libelle,
+            'periode' => $this->libellePeriode($dateDebut, $dateFin, $exercice),
+        ]);
+    }
+
+    /** @return array{0: int, 1: ?ExerciceComptable} */
+    private function contexte(): array
+    {
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+        $exerciceId = session('current_exercice_id')
+            ?? ExerciceComptable::where('company_id', $companyId)->where('is_active', 1)->first()?->id;
+
+        return [$companyId, $exerciceId ? ExerciceComptable::withoutGlobalScopes()->find($exerciceId) : null];
+    }
+
+    private function libellePeriode($debut, $fin, $exercice): string
+    {
+        $debut = $debut ?: $exercice?->date_debut;
+        $fin = $fin ?: $exercice?->date_fin;
+
+        return $debut && $fin
+            ? \Carbon\Carbon::parse($debut)->format('d/m/Y') . ' au ' . \Carbon\Carbon::parse($fin)->format('d/m/Y')
+            : 'Toute la période';
+    }
+
+    /**
      * Supprime un rapport Balance Analytique.
      */
     public function destroyBalance($id)
@@ -235,6 +337,7 @@ class AnalyticalReportController extends Controller
         $sections = SectionAnalytique::whereIn('axe_id', $axes->pluck('id'))->orderBy('code')->get();
 
         $rapports = RapportGrandLivreAnalytique::where('company_id', $companyId)
+            ->with('user')
             ->orderByDesc('created_at')
             ->get();
 

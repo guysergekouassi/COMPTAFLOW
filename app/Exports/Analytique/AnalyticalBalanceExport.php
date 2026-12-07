@@ -31,7 +31,7 @@ class AnalyticalBalanceExport implements FromCollection, WithHeadings, WithMappi
             ['RAPPORT : BALANCE ANALYTIQUE'],
             ['AXE : ' . $this->axeLibelle],
             [''],
-            ['CODE SECTION', 'LIBELLÉ SECTION', 'TOTAL DÉBIT', 'TOTAL CRÉDIT', 'SOLDE']
+            ['AXE', 'CODE SECTION', 'LIBELLÉ SECTION', 'TOTAL DÉBIT', 'TOTAL CRÉDIT', 'SOLDE']
         ];
     }
 
@@ -40,9 +40,12 @@ class AnalyticalBalanceExport implements FromCollection, WithHeadings, WithMappi
         $solde = $item->total_debit - $item->total_credit;
         $soldeStr = number_format(abs($solde), 2, ',', ' ') . ($solde >= 0 ? ' D' : ' C');
 
+        // Les lignes viennent de getBalanceData : section_code / section_libelle
+        // (l'ancien code / libelle laissait ces colonnes vides).
         return [
-            $item->code,
-            $item->libelle,
+            $item->axe_libelle ?? '',
+            $item->section_code ?? $item->code ?? '',
+            $item->section_libelle ?? $item->libelle ?? '',
             $item->total_debit,
             $item->total_credit,
             $soldeStr

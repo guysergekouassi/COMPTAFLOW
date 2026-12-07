@@ -31,20 +31,25 @@ class AnalyticalGrandLivreExport implements FromCollection, WithHeadings, WithMa
             ['RAPPORT : GRAND LIVRE ANALYTIQUE'],
             ['SECTION : ' . $this->sectionName],
             [''],
-            ['DATE', 'N° SAISIE', 'COMPTE', 'LIBELLÉ OPÉRATION', 'VENT. %', 'MONTANT', 'SENS']
+            ['SECTION', 'DATE', 'JOURNAL', 'PIÈCE', 'COMPTE', 'LIBELLÉ OPÉRATION', 'VENT. %', 'DÉBIT', 'CRÉDIT']
         ];
     }
 
     public function map($item): array
     {
+        // Le grand livre donne débit et crédit séparés (mouvement_debit /
+        // mouvement_credit) : l'ancien « montant / sens » n'existait plus et
+        // faisait échouer tout export Excel.
         return [
+            trim(($item->section_code ?? '') . ' - ' . ($item->section_libelle ?? ''), ' -'),
             \Carbon\Carbon::parse($item->date)->format('d/m/Y'),
-            $item->n_saisie,
+            $item->code_journal ?? '',
+            $item->reference_piece ?: $item->n_saisie,
             $item->numero_de_compte . ' - ' . $item->compte_libelle,
             $item->description_operation,
             $item->pourcentage . '%',
-            $item->montant,
-            $item->sens
+            (float) ($item->mouvement_debit ?? 0),
+            (float) ($item->mouvement_credit ?? 0),
         ];
     }
 
