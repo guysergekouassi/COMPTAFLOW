@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
+        // MODIFY ... AUTO_INCREMENT est propre à MySQL/MariaDB : ailleurs (SQLite
+        // des tests), la colonne id est déjà auto-incrémentée.
+        if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            return;
+        }
+
         if (!Schema::hasTable('ai_scan_settings') || !Schema::hasColumn('ai_scan_settings', 'id')) {
             return;
         }
