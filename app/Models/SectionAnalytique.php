@@ -61,4 +61,16 @@ class SectionAnalytique extends Model
 
         return $code;
     }
+
+    /** Le numéro est-il déjà pris dans cet axe (« 0101 » et « 101 » se valent) ? */
+    public static function existeDansLAxe(int $companyId, $axeId, ?string $code, ?int $saufId = null): bool
+    {
+        $cle = self::cleDeCorrespondance($code);
+
+        return self::where('company_id', $companyId)
+            ->where('axe_id', $axeId)
+            ->when($saufId, fn ($q) => $q->where('id', '!=', $saufId))
+            ->pluck('code')
+            ->contains(fn ($c) => self::cleDeCorrespondance($c) === $cle);
+    }
 }

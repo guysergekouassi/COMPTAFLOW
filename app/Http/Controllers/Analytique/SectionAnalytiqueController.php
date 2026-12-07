@@ -39,17 +39,17 @@ class SectionAnalytiqueController extends Controller
      * 100 % : chaque axe garde donc sa propre fiche de la section.
      */
     /**
-     * Crée la section dans un ou plusieurs axes.
+     * Crée la section dans un ou plusieurs axes (plans analytiques).
      *
-     * Chaque axe reçoit sa propre section, avec son propre code et son propre
-     * abrégé : un code ne désigne qu'une section dans tout le dossier, sinon
-     * la saisie et l'import des écritures ne sauraient pas où ventiler.
+     * Comme dans Sage, une section se reconnaît à son plan et à son numéro :
+     * « 4 / BOUTI » et « 5 / BOUTI » sont deux sections distinctes. Le même
+     * numéro peut donc servir dans plusieurs axes ; il est unique dans un axe.
      */
     public function store(Request $request)
     {
         $companyId = Session::get('current_company_id') ?? auth()->user()->company_id;
 
-        // Ancien formulaire : un axe (ou des axes) et un seul code.
+        // Formulaire : un numéro, un abrégé, un intitulé, et les axes cochés.
         if (!$request->filled('sections')) {
             $axeIds = $request->input('axe_ids', $request->filled('axe_id') ? [$request->input('axe_id')] : []);
             $request->merge(['sections' => collect((array) $axeIds)->mapWithKeys(fn ($id) => [
@@ -64,7 +64,7 @@ class SectionAnalytiqueController extends Controller
             'libelle' => 'required|string|max:255',
         ], [
             'sections.required' => 'Choisissez au moins un axe.',
-            'sections.*.code.required' => 'Donnez un code de section pour chaque axe coché.',
+            'sections.*.code.required' => 'Donnez le N° de compte analytique.',
         ]);
 
         $axes = AxeAnalytique::where('company_id', $companyId)
@@ -74,43 +74,37 @@ class SectionAnalytiqueController extends Controller
             return back()->withInput()->with('error', 'Axe analytique inconnu.');
         }
 
-        // Codes déjà pris dans le dossier, tous axes confondus.
-        $pris = [];
-        foreach (SectionAnalytique::where('company_id', $companyId)->with('axe:id,libelle')->get(['id', 'axe_id', 'code']) as $s) {
-            $pris[SectionAnalytique::cleDeCorrespondance($s->code)] = $s->axe->libelle ?? 'un autre axe';
-        }
-
-        $erreurs = [];
-        $vus = [];
+        $creees = [];
+        $deja = [];
         foreach ($request->sections as $axeId => $saisie) {
             $code = trim($saisie['code']);
-            $cle = SectionAnalytique::cleDeCorrespondance($code);
-            $axe = $axes[$axeId]->libelle;
-            if (isset($pris[$cle])) {
-                $erreurs[] = "Le code {$code} ({$axe}) est déjà utilisé dans l'axe {$pris[$cle]}.";
-            } elseif (isset($vus[$cle])) {
-                $erreurs[] = "Le code {$code} est donné à la fois à {$vus[$cle]} et à {$axe} : chaque axe doit avoir son propre code.";
-            }
-            $vus[$cle] = $axe;
-        }
-        if ($erreurs) {
-            return back()->withInput()->with('error', implode(' ', $erreurs));
-        }
+            $axe = $axes[$axeId];
+            $nom = $axe->code . ' / ' . $code;
 
-        $creees = [];
-        foreach ($request->sections as $axeId => $saisie) {
+            if (SectionAnalytique::existeDansLAxe($companyId, $axeId, $code)) {
+                $deja[] = $nom;
+                continue;
+            }
+
             SectionAnalytique::create([
                 'axe_id' => $axeId,
-                'code' => trim($saisie['code']),
+                'code' => $code,
                 'abrege' => !empty($saisie['abrege']) ? trim($saisie['abrege']) : null,
                 'libelle' => $request->libelle,
                 'company_id' => $companyId,
             ]);
-            $creees[] = trim($saisie['code']) . ' (' . $axes[$axeId]->libelle . ')';
+            $creees[] = $nom;
+        }
+
+        if (!$creees) {
+            return back()->withInput()->with('error', 'Section déjà présente : ' . implode(', ', $deja) . '.');
         }
 
         return redirect()->route('analytique.sections.index')->with('success', sprintf(
-            'Section « %s » créée : %s.', $request->libelle, implode(', ', $creees)
+            'Section « %s » créée : %s.%s',
+            $request->libelle,
+            implode(', ', $creees),
+            $deja ? ' Déjà présente : ' . implode(', ', $deja) . '.' : ''
         ));
     }
 
@@ -121,16 +115,20 @@ class SectionAnalytiqueController extends Controller
 
         $request->validate([
             'axe_id' => ['nullable', Rule::exists('axes_analytiques', 'id')->where('company_id', $companyId)],
-            'fichier' => 'required|file|mimes:xlsx,xls,csv,txt|max:10240',
+            'fichier' => 'required|file|max:10240',
         ], [
             'fichier.required' => 'Choisissez le fichier du plan analytique.',
-            'fichier.mimes' => 'Le fichier doit être un Excel (.xlsx, .xls) ou un CSV.',
         ]);
+        $extension = strtolower($request->file('fichier')->getClientOriginalExtension());
+        if (!in_array($extension, ['xlsx', 'xls', 'csv', 'txt', 'prn', 'dat'], true)) {
+            return back()->with('error', 'Le fichier doit être un Excel (.xlsx, .xls), un CSV ou un texte Sage (.txt).');
+        }
 
         $bilan = $fichier->importer(
             $request->file('fichier')->getRealPath(),
             (int) $companyId,
-            $request->axe_id ? (int) $request->axe_id : null
+            $request->axe_id ? (int) $request->axe_id : null,
+            $request->file('fichier')->getClientOriginalName()
         );
 
         $message = sprintf('%d section(s) créée(s), %d mise(s) à jour.', $bilan['crees'], $bilan['modifiees']);
@@ -184,16 +182,8 @@ class SectionAnalytiqueController extends Controller
             'libelle' => 'required|string|max:255'
         ]);
 
-        // Un code ne désigne qu'une section dans tout le dossier.
-        $cle = SectionAnalytique::cleDeCorrespondance($request->code);
-        $doublon = SectionAnalytique::where('company_id', $companyId)
-            ->where('id', '!=', $id)
-            ->with('axe:id,libelle')
-            ->get(['id', 'axe_id', 'code'])
-            ->first(fn ($s) => SectionAnalytique::cleDeCorrespondance($s->code) === $cle);
-
-        if ($doublon) {
-            return redirect()->back()->with('error', "Le code {$request->code} est déjà utilisé dans l'axe " . ($doublon->axe->libelle ?? '?') . '.');
+        if (SectionAnalytique::existeDansLAxe($companyId, $request->axe_id, $request->code, $section->id)) {
+            return redirect()->back()->with('error', "Le N° {$request->code} existe déjà dans cet axe.");
         }
 
         $section->update([

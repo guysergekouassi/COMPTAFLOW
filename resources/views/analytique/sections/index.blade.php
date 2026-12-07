@@ -79,13 +79,10 @@
     .axe-option:hover { background: #eef2ff; }
     .axe-option input { width: 16px; height: 16px; accent-color: #1e40af; }
     .axe-option-nom { font-weight: 600; color: #334155; flex: 1; }
-    .axe-ligne { border-radius: 10px; padding: .1rem 0; }
-    .axe-ligne.coche { background: #eef2ff; }
-    .axe-codes { display: none; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 0 .6rem .55rem 2.2rem; }
-    .axe-ligne.coche .axe-codes { display: grid; }
-    .axe-mini { display: block; margin: 0; font-size: .65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #64748b; }
-    .axe-mini input { margin-top: 2px; }
-    .axe-codes .input-field-premium { padding: .45rem .7rem !important; font-size: .82rem !important; background: #fff !important; }
+    .identifiants { display: flex; flex-wrap: wrap; gap: .35rem; min-height: 0; }
+    .identifiants:empty { display: none; }
+    .identifiants .ident { font-family: monospace; font-size: .75rem; font-weight: 700; color: #1e40af; background: #e0e7ff; padding: 3px 8px; border-radius: 6px; }
+    .identifiants .ident-titre { font-size: .72rem; color: #64748b; width: 100%; }
     .axe-option-code { font-family: monospace; font-size: .75rem; color: #1e40af; background: #e0e7ff; padding: 1px 6px; border-radius: 4px; }
     .btn-cancel-premium {
         padding: 0.75rem 1rem !important;
@@ -183,7 +180,7 @@
                                         <tr class="bg-slate-50/50 border-b border-slate-100">
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom de l'Axe</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Type d'Axe</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Code Section</th>
+                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">N° plan / N° compte</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Abrégé</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom de la Section</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
@@ -199,7 +196,7 @@
                                                 {{ ucfirst($section->axe->type) }}
                                             </td>
                                             <td class="px-8 py-6">
-                                                <span class="font-mono font-bold text-blue-700">{{ $section->code }}</span>
+                                                <span class="font-mono font-bold text-blue-700"><span class="text-slate-400">{{ $section->axe->code ?? '?' }} /</span> {{ $section->code }}</span>
                                             </td>
                                             <td class="px-8 py-6 text-sm text-slate-500">{{ $section->abrege ?: '—' }}</td>
                                             <td class="px-8 py-6">
@@ -256,27 +253,31 @@
                             </div>
                             <div class="axes-choix" id="axesChoix">
                                 @forelse ($axes as $axe)
-                                    @php $coche = request('axe_id') == $axe->id || old("sections.{$axe->id}"); @endphp
-                                    <div class="axe-ligne {{ $coche ? 'coche' : '' }}">
-                                        <label class="axe-option">
-                                            <input type="checkbox" class="axe-case" value="{{ $axe->id }}" {{ $coche ? 'checked' : '' }}>
-                                            <span class="axe-option-nom">{{ $axe->libelle }}</span>
-                                            <span class="axe-option-code">{{ $axe->code }}</span>
-                                        </label>
-                                        <div class="axe-codes">
-                                            <label class="axe-mini">Code<input type="text" name="sections[{{ $axe->id }}][code]" class="input-field-premium" placeholder="Code (ex : {{ $axe->code }}-01)" maxlength="20" value="{{ old("sections.{$axe->id}.code") }}" {{ $coche ? '' : 'disabled' }}></label>
-                                            <label class="axe-mini">Abrégé<input type="text" name="sections[{{ $axe->id }}][abrege]" class="input-field-premium" placeholder="Abrégé" maxlength="50" value="{{ old("sections.{$axe->id}.abrege") }}" {{ $coche ? '' : 'disabled' }}></label>
-                                        </div>
-                                    </div>
+                                    <label class="axe-option">
+                                        <input type="checkbox" name="axe_ids[]" class="axe-case" value="{{ $axe->id }}" data-plan="{{ $axe->code }}"
+                                            {{ request('axe_id') == $axe->id || in_array($axe->id, (array) old('axe_ids', [])) ? 'checked' : '' }}>
+                                        <span class="axe-option-nom">{{ $axe->libelle }}</span>
+                                        <span class="axe-option-code" title="N° plan analytique">{{ $axe->code }}</span>
+                                    </label>
                                 @empty
                                     <p class="text-sm text-slate-400 m-0">Aucun axe : créez d'abord un axe analytique.</p>
                                 @endforelse
                             </div>
-                            <p class="text-xs text-slate-400 mt-1 mb-0">Cochez un ou plusieurs axes, puis donnez à chacun son code et son abrégé : un code ne peut servir qu'à une seule section du dossier.</p>
                         </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="input-label-premium">N° compte analytique</label>
+                                <input type="text" name="code" id="nouveauCode" class="input-field-premium" placeholder="Ex : BOUTI" maxlength="20" value="{{ old('code') }}" required>
+                            </div>
+                            <div>
+                                <label class="input-label-premium">Abrégé</label>
+                                <input type="text" name="abrege" class="input-field-premium" placeholder="Ex : Boutique" maxlength="50" value="{{ old('abrege') }}">
+                            </div>
+                        </div>
+                        <div class="identifiants" id="identifiants"></div>
                         <div>
                             <label class="input-label-premium">Nom de la Section</label>
-                            <input type="text" name="libelle" class="input-field-premium" placeholder="Ex: Département Nord" value="{{ old('libelle') }}" required>
+                            <input type="text" name="libelle" class="input-field-premium" placeholder="Ex : Boutique" value="{{ old('libelle') }}" required>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4 pt-8">
@@ -309,8 +310,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="input-label-premium">Fichier (.xlsx, .xls, .csv)</label>
-                            <input type="file" name="fichier" accept=".xlsx,.xls,.csv" class="input-field-premium" required>
+                            <label class="input-label-premium">Fichier (.xlsx, .xls, .csv ou texte Sage .txt)</label>
+                            <input type="file" name="fichier" accept=".xlsx,.xls,.csv,.txt" class="input-field-premium" required>
                         </div>
                         <div class="p-3 rounded-xl" style="background:#eff6ff;font-size:.78rem;color:#1e3a8a;">
                             <strong>4 colonnes, dans cet ordre :</strong>
@@ -354,7 +355,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="input-label-premium">Code Section</label>
+                            <label class="input-label-premium">N° compte analytique</label>
                             <input type="text" id="edit_code" name="code" class="input-field-premium" required>
                         </div>
                         <div>
@@ -410,46 +411,35 @@
             new bootstrap.Modal(document.getElementById('modalEditSection')).show();
         };
 
-        function basculerAxe(caseAxe) {
-            const ligne = caseAxe.closest('.axe-ligne');
-            ligne.classList.toggle('coche', caseAxe.checked);
-            ligne.querySelectorAll('.axe-codes input').forEach(champ => {
-                champ.disabled = !caseAxe.checked;
-                champ.required = caseAxe.checked && champ.name.endsWith('[code]');
-            });
-            if (caseAxe.checked) ligne.querySelector('.axe-codes input').focus();
+        // Aperçu des sections créées : N° plan / N° compte, comme dans Sage.
+        function majIdentifiants() {
+            const code = document.getElementById('nouveauCode').value.trim() || '…';
+            const cases = Array.from(document.querySelectorAll('#axesChoix .axe-case:checked'));
+            const zone = document.getElementById('identifiants');
+            zone.innerHTML = cases.length
+                ? '<span class="ident-titre">Sections créées (N° plan / N° compte) :</span>' +
+                  cases.map(c => '<span class="ident">' + c.dataset.plan + ' / ' + code.replace(/</g, '&lt;') + '</span>').join('')
+                : '';
         }
-        document.querySelectorAll('#axesChoix .axe-case').forEach(c => {
-            c.addEventListener('change', () => basculerAxe(c));
-            if (c.checked) basculerAxe(c);
-        });
+        document.querySelectorAll('#axesChoix .axe-case').forEach(c => c.addEventListener('change', majIdentifiants));
+        document.getElementById('nouveauCode').addEventListener('input', majIdentifiants);
+        majIdentifiants();
 
         window.toutCocherAxes = function() {
             const cases = document.querySelectorAll('#axesChoix .axe-case');
             const tout = Array.from(cases).every(c => c.checked);
-            cases.forEach(c => { c.checked = !tout; basculerAxe(c); });
+            cases.forEach(c => c.checked = !tout);
+            majIdentifiants();
         };
 
         document.querySelector('#modalCreateSection form').addEventListener('submit', function (e) {
             if (!this.querySelector('.axe-case:checked')) {
                 e.preventDefault();
                 alert('Cochez au moins un axe.');
-                return;
-            }
-            const vus = {};
-            for (const champ of this.querySelectorAll('.axe-codes input[name$="[code]"]:not(:disabled)')) {
-                const cle = champ.value.trim().toUpperCase().replace(/\s+/g, '').replace(/^0+(?=\d)/, '');
-                if (vus[cle]) {
-                    e.preventDefault();
-                    alert('Le code « ' + champ.value + ' » est donné à deux axes : chaque axe doit avoir son propre code.');
-                    champ.focus();
-                    return;
-                }
-                vus[cle] = true;
             }
         });
 
-        @if ($errors->any() || old('sections'))
+        @if ($errors->any() || old('axe_ids'))
             new bootstrap.Modal(document.getElementById('modalCreateSection')).show();
         @endif
 

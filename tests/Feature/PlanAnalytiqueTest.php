@@ -58,39 +58,50 @@ class PlanAnalytiqueTest extends TestCase
     public function test_la_page_des_sections_saffiche(): void
     {
         $this->get(route('analytique.sections.index'))->assertOk()
-            ->assertSee('sections[', false)->assertSee('Importer le');
+            ->assertSee('axe_ids[]', false)->assertSee('Importer le');
     }
 
-    public function test_une_section_se_cree_dans_plusieurs_axes_avec_un_code_par_axe(): void
+    public function test_une_section_se_cree_dans_plusieurs_plans_avec_le_meme_numero(): void
     {
         $this->post(route('analytique.sections.store'), [
-            'libelle' => 'Boutique',
-            'sections' => [
-                $this->agences->id => ['code' => 'AG-BTQ', 'abrege' => 'BTQ-A'],
-                $this->projets->id => ['code' => 'PR-BTQ', 'abrege' => 'BTQ-P'],
-            ],
+            'axe_ids' => [$this->agences->id, $this->projets->id],
+            'code' => 'BOUTI', 'abrege' => 'Boutique', 'libelle' => 'Boutique',
         ])->assertSessionHas('success');
 
-        $this->assertSame('AG-BTQ', SectionAnalytique::where('axe_id', $this->agences->id)->value('code'));
-        $this->assertSame('BTQ-P', SectionAnalytique::where('axe_id', $this->projets->id)->value('abrege'));
+        // Comme dans Sage : « AGE / BOUTI » et « 02 / BOUTI » sont deux sections.
+        $this->assertEqualsCanonicalizing(
+            [$this->agences->id, $this->projets->id],
+            SectionAnalytique::where('code', 'BOUTI')->pluck('axe_id')->all()
+        );
     }
 
-    public function test_un_meme_code_dans_deux_axes_est_refuse(): void
+    public function test_un_numero_deja_pris_dans_le_plan_est_refuse(): void
     {
-        $this->post(route('analytique.sections.store'), [
-            'libelle' => 'Boutique',
-            'sections' => [
-                $this->agences->id => ['code' => 'BOUTI'],
-                $this->projets->id => ['code' => 'bouti'],
-            ],
-        ])->assertSessionHas('error');
-        $this->assertSame(0, SectionAnalytique::count());
-
         SectionAnalytique::create(['axe_id' => $this->agences->id, 'code' => '0101', 'libelle' => 'Nord', 'company_id' => $this->company->id]);
+
         $this->post(route('analytique.sections.store'), [
-            'libelle' => 'Nord projet', 'sections' => [$this->projets->id => ['code' => '101']],
+            'axe_ids' => [$this->agences->id], 'code' => '101', 'libelle' => 'Doublon',
         ])->assertSessionHas('error');
         $this->assertSame(1, SectionAnalytique::count());
+    }
+
+    public function test_le_fichier_texte_sage_a_largeur_fixe_simporte(): void
+    {
+        $this->projets->update(['code' => '4']);
+        $chemin = tempnam(sys_get_temp_dir(), 'sg');
+        $ligne = fn ($plan, $abrege, $intitule, $numero) => str_pad($plan, 2) . str_pad($abrege, 17) . str_pad($intitule, 35) . $numero;
+        file_put_contents($chemin, mb_convert_encoding(
+            $ligne('4', 'Boutique', 'ADBoutique', 'BOUTI') . "\r\n" . $ligne('4', 'Piste', 'ADPiste', 'PISTE') . "\r\n",
+            'Windows-1252', 'UTF-8'
+        ));
+
+        $bilan = app(\App\Services\Analytique\PlanAnalytiqueFichier::class)->importer($chemin, $this->company->id, null, 'analytique5- 7e Tranche 2.txt');
+
+        $this->assertSame(2, $bilan['crees'], implode(' ', $bilan['erreurs']));
+        $boutique = SectionAnalytique::where('code', 'BOUTI')->first();
+        $this->assertSame($this->projets->id, $boutique->axe_id);
+        $this->assertSame('Boutique', $boutique->abrege);
+        $this->assertSame('ADBoutique', $boutique->libelle);
     }
 
     public function test_limport_cree_puis_met_a_jour_sans_doubler(): void

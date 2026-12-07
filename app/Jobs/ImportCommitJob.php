@@ -904,6 +904,14 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             $importedCount  = 0;
             $errors         = [];
 
+            // Sections analytiques livrées avec le plan comptable (export Sage
+            // « Comptes généraux/analytiques ») : rangées dans leur axe.
+            $bilanSections = null;
+            if (!empty($staged['sectionsDuPlan'])) {
+                $bilanSections = app(\App\Services\Analytique\PlanAnalytiqueFichier::class)
+                    ->importerLignes($staged['sectionsDuPlan'], $targetCompanyId, null);
+            }
+
             $this->updateProgress($import, 15, 'Traitement des lignes…');
 
             $validRows  = array_filter($rowsWithStatus, fn($r) => ($r['status'] ?? '') === 'valid');
@@ -1106,12 +1114,18 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 'new_accounts' => ($import->type === 'initial' ? $importedCount : 0),
                 'new_tiers'    => ($import->type === 'tiers' ? $importedCount : 0),
                 'errors'       => [],
-                'warnings'     => [],
+                'warnings'     => $bilanSections ? $bilanSections['erreurs'] : [],
             ];
+
+            $messageSections = $bilanSections
+                ? sprintf(' Plan analytique : %d section(s) créée(s), %d mise(s) à jour%s.',
+                    $bilanSections['crees'], $bilanSections['modifiees'],
+                    $bilanSections['ignorees'] ? ', ' . $bilanSections['ignorees'] . ' ignorée(s)' : '')
+                : '';
 
             $import->update([
                 'status'    => 'committed',
-                'error_log' => "Importation réussie : {$importedCount} enregistrement(s) créé(s).",
+                'error_log' => "Importation réussie : {$importedCount} enregistrement(s) créé(s).{$messageSections}",
                 'metadata'  => array_merge($import->metadata ?? [], [
                     'commit_status'   => 'done',
                     'commit_progress' => 100,

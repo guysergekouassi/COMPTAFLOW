@@ -18,8 +18,14 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
  *   C. Intitulé
  *   D. N° de compte analytique — le code de la section, lettres ou chiffres
  *
- * Une section déjà présente dans l'axe (même code, « 0101 » valant « 101 »)
- * est mise à jour ; les autres sont créées. Rien n'est supprimé.
+ * C'est le format « Comptes généraux/analytiques » de Sage : le fichier peut
+ * être un Excel/CSV, un texte délimité (tabulation, point-virgule) ou un texte
+ * à largeur fixe (N° plan 2 car., Abrégé 17, Intitulé 35, Numéro compte 13).
+ *
+ * Une section se reconnaît à son axe et à son numéro, comme dans Sage :
+ * « 4 / BOUTI » et « 5 / BOUTI » sont deux sections. Une section déjà présente
+ * dans l'axe (« 0101 » valant « 101 ») est mise à jour ; les autres sont
+ * créées. Rien n'est supprimé.
  */
 class PlanAnalytiqueFichier
 {
@@ -28,9 +34,67 @@ class PlanAnalytiqueFichier
     /**
      * @return array{crees: int, modifiees: int, ignorees: int, erreurs: array<int, string>}
      */
-    public function importer(string $chemin, int $companyId, ?int $axeParDefautId): array
+    public function importer(string $chemin, int $companyId, ?int $axeParDefautId, ?string $nomOriginal = null): array
     {
-        $lignes = IOFactory::load($chemin)->getActiveSheet()->toArray(null, true, false, false);
+        return $this->importerLignes($this->lire($chemin, $nomOriginal), $companyId, $axeParDefautId);
+    }
+
+    /**
+     * Les lignes du fichier, chacune [plan, abrégé, intitulé, numéro].
+     *
+     * @return array<int, array<int, string>>
+     */
+    public function lire(string $chemin, ?string $nomOriginal = null): array
+    {
+        $extension = strtolower(pathinfo($nomOriginal ?? $chemin, PATHINFO_EXTENSION));
+        if (!in_array($extension, ['txt', 'prn', 'dat', ''], true)) {
+            return IOFactory::load($chemin)->getActiveSheet()->toArray(null, true, false, false);
+        }
+
+        $texte = (string) file_get_contents($chemin);
+        if (!mb_check_encoding($texte, 'UTF-8')) {
+            $texte = mb_convert_encoding($texte, 'UTF-8', 'Windows-1252');
+        }
+        $lignes = preg_split('/\r\n|\r|\n/', $texte);
+
+        $separateur = null;
+        foreach (["\t", ';', '|'] as $s) {
+            if (str_contains($texte, $s)) {
+                $separateur = $s;
+                break;
+            }
+        }
+
+        $resultat = [];
+        foreach ($lignes as $ligne) {
+            if (trim($ligne) === '') {
+                continue;
+            }
+            $resultat[] = $separateur !== null
+                ? array_map('trim', explode($separateur, $ligne))
+                : self::largeurFixe($ligne);
+        }
+
+        return $resultat;
+    }
+
+    /** Format Sage à largeur fixe : positions 1, 3, 20 et 55. */
+    private static function largeurFixe(string $ligne): array
+    {
+        return [
+            trim(mb_substr($ligne, 0, 2)),
+            trim(mb_substr($ligne, 2, 17)),
+            trim(mb_substr($ligne, 19, 35)),
+            trim(mb_substr($ligne, 54)),
+        ];
+    }
+
+    /**
+     * @param  array<int, array<int, mixed>> $lignes [plan, abrégé, intitulé, numéro]
+     * @return array{crees: int, modifiees: int, ignorees: int, erreurs: array<int, string>}
+     */
+    public function importerLignes(array $lignes, int $companyId, ?int $axeParDefautId): array
+    {
 
         $axes = [];
         $nomsAxes = [];
@@ -85,15 +149,6 @@ class PlanAnalytiqueFichier
                 $libelle = $intitule !== '' ? $intitule : ($abrege !== '' ? $abrege : $code);
                 $cle = SectionAnalytique::cleDeCorrespondance($code);
                 $section = $existantes[$axeId][$cle] ?? null;
-
-                // Un code ne désigne qu'une section dans tout le dossier.
-                $ailleurs = collect($existantes)->except($axeId)->first(fn ($sections) => isset($sections[$cle]));
-                if (!$section && $ailleurs) {
-                    $autre = $ailleurs[$cle];
-                    $bilan['erreurs'][] = "Ligne {$numero} : le code {$code} est déjà utilisé dans l'axe " . ($nomsAxes[$autre->axe_id] ?? '?') . '. Donnez à cette section un code propre à son axe.';
-                    $bilan['ignorees']++;
-                    continue;
-                }
 
                 if ($section) {
                     $section->update(['libelle' => $libelle, 'abrege' => $abrege ?: null]);
