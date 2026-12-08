@@ -91,7 +91,7 @@ class PlanAnalytiqueTest extends TestCase
         $chemin = tempnam(sys_get_temp_dir(), 'sg');
         $ligne = fn ($plan, $abrege, $intitule, $numero) => str_pad($plan, 2) . str_pad($abrege, 17) . str_pad($intitule, 35) . $numero;
         file_put_contents($chemin, mb_convert_encoding(
-            $ligne('4', 'Boutique', 'ADBoutique', 'BOUTI') . "\r\n" . $ligne('4', 'Piste', 'ADPiste', 'PISTE') . "\r\n",
+            $ligne('4', 'Boutique', 'Boutique', 'BOUTI') . "\r\n" . $ligne('4', 'Piste', 'Piste', 'PISTE') . "\r\n",
             'Windows-1252', 'UTF-8'
         ));
 
@@ -101,7 +101,44 @@ class PlanAnalytiqueTest extends TestCase
         $boutique = SectionAnalytique::where('code', 'BOUTI')->first();
         $this->assertSame($this->projets->id, $boutique->axe_id);
         $this->assertSame('Boutique', $boutique->abrege);
-        $this->assertSame('ADBoutique', $boutique->libelle);
+        $this->assertSame('Boutique', $boutique->libelle);
+    }
+
+    public function test_le_champ_type_de_sage_ne_se_colle_pas_a_lintitule(): void
+    {
+        // Export NEYD du 08/12/2026 : le format portait le champ « Type » (« AD »)
+        // entre l'abrégé et l'intitulé. Il se collait au nom : « ADAdministration ».
+        $this->projets->update(['code' => '3']);
+        $chemin = tempnam(sys_get_temp_dir(), 'sg');
+        $ligne = fn ($plan, $abrege, $intitule, $numero) => str_pad($plan, 2) . str_pad($abrege, 17) . 'AD' . str_pad($intitule, 35) . str_pad($numero, 13);
+        file_put_contents($chemin, mb_convert_encoding(
+            $ligne('3', 'Boutique', 'Boutique', 'BOUTIQUE') . "\r\n"
+            . $ligne('3', 'Pompiste et autre', 'Pompiste et autres', 'PISTE') . "\r\n",
+            'Windows-1252', 'UTF-8'
+        ));
+
+        $bilan = app(\App\Services\Analytique\PlanAnalytiqueFichier::class)->importer($chemin, $this->company->id, null, 'plan.txt');
+
+        $this->assertSame(2, $bilan['crees'], implode(' ', $bilan['erreurs']));
+        $piste = SectionAnalytique::where('code', 'PISTE')->first();
+        $this->assertSame('Pompiste et autres', $piste->libelle);
+        $this->assertSame('Pompiste et autre', $piste->abrege);
+        $this->assertSame('Boutique', SectionAnalytique::where('code', 'BOUTIQUE')->value('libelle'));
+    }
+
+    public function test_la_commande_retire_le_type_des_sections_deja_importees(): void
+    {
+        $abimee = SectionAnalytique::create(['axe_id' => $this->projets->id, 'code' => 'ADM', 'abrege' => 'Administration', 'libelle' => 'ADAdministration', 'company_id' => $this->company->id]);
+        $tronquee = SectionAnalytique::create(['axe_id' => $this->projets->id, 'code' => 'PISTE', 'abrege' => 'Pompiste et autre', 'libelle' => 'ADPompiste et autres', 'company_id' => $this->company->id]);
+        $saine = SectionAnalytique::create(['axe_id' => $this->projets->id, 'code' => 'ADMG', 'abrege' => 'Direction', 'libelle' => 'ADMINISTRATION GENERALE', 'company_id' => $this->company->id]);
+
+        $this->artisan('analytique:retirer-type-sage', ['entreprise' => (string) $this->company->id])->assertSuccessful();
+        $this->assertSame('ADAdministration', $abimee->fresh()->libelle, 'la simulation ne modifie rien');
+
+        $this->artisan('analytique:retirer-type-sage', ['entreprise' => (string) $this->company->id, '--appliquer' => true])->assertSuccessful();
+        $this->assertSame('Administration', $abimee->fresh()->libelle);
+        $this->assertSame('Pompiste et autres', $tronquee->fresh()->libelle);
+        $this->assertSame('ADMINISTRATION GENERALE', $saine->fresh()->libelle);
     }
 
     public function test_limport_pose_les_sections_dans_chaque_axe_choisi(): void

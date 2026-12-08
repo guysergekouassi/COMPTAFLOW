@@ -20,7 +20,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
  *
  * C'est le format « Comptes généraux/analytiques » de Sage : le fichier peut
  * être un Excel/CSV, un texte délimité (tabulation, point-virgule) ou un texte
- * à largeur fixe (N° plan 2 car., Abrégé 17, Intitulé 35, Numéro compte 13).
+ * à largeur fixe (N° plan 2 car., Abrégé 17, [Type 2,] Intitulé 35, Numéro compte 13).
  *
  * Une section se reconnaît à son axe et à son numéro, comme dans Sage :
  * « 4 / BOUTI » et « 5 / BOUTI » sont deux sections. Une section déjà présente
@@ -69,28 +69,59 @@ class PlanAnalytiqueFichier
             }
         }
 
+        $lignes = array_values(array_filter($lignes, fn ($l) => trim($l) !== ''));
+        $avecType = $separateur === null && self::porteLeType($lignes);
+
         $resultat = [];
         foreach ($lignes as $ligne) {
-            if (trim($ligne) === '') {
-                continue;
-            }
             $resultat[] = $separateur !== null
                 ? array_map('trim', explode($separateur, $ligne))
-                : self::largeurFixe($ligne);
+                : self::largeurFixe($ligne, $avecType);
         }
 
         return $resultat;
     }
 
-    /** Format Sage à largeur fixe : positions 1, 3, 20 et 55. */
-    private static function largeurFixe(string $ligne): array
+    /**
+     * Format Sage à largeur fixe : N° plan (2), Abrégé (17), Intitulé (35),
+     * Numéro (13) — positions 1, 3, 20 et 55.
+     *
+     * Le format peut aussi exporter le champ « Type » de la section (2 car.,
+     * « AD ») entre l'abrégé et l'intitulé. Lu comme le reste, il collait à
+     * l'intitulé : « ADAdministration » au lieu de « Administration »
+     * (dossier NEYD, 08/12/2026).
+     */
+    private static function largeurFixe(string $ligne, bool $avecType = false): array
     {
+        $decalage = $avecType ? 2 : 0;
+
         return [
             trim(mb_substr($ligne, 0, 2)),
             trim(mb_substr($ligne, 2, 17)),
-            trim(mb_substr($ligne, 19, 35)),
-            trim(mb_substr($ligne, 54)),
+            trim(mb_substr($ligne, 19 + $decalage, 35)),
+            trim(mb_substr($ligne, 54 + $decalage)),
         ];
+    }
+
+    /**
+     * Le fichier porte-t-il le champ « Type » ? Alors chaque ligne a deux
+     * lettres majuscules en position 20, et deux blancs en position 55, là où
+     * commencerait le numéro sans lui (l'intitulé occupe 35 caractères).
+     */
+    private static function porteLeType(array $lignes): bool
+    {
+        if ($lignes === []) {
+            return false;
+        }
+        foreach ($lignes as $ligne) {
+            if (mb_strlen(rtrim($ligne)) < 57
+                || !preg_match('/^[A-Z]{2}$/', mb_substr($ligne, 19, 2))
+                || mb_substr($ligne, 54, 2) !== '  ') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
