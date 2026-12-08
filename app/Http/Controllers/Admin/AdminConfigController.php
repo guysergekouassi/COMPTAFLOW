@@ -1642,7 +1642,7 @@ class AdminConfigController extends Controller
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section', 'n_section', 'nsection', 'section_analytique', 'centre_cout', 'pdv', 'point_vente'],
-                    'info' => 'Code de la section (doit exister dans Analytique > Sections). Ventile la ligne à 100% sur cette section.'
+                    'info' => 'Code de la section (doit exister dans Analytique > Sections). Format Sage : choisir la colonne « N° section 1 » ; les colonnes « N° section 2, 3… » qui la suivent sont lues d\'elles-mêmes, quel que soit le nombre de plans.'
                 ],
                 'axe_analytique_2' => [
                     'label' => 'N° Plan Analytique (Axe 2)',

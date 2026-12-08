@@ -77,6 +77,37 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         $this->assertSame(['3' => 1], LignesAnalytiquesSage::sansSection($regroupees));
     }
 
+    public function test_autant_de_plans_que_de_champs_n_section_sans_correspondance_de_plus(): void
+    {
+        // Format Sage d'un dossier à huit plans : un seul « N° plan analytique »,
+        // puis « N° section 1 » à « N° section 8 ». Seule la première colonne de
+        // section est mise en correspondance ; chaque ligne analytique ne remplit
+        // que la colonne de son plan.
+        $mapping = ['_header_index' => -1, 'jour' => 0, 'n_saisie' => 1, 'journal' => 2, 'compte' => 3,
+            'debit' => 4, 'credit' => 5, 'axe_analytique' => 6, 'section_analytique' => 7];
+        $ligne = function (string $plan, ?string $section = null) {
+            $l = array_merge(['010926', '1771', 'ACH', '605810', '600', '0', $plan], array_fill(0, 8, ''));
+            if ($section !== null) {
+                $l[6 + (int) $plan] = $section;
+            }
+
+            return $l;
+        };
+
+        $lignes = [$ligne('0')];
+        foreach (range(1, 8) as $plan) {
+            $lignes[] = $ligne((string) $plan, 'S' . $plan);
+        }
+
+        $regroupees = LignesAnalytiquesSage::regrouper($lignes, $mapping);
+
+        $this->assertCount(1, $regroupees);
+        $ventilations = $regroupees[0][LignesAnalytiquesSage::CLE];
+        $this->assertSame(array_map('strval', range(1, 8)), array_column($ventilations, 'axe'));
+        $this->assertSame(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'], array_column($ventilations, 'section'));
+        $this->assertSame([], LignesAnalytiquesSage::sansSection($regroupees));
+    }
+
     public function test_une_ligne_qui_porte_sa_section_seule_reste_une_ecriture(): void
     {
         $lignes = [

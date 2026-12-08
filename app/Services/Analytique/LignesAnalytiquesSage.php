@@ -50,6 +50,15 @@ class LignesAnalytiquesSage
             // les lignes générales), ou, sans colonne de plan, une section.
             $analytique = $avecPlan ? ($plan !== '' && $plan !== '0') : $section !== '';
 
+            // Sage n'écrit la section que dans le champ « N° section » réglé sur
+            // le plan de la ligne (N° section 1, 2, 3…). Ces champs se suivent :
+            // on lit la colonne mise en correspondance puis les suivantes, sans
+            // en fixer le nombre — un dossier de six plans ou plus ne demande
+            // ni retouche du code ni correspondance de plus (08/12/2026).
+            if ($analytique && $avecPlan && $section === '') {
+                $section = self::sectionDesColonnesSuivantes($ligne, $mapping);
+            }
+
             if ($analytique && $cleGenerale !== null && self::memeLigne($resultat[$cleGenerale], $ligne, $mapping)) {
                 $resultat[$cleGenerale][self::CLE][] = [
                     'axe' => $plan,
@@ -78,6 +87,33 @@ class LignesAnalytiquesSage
             $v = self::valeur($ligne, $mapping, $champ);
             if ($v !== '') {
                 return $v;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Les champs « N° section » des plans suivants : les colonnes placées après
+     * celle de la section et qui ne sont mises en correspondance avec rien. Une
+     * ligne analytique n'en remplit qu'une, celle de son plan.
+     */
+    private static function sectionDesColonnesSuivantes(array $ligne, array $mapping): string
+    {
+        if (!self::colonne($mapping, 'section_analytique') || !is_numeric($mapping['section_analytique'])) {
+            return '';
+        }
+        $depart = (int) $mapping['section_analytique'];
+        $prises = [];
+        foreach ($mapping as $champ => $c) {
+            if ($champ !== '_header_index' && is_numeric($c)) {
+                $prises[(int) $c] = true;
+            }
+        }
+
+        foreach ($ligne as $c => $valeur) {
+            if (is_int($c) && $c > $depart && !isset($prises[$c]) && trim((string) $valeur) !== '') {
+                return trim((string) $valeur);
             }
         }
 
