@@ -435,7 +435,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             $montantLigne = abs($debit) >= 0.01 ? abs($debit) : abs($credit);
             $ventilations = [];
             $aVentiler = [];
-            foreach (\App\Services\Analytique\LignesAnalytiquesSage::SUFFIXES as $suffixe) {
+            foreach (['', '_2', '_3'] as $suffixe) {
                 $sectionCode = trim((string) ($rowMapped['section_analytique' . $suffixe] ?? ''));
                 if ($sectionCode !== '') {
                     $aVentiler[] = ['axe' => $rowMapped['axe_analytique' . $suffixe] ?? null, 'section' => $sectionCode, 'montant' => $montantLigne, 'ligne' => $index];

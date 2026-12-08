@@ -28,13 +28,6 @@ class LignesAnalytiquesSage
     public const CLE = '_ventilations';
 
     /**
-     * Les colonnes « N° section » lues, une par plan : Sage n'écrit la section
-     * d'une ligne que dans le champ réglé sur son plan. Six plans couverts —
-     * un dossier en compte six (07/12/2026).
-     */
-    public const SUFFIXES = ['', '_2', '_3', '_4', '_5', '_6'];
-
-    /**
      * @param  array<int|string, array>  $lignes  lignes brutes du fichier, indexées par n° de ligne
      * @param  array<string, mixed>       $mapping champ => index de colonne
      * @return array<int|string, array> les lignes sans les lignes analytiques, celles-ci rangées sous self::CLE
@@ -42,8 +35,7 @@ class LignesAnalytiquesSage
     public static function regrouper(array $lignes, array $mapping): array
     {
         $avecPlan = self::colonne($mapping, 'axe_analytique');
-        $avecSection = collect(self::SUFFIXES)->contains(fn ($x) => self::colonne($mapping, 'section_analytique' . $x));
-        if (!$avecPlan && !$avecSection) {
+        if (!$avecPlan && !self::colonne($mapping, 'section_analytique')) {
             return $lignes;
         }
 
@@ -57,6 +49,15 @@ class LignesAnalytiquesSage
             // Ligne analytique : elle porte un N° de plan (Sage écrit « 0 » sur
             // les lignes générales), ou, sans colonne de plan, une section.
             $analytique = $avecPlan ? ($plan !== '' && $plan !== '0') : $section !== '';
+
+            // Sage n'écrit la section que dans le champ « N° section » réglé sur
+            // le plan de la ligne (N° section 1, 2, 3…). Ces champs se suivent :
+            // on lit la colonne mise en correspondance puis les suivantes, sans
+            // en fixer le nombre — un dossier de six plans ou plus ne demande
+            // ni retouche du code ni correspondance de plus (08/12/2026).
+            if ($analytique && $avecPlan && $section === '') {
+                $section = self::sectionDesColonnesSuivantes($ligne, $mapping);
+            }
 
             if ($analytique && $cleGenerale !== null && self::memeLigne($resultat[$cleGenerale], $ligne, $mapping)) {
                 $resultat[$cleGenerale][self::CLE][] = [
@@ -82,10 +83,37 @@ class LignesAnalytiquesSage
      */
     private static function section(array $ligne, array $mapping): string
     {
-        foreach (self::SUFFIXES as $suffixe) {
-            $v = self::valeur($ligne, $mapping, 'section_analytique' . $suffixe);
+        foreach (['section_analytique', 'section_analytique_2', 'section_analytique_3'] as $champ) {
+            $v = self::valeur($ligne, $mapping, $champ);
             if ($v !== '') {
                 return $v;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Les champs « N° section » des plans suivants : les colonnes placées après
+     * celle de la section et qui ne sont mises en correspondance avec rien. Une
+     * ligne analytique n'en remplit qu'une, celle de son plan.
+     */
+    private static function sectionDesColonnesSuivantes(array $ligne, array $mapping): string
+    {
+        if (!self::colonne($mapping, 'section_analytique') || !is_numeric($mapping['section_analytique'])) {
+            return '';
+        }
+        $depart = (int) $mapping['section_analytique'];
+        $prises = [];
+        foreach ($mapping as $champ => $c) {
+            if ($champ !== '_header_index' && is_numeric($c)) {
+                $prises[(int) $c] = true;
+            }
+        }
+
+        foreach ($ligne as $c => $valeur) {
+            if (is_int($c) && $c > $depart && !isset($prises[$c]) && trim((string) $valeur) !== '') {
+                return trim((string) $valeur);
             }
         }
 
