@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
  * Retire les écritures créées par un import validé, et leurs ventilations.
  *
  * Les écritures ne gardent pas le numéro de l'import qui les a créées. On les
- * retrouve par ce que l'import fixe : l'entreprise, l'exercice, la personne
- * qui l'a lancé, et l'heure d'enregistrement, comprise entre la création de
+ * retrouve par ce que l'import fixe : l'entreprise, l'exercice et l'heure
+ * d'enregistrement, comprise entre la création de
  * l'import et sa validation. Les écritures déjà là avant — les reports à
  * nouveau notamment — sont enregistrées plus tôt et ne sont jamais touchées.
  *
