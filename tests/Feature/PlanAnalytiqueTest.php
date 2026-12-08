@@ -141,6 +141,19 @@ class PlanAnalytiqueTest extends TestCase
         $this->assertSame('ADMINISTRATION GENERALE', $saine->fresh()->libelle);
     }
 
+    public function test_la_commande_trouve_lentreprise_par_nom_approche_ou_par_code(): void
+    {
+        $this->company->forceFill(['company_name' => 'NEYD  Distribution ', 'company_code' => 'NEY-TEST01'])->save();
+        SectionAnalytique::create(['axe_id' => $this->projets->id, 'code' => 'ADM', 'abrege' => 'Administration', 'libelle' => 'ADAdministration', 'company_id' => $this->company->id]);
+
+        $this->artisan('analytique:retirer-type-sage', ['entreprise' => 'NEYD DISTRIBUTION'])
+            ->expectsOutputToContain('1 section(s) à corriger')->assertSuccessful();
+        $this->artisan('analytique:retirer-type-sage', ['entreprise' => 'NEY-TEST01'])
+            ->expectsOutputToContain('1 section(s) à corriger')->assertSuccessful();
+        $this->artisan('analytique:retirer-type-sage', ['entreprise' => 'NEYD SARL'])
+            ->expectsOutputToContain('Entreprises proches')->assertFailed();
+    }
+
     public function test_limport_pose_les_sections_dans_chaque_axe_choisi(): void
     {
         $this->post(route('analytique.sections.import'), [

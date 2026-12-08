@@ -21,7 +21,7 @@ use Illuminate\Console\Command;
 class RetirerTypeSageDesSections extends Command
 {
     protected $signature = 'analytique:retirer-type-sage
-                            {entreprise : Identifiant ou nom de l\'entreprise}
+                            {entreprise : Identifiant, code (NEY-…) ou nom de l\'entreprise}
                             {--type=AD : Le type collé au début du nom}
                             {--appliquer : Enregistre la correction (sans cette option, simple simulation)}';
 
@@ -29,16 +29,25 @@ class RetirerTypeSageDesSections extends Command
 
     public function handle(): int
     {
-        $saisie = (string) $this->argument('entreprise');
-        $entreprises = ctype_digit($saisie)
-            ? Company::whereKey((int) $saisie)->get()
-            : Company::where('company_name', 'like', '%' . $saisie . '%')->get();
+        $saisie = trim((string) $this->argument('entreprise'));
+        $entreprises = self::chercher($saisie);
 
         if ($entreprises->count() !== 1) {
-            $this->error($entreprises->isEmpty()
-                ? "Aucune entreprise ne correspond à « {$saisie} »."
-                : "Plusieurs entreprises correspondent à « {$saisie} » : précisez l'identifiant.");
-            $entreprises->each(fn ($c) => $this->line("  {$c->id}  {$c->company_name}"));
+            if ($entreprises->isEmpty()) {
+                // Le nom affiché peut différer de celui en base (espaces, casse),
+                // et la base du dev n'est pas celle de la production : on montre
+                // ce qui y ressemble plutôt que de laisser chercher à l'aveugle.
+                $this->error("Aucune entreprise ne correspond à « {$saisie} » dans la base de " . config('app.url') . '.');
+                $mot = strtok($saisie, ' ') ?: $saisie;
+                $proches = Company::withoutGlobalScopes()->withTrashed()
+                    ->where(fn ($q) => $q->where('company_name', 'like', '%' . $mot . '%')->orWhere('company_code', 'like', '%' . $mot . '%'))
+                    ->limit(20)->get();
+                $this->line($proches->isEmpty() ? "Aucune entreprise ne contient « {$mot} »." : 'Entreprises proches :');
+            } else {
+                $this->error("Plusieurs entreprises correspondent à « {$saisie} » : relancez avec l'identifiant.");
+                $proches = $entreprises;
+            }
+            $proches->each(fn ($c) => $this->line(sprintf('  %-6s %-14s %s%s', $c->id, $c->company_code, $c->company_name, $c->trashed() ? '  (supprimée)' : '')));
 
             return self::FAILURE;
         }
@@ -78,6 +87,27 @@ class RetirerTypeSageDesSections extends Command
         $this->info(count($lignes) . ' section(s) corrigée(s).');
 
         return self::SUCCESS;
+    }
+
+    /** Par identifiant, code (« NEY-DRABVT ») ou nom, sans tenir compte des espaces ni de la casse. */
+    private static function chercher(string $saisie)
+    {
+        $base = Company::withoutGlobalScopes();
+        if (ctype_digit($saisie)) {
+            return (clone $base)->whereKey((int) $saisie)->get();
+        }
+
+        $parCode = (clone $base)->where('company_code', $saisie)->get();
+        if ($parCode->isNotEmpty()) {
+            return $parCode;
+        }
+
+        $compact = mb_strtolower(preg_replace('/\s+/u', '', $saisie));
+
+        return (clone $base)->get(['id', 'company_name', 'company_code'])
+            ->filter(fn ($c) => str_contains(mb_strtolower(preg_replace('/\s+/u', '', (string) $c->company_name)), $compact))
+            ->values()
+            ->pipe(fn ($trouvees) => Company::withoutGlobalScopes()->whereKey($trouvees->pluck('id'))->get());
     }
 
     /** Le nom sans le type, ou null s'il n'y a rien à corriger. */
