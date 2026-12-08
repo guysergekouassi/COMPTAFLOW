@@ -57,7 +57,6 @@ class AnnulerUnImport extends Command
 
         $requete = EcritureComptable::withoutGlobalScopes()
             ->where('ecriture_comptables.company_id', $import->company_id)
-            ->where('ecriture_comptables.user_id', $import->user_id)
             ->whereBetween('ecriture_comptables.created_at', [$debut, $fin]);
         if ($import->exercice_id) {
             $requete->where('ecriture_comptables.exercices_comptables_id', $import->exercice_id);
