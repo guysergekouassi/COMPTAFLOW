@@ -98,6 +98,28 @@
                             <div class="col-lg-8">
                                 <form action="{{ route('admin.import.process_mapping', $import->id) }}" method="POST">
                                     @csrf
+                                    @if(session('erreurs_mapping'))
+                                        <div class="alert border-0 bg-rose-50 text-rose-900 rounded-xl mb-4">
+                                            <div class="font-black mb-2"><i class="fa-solid fa-triangle-exclamation me-2"></i>Le mapping ne correspond pas au contenu du fichier</div>
+                                            <ul class="mb-3 ps-3 text-sm">
+                                                @foreach(session('erreurs_mapping') as $probleme)
+                                                    <li class="mb-1">{{ $probleme }}</li>
+                                                @endforeach
+                                            </ul>
+                                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                                <span class="text-sm">Corrigez les colonnes ci-dessous puis validez, ou</span>
+                                                <button type="submit" name="forcer" value="1" class="btn btn-sm btn-outline-danger rounded-pill">Continuer quand même</button>
+                                            </div>
+                                        </div>
+                                    @elseif(!empty($mappingPropose))
+                                        <div class="alert border-0 bg-blue-50 text-blue-900 rounded-xl mb-4 d-flex align-items-center gap-3">
+                                            <i class="fa-solid fa-wand-magic-sparkles fs-5"></i>
+                                            <div class="text-sm">
+                                                <strong>Colonnes déjà associées</strong> — {{ $mappingPropose['origine'] }}.
+                                                Vérifiez-les avec l'aperçu du fichier ; chaque liste reste modifiable.
+                                            </div>
+                                        </div>
+                                    @endif
                                     <div class="mapper-card overflow-hidden">
                                         <div class="bg-slate-50 p-4 border-bottom border-slate-200">
                                             <div class="row">
@@ -143,7 +165,8 @@
                                                                      }
                                                                  @endphp
                                                                  <option value="{{ $index }}" {{ $selected ? 'selected' : '' }}>
-                                                                     Colonne {{ $index + 1 }} : {{ $header }}
+                                                                     @php $lettre = \App\Services\Import\MappingEcritures::lettre($index); @endphp
+                                                                     Colonne {{ $lettre }}{{ $header !== 'Colonne ' . $lettre ? ' : ' . $header : '' }}
                                                                  </option>
                                                              @endforeach
                                                          </select>

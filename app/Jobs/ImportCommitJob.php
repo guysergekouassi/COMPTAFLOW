@@ -508,6 +508,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
 
         // PHASE 3 : Groupement par Journal -> Référence (ou original N° Saisie si vide) -> Période (Mois/Année)
         $groups = [];
+        $pieces = [];
         foreach ($mappedRows as $row) {
             $jCode   = $row['journal_code'];
             $ref     = $row['reference'];
@@ -531,7 +532,25 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             }
 
             $groups[$jCode][$key][$monthYear][] = $row;
+            \App\Services\Import\PiecesAReunir::ajouter($pieces, $jCode . '|' . $key . '|' . $monthYear, $jCode . '|' . $monthYear, (float) $row['debit'], (float) $row['credit'], $normalizedNS, $normalizedRef);
         }
+
+        // Pièces séparées par une faute de frappe (référence ou n° de pièce
+        // d'une ligne) : réunies quand elles s'équilibrent ensemble, comme à l'aperçu.
+        $piecesReunies = 0;
+        foreach (\App\Services\Import\PiecesAReunir::reunir($pieces) as $de => $vers) {
+            [$jDe, $kDe, $mDe] = explode('|', $de, 3);
+            [$jVers, $kVers, $mVers] = explode('|', $vers, 3);
+            foreach ($groups[$jDe][$kDe][$mDe] as $row) {
+                $groups[$jVers][$kVers][$mVers][] = $row;
+            }
+            unset($groups[$jDe][$kDe][$mDe]);
+            if (empty($groups[$jDe][$kDe])) {
+                unset($groups[$jDe][$kDe]);
+            }
+            $piecesReunies++;
+        }
+        $report['pieces_reunies'] = $piecesReunies;
 
         // PHASE 4 : Vérification de l'équilibre individuel de chaque groupe (pièce)
         $groupBalances = [];

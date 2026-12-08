@@ -1856,6 +1856,21 @@ class AdminConfigController extends Controller
         // Enregistrer l'index de l'en-tête SANS écraser le mapping existant
         $currentMapping = $import->mapping ?? [];
         $currentMapping['_header_index'] = $headerIndex;
+
+        // Mapping proposé d'office (écritures, premier passage) : celui du
+        // dernier import de l'entreprise, ou le format standard dans l'ordre
+        // A, B, C… Chaque liste reste modifiable.
+        $mappingPropose = null;
+        $dejaMappe = count(array_diff(array_keys($currentMapping), ['_header_index'])) > 0;
+        if ($typeKey === 'courant' && !$dejaMappe) {
+            $mappingPropose = \App\Services\Import\MappingEcritures::proposer($import, $headerIndex);
+            if ($mappingPropose) {
+                foreach (array_keys($fields) as $champ) {
+                    $c = $mappingPropose['mapping'][$champ] ?? '';
+                    $currentMapping[$champ] = is_numeric($c) ? (string) $c : $c;
+                }
+            }
+        }
         $import->update([
             'mapping' => $currentMapping
         ]);
@@ -1917,7 +1932,9 @@ class AdminConfigController extends Controller
             }
         }
 
-        return view($viewName, compact('import', 'headers', 'fields', 'importTitle', 'user', 'potentialDuplicates'));
+        $import->refresh();
+
+        return view($viewName, compact('import', 'headers', 'fields', 'importTitle', 'user', 'potentialDuplicates', 'mappingPropose'));
     }
 
     /**
@@ -1943,6 +1960,17 @@ class AdminConfigController extends Controller
         $existingMapping = $import->mapping ?? [];
         $headerIndex = $existingMapping['_header_index'] ?? 0;
         $cleanMapping['_header_index'] = $headerIndex;
+
+        // Contrôle du contenu des colonnes choisies : un message clair plutôt
+        // que des centaines d'erreurs à l'aperçu. « Continuer quand même » passe outre.
+        if ($import->type === 'courant' && !$request->boolean('forcer')) {
+            $problemes = \App\Services\Import\MappingEcritures::controler($cleanMapping, $import->raw_data ?? [], (int) $headerIndex);
+            if ($problemes) {
+                $import->update(['mapping' => $cleanMapping]);
+
+                return redirect()->route('admin.import.mapping', $import->id)->with('erreurs_mapping', $problemes);
+            }
+        }
 
         $import->update([
             'mapping' => $cleanMapping,
@@ -2305,7 +2333,7 @@ class AdminConfigController extends Controller
             return $viewStats;
         };
 
-        $cacheKey = 'import_staging_v4_' . $import->id . '_' . $import->updated_at->timestamp;
+        $cacheKey = 'import_staging_v5_' . $import->id . '_' . $import->updated_at->timestamp;
         $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
 
         if ($cachedData) {
@@ -2317,6 +2345,7 @@ class AdminConfigController extends Controller
             $missingJournals = $cachedData['missingJournals'];
             $missingTiers = $cachedData['missingTiers'];
             $viewStats = $cachedData['viewStats'] ?? $computeStats($rowsWithStatus, $import->type, $errorCount);
+            $piecesReunies = $cachedData['piecesReunies'] ?? [];
         } else {
             $existingEcrituresDbHashes = [];
             if ($import->type === 'courant') {
@@ -3669,6 +3698,7 @@ class AdminConfigController extends Controller
         }
 
         // --- VALIDATION GLOBALE & PAR GROUPE (Équilibre) ---
+        $piecesReunies = [];
         if ($import->type == 'courant') {
             // 1. Contrôle de l'équilibre par Journal
             $journalBalances = [];
@@ -3700,6 +3730,8 @@ class AdminConfigController extends Controller
 
             // 2. Contrôle de l'équilibre par Pièce (Groupe Journal + Référence / N° Saisie + Date)
             $balances = [];
+            $piecesApercu = [];
+            $libellePiece = [];
             foreach ($rowsWithStatus as &$r) {
                 if ($r['status'] === 'duplicate') {
                     continue;
@@ -3749,6 +3781,25 @@ class AdminConfigController extends Controller
                 $balances[$ref]['d'] += round((float)$r['debit'], 2);
                 $balances[$ref]['c'] += round((float)$r['credit'], 2);
                 $balances[$ref]['rows'][] = &$r;
+                $libellePiece[$ref] ??= trim(($nSaisie !== '' ? 'n° ' . $nSaisie : '') . ($reference !== '' ? ' (' . $reference . ')' : '')) . ' du ' . ($parsedDate ? $parsedDate->format('d/m/Y') : $jour);
+                \App\Services\Import\PiecesAReunir::ajouter($piecesApercu, $ref, $journal . '|' . $monthYear, (float) $r['debit'], (float) $r['credit'], $normalizedNS, $normalizedRef);
+            }
+            unset($r);
+
+            // Une faute de frappe sur la référence ou le n° d'une ligne la sépare
+            // de sa pièce : ces pièces, déséquilibrées seules, s'équilibrent ensemble.
+            $piecesReunies = [];
+            $versPiece = \App\Services\Import\PiecesAReunir::reunir($piecesApercu);
+            foreach ($versPiece as $de => $vers) {
+                $balances[$vers]['d'] += $balances[$de]['d'];
+                $balances[$vers]['c'] += $balances[$de]['c'];
+                foreach ($balances[$de]['rows'] as &$rowReunie) {
+                    $balances[$vers]['rows'][] = &$rowReunie;
+                }
+                unset($rowReunie);
+                $piecesReunies[$vers] ??= ['journal' => explode('|', $vers)[0], 'pieces' => [$libellePiece[$vers] ?? $vers]];
+                $piecesReunies[$vers]['pieces'][] = $libellePiece[$de] ?? $de;
+                unset($balances[$de]);
             }
 
             // Résumé par groupe pour affichage (débit/crédit/diff par n_saisie)
@@ -3766,10 +3817,16 @@ class AdminConfigController extends Controller
                     $diff = round(abs($b['d'] - $b['c']), 2);
                     $parts = explode('|', $ref);
                     $refLabel = isset($parts[1]) ? str_replace(['REF_', 'NS_'], '', $parts[1]) : $ref;
+                    $fr = fn ($v) => number_format((float) $v, 0, ',', ' ');
+                    $message = sprintf(
+                        "DÉSÉQUILIBRE PIÈCE '%s' (journal %s, %s) : débit %s, crédit %s, écart %s. Aucune autre pièce du même journal et du même mois ne la compense : vérifiez le montant, le sens (débit/crédit) ou la référence de ses lignes dans le fichier.",
+                        $refLabel, $parts[0] ?? '?', $parts[2] ?? '?', $fr($b['d']), $fr($b['c']), $fr($diff)
+                    );
                     foreach ($b['rows'] as &$rowError) {
                         $rowError['status'] = 'error';
-                        $rowError['errors'][] = "DÉSÉQUILIBRE PIÈCE '$refLabel' : Différence $diff";
+                        $rowError['errors'][] = $message;
                     }
+                    unset($rowError);
                 }
             }
 
@@ -3814,6 +3871,7 @@ class AdminConfigController extends Controller
                 $monthYear = $parsedDate ? $parsedDate->format('Y-m') : $jour;
 
                 $ref = $journal . '|' . $keyPart . '|' . $monthYear;
+                $ref = $versPiece[$ref] ?? $ref;
 
                 $r['group_key'] = $ref;
                 $r['group_debit'] = $groupSummary[$ref]['debit'] ?? null;
@@ -3853,6 +3911,7 @@ class AdminConfigController extends Controller
             'missingJournals' => $missingJournals,
             'missingTiers' => $missingTiers,
             'viewStats' => $viewStats,
+            'piecesReunies' => $piecesReunies,
         ], 3600);
     }
 
@@ -3931,6 +3990,10 @@ class AdminConfigController extends Controller
         $offset = ($currentPage - 1) * $perPage;
         $rowsWithStatusPaged = array_slice(array_values($rowsWithStatusFiltered), $offset, $perPage);
 
+        $resumeErreurs = $errorCount > 0
+            ? \App\Services\Import\ResumeErreursImport::construire($rowsWithStatus, is_array($mapping ?? null) ? $mapping : ($import->mapping ?? []))
+            : [];
+
         if ($returnData) {
             return [
                 'rowsWithStatus' => $rowsWithStatus,
@@ -3952,7 +4015,7 @@ class AdminConfigController extends Controller
                 'currentPage', 'totalPages', 'totalRows', 'perPage',
                 'statusFilter', 'searchFilter', 'mapping',
                 'missingAccounts', 'missingJournals', 'missingTiers',
-                'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
+                'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu', 'piecesReunies', 'resumeErreurs'
             ));
         }
 
@@ -3963,7 +4026,7 @@ class AdminConfigController extends Controller
             'currentPage', 'totalPages', 'totalRows', 'perPage',
             'statusFilter', 'searchFilter', 'mapping',
             'missingAccounts', 'missingJournals', 'missingTiers',
-            'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
+            'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu', 'piecesReunies', 'resumeErreurs'
         ));
     }
 
