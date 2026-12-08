@@ -50,6 +50,8 @@ class EcritureComptable extends Model
         // L'opération Selflow d'origine : toutes ses lignes partagent un seul
         // `n_saisie`. Voir la migration 2026_10_06_090000.
         'operation_selflow',
+        // L'import qui a créé l'écriture (annulation d'un import, Gouvernance).
+        'import_staging_id',
     ];
 
     // Si tu utilises des dates dans ce format et veux les cast automatiquement

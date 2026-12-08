@@ -644,6 +644,10 @@
                     <i class="fa-solid fa-box-archive"></i>
                     <span>Archive des suppressions</span>
                 </a>
+                <a href="{{ route('admin.imports.annulation') }}" class="menu-link-new {{ request()->routeIs('admin.imports.annulation') ? 'active' : '' }}">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Annulation d'imports</span>
+                </a>
                 @endif
                 @if(auth()->user()->hasPermission('admin.access'))
                 <a href="{{ route('admin.access') }}" class="menu-link-new {{ request()->routeIs('admin.access') ? 'active' : '' }}">

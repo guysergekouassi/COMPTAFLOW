@@ -177,11 +177,15 @@ class LignesAnalytiquesSage
         return abs(self::nombre(self::valeur($ligne, $mapping, 'credit'))) >= 0.01 ? -1 : 0;
     }
 
+    /**
+     * Montant ventilé, avec son signe : un avoir saisi en négatif (« -16 950 »)
+     * vient en déduction de la section, au lieu de s'y ajouter (BHOME, 08/12/2026).
+     */
     private static function montant(array $ligne, array $mapping): float
     {
         $debit = self::nombre(self::valeur($ligne, $mapping, 'debit'));
 
-        return abs($debit) >= 0.01 ? abs($debit) : abs(self::nombre(self::valeur($ligne, $mapping, 'credit')));
+        return abs($debit) >= 0.01 ? $debit : self::nombre(self::valeur($ligne, $mapping, 'credit'));
     }
 
     private static function colonne(array $mapping, string $champ): bool

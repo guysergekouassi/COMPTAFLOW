@@ -432,7 +432,8 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             // Ventilation analytique :
             //  - portée par la ligne elle-même : une section par axe, à 100 % du montant ;
             //  - ou par les lignes analytiques Sage qui la suivent, chacune pour son montant.
-            $montantLigne = abs($debit) >= 0.01 ? abs($debit) : abs($credit);
+            // Avec son signe : un avoir saisi en négatif diminue la section.
+            $montantLigne = abs($debit) >= 0.01 ? $debit : $credit;
             $ventilations = [];
             $aVentiler = [];
             foreach (['', '_2', '_3'] as $suffixe) {
@@ -573,6 +574,13 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
         $this->updateProgress($import, 60, 'Génération des écritures et enregistrement…');
 
         // PHASE 5 : Insertion finale en base de données
+
+        // Chaque écriture garde le n° de l'import qui l'a créée : on peut ainsi
+        // l'annuler exactement (Gouvernance › Annulation d'imports). Colonne
+        // ajoutée le 08/12/2026 ; sans elle, l'import marche comme avant.
+        $origineImport = \Illuminate\Support\Facades\Schema::hasColumn('ecriture_comptables', 'import_staging_id')
+            ? ['import_staging_id' => $import->id]
+            : [];
         DB::beginTransaction();
         try {
             $importedCount  = 0;
@@ -671,7 +679,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                     'statut'                    => 'approved',
                                     'created_at'                => now(),
                                     'updated_at'                => now(),
-                                ];
+                                ] + $origineImport;
 
                                 if (count($batchEcritures) >= $batchSize) {
                                     EcritureComptable::insert($batchEcritures);
@@ -705,7 +713,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                     'company_id'                => $targetCompanyId,
                                     'user_id'                   => $user->id,
                                     'statut'                    => 'approved',
-                                ]);
+                                ] + $origineImport);
                                 $importedCount++;
 
                                 // Une ventilation par section, pour son montant (100 % quand la
@@ -715,7 +723,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                     $ecriture->ventilations()->create([
                                         'section_id'  => $v['section_id'],
                                         'montant'     => $v['montant'],
-                                        'pourcentage' => $montantEcriture > 0 ? round($v['montant'] / $montantEcriture * 100, 2) : 100,
+                                        'pourcentage' => $montantEcriture > 0 ? round(abs($v['montant']) / $montantEcriture * 100, 2) : 100,
                                     ]);
                                 }
                             }

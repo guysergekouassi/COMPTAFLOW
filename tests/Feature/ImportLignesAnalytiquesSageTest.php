@@ -194,10 +194,10 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         ]);
         $import->forceFill(['created_at' => now()->subMinutes(5)])->saveQuietly();
 
-        $this->artisan('imports:annuler', ['import' => $import->id])->expectsOutputToContain('Simulation')->assertSuccessful();
+        $this->artisan('imports:annuler', ['imports' => [$import->id]])->expectsOutputToContain('Simulation')->assertSuccessful();
         $this->assertSame(5, EcritureComptable::withoutGlobalScopes()->where('company_id', $company->id)->count());
 
-        $this->artisan('imports:annuler', ['import' => $import->id, '--appliquer' => true])->assertSuccessful();
+        $this->artisan('imports:annuler', ['imports' => [$import->id], '--appliquer' => true])->assertSuccessful();
         $this->assertSame([$ran->id], EcritureComptable::withoutGlobalScopes()->where('company_id', $company->id)->pluck('id')->all());
         $this->assertSame(0, VentilationAnalytique::whereIn('section_id', [$mag1->id, $mag2->id])->count());
         $this->assertSame('annule', $import->fresh()->status);

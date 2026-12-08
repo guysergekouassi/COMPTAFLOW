@@ -561,6 +561,13 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             Route::get('/archives/{id}', [App\Http\Controllers\Admin\ArchiveController::class, 'show'])->name('archives.show');
         });
 
+        // Annulation d'imports : retire les écritures d'imports validés (Gouvernance).
+        Route::middleware('permission:admin.audit')->group(function () {
+            Route::get('/annulation-imports', [App\Http\Controllers\Admin\AnnulationImportController::class, 'index'])->name('imports.annulation');
+            Route::post('/annulation-imports/apercu', [App\Http\Controllers\Admin\AnnulationImportController::class, 'apercu'])->name('imports.annulation.apercu');
+            Route::post('/annulation-imports/annuler', [App\Http\Controllers\Admin\AnnulationImportController::class, 'annuler'])->name('imports.annulation.annuler');
+        });
+
         // Contrôle d'Accès
         Route::middleware('permission:admin.access')->group(function () {
             Route::get('/access-control', [App\Http\Controllers\Admin\AccessController::class, 'index'])->name('access');

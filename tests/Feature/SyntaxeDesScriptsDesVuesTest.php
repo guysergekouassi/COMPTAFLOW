@@ -36,6 +36,7 @@ class SyntaxeDesScriptsDesVuesTest extends TestCase
         'adjustment/bulk_edit.blade.php',
         'adjustment/reimputation.blade.php',
         'adjustment/copie.blade.php',
+        'admin/imports_annulation/index.blade.php',
     ];
 
     public function test_chaque_bloc_de_script_se_compile(): void

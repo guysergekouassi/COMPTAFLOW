@@ -52,8 +52,8 @@ class AnalyticalReportingService
             'ax.libelle as axe_libelle',
             'pc.numero_de_compte',
             'pc.intitule as compte_libelle',
-            DB::raw('SUM(CASE WHEN e.debit > 0 THEN v.montant ELSE 0 END) as total_debit'),
-            DB::raw('SUM(CASE WHEN e.credit > 0 THEN v.montant ELSE 0 END) as total_credit')
+            DB::raw('SUM(CASE WHEN e.debit <> 0 THEN v.montant ELSE 0 END) as total_debit'),
+            DB::raw('SUM(CASE WHEN e.credit <> 0 THEN v.montant ELSE 0 END) as total_credit')
         )
         ->groupBy('s.id', 's.code', 's.libelle', 's.axe_id', 'ax.code', 'ax.libelle', 'pc.numero_de_compte', 'pc.intitule')
         ->orderBy('ax.code')
@@ -129,8 +129,8 @@ class AnalyticalReportingService
             'pc.numero_de_compte',
             'pc.intitule as compte_libelle',
             'v.pourcentage',
-            DB::raw('CASE WHEN e.debit > 0 THEN v.montant ELSE 0 END as mouvement_debit'),
-            DB::raw('CASE WHEN e.credit > 0 THEN v.montant ELSE 0 END as mouvement_credit')
+            DB::raw('CASE WHEN e.debit <> 0 THEN v.montant ELSE 0 END as mouvement_debit'),
+            DB::raw('CASE WHEN e.credit <> 0 THEN v.montant ELSE 0 END as mouvement_credit')
         )
         ->orderBy('ax.code')
         ->orderBy('s.code')
