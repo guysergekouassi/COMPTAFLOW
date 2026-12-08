@@ -67,7 +67,7 @@
 
                         @if(($lignesAnalytiquesRattachees ?? 0) > 0)
                             <div class="alert border-0 bg-blue-50 text-blue-900 rounded-xl mb-4 d-flex align-items-center gap-3">
-                                <i class="fa-solid fa-chart-pie fs-5"></i>
+                                <i class="fa-solid fa-chart-pie fs-5" style="flex: 0 0 auto; width: 1.5rem !important;"></i>
                                 <div class="text-sm">
                                     <strong>{{ $lignesAnalytiquesRattachees }} ligne(s) analytique(s)</strong> rattachée(s) à leur écriture :
                                     elles ne seront pas importées comme des écritures, elles ventilent la ligne qui les précède sur sa section
@@ -88,7 +88,7 @@
 
                         @if(!empty($piecesReunies))
                             <div class="alert border-0 bg-amber-50 text-amber-900 rounded-xl mb-4 d-flex align-items-start gap-3">
-                                <i class="fa-solid fa-link fs-5 mt-1"></i>
+                                <i class="fa-solid fa-link fs-5 mt-1" style="flex: 0 0 auto; width: 1.5rem !important;"></i>
                                 <div class="text-sm flex-grow-1">
                                     <strong>{{ count($piecesReunies) }} pièce(s) réunie(s)</strong> : dans le fichier, une de leurs lignes porte un autre n° de pièce ou une autre référence
                                     (faute de frappe) ; séparées, elles seraient déséquilibrées, ensemble elles s'équilibrent. Elles seront importées comme une seule pièce.
