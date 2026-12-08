@@ -339,7 +339,7 @@
                             <p class="text-xs text-slate-400 mt-1 mb-0">Aucun axe : chaque ligne va dans l'axe de son N° plan. Un ou plusieurs axes : chaque section du fichier est créée dans chacun.</p>
                         </div>
                         <div>
-                            <label class="input-label-premium">Fichier (.xlsx, .xls, .csv ou texte Sage .txt)</label>
+                            <label class="input-label-premium">Fichier (.xlsx, .xls, .csv ou texte .txt)</label>
                             <input type="file" name="fichier" accept=".xlsx,.xls,.csv,.txt" class="input-field-premium" required>
                         </div>
                         <div class="p-3 rounded-xl" style="background:#eff6ff;font-size:.78rem;color:#1e3a8a;">

@@ -1638,35 +1638,35 @@ class AdminConfigController extends Controller
                     'info' => 'Optionnel : code de l\'axe, utile seulement si plusieurs axes existent en base.'
                 ],
                 'section_analytique' => [
-                    'label' => 'N° Section (Sage : N° section 1)',
+                    'label' => 'N° Section',
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section', 'n_section', 'nsection', 'section_analytique', 'centre_cout', 'pdv', 'point_vente'],
-                    'info' => 'Code de la section (doit exister dans Analytique > Sections). Format Sage : choisir la colonne « N° section 1 » ; les colonnes « N° section 2, 3… » qui la suivent sont lues d\'elles-mêmes, quel que soit le nombre de plans.'
+                    'info' => 'Code de la section (doit exister dans Analytique > Sections). Fichier avec un « N° section » par plan : choisir la première de ces colonnes ; les suivantes sont lues d\'elles-mêmes, quel que soit le nombre de plans.'
                 ],
                 'axe_analytique_2' => [
-                    'label' => 'N° Plan Analytique (2e axe sur la même ligne — hors Sage)',
+                    'label' => 'N° Plan Analytique — 2e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-sitemap',
                     'match' => ['plan_analytique_2', 'axe_2', 'axe2'],
                     'info' => 'Optionnel : uniquement si un 2ème axe doit être ventilé en parallèle sur la même ligne.'
                 ],
                 'section_analytique_2' => [
-                    'label' => 'N° Section (2e axe sur la même ligne — hors Sage)',
+                    'label' => 'N° Section — 2e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section_2', 'n_section_2', 'section2'],
                     'info' => 'Code de section pour le 2ème axe. Crée une ventilation supplémentaire, indépendante de l\'Axe 1.'
                 ],
                 'axe_analytique_3' => [
-                    'label' => 'N° Plan Analytique (3e axe sur la même ligne — hors Sage)',
+                    'label' => 'N° Plan Analytique — 3e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-sitemap',
                     'match' => ['plan_analytique_3', 'axe_3', 'axe3'],
                     'info' => 'Optionnel : uniquement si un 3ème axe doit être ventilé en parallèle sur la même ligne.'
                 ],
                 'section_analytique_3' => [
-                    'label' => 'N° Section (3e axe sur la même ligne — hors Sage)',
+                    'label' => 'N° Section — 3e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section_3', 'n_section_3', 'section3'],

@@ -104,9 +104,14 @@ class LignesAnalytiquesSage
             return '';
         }
         $depart = (int) $mapping['section_analytique'];
+        // Les colonnes associées à un autre champ ne sont pas des sections —
+        // sauf les champs analytiques eux-mêmes : associer « N° section 2e axe »
+        // à la colonne du plan 2 laissait les lignes de ce plan sans section
+        // (import NEYD du 08/12/2026, plans 2 et 5).
         $prises = [];
         foreach ($mapping as $champ => $c) {
-            if ($champ !== '_header_index' && is_numeric($c)) {
+            if ($champ !== '_header_index' && is_numeric($c)
+                && !str_starts_with($champ, 'axe_analytique_') && !str_starts_with($champ, 'section_analytique_')) {
                 $prises[(int) $c] = true;
             }
         }

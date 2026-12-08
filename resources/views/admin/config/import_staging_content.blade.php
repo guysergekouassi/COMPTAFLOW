@@ -79,7 +79,7 @@
                                             @foreach($lignesAnalytiquesSansSection as $plan => $nombre)
                                                 plan {{ $plan }} : {{ $nombre }} ligne(s){{ $loop->last ? '.' : ',' }}
                                             @endforeach
-                                            Dans Sage, ajoutez au format le champ « N° section » de chaque plan (propriétés : plan 2, plan 3…).
+                                            Ajoutez au format d'export un champ « N° section » pour chaque plan (numéro d'indice 2, 3…) ; si le fichier les porte déjà, vérifiez qu'aucune de ces colonnes n'est associée à un autre champ à l'étape précédente.
                                         </div>
                                     @endif
                                 </div>

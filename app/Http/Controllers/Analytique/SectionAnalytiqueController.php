@@ -131,7 +131,7 @@ class SectionAnalytiqueController extends Controller
         ]);
         $extension = strtolower($request->file('fichier')->getClientOriginalExtension());
         if (!in_array($extension, ['xlsx', 'xls', 'csv', 'txt', 'prn', 'dat'], true)) {
-            return back()->with('error', 'Le fichier doit être un Excel (.xlsx, .xls), un CSV ou un texte Sage (.txt).');
+            return back()->with('error', 'Le fichier doit être un Excel (.xlsx, .xls), un CSV ou un texte (.txt).');
         }
 
         $bilan = $fichier->importer(

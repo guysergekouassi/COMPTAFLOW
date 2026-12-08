@@ -349,8 +349,8 @@
 
                                                 <div class="bg-amber-50 p-6 rounded-2xl mb-8">
                                                     <h6 class="font-black text-amber-900 mb-2"><i class="fa-solid fa-chart-pie me-2"></i>Écritures avec analytique</h6>
-                                                    <p class="text-sm text-amber-800 mb-2">Ajoutez au fichier les colonnes <strong>N° plan analytique</strong> et <strong>N° section</strong> (dans Sage : format d'export des écritures, champs « N° plan analytique » et « N° section »), puis associez-les à l'étape suivante.</p>
-                                                    <p class="text-sm text-amber-800 mb-0">Les lignes analytiques que Sage place sous chaque ligne de charge ou de produit sont reconnues : elles ne créent pas d'écriture en plus, elles ventilent la ligne qui les précède, pour leur montant. Les sections doivent exister (onglet Référentiels › Plan Analytique).</p>
+                                                    <p class="text-sm text-amber-800 mb-2">Ajoutez au fichier les colonnes <strong>N° plan analytique</strong> et <strong>N° section</strong> (dans le format d'export des écritures de votre logiciel : un champ « N° plan analytique », et un champ « N° section » par plan), puis associez-les à l'étape suivante.</p>
+                                                    <p class="text-sm text-amber-800 mb-0">Les lignes analytiques placées sous chaque ligne de charge ou de produit sont reconnues : elles ne créent pas d'écriture en plus, elles ventilent la ligne qui les précède, pour leur montant. Les sections doivent exister (onglet Référentiels › Plan Analytique).</p>
                                                 </div>
 
                                                 <div class="alert alert-warning border-0 d-flex align-items-center" role="alert">
