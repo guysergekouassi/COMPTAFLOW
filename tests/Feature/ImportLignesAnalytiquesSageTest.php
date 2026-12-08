@@ -183,5 +183,23 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         $ventilations = VentilationAnalytique::where('ecriture_id', $eau->id)->orderBy('montant', 'desc')->get();
         $this->assertSame([$mag1->id, $mag2->id], $ventilations->pluck('section_id')->all());
         $this->assertEquals([60, 40], $ventilations->pluck('pourcentage')->map(fn ($p) => (float) $p)->all());
+
+        // Annuler l'import : ses écritures et ventilations partent, une écriture
+        // enregistrée avant lui (un report à nouveau) reste.
+        $ran = EcritureComptable::withoutGlobalScopes()->forceCreate([
+            'date' => '2026-01-01', 'n_saisie' => 'RAN001', 'reference_piece' => 'RAN', 'plan_comptable_id' => PlanComptable::where('numero_de_compte', '401002')->value('id'),
+            'code_journal_id' => CodeJournal::where('company_id', $company->id)->value('id'), 'description_operation' => 'Report à nouveau',
+            'debit' => 0, 'credit' => 1000, 'exercices_comptables_id' => $exercice->id, 'company_id' => $company->id, 'user_id' => $user->id,
+            'statut' => 'approved', 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+        ]);
+        $import->forceFill(['created_at' => now()->subMinutes(5)])->saveQuietly();
+
+        $this->artisan('imports:annuler', ['import' => $import->id])->expectsOutputToContain('Simulation')->assertSuccessful();
+        $this->assertSame(5, EcritureComptable::withoutGlobalScopes()->where('company_id', $company->id)->count());
+
+        $this->artisan('imports:annuler', ['import' => $import->id, '--appliquer' => true])->assertSuccessful();
+        $this->assertSame([$ran->id], EcritureComptable::withoutGlobalScopes()->where('company_id', $company->id)->pluck('id')->all());
+        $this->assertSame(0, VentilationAnalytique::whereIn('section_id', [$mag1->id, $mag2->id])->count());
+        $this->assertSame('annule', $import->fresh()->status);
     }
 }
