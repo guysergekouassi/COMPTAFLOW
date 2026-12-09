@@ -166,8 +166,11 @@ class EcritureComptableController extends Controller
         $axes = AxeAnalytique::where('company_id', $activeCompanyId)->get();
         $sections = SectionAnalytique::where('company_id', $activeCompanyId)->get();
 
+        // Comptes « Saisie analytique » (réglage ou règle) : la saisie propose la ventilation d'office.
+        $comptesAnalytiques = app(\App\Services\Analytique\ComptesAnalytiques::class)->pourSociete((int) $activeCompanyId);
+
         return view('accounting_entry_real', compact(
-            'plansComptables', 'plansTiers', 'data', 'ecritures',
+            'plansComptables', 'plansTiers', 'data', 'ecritures', 'comptesAnalytiques',
             'nextSaisieNumber', 'comptesTresorerie', 'exercicesVisibles',
             'approvalEditingData', 'categories', 'axes', 'sections',
             'codeJournaux', 'exerciceActif', 'modelesSaisie'

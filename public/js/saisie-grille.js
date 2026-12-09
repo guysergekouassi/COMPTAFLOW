@@ -9,6 +9,10 @@ const saisieGrille = (() => {
     ecritures, modelesSaisie,
   } = window.SAISIE_DATA;
 
+  // Comptes « Saisie analytique » (comme dans Sage) : id -> règle de ventilation.
+  const comptesAnalytiques = window.SAISIE_DATA.comptesAnalytiques || {};
+  const estCompteAnalytique = id => !!id && Object.prototype.hasOwnProperty.call(comptesAnalytiques, String(id));
+
   const body = document.getElementById('grilleBody'); // conservé par compatibilité mais non utilisé
   const inputRow = document.getElementById('inputRow');
   const addedLinesBody = document.getElementById('addedLinesBody');
@@ -256,6 +260,16 @@ const saisieGrille = (() => {
     }
     if (plusPosteBtn) plusPosteBtn.disabled = !isClasse5;
 
+    // Compte en saisie analytique : le bouton de ventilation le signale.
+    const btnAna = document.getElementById('input_btn_analytique');
+    if (btnAna) {
+      const ana = estCompteAnalytique(compId);
+      btnAna.classList.toggle('btn-analytique-requis', ana);
+      btnAna.title = ana
+        ? 'Compte en saisie analytique : la ventilation est proposée d\'office'
+        : 'Ventiler sur les sections analytiques';
+    }
+
     // Le bandeau dépend du compte choisi : une ligne sur un compte de résultat
     // (classe 13) n'a pas à être équilibrée. Sans ce rappel, l'ordre de saisie
     // décidait du verdict — montant puis compte laissait « Écart » à l'écran,
@@ -485,6 +499,7 @@ const saisieGrille = (() => {
       creditInput.style.backgroundColor = '';
       if (posteSelect) posteSelect.value = '';
       inputRow.dataset.ventilations = '[]';
+      delete inputRow.dataset.ventilationProposee;
       inputRow.dataset.ecritureId = '';
     }
 
@@ -738,6 +753,33 @@ const saisieGrille = (() => {
       const modal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
       modal.show();
     }
+  }
+
+  // Compte en saisie analytique + montant saisi : la ventilation s'ouvre
+  // d'office, préremplie avec la règle du compte. Rien n'est bloqué : on peut
+  // fermer la fenêtre, et tout autre compte reste ventilable par le bouton.
+  function proposerVentilationSiAnalytique() {
+    const compSelect = document.getElementById('input_compte_general');
+    const compId = compSelect ? compSelect.value : '';
+    if (!estCompteAnalytique(compId)) return;
+
+    const montant = parseFloat(document.getElementById('input_debit').value || 0)
+      || parseFloat(document.getElementById('input_credit').value || 0);
+    if (!montant) return;
+
+    const deja = inputRow.dataset.ventilations ? JSON.parse(inputRow.dataset.ventilations) : [];
+    if (deja.length || inputRow.dataset.ventilationProposee === String(compId)) return;
+    inputRow.dataset.ventilationProposee = String(compId);
+
+    const regle = comptesAnalytiques[String(compId)] || [];
+    if (regle.length) {
+      inputRow.dataset.ventilations = JSON.stringify(regle.map(r => ({
+        section_id: r.section_id,
+        pourcentage: r.pourcentage,
+        montant: Math.round(montant * r.pourcentage) / 100,
+      })));
+    }
+    ouvrirModalVentilationRow();
   }
 
   // Ventilation sur une écriture existante du tableau
@@ -1779,6 +1821,12 @@ const saisieGrille = (() => {
 
     if (compSelect) {
       compSelect.addEventListener('change', onCompteChange);
+      // Choix du compte par l'utilisateur (pas un remplissage du programme) :
+      // nouvelle proposition de ventilation pour ce compte.
+      const surChoixCompte = () => {
+        delete inputRow.dataset.ventilationProposee;
+        proposerVentilationSiAnalytique();
+      };
       if (window.jQuery && typeof jQuery.fn.select2 === 'function') {
         const $selCpte = $(compSelect).select2({ width: '100%', dropdownAutoWidth: false });
         const $selTiers = $(document.getElementById('input_compte_tiers')).select2({ width: '100%', dropdownAutoWidth: false });
@@ -1786,11 +1834,16 @@ const saisieGrille = (() => {
           onCompteChange();
           $selTiers.trigger('change.select2');
         });
+        $selCpte.on('select2:select', surChoixCompte);
+      } else {
+        compSelect.addEventListener('change', surChoixCompte);
       }
     }
 
     if (debitInput) debitInput.addEventListener('input', handleDebitCreditExclusion);
     if (creditInput) creditInput.addEventListener('input', handleDebitCreditExclusion);
+    if (debitInput) debitInput.addEventListener('change', proposerVentilationSiAnalytique);
+    if (creditInput) creditInput.addEventListener('change', proposerVentilationSiAnalytique);
 
     const btnTva = document.getElementById('input_btn_tva');
     if (btnTva) btnTva.addEventListener('click', appliquerAssistantTVA);

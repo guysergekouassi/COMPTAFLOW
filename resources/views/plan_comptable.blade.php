@@ -311,7 +311,15 @@
                         <!-- En-tête de la vue par défaut -->
                         <div class="glass-card overflow-hidden">
                             <div class="px-6 py-4 border-b border-slate-100">
+                                <div class="flex flex-wrap items-center justify-between gap-3">
                                 <h3 class="text-lg font-bold text-slate-800">Plan Comptable Général</h3>
+                                <form method="POST" action="{{ route('plan_comptable.analytique.deduire') }}" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 hover:bg-indigo-100" title="Marque « Saisie analytique » les comptes qui ont déjà été ventilés dans les écritures">
+                                        <i class="fa-solid fa-chart-pie mr-1"></i> Marquer les comptes déjà ventilés
+                                    </button>
+                                </form>
+                                </div>
                                 <p class="text-sm text-slate-500">Liste complète des comptes par défaut</p>
                             </div>
                             <div class="overflow-x-auto">
@@ -337,7 +345,7 @@
                                         @endphp
                                         
                                         @forelse ($plansComptables as $plan)
-                                        <tr class="table-row group">
+                                        <tr class="table-row group" data-analytique="{{ !empty($plan->saisie_analytique) ? 1 : 0 }}">
                                             <td class="px-8 py-6">
                                                 <div class="flex flex-col justify-center">
                                                     <div class="flex items-center gap-2">
@@ -353,6 +361,11 @@
                                             </td>
                                             <td class="px-8 py-6">
                                                 <p class="font-medium text-slate-800">{{ $plan->intitule }}</p>
+                                                @if(!empty($plan->saisie_analytique))
+                                                    <span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100" title="La ventilation analytique est proposée d'office en saisie">
+                                                        <i class="fa-solid fa-chart-pie text-[9px]"></i> Saisie analytique
+                                                    </span>
+                                                @endif
                                             </td>
 
                                             <td class="px-8 py-6">
@@ -520,6 +533,15 @@
                             <label for="update_intitule" class="input-label-premium">Intitulé du compte</label>
                             <input type="text" class="input-field-premium" id="update_intitule" name="intitule" required>
                         </div>
+
+                        <!-- Saisie analytique (comme dans Sage) -->
+                        <div class="space-y-1">
+                            <label for="update_saisie_analytique" class="input-label-premium">Saisie analytique</label>
+                            <select class="input-field-premium" id="update_saisie_analytique" name="saisie_analytique">
+                                <option value="non">Non : ventilation à la demande</option>
+                                <option value="oui">Oui : ventilation proposée d'office en saisie</option>
+                            </select>
+                        </div>
                     </div>
 
                     <!-- Actions -->
@@ -651,6 +673,7 @@
                 $('#update_planId').val(id);
                 $('#update_numero_de_compte').val(numero);
                 $('#update_intitule').val(intitule);
+                $('#update_saisie_analytique').val(row.data('analytique') == 1 ? 'oui' : 'non');
                 $('#updatePlanForm').attr('action', planComptableUpdateBaseUrl.replace('__ID__', id));
                 
                 new bootstrap.Modal(document.getElementById('modalCenterUpdate')).show();

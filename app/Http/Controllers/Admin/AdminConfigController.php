@@ -1488,6 +1488,13 @@ class AdminConfigController extends Controller
                     'match' => ['intitule', 'libelle', 'nom', 'desc', 'label', 'designation', 'intitule_compte', 'label_compte', 'accountname', 'libelledelasaisie', 'description', 'nomcompte', 'compte_intitule'],
                     'pattern' => '/^[a-zA-Z]/i'
                 ],
+                'saisie_analytique' => [
+                    'label' => 'Saisie analytique (Oui / Non)',
+                    'required' => false,
+                    'icon' => 'fa-chart-pie',
+                    'match' => ['saisie_analytique', 'saisieanalytique', 'saisie_analytiq', 'compte_analytique', 'gestion_analytique', 'analytique_oui_non'],
+                    'info' => 'Oui : la ventilation analytique sera proposée d\'office quand ce compte est saisi. Les comptes ventilés dans les écritures importées sont aussi marqués.'
+                ],
                 // Export Sage « Comptes généraux/analytiques » : une ligne qui porte
                 // un N° de plan est une section analytique de cet axe.
                 'plan_analytique' => [

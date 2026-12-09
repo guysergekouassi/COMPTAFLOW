@@ -310,6 +310,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::post('/plan_comptable', [PlanComptableController::class, 'store'])->name('plan_comptable.store');
     Route::post('/plan_comptable/use-default', [PlanComptableController::class, 'useDefault'])->name('plan_comptable.defaut');
     Route::post('/plan_comptable/verifierNumeroCompte', [PlanComptableController::class, 'verifierNumeroCompte'])->name('verifierNumeroCompte');
+    Route::post('/plan_comptable/analytique/deduire', [PlanComptableController::class, 'deduireAnalytique'])->name('plan_comptable.analytique.deduire');
     Route::put('/plan_comptable/{id}', [PlanComptableController::class, 'update'])->name('plan_comptable.update');
     Route::delete('/plan_comptable/{id}', [PlanComptableController::class, 'destroy'])->name('plan_comptable.destroy');
     Route::get('/plan_comptable_ecritures', [PlanComptableEcritureController::class, 'index'])->name('plan_comptable_ecritures');

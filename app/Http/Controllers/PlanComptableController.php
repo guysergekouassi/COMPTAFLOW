@@ -38,7 +38,10 @@ class PlanComptableController extends Controller
 
         $plansComptables = PlanComptable::where('company_id', $companyId)
             ->orderByRaw("LPAD(numero_de_compte, 20, '0')")
-            ->get(['id', 'numero_de_compte', 'intitule', 'adding_strategy', 'classe', 'created_at', 'user_id', 'company_id', 'numero_original']);
+            ->get(array_merge(
+                ['id', 'numero_de_compte', 'intitule', 'adding_strategy', 'classe', 'created_at', 'user_id', 'company_id', 'numero_original'],
+                \App\Services\Analytique\ComptesAnalytiques::colonnePresente() ? ['saisie_analytique'] : []
+            ));
 
         // 3. CALCUL DES STATISTIQUES RÉELLES
         // Nombre total
@@ -364,10 +367,31 @@ class PlanComptableController extends Controller
                 'traitement_analytique' => $request->traitement_analytique === 'oui',
             ]);
 
+            if ($request->has('saisie_analytique') && \App\Services\Analytique\ComptesAnalytiques::colonnePresente()) {
+                \Illuminate\Support\Facades\DB::table('plan_comptables')->where('id', $plan->id)
+                    ->update(['saisie_analytique' => $request->saisie_analytique === 'oui']);
+            }
+
             return redirect()->back()->with('success', 'Plan comptable mis à jour avec succès.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Erreur lors de la mise à jour du plan comptable : ' . $e->getMessage());
         }
+    }
+
+    /** Marque « Saisie analytique » les comptes déjà ventilés dans les écritures. */
+    public function deduireAnalytique()
+    {
+        $companyId = session('current_company_id', Auth::user()->company_id);
+
+        if (!\App\Services\Analytique\ComptesAnalytiques::colonnePresente()) {
+            return redirect()->back()->with('error', 'Le réglage « Saisie analytique » n\'est pas encore installé : lancez « php artisan migrate ».');
+        }
+
+        $n = app(\App\Services\Analytique\ComptesAnalytiques::class)->deduireDesEcritures((int) $companyId);
+
+        return redirect()->back()->with('success', $n
+            ? "{$n} compte(s) marqué(s) « Saisie analytique » : la ventilation leur sera proposée d'office en saisie."
+            : 'Aucun nouveau compte à marquer : tous les comptes déjà ventilés le sont.');
     }
 
     public function destroy($id)

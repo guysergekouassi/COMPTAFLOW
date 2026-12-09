@@ -169,6 +169,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
         $ecrMapping     = [];
         $jsCache        = [];
         $batchEcritures = [];
+        $comptesVentiles = [];
 
         $parseAmount = function ($val) {
             if (empty($val)) return 0.0;
@@ -737,6 +738,9 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
 
                                 // Une ventilation par section, pour son montant (100 % quand la
                                 // ligne porte elle-même sa section).
+                                if (!empty($r['ventilations'])) {
+                                    $comptesVentiles[] = $r['compte_id'];
+                                }
                                 $montantEcriture = abs($r['debit'] ?: $r['credit']);
                                 foreach (($r['ventilations'] ?? []) as $v) {
                                     $ecriture->ventilations()->create([
@@ -756,6 +760,11 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 EcritureComptable::insert($batchEcritures);
                 $importedCount += count($batchEcritures);
             }
+
+            // Un compte ventilé dans le fichier est « en saisie analytique » dans
+            // Sage : le réglage suit, pour que la saisie propose la ventilation.
+            $report['comptes_analytiques'] = app(\App\Services\Analytique\ComptesAnalytiques::class)
+                ->marquer($targetCompanyId, $comptesVentiles);
 
             // ── Rapport Final ──
             $report['processed_g']  = $importedCount;
@@ -967,7 +976,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                         $classe = is_numeric($prefix) ? (int)$prefix : 0;
                         $type   = in_array($classe, [1, 2, 3, 4, 5, 9]) ? 'Bilan' : 'Compte de résultat';
 
-                        PlanComptable::firstOrCreate(
+                        $compte = PlanComptable::firstOrCreate(
                             ['company_id' => $targetCompanyId, 'numero_de_compte' => $num],
                             [
                                 'intitule'        => $label,
@@ -978,6 +987,11 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                 'user_id'         => $user->id,
                             ]
                         );
+                        // « Saisie analytique » de l'export Sage : la ventilation
+                        // sera proposée d'office quand ce compte est saisi.
+                        if (\App\Services\Analytique\ComptesAnalytiques::estOui($row['saisie_analytique'] ?? '')) {
+                            app(\App\Services\Analytique\ComptesAnalytiques::class)->marquer($targetCompanyId, [$compte->id]);
+                        }
                         $importedCount++;
 
                     } elseif ($import->type === 'tiers') {

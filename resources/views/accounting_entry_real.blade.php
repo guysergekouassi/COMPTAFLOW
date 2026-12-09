@@ -1093,6 +1093,15 @@
                             </div>
                         </div>
 
+                        <style>
+                            /* Compte en saisie analytique : le bouton de ventilation le signale */
+                            #input_btn_analytique.btn-analytique-requis {
+                                background: #4f46e5 !important; color: #fff !important;
+                                box-shadow: 0 0 0 3px rgba(79, 70, 229, .25);
+                                animation: anaPulse 1.6s ease-in-out infinite;
+                            }
+                            @keyframes anaPulse { 50% { box-shadow: 0 0 0 6px rgba(79, 70, 229, .08); } }
+                        </style>
                         {{-- Include Modal Ventilation Analytique --}}
                         @include('accounting.partials.modal_ventilation_analytique')
 
@@ -1140,6 +1149,8 @@
                 window.SAISIE_DATA = {
                     plansComptables: @json($plansComptables),
                     plansTiers: @json($plansTiers),
+                    // compte id -> règle de ventilation ([] si le compte est analytique sans règle)
+                    comptesAnalytiques: @json((object) ($comptesAnalytiques ?? [])),
                     comptesTresorerie: @json($comptesTresorerie),
                     idExercice: {{ $exerciceActif->id ?? 'null' }},
                     csrfToken: '{{ csrf_token() }}',
