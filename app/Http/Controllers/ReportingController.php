@@ -135,11 +135,15 @@ class ReportingController extends Controller
 
         $exercice = $ctx['exercice'];
         $data     = $this->reportingService->getBilanData($exercice->id, $ctx['companyId'], $ctx['month'], $ctx['detail']);
+        $exerciceN1 = $ctx['exerciceN1'];
+        $dataN1   = $exerciceN1
+            ? $this->reportingService->getBilanData($exerciceN1->id, $ctx['companyId'], $ctx['month'], $ctx['detail'])
+            : null;
 
         $exercices = $ctx['exercices'];
         $months    = $ctx['months'];
 
-        return view('reporting.bilan', compact('data', 'exercice', 'exercices', 'months'));
+        return view('reporting.bilan', compact('data', 'dataN1', 'exercice', 'exerciceN1', 'exercices', 'months'));
     }
 
     public function exportBilan(Request $request)
@@ -159,7 +163,8 @@ class ReportingController extends Controller
         $exerciceN1 = $ctx['exerciceN1'];
 
         if ($ctx['format'] === 'pdf') {
-            $pdf = \PDF::loadView('reporting.pdf.bilan', compact('data', 'dataN1', 'exercice', 'exerciceN1', 'month', 'detail', 'detailed'));
+            $mono = $request->input('couleur') === 'nb';
+            $pdf = \PDF::loadView('reporting.pdf.bilan', compact('data', 'dataN1', 'exercice', 'exerciceN1', 'month', 'detail', 'detailed', 'mono'));
             return $this->noCache($pdf->download('bilan_' . $this->fileSuffix($ctx) . '.pdf'));
         }
 

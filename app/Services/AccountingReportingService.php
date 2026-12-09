@@ -224,6 +224,47 @@ class AccountingReportingService
     }
 
     /**
+     * Solde de chaque compte, sous la forme attendue par les états de bilan :
+     * un objet par compte avec planComptable, debit et credit cumulés.
+     * Au mois M : du début de l'exercice à la fin de M.
+     */
+    private function soldesParCompte($exerciceId, $companyId, $month = null, ?\Closure $filtre = null)
+    {
+        $query = EcritureComptable::query()
+            ->where('exercices_comptables_id', $exerciceId)
+            ->where('company_id', $companyId);
+
+        if ($month && $month != 'all') {
+            $exercice = \App\Models\ExerciceComptable::find($exerciceId);
+            $debut = $exercice ? \Carbon\Carbon::parse($exercice->date_debut) : now()->startOfYear();
+            $fin = $debut->copy()->month((int) $month)->endOfMonth();
+            if ($fin->lt($debut)) {
+                $fin->addYear();
+            }
+            $query->whereDate('date', '<=', $fin->toDateString());
+        }
+
+        if ($filtre) {
+            $filtre($query);
+        }
+
+        $soldes = $query->groupBy('plan_comptable_id')
+            ->selectRaw('plan_comptable_id, SUM(debit) as debit, SUM(credit) as credit')
+            ->get();
+
+        $comptes = \App\Models\PlanComptable::whereIn('id', $soldes->pluck('plan_comptable_id')->filter())
+            ->get(['id', 'numero_de_compte', 'intitule'])->keyBy('id');
+
+        return $soldes->map(function ($l) use ($comptes) {
+            return (object) [
+                'planComptable' => $comptes[$l->plan_comptable_id] ?? null,
+                'debit'  => (float) $l->debit,
+                'credit' => (float) $l->credit,
+            ];
+        });
+    }
+
+    /**
      * Helper pour accumuler les détails des comptes.
      */
     private function addDetail(&$detailsArray, $compte, $montant)
@@ -247,9 +288,12 @@ class AccountingReportingService
     /**
      * Calcule les données pour le Bilan (Classes 1 à 5) avec structure OHADA détaillée.
      */
-    public function getBilanData($exerciceId, $companyId, $month = null, $detailed = false)
+    public function getBilanData($exerciceId, $companyId, $month = null, $detailed = false, ?\Closure $filtreEcritures = null)
     {
-        $ecritures = $this->getFilteredEcritures($exerciceId, $companyId, $month);
+        // Un bilan se lit sur le SOLDE de chaque compte, pas ligne à ligne :
+        // un client payé (débit puis crédit) ne doit apparaître ni en créance
+        // ni en dette. Au mois M, le bilan cumule depuis le début de l'exercice.
+        $ecritures = $this->soldesParCompte($exerciceId, $companyId, $month, $filtreEcritures);
 
         // Structure détaillée Actif
         $actif = [
@@ -350,7 +394,7 @@ class AccountingReportingService
                 $target = &$actif['immobilise']['subcategories'][$cat];
                 
                 if (str_starts_with($n, '28') || str_starts_with($n, '29')) {
-                    $target['amort'] += abs($solde); // Amortissements/Depreciations are credits so solde is negative, we take positive value
+                    $target['amort'] += -$solde; // amortissements et dépréciations : solde créditeur
                 } else {
                     $target['brut'] += $solde;
                 }
@@ -363,7 +407,7 @@ class AccountingReportingService
             elseif (str_starts_with($n, '3')) {
                 $target = &$actif['circulant']['subcategories']['stocks'];
                 if (str_starts_with($n, '39')) {
-                    $target['amort'] += abs($solde);
+                    $target['amort'] += -$solde;
                 } else {
                     $target['brut'] += $solde;
                 }
@@ -373,10 +417,10 @@ class AccountingReportingService
 
             // CLASSE 4 : TIERS
             elseif (str_starts_with($n, '4')) {
-                if ($solde > 0) {
+                if ($solde > 0 || str_starts_with($n, '49')) {
                     $target = &$actif['circulant']['subcategories']['creances'];
                     if (str_starts_with($n, '49')) {
-                        $target['amort'] += abs($solde);
+                        $target['amort'] += -$solde;
                     } else {
                         $target['brut'] += $solde;
                     }
@@ -396,14 +440,14 @@ class AccountingReportingService
 
             // CLASSE 5 : TRÉSORERIE
             elseif (str_starts_with($n, '5')) {
-                if ($solde >= 0) {
-                    if (str_starts_with($n, '50')) $cat = 'titres';
+                if ($solde >= 0 || str_starts_with($n, '59')) {
+                    if (str_starts_with($n, '50') || str_starts_with($n, '59')) $cat = 'titres';
                     elseif (str_starts_with($n, '57') || str_starts_with($n, '58')) $cat = 'caisse';
                     else $cat = 'banque';
                     
                     $target = &$actif['tresorerie']['subcategories'][$cat];
                     if (str_starts_with($n, '59')) {
-                        $target['amort'] += abs($solde);
+                        $target['amort'] += -$solde;
                     } else {
                         $target['brut'] += $solde;
                     }
@@ -418,9 +462,9 @@ class AccountingReportingService
 
             // CLASSE 1 : CAPITAUX
             elseif (str_starts_with($n, '1')) {
-                if (str_starts_with($n, '16')) {
+                if (str_starts_with($n, '16') || str_starts_with($n, '17') || str_starts_with($n, '18') || str_starts_with($n, '19')) {
                     $target = &$passif['dettes_fin']['subcategories']['emprunts'];
-                    $target['total'] += abs($solde);
+                    $target['total'] += -$solde;
                 } elseif (str_starts_with($n, '13')) {
                     $target = &$passif['capitaux']['subcategories']['resultat'];
                     $target['total'] += (-$solde);
@@ -432,7 +476,8 @@ class AccountingReportingService
                     elseif (str_starts_with($n, '15')) $target = &$passif['capitaux']['subcategories']['provisions'];
                     else $target = &$passif['capitaux']['subcategories']['reserves'];
 
-                    $target['total'] += abs($solde);
+                    // Signé : un report à nouveau débiteur (perte) vient en moins.
+                    $target['total'] += -$solde;
                 }
                 if ($detailed) $this->addDetail($target['details'], $compte, -$solde);
             }
@@ -456,25 +501,27 @@ class AccountingReportingService
         
         $totalPassifProvisoire = $passif['capitaux']['total'] + $passif['dettes_fin']['total'] + $passif['passif_circ']['total'] + $passif['tresorerie']['total'];
 
-        // Calcul automatique du résultat si déséquilibre
-        $difference = $actif['total_net'] - $totalPassifProvisoire;
-        
-        // Si la différence n'est pas nulle, c'est le résultat de la période
-        // (Actif = Passif + Résultat). Donc Résultat = Actif - Passif.
-        // Si Actif > Passif => Bénéfice (Positif dans Capitaux)
-        // Si Actif < Passif => Perte (Négatif dans Capitaux)
-        if (abs($difference) > 0.01) {
-            $passif['capitaux']['subcategories']['resultat']['total'] += $difference;
-            $passif['capitaux']['total'] += $difference;
-            $totalPassifProvisoire += $difference;
-            
-            // On ajoute une ligne "fictive" pour le détail si demandé
+        // Résultat de la période : produits moins charges (classes 6, 7, 8).
+        // Le bilan est alors juste par construction ; un écart restant signale
+        // une vraie anomalie (écritures déséquilibrées) au lieu d'être absorbé.
+        $resultatPeriode = 0;
+        foreach ($ecritures as $ecriture) {
+            $n = (string) ($ecriture->planComptable->numero_de_compte ?? '');
+            if ($n !== '' && in_array($n[0], ['6', '7', '8'], true)) {
+                $resultatPeriode += $ecriture->credit - $ecriture->debit;
+            }
+        }
+        if (abs($resultatPeriode) > 0.01) {
+            $passif['capitaux']['subcategories']['resultat']['total'] += $resultatPeriode;
+            $passif['capitaux']['total'] += $resultatPeriode;
+            $totalPassifProvisoire += $resultatPeriode;
+
             if ($detailed) {
-                 $passif['capitaux']['subcategories']['resultat']['details'][] = [
-                     'numero' => 'RES',
-                     'intitule' => 'Résultat de la période (calculé)',
-                     'solde' => $difference
-                 ];
+                $passif['capitaux']['subcategories']['resultat']['details'][] = [
+                    'numero' => 'RES',
+                    'intitule' => 'Résultat de la période (produits − charges)',
+                    'solde' => $resultatPeriode,
+                ];
             }
         }
 
