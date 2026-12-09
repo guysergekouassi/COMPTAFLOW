@@ -133,4 +133,13 @@ class EtatsAnalytiquesRegroupesTest extends TestCase
             }
         }
     }
+
+    public function test_balance_analytique_avec_le_detail_des_ecritures(): void
+    {
+        $this->actingAs($this->admin)->withSession(['current_company_id' => $this->entreprise->id, 'current_exercice_id' => $this->exercice->id]);
+        $donnees = ['axe_id' => $this->axe, 'toutes_sections' => 1, 'toute_periode' => 1];
+
+        $this->post(route('analytique.balance.apercu'), $donnees)->assertOk()->assertDontSee('ab-mvt');
+        $this->post(route('analytique.balance.apercu'), $donnees + ['detail' => 1])->assertOk()->assertSee('ab-mvt')->assertSee('R1');
+    }
 }

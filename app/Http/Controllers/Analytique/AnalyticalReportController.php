@@ -94,6 +94,7 @@ class AnalyticalReportController extends Controller
                 [
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -169,6 +170,7 @@ class AnalyticalReportController extends Controller
                 [
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -212,6 +214,7 @@ class AnalyticalReportController extends Controller
         $results = $this->reportingService->getBalanceData($companyId, $axeId, $exercice?->id, [
             'date_debut' => $dateDebut,
             'date_fin' => $dateFin,
+            'detail' => $request->boolean('detail'),
         ]);
         if ($sectionId) {
             $results = $results->filter(fn ($r) => $r->section_id == $sectionId)->values();
@@ -389,6 +392,7 @@ class AnalyticalReportController extends Controller
                     'axe_id'     => $tousAxes ? null : $axeId,
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -488,6 +492,7 @@ class AnalyticalReportController extends Controller
                     'axe_id'     => $tousAxes ? null : $axeId,
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -634,6 +639,7 @@ class AnalyticalReportController extends Controller
             'section_libelle' => $sections,
             'date_debut' => $dateDebut,
             'date_fin' => $dateFin,
+            'detail' => $request->boolean('detail'),
         ])->setPaper('A4', 'portrait');
         $pdf->getDomPDF()->set_option('isPhpEnabled', true);
 

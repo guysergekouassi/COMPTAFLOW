@@ -66,6 +66,14 @@
                     <td>{{ $sl < 0 ? $fmt($sl) : '' }}</td>
                     <td></td>
                 </tr>
+                @foreach ($l->mouvements ?? [] as $m)
+                    <tr class="ab-compte ab-mvt sec-{{ $s->section_id }}" data-texte="{{ strtolower($l->numero_de_compte . ' ' . $m->description_operation) }}">
+                        <td class="ab-l">{{ \Carbon\Carbon::parse($m->date)->format('d/m/Y') }} · {{ $m->code_journal }} · {{ $m->reference_piece ?: $m->n_saisie }} · {{ \Illuminate\Support\Str::limit($m->description_operation, 70) }}</td>
+                        <td>{{ $fmt((float) $m->debit) }}</td>
+                        <td>{{ $fmt((float) $m->credit) }}</td>
+                        <td></td><td></td><td></td>
+                    </tr>
+                @endforeach
             @endforeach
         @endforeach
         @if ($parAxe->count() > 1)

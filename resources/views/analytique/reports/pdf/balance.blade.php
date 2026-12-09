@@ -27,6 +27,8 @@
         .section-row td { background-color: #f3f3f3; font-weight: bold; }
         .total-row { background-color: #f0f0f0; font-weight: bold; }
         .total-label { text-align: center; font-weight: bold; }
+        .mvt-row td { font-size: 7px; font-style: italic; color: #333; border-top: 1px dotted #999; border-bottom: 1px dotted #999; padding: 1px 3px; }
+        .mvt-row td.mvt-date { padding-left: 10px; }
 
         .watermark {
             position: fixed; top: 35%; left: 0; width: 100%; text-align: center;
@@ -128,6 +130,17 @@
                             <td class="col-montant">{{ $fmt($sd) }}</td>
                             <td class="col-montant">{{ $fmt($sc) }}</td>
                         </tr>
+                        @if(!empty($detail))
+                            @foreach ($ligne->mouvements ?? [] as $m)
+                                <tr class="mvt-row">
+                                    <td class="mvt-date">{{ \Carbon\Carbon::parse($m->date)->format('d/m/y') }}</td>
+                                    <td>{{ $m->code_journal }} · {{ $m->reference_piece ?: $m->n_saisie }} · {{ \Illuminate\Support\Str::limit($m->description_operation, 60) }}</td>
+                                    <td class="col-montant">{{ $fmt((float) $m->debit) }}</td>
+                                    <td class="col-montant">{{ $fmt((float) $m->credit) }}</td>
+                                    <td></td><td></td>
+                                </tr>
+                            @endforeach
+                        @endif
                     @endforeach
 
                     @php

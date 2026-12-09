@@ -207,7 +207,8 @@
                             <div class="col-12"><div class="card border-0 shadow-sm bloc-param"><div class="card-body p-4">
                                 <div class="d-flex align-items-center mb-3"><div class="bloc-ic me-3"><i class="bx bx-cog"></i></div><h6 class="mb-0" style="font-weight:700">Options de génération</h6></div>
                                 <div class="row g-3"><div class="col-md-6"><label class="input-label-premium" for="format">Format de sortie</label>
-                                    <select id="format" name="format" class="input-field-premium"><option value="pdf">📄 PDF</option><option value="excel">📊 EXCEL</option></select></div></div>
+                                    <select id="format" name="format" class="input-field-premium"><option value="pdf">📄 PDF</option><option value="excel">📊 EXCEL</option></select></div>
+                                    <div class="col-md-6 d-flex align-items-end"><label class="bascule form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="detail" value="1" id="avecDetail"> Détail des écritures sous chaque compte</label></div></div>
                             </div></div></div>
                         </div>
                     </div>
