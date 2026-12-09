@@ -816,6 +816,12 @@ Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datata
         // Rapport analytique : affichages A (grand tableau), B (tous les axes), C (tableau de bord)
         Route::get('/rapport', [\App\Http\Controllers\Analytique\RapportAnalytiqueController::class, 'index'])->name('rapport');
         Route::get('/rapport/pdf', [\App\Http\Controllers\Analytique\RapportAnalytiqueController::class, 'pdf'])->name('rapport.pdf');
+
+        // États analytiques : page regroupée par onglets, et chaque état sur sa page
+        Route::get('/etats', [\App\Http\Controllers\Analytique\EtatsAnalytiquesController::class, 'index'])->name('etats');
+        Route::get('/etats/pdf', [\App\Http\Controllers\Analytique\EtatsAnalytiquesController::class, 'pdf'])->name('etats.pdf');
+        Route::get('/etats/{etat}', [\App\Http\Controllers\Analytique\EtatsAnalytiquesController::class, 'show'])->name('etat')
+            ->whereIn('etat', ['balance', 'grand_livre', 'exploitation', 'resultat', 'bilan', 'tft']);
     });
 
 

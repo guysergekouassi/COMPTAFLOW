@@ -20,7 +20,7 @@
             @include('components.sidebar')
 
             <div class="layout-page">
-                @include('components.header', ['page_title' => 'Balance <span class="text-gradient">Analytique</span> <span class="inline-block px-3 py-0.5 text-xs font-bold tracking-widest text-blue-700 uppercase bg-blue-50 rounded-full ml-3">États analytiques</span>'])
+                @include('components.header', ['page_title' => 'Balance <span class="text-gradient">Analytique</span> <a href="' . route('analytique.etats', ['onglet' => 'balance']) . '" class="inline-block px-3 py-0.5 text-xs font-bold tracking-widest text-blue-700 uppercase bg-blue-50 rounded-full ml-3" style="text-decoration:none;">États analytiques</a>'])
 
                 <div class="content-wrapper">
                     <div class="container-fluid flex-grow-1 container-p-y">

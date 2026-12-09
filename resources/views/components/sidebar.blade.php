@@ -882,6 +882,22 @@
                     <i class="fa-solid fa-table-cells"></i>
                     <span>Rapport analytique</span>
                 </a>
+                <a href="{{ route('analytique.etats') }}" class="menu-link-new {{ request()->routeIs('analytique.etats') ? 'active' : '' }}">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>États analytiques</span>
+                </a>
+                <a href="{{ route('analytique.etat', 'exploitation') }}" class="menu-link-new {{ request()->is('analytique/etats/exploitation') ? 'active' : '' }}">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Exploitation mensuelle analytique</span>
+                </a>
+                <a href="{{ route('analytique.etat', 'bilan') }}" class="menu-link-new {{ request()->is('analytique/etats/bilan') ? 'active' : '' }}">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                    <span>Bilan analytique</span>
+                </a>
+                <a href="{{ route('analytique.etat', 'tft') }}" class="menu-link-new {{ request()->is('analytique/etats/tft') ? 'active' : '' }}">
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+                    <span>TFT analytique</span>
+                </a>
                 @endif
             </div>
             @endif

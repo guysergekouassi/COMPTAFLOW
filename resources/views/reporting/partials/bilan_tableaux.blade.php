@@ -9,6 +9,7 @@
       $libN, $libN1 libellés des colonnes
       $cote        true → actif et passif côte à côte (écran large) ; false → l'un sous l'autre (PDF)
       $nonVentile  (analytique) tableau facultatif ['actif' => x, 'passif' => y] affiché sur une ligne à part
+      $libNonVentile libellé de cette ligne
 --}}
 @php
     $dataN1 = $dataN1 ?? null;
@@ -107,7 +108,7 @@
     @endforeach
     @if(!empty($nonVentile))
         <tr class="bl-non-ventile">
-            <td class="bl-lib" colspan="3">Non ventilé sur la section</td>
+            <td class="bl-lib" colspan="3">{{ $libNonVentile ?? 'Non ventilé sur la section' }}</td>
             <td class="bl-num">{{ $nf($nonVentile['actif'] ?? 0) }}</td>
             @if($cmp)<td class="bl-num"></td>@endif
         </tr>
@@ -170,7 +171,7 @@
     @endforeach
     @if(!empty($nonVentile))
         <tr class="bl-non-ventile">
-            <td class="bl-lib">Non ventilé sur la section</td>
+            <td class="bl-lib">{{ $libNonVentile ?? 'Non ventilé sur la section' }}</td>
             <td class="bl-num">{{ $nf($nonVentile['passif'] ?? 0) }}</td>
             @if($cmp)<td class="bl-num"></td>@endif
         </tr>

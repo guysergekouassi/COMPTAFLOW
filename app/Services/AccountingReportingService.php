@@ -295,6 +295,16 @@ class AccountingReportingService
         // ni en dette. Au mois M, le bilan cumule depuis le début de l'exercice.
         $ecritures = $this->soldesParCompte($exerciceId, $companyId, $month, $filtreEcritures);
 
+        return $this->bilanDepuisSoldes($ecritures, $detailed);
+    }
+
+    /**
+     * Bilan à partir de soldes déjà calculés : objets {planComptable, debit,
+     * credit}. Sert aussi au bilan analytique, où les soldes viennent des
+     * ventilations d'une section.
+     */
+    public function bilanDepuisSoldes($ecritures, $detailed = false)
+    {
         // Structure détaillée Actif
         $actif = [
             'immobilise' => [
