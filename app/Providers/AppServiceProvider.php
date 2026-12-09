@@ -193,45 +193,6 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
         //
-      View::composer('components.modal_saisie_direct', function ($view) {
-    if (Auth::check()) {
-        $user = Auth::user();
-        
-        // CORRECTION : On utilise 'current_company_id' et on lui donne la PRIORITÉ
-        $companyId = session('current_company_id', $user->company_id);
-
-        // Récupère les données filtrées par la société active (switchée)
-        $exercices = ExerciceComptable::where('company_id', $companyId)
-            ->orderBy('date_debut', 'desc')
-            ->get();
-            // Retirez le unique('intitule') si vous voulez voir tous les exercices par année
-
-        $code_journaux = CodeJournal::where('company_id', $companyId)->get();
-
-        // Définition de l'exercice actif (Priorité Session > DB > Défaut)
-        $sessionExerciceId = session('current_exercice_id');
-        $exerciceActif = $exercices->firstWhere('id', $sessionExerciceId);
-
-        if (!$exerciceActif) {
-            $exerciceActif = $exercices->where('is_active', true)->first() ?? $exercices->first();
-        }
-
-        // Partage les variables avec la vue du modal
-        $view->with([
-            'exercices' => $exercices,
-            'code_journaux' => $code_journaux,
-            'exerciceActif' => $exerciceActif
-        ]);
-    } else {
-        $view->with([
-            'exercices' => collect(),
-            'code_journaux' => collect(),
-            'exerciceActif' => null
-        ]);
-    }
-});
-
-
       View::composer(['layouts.app', 'user_management', 'layouts.sections.sidebar.company-menu'], function ($view) {
             if (Auth::check()) {
                 $user = Auth::user();

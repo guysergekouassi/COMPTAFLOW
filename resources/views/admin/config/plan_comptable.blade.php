@@ -182,6 +182,12 @@
                                     <h4 class="font-black mb-0">Nomenclature de Référence</h4>
                                     <p class="text-slate-400 text-sm mb-0">Basé sur les normes SYSCOHADA en vigueur.</p>
                                 </div>
+                                <form method="POST" action="{{ route('plan_comptable.analytique.deduire') }}" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm rounded-pill font-bold" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;" title="Marque « Saisie analytique » les comptes qui ont déjà été ventilés dans les écritures">
+                                        <i class="fa-solid fa-chart-pie me-1"></i> Marquer les comptes déjà ventilés
+                                    </button>
+                                </form>
                             </div>
 
                             @include('components.filtre_colonnes', [
@@ -228,10 +234,13 @@
                                             </td>
                                             <td class="py-6 text-center">
                                                 <span class="badge bg-slate-100 text-slate-600 rounded-pill font-bold">Standard</span>
+                                                @if(!empty($plan->saisie_analytique))
+                                                    <span class="badge rounded-pill font-bold" style="background:#eef2ff;color:#4338ca;" title="La ventilation s'ouvre dès que le compte est choisi en saisie"><i class="fa-solid fa-chart-pie me-1"></i>Saisie analytique</span>
+                                                @endif
                                             </td>
                                             <td class="pe-8 py-6 text-end">
                                                 <div class="btn-group">
-                                                    <button class="btn btn-icon btn-sm btn-outline-primary border-0 rounded-circle" onclick="editAccount({{ $plan->id }}, '{{ $plan->numero_de_compte }}', '{{ addslashes($plan->intitule) }}')" title="Modifier"><i class="fa-solid fa-pen-to-square"></i></button>
+                                                    <button class="btn btn-icon btn-sm btn-outline-primary border-0 rounded-circle" onclick="editAccount({{ $plan->id }}, '{{ $plan->numero_de_compte }}', '{{ addslashes($plan->intitule) }}', {{ !empty($plan->saisie_analytique) ? 'true' : 'false' }})" title="Modifier"><i class="fa-solid fa-pen-to-square"></i></button>
                                                      <button type="button" class="btn btn-icon btn-sm btn-outline-danger border-0 rounded-circle" 
                                                          title="Supprimer"
                                                          data-bs-toggle="modal" 
@@ -400,6 +409,15 @@
                                 <label class="form-label font-black text-slate-700">Intitulé du compte</label>
                                 <input type="text" name="intitule" id="edit_intitule" class="form-control border-slate-200 py-3 rounded-xl shadow-none focus:border-primary" required>
                             </div>
+                            @if(\App\Services\Analytique\ComptesAnalytiques::colonnePresente())
+                            <div class="col-12">
+                                <label class="form-label font-black text-slate-700">Saisie analytique</label>
+                                <select name="saisie_analytique" id="edit_saisie_analytique" class="form-select border-slate-200 py-3 rounded-xl shadow-none">
+                                    <option value="non">Non : ventilation libre</option>
+                                    <option value="oui">Oui : la ventilation s'ouvre dès que le compte est choisi en saisie</option>
+                                </select>
+                            </div>
+                            @endif
                         </div>
                     </div>
                     <div class="modal-footer bg-slate-50 p-6 border-0">
@@ -507,12 +525,14 @@
         });
 
         // Fonction pour éditer un compte
-        function editAccount(id, numero, intitule) {
+        function editAccount(id, numero, intitule, analytique) {
             const form = document.getElementById('editAccountForm');
             form.action = `/admin/config/update-account/${id}`;
             
             document.getElementById('edit_numero_de_compte').value = numero;
             document.getElementById('edit_intitule').value = intitule;
+            const ana = document.getElementById('edit_saisie_analytique');
+            if (ana) ana.value = analytique ? 'oui' : 'non';
             
             new bootstrap.Modal(document.getElementById('modalEditAccount')).show();
         }

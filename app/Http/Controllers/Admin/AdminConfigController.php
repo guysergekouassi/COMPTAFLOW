@@ -1111,10 +1111,15 @@ class AdminConfigController extends Controller
             }
 
             $account = PlanComptable::where('company_id', session('current_company_id', $user->company_id))->findOrFail($id);
-            $account->update([
+            $maj = [
                 'numero_de_compte' => $request->numero_de_compte,
                 'intitule' => mb_strtoupper($request->intitule),
-            ]);
+            ];
+            $account->update($maj);
+            if ($request->has('saisie_analytique') && \App\Services\Analytique\ComptesAnalytiques::colonnePresente()) {
+                \Illuminate\Support\Facades\DB::table('plan_comptables')->where('id', $account->id)
+                    ->update(['saisie_analytique' => $request->input('saisie_analytique') === 'oui']);
+            }
             return redirect()->back()->with('success', 'Compte mis à jour avec succès.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Erreur lors de la mise à jour : ' . $e->getMessage());

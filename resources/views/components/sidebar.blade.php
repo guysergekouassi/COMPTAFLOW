@@ -306,17 +306,6 @@
     }
 </style>
 
-{{--
-    Modal "saisieRedirectModal" retiré : la page combinée (accounting_entry_real) gère
-    désormais elle-même Journal/Mois/Scanner directement dans son en-tête, sans passer
-    par ce modal intermédiaire. Fichier components/modal_saisie_direct.blade.php conservé
-    de côté (non supprimé) le temps de valider la nouvelle page en usage réel.
---}}
-
-
-
-
-
 <!-- Nouveau Sidebar Design -->
 
 @if (auth()->check() && auth()->user()->isSuperAdmin() && !$isSwitched)

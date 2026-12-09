@@ -306,7 +306,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
 
     // *****************ROUTE GESTION DES PLAN COMPTABLES
-    Route::get('/plan_comptable', [PlanComptableController::class, 'index'])->name('plan_comptable');
+    // Ancienne page du plan comptable retirée : le plan se gère dans « Modèle de Plan ».
+    Route::get('/plan_comptable', fn () => redirect()->route('admin.config.plan_comptable'))->name('plan_comptable');
     Route::post('/plan_comptable', [PlanComptableController::class, 'store'])->name('plan_comptable.store');
     Route::post('/plan_comptable/use-default', [PlanComptableController::class, 'useDefault'])->name('plan_comptable.defaut');
     Route::post('/plan_comptable/verifierNumeroCompte', [PlanComptableController::class, 'verifierNumeroCompte'])->name('verifierNumeroCompte');
@@ -319,7 +320,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::put('/plan_tiers_ecritures/{id}', [PlanTiersEcritureController::class, 'update'])->name('plan_tiers_ecritures.update');
 
     // *****************ROUTE GESTION DES PLAN TIERS
-    Route::get('/plan_tiers', [PlanTiersController::class, 'index'])->name('plan_tiers');
+    // Ancienne page des tiers retirée : les tiers se gèrent dans « Modèle de Tiers ».
+    Route::get('/plan_tiers', fn () => redirect()->route('admin.config.plan_tiers'))->name('plan_tiers');
     Route::get('/plan_tiers/view/{plan_tier}', [PlanTiersController::class, 'show'])->name('plan_tiers.show');
     Route::get('/plan_tiers/{racine}', [PlanTiersController::class, 'getDernierNumero'])->name('getDernierNumero');
     Route::post('/plan_tiers', [PlanTiersController::class, 'store'])->name('plan_tiers.store');
@@ -328,7 +330,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::delete('/plan_tiers/{id}', [PlanTiersController::class, 'destroy'])->name('plan_tiers.destroy');
 
     // *****************ROUTE GESTION DES CODE JOURNAL
-    Route::get('/accounting_journals', [CodeJournalController::class, 'index'])->name('accounting_journals')->middleware(['auth', 'company.session']);
+    // Ancienne page des journaux retirée : les journaux se gèrent dans « Modèle des Journaux ».
+    Route::get('/accounting_journals', fn () => redirect()->route('admin.config.journals'))->name('accounting_journals')->middleware(['auth', 'company.session']);
     Route::post('/accounting_journals', [CodeJournalController::class, 'store'])->name('accounting_journals.store')->middleware(['auth', 'company.session']);
     Route::put('/accounting_journals/{id}', [CodeJournalController::class, 'update'])->name('accounting_journals.update')->middleware(['auth', 'company.session']);
     Route::delete('/accounting_journals/{id}', [CodeJournalController::class, 'destroy'])->name('accounting_journals.destroy')->middleware(['auth', 'company.session']);
@@ -383,7 +386,6 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     // Route::post('/ecriture/store/multiple', [EcritureComptableController::class, 'storeMultiple'])->name('ecriture.store.multiple');
    Route::post('/ecritures-comptables/store', [EcritureComptableController::class, 'storeMultiple'])
      ->name('ecritures-comptables.store-multiple');
-    Route::get('/saisie-directe-modal', [EcritureComptableController::class, 'showSaisieModal'])->name('modal_saisie_direct');
     // Route de test pour vérifier que le contrôleur fonctionne
     Route::get('/ecriture/get-next-saisie', [EcritureComptableController::class, 'getNextSaisieNumber'])
         ->name('ecriture.get-next-saisie');
@@ -759,7 +761,6 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
 
 
 
-Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datatable'])->name('plan_comptable.datatable');
 
 
 

@@ -13,71 +13,6 @@ use Yajra\DataTables\Facades\DataTables;
 class PlanComptableController extends Controller
 {
     use ManagesCompany;
-  public function index()
-{
-    try {
-        $user = Auth::user();
-        
-        // 1. Récupérer l'ID de la société active (gestion du switch admin)
-        $companyId = session('current_company_id', $user->company_id);
-
-        // 2. Récupérer les statistiques pour les KPI
-        $totalComptes = PlanComptable::where('company_id', $companyId)->count();
-        $comptesManuels = PlanComptable::where('company_id', $companyId)
-            ->where('adding_strategy', 'manuel')
-            ->count();
-        $comptesSysteme = PlanComptable::where('company_id', $companyId)
-            ->where('adding_strategy', 'auto')
-            ->count();
-        $comptesImportes = PlanComptable::where('company_id', $companyId)
-            ->where('adding_strategy', 'imported')
-            ->count();
-
-        // 3. Récupérer TOUS les plans de cette société (auto + manuel)
-        $query = PlanComptable::where('company_id', $companyId);
-
-        $plansComptables = PlanComptable::where('company_id', $companyId)
-            ->orderByRaw("LPAD(numero_de_compte, 20, '0')")
-            ->get(array_merge(
-                ['id', 'numero_de_compte', 'intitule', 'adding_strategy', 'classe', 'created_at', 'user_id', 'company_id', 'numero_original'],
-                \App\Services\Analytique\ComptesAnalytiques::colonnePresente() ? ['saisie_analytique'] : []
-            ));
-
-        // 3. CALCUL DES STATISTIQUES RÉELLES
-        // Nombre total
-        $totalPlans = $plansComptables->count();
-        
-        // Nombre de plans créés MANUELLEMENT (votre indicateur vert)
-        $plansByUser = $plansComptables->where('adding_strategy', 'manuel')->count();
-        
-        // Nombre de plans créés AUTOMATIQUEMENT (Système)
-        $plansSys = $plansComptables->where('adding_strategy', 'auto')->count();
-
-        // Nombre de plans IMPORTÉS
-        $plansImported = $plansComptables->where('adding_strategy', 'imported')->count();
-        
-        $hasAutoStrategy = $plansSys > 0;
-
-        return view('plan_comptable', [
-            'plansComptables' => $plansComptables,
-            'totalPlans' => $totalPlans,
-            'plansByUser' => $plansByUser,
-            'plansSys' => $plansSys,
-            'plansImported' => $plansImported,
-            'hasAutoStrategy' => $hasAutoStrategy,
-            'isDefaultView' => true,
-            // Variables pour les KPI
-            'totalComptes' => $totalComptes,
-            'comptesManuels' => $comptesManuels,
-            'comptesSysteme' => $comptesSysteme,
-            'comptesImportes' => $comptesImportes
-        ]);
-
-    } catch (\Exception $e) {
-        return redirect()->back()->with('error', 'Erreur : ' . $e->getMessage());
-    }
-}
-
     /**
      * Détermine le type de compte en fonction du numéro
      */
@@ -419,38 +354,4 @@ class PlanComptableController extends Controller
     /**
      * Retourne les données pour DataTables
      */
-    public function datatable()
-    {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-        
-        $query = PlanComptable::where('company_id', $companyId)
-            ->select([
-                'id',
-                'numero_de_compte',
-                'intitule',
-                // 'classe',
-                'created_at',
-                'adding_strategy',
-                'numero_original'
-            ]);
-        
-        // Gestion du filtrage
-        $filterType = request()->get('filter_type');
-        if ($filterType === 'user') {
-            $query->where('adding_strategy', 'manuel');
-        } elseif ($filterType === 'system') {
-            $query->where('adding_strategy', 'auto');
-        }
-            
-        return DataTables::of($query)
-            ->addColumn('actions', function($plan) {
-                return view('components.actions-plan-comptable', compact('plan'))->render();
-            })
-            ->editColumn('created_at', function($plan) {
-                return $plan->created_at ? $plan->created_at->format('Y-m-d H:i:s') : null;
-            })
-            ->rawColumns(['actions'])
-            ->make(true);
-    }
 }
