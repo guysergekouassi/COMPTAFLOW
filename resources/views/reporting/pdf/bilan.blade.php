@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Bilan Actif/Passif - {{ $exercice->intitule }}</title>
     @include('reporting.partials.bilan_styles')
+    @include('reporting.partials.pdf_mono')
     <style>
         @page { margin: 118px 26px 40px 26px; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 10px; color: #0f172a; margin: 0; }
@@ -24,7 +25,7 @@
         .bl-zone, .bl-zone * { font-family: 'DejaVu Sans', sans-serif; }
         .bl-zone .bl-masse td, .bl-zone .bl-sous-total td, .bl-zone .bl-total td,
         .bl-zone .bl-synthese .bl-v, .bl-zone .bl-fort, .bl-zone .bl-bande th { font-weight: bold; }
-        .bl-zone .bl-lettre { display: inline; width: auto; height: auto; line-height: normal; padding: 1px 5px; border-radius: 3px; }
+        .bl-zone .bl-lettre { display: inline; min-width: 0; }
         .bl-zone .bl-no { display: inline; padding: 0 4px; }
         /* dompdf : tailles adaptées au A4 portrait */
         .bl-zone .bl-table { font-size: 9.5px; }
@@ -66,13 +67,14 @@
         <div class="filet"></div>
         <table class="en-tete pied">
             <tr>
-                <td style="width:33%;">ComptaFlow · logiciel de comptabilité</td>
-                <td style="width:34%; text-align:center;">Édité le {{ date('d/m/Y à H:i') }}</td>
-                <td style="width:33%; text-align:right;">Page <span class="page-counter"></span></td>
+                <td style="width:32%;">© ComptaFlow · logiciel de comptabilité</td>
+                <td style="width:36%; text-align:center;">Date de tirage : {{ date('d/m/Y à H:i') }}</td>
+                <td style="width:32%; text-align:right;">Page <span class="page-counter"></span></td>
             </tr>
         </table>
     </header>
 
+    <div class="filigrane">COMPTAFLOW</div>
     <div class="bl-zone {{ $mono ? 'bl-mono' : '' }}">
         @include('reporting.partials.bilan_tableaux', [
             'data'   => $data,

@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>Rapport analytique</title>
     @include('analytique.rapport.partials.styles')
+    @include('reporting.partials.pdf_mono')
     <style>
         @page { margin: 96px 22px 30px 22px; }
         body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #0f172a; margin: 0; }
@@ -15,6 +16,7 @@
         .filet { height: 4px; background: #1d4ed8; margin-top: 6px; border-radius: 2px; }
         .mono-doc .titre span { color: #000; }
         .mono-doc .filet { background: #000; }
+        .pied td { font-size: 7px; color: #64748b; padding-top: 3px; }
         .page-counter:before { content: counter(page); }
         .ra-zone, .ra-zone * { font-family: 'DejaVu Sans', sans-serif; }
         .ra-zone .ra-t { font-size: 8px; }
@@ -45,14 +47,22 @@
     <header>
         <table class="en-tete">
             <tr>
-                <td style="width: 30%;"><b style="font-size: 11px; text-transform: uppercase;">{{ $exercice->company->company_name ?? '' }}</b><br><span style="color:#64748b;">{{ $periode }}</span></td>
-                <td style="width: 40%;"><div class="titre">RAPPORT <span>ANALYTIQUE</span></div><div style="text-align:center; color:#475569; margin-top:2px;">{{ $libVues[$vue] }}</div></td>
-                <td style="width: 30%; text-align: right; color: #475569;">Édité le {{ date('d/m/Y à H:i') }}<br>Montants en FCFA · page <span class="page-counter"></span></td>
+                <td style="width: 26%;"><b style="font-size: 11px; text-transform: uppercase;">{{ $exercice->company->company_name ?? '' }}</b><br><span style="color:#64748b;">{{ $periode }}</span></td>
+                <td style="width: 48%;"><div class="titre">RAPPORT <span>ANALYTIQUE</span></div><div style="text-align:center; color:#475569; margin-top:2px;">{{ $libVues[$vue] }}</div></td>
+                <td style="width: 26%; text-align: right; color: #475569;">Montants en FCFA</td>
             </tr>
         </table>
         <div class="filet"></div>
+        <table class="en-tete pied">
+            <tr>
+                <td style="width: 26%;">© ComptaFlow · logiciel de comptabilité</td>
+                <td style="width: 48%; text-align: center;">Date de tirage : {{ date('d/m/Y à H:i') }}</td>
+                <td style="width: 26%; text-align: right;">Page <span class="page-counter"></span></td>
+            </tr>
+        </table>
     </header>
 
+    <div class="filigrane">COMPTAFLOW</div>
     <div class="ra-zone {{ $mono ? 'ra-mono' : '' }}">
         @if(empty($axes))
             <p>Aucun axe analytique paramétré.</p>

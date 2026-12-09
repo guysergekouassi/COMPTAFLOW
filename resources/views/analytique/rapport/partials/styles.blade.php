@@ -63,10 +63,24 @@
     .ra-zone .ra-piste div { height: 16px; border-radius: 0 4px 4px 0; }
 
     /* ── Noir et blanc ── */
-    .ra-zone.ra-mono .ra-neg, .ra-zone.ra-mono .ra-pos, .ra-zone.ra-mono tr.ra-solde td, .ra-zone.ra-mono tr.ra-fin .ra-neg { color: #000; }
-    .ra-zone.ra-mono tr.ra-fin td { color: #fff; background: #000; }
-    .ra-zone.ra-mono tr.ra-solde td { background: #e5e5e5; }
-    .ra-zone.ra-mono tr.ra-solde td.ra-tot { background: #d4d4d4; }
+    .ra-zone.ra-mono, .ra-zone.ra-mono .ra-t { color: #000; }
+    .ra-zone.ra-mono .ra-t { border: 1.5px solid #000; }
+    .ra-zone.ra-mono .ra-t th, .ra-zone.ra-mono .ra-t td { border: 1px solid #9a9a9a; }
+    .ra-zone.ra-mono .ra-t th { background: #e6e6e6; color: #000; border: 1px solid #000; border-bottom: 2px solid #000; }
+    .ra-zone.ra-mono .ra-t th small { color: #333; }
+    .ra-zone.ra-mono .ra-t tr.ra-groupe td { background: #f2f2f2; color: #000; }
+    .ra-zone.ra-mono .ra-t tr.ra-rub td.ra-g, .ra-zone.ra-mono .ra-t .ra-cpt, .ra-zone.ra-mono .ra-t .ra-nv { color: #333; }
+    .ra-zone.ra-mono .ra-t .ra-tot { background: #f2f2f2; }
+    .ra-zone.ra-mono .ra-t tr.ra-detail td { background: #fff; color: #444; }
+    .ra-zone.ra-mono .ra-t tr.ra-axe td { background: #e6e6e6; border-top: 1.5px solid #000; }
+    .ra-zone.ra-mono .ra-legende { color: #000; }
+    .ra-zone.ra-mono .ra-neg, .ra-zone.ra-mono .ra-pos, .ra-zone.ra-mono .ra-t tr.ra-solde td, .ra-zone.ra-mono .ra-t tr.ra-fin .ra-neg { color: #000; }
+    .ra-zone.ra-mono .ra-t tr.ra-fin td { color: #000; background: #c8c8c8; border-top: 3px double #000; }
+    .ra-zone.ra-mono .ra-t tr.ra-fin .ra-neg { color: #000; }
+    .ra-zone.ra-mono .ra-t tr.ra-solde td { background: #dcdcdc; border-top: 1.5px solid #000; }
+    .ra-zone.ra-mono .ra-t tr.ra-solde td.ra-tot { background: #d0d0d0; }
+    .ra-zone.ra-mono .ra-t tr.ra-fin td.ra-tot { background: #bdbdbd; }
+    .ra-zone.ra-mono .ra-t tr.ra-fin td.ra-nv { color: #000; }
     .ra-zone.ra-mono .ra-t th.ra-sec { border-top-color: #000 !important; }
     .ra-zone.ra-mono .ra-pill-p, .ra-zone.ra-mono .ra-pill-n { background: #e5e5e5; color: #000; }
     .ra-zone.ra-mono .ra-b-p { background: #333; }
@@ -76,5 +90,5 @@
     .ra-zone.ra-mono .ra-coul-2 { background: #9ca3af !important; }
     .ra-zone.ra-mono .ra-coul-3 { background: #d1d5db !important; }
     .ra-zone.ra-mono .ra-coul-1 { background: #374151 !important; }
-    .ra-zone.ra-mono tr.ra-axe .ra-axe-code { color: #000; }
+    .ra-zone.ra-mono .ra-t tr.ra-axe .ra-axe-code { color: #000; }
 </style>
