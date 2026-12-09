@@ -833,19 +833,24 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
     // ***************** ROUTES LIASSE FISCALE *****************
     Route::group(['prefix' => 'reporting/liasse', 'as' => 'reporting.liasse.'], function () {
         // Redirect legacy root URL to SN
-        Route::get('/', function() { return redirect()->route('reporting.liasse.index', ['regime' => 'sn']); })->name('index');
+        Route::get('/', function() { return redirect()->route('reporting.liasse.regime', ['regime' => 'sn']); })->name('index');
 
         // Routes paramétrées par régime : sn ou smt
         Route::get('/{regime}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'index'])
             ->where('regime', 'sn|smt')
             ->name('regime');
-        Route::get('/{regime}/page/{page}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'getPage'])
-            ->where('regime', 'sn|smt')
-            ->name('page');
-        Route::post('/save', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'storeManualData'])->name('save');
-        Route::get('/{regime}/export/{format}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'export'])
-            ->where('regime', 'sn|smt')
-            ->name('export');
+        Route::get('/{regime}/pdf', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'pdf'])
+            ->where('regime', 'sn|smt')->name('pdf');
+        Route::post('/{regime}/identification', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'identification'])
+            ->where('regime', 'sn|smt')->name('identification');
+        Route::post('/{regime}/tft', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'tft'])
+            ->where('regime', 'sn|smt')->name('tft');
+        Route::post('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'deposer'])
+            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.deposer');
+        Route::delete('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'retirer'])
+            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.retirer');
+        Route::get('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'voirAnnexe'])
+            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.voir');
     });
 });
 

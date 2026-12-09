@@ -1,120 +1,41 @@
 @php
-    function renderTFTRow($ref, $label, $noteCode, $fieldBase, $data, $isTotal = false) {
-        $valN = $data[$fieldBase] ?? 0;
-        $valN1 = $data[$fieldBase . '_N1'] ?? 0;
-        $details = $data[$fieldBase . '_details'] ?? [];
-        $isExport = isset($GLOBALS['isExport']) ? $GLOBALS['isExport'] : (isset($viewData['isExport']) ? $viewData['isExport'] : false);
-        
-        $rowClass = $isTotal ? 'row-total' : '';
-        $hasDetails = count($details) > 0 && !$isTotal;
-        
-        echo "<tr class='{$rowClass}'>";
-        echo "<td class='col-code'>{$ref}</td>";
-        
-        echo "<td class='text-start ps-3'>";
-        if ($hasDetails && !$isExport) {
-            echo "<button class='btn btn-sm btn-light py-0 px-2 text-primary border-0 me-2 shadow-none toggle-btn' type='button' data-target-row='detail_{$fieldBase}'>";
-            echo "<i class='bx bx-chevron-right'></i></button>";
-        }
-        echo ($isTotal ? "<strong>{$label}</strong>" : $label) . "</td>";
-        
-        $noteVal = $data['note_'.$fieldBase] ?? $noteCode;
-        if ($isExport) {
-            echo "<td class='text-center'>{$noteVal}</td>";
-            echo "<td class='col-val'>" . ($valN != 0 ? number_format($valN, 0, ',', ' ') : '-') . "</td>";
-        } else {
-            echo "<td class='text-center'><input type='text' class='liasse-input text-center p-1' name='note_{$fieldBase}' value='{$noteVal}'></td>";
-            if ($isTotal) {
-                echo "<td class='col-val text-indigo fw-800'>" . ($valN != 0 ? number_format($valN, 0, ',', ' ') : '-') . "</td>";
-            } else {
-                echo "<td class='col-val'><input type='number' step='0.01' class='liasse-input text-indigo fw-800' name='{$fieldBase}' value='{$valN}'></td>";
-            }
-        }
-        
-        echo "<td class='col-val text-secondary'>" . ($valN1 != 0 ? number_format($valN1, 0, ',', ' ') : '-') . "</td>";
-        echo "</tr>";
-
-        if ($hasDetails && !$isExport) {
-            echo "<tr id='detail_{$fieldBase}' style='display: none;'><td colspan='5' class='p-0 border-0'>";
-            echo "<div class='bg-slate-50 border-bottom p-3 shadow-inner' style='box-shadow: inset 0 2px 4px rgba(0,0,0,0.02)'>";
-            echo "<table class='table table-sm table-borderless mb-0' style='font-size: 0.8rem; background: transparent;'>";
-            foreach($details as $d) {
-                echo "<tr><td style='width:60px'></td>";
-                echo "<td class='text-slate-600' style='width:40%'><strong>{$d['numero']}</strong> - {$d['intitule']}</td>";
-                echo "<td class='text-end font-mono text-slate-800 fw-bold'>" . number_format($d['solde'], 0, ',', ' ') . "</td>";
-                echo "<td colspan='2'></td></tr>";
-            }
-            echo "</table></div></td></tr>";
-        }
-    }
+    $T = $d['tft']['lignes'];
+    $src = $d['tft']['source'];
+    $an = \Carbon\Carbon::parse($d['exercice']->date_fin)->format('Y');
+    $saisies = \App\Services\Liasse\LiasseSyscohada::TFT_SAISIES;
+    $editable = !($pdf ?? false);
 @endphp
-
-<script>
-    $('.toggle-btn').off('click').on('click', function() {
-        $(this).find('i').toggleClass('bx-chevron-right bx-chevron-down');
-        var target = $(this).attr('data-target-row');
-        $('#' + target).toggle();
-    });
-</script>
-
-<div class="premium-card">
-    <div class="table-responsive">
-        <table class="liasse-table">
-            <thead>
-                <tr>
-                    <th rowspan="2" class="col-code">REF</th>
-                    <th rowspan="2">LIBELLES</th>
-                    <th rowspan="2" style="width: 70px;" class="text-center">NOTE</th>
-                    <th class="text-center">EXERCICE AU 31/12/ N</th>
-                    <th class="text-center">EXERCICE AU 31/12/ N-1</th>
-                </tr>
-                <tr>
-                    <th class="text-center">NET</th>
-                    <th class="text-center">NET</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr class="row-section">
-                    <td class="col-code">A</td>
-                    <td colspan="4">FLUX DE TRESORERIE PROVENANT DES ACTIVITES OPERATIONNELLES</td>
-                </tr>
-                @php
-                    renderTFTRow('ZA', 'Capacité d\'Autofinancement Globale (C.A.F.G)', '', 'ZA', $data);
-                    renderTFTRow('ZB', 'Variation du besoin en fonds de roulement lié aux activités', '', 'ZB', $data);
-                    renderTFTRow('ZC', 'FLUX DE TRESORERIE NET PROVENANT DES ACTIVITES OPERATIONNELLES (I)', '', 'ZC', $data, true);
-                @endphp
-
-                <tr class="row-section">
-                    <td class="col-code">B</td>
-                    <td colspan="4">FLUX DE TRESORERIE PROVENANT DES ACTIVITES D\'INVESTISSEMENT</td>
-                </tr>
-                @php
-                    renderTFTRow('ZD', 'Décaissements liés aux acquisitions d\'immobilisations corporelles', '', 'ZD', $data);
-                    renderTFTRow('ZE', 'Encaissements liés aux cessions d\'immobilisations corporelles', '', 'ZE', $data);
-                    renderTFTRow('ZF', 'FLUX DE TRESORERIE NET PROVENANT DES ACTIVITES D\'INVESTISSEMENT (II)', '', 'ZF', $data, true);
-                @endphp
-
-                <tr class="row-section">
-                    <td class="col-code">C</td>
-                    <td colspan="4">FLUX DE TRESORERIE PROVENANT DES ACTIVITES DE FINANCEMENT</td>
-                </tr>
-                @php
-                    renderTFTRow('ZG', 'Augmentations de capital', '', 'ZG', $data);
-                    renderTFTRow('ZH', 'Emprunts et autres dettes financières', '', 'ZH', $data);
-                    renderTFTRow('ZI', 'Dividendes versés', '', 'ZI', $data);
-                    renderTFTRow('ZJ', 'FLUX DE TRESORERIE NET PROVENANT DES ACTIVITES DE FINANCEMENT (III)', '', 'ZJ', $data, true);
-                @endphp
-
-                <tr class="row-section">
-                    <td class="col-code"></td>
-                    <td colspan="4">SYNTHESE DE LA TRESORERIE</td>
-                </tr>
-                @php
-                    renderTFTRow('ZK', 'VARIATION NETTE DE LA TRESORERIE (I + II + III)', '', 'ZK', $data, true);
-                    renderTFTRow('ZL', 'TRESORERIE AU 1er JANVIER', '', 'ZL', $data);
-                    renderTFTRow('ZM', 'TRESORERIE AU 31 DECEMBRE', '', 'ZM', $data, true);
-                @endphp
-            </tbody>
-        </table>
-    </div>
+<div class="lf-titre">TABLEAU DES FLUX DE TRÉSORERIE</div>
+<table class="lf-t">
+    <thead><tr><th style="width:30px">REF</th><th>LIBELLÉS</th><th style="width:34px">NOTE</th><th style="width:100px">EXERCICE AU 31/12/{{ $an }}</th></tr></thead>
+    @foreach(\App\Services\Liasse\LiasseSyscohada::TFT as $ref => [$lib, $lettre])
+        @if(str_starts_with($ref, '_') && $ref !== '_BF')
+            <tr class="section"><td></td><td colspan="3">{{ $lib }}</td></tr>
+        @elseif($ref === '_BF')
+            <tr><td></td><td style="font-style:italic">{{ $lib }}</td><td></td><td class="m" style="font-style:italic">{{ $nf($T['_BF']) }}</td></tr>
+        @else
+            <tr class="{{ str_starts_with($ref, 'Z') ? 'gris' : '' }}">
+                <td class="ref">{{ $ref }}</td>
+                <td class="{{ str_starts_with($ref, 'Z') ? '' : 'lib-retrait' }}">{{ $lib }} @if($lettre)<b>({{ $lettre }})</b>@endif</td>
+                <td class="note"></td>
+                @if(in_array($ref, $saisies, true))
+                    <td class="m saisie">
+                        @if($editable)
+                            <input type="text" class="lf-input" data-tft="{{ $ref }}" value="{{ ($src[$ref] ?? '') === 'saisie' ? round($T[$ref]) : '' }}" placeholder="{{ $nf($T[$ref]) ?: '0' }}" title="Calcul proposé : {{ $nf($T[$ref]) ?: '0' }}. Saisissez un montant pour le remplacer, videz la case pour revenir au calcul.">
+                        @else
+                            {{ $nf($T[$ref]) }}
+                        @endif
+                    </td>
+                @else
+                    <td class="m">{{ $nf($T[$ref]) }}</td>
+                @endif
+            </tr>
+        @endif
+    @endforeach
+</table>
+<div class="lf-controle">
+    Contrôle : trésorerie actif N − trésorerie passif N = <b>{{ $nf($d['tft']['controle']) ?: '0' }}</b> ;
+    écart avec ZH : <span class="{{ $d['tft']['ecart'] == 0 ? 'ok' : 'ko' }}">{{ $nf($d['tft']['ecart']) ?: '0' }}</span>
 </div>
+<p class="lf-pied">(1) À l'exclusion des variations des créances et dettes liées aux activités d'investissement et de financement. (2) Comptes 161, 162, 1661, 1662. (3) Comptes 16 et 18 sauf ceux visés en (2).
+<span class="lf-ecran"><br>Cases bleues FF à FQ : montant calculé depuis les mouvements de l'exercice (hors à-nouveaux) ; vous pouvez le remplacer.</span></p>

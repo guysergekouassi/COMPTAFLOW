@@ -2,539 +2,265 @@
 <html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
 
 @include('components.head')
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+@include('reporting.liasse.styles')
+
+@php
+    $smt = $regime === 'smt';
+    $bz = $d['bilan']['actif']['BZ']['net'];
+    $dz = $d['bilan']['passif']['DZ']['net'];
+    $resultat = $smt ? $d['smt']['resultat']['KZC'] : $d['cr']['XI']['montant'];
+    $totalBilan = $smt ? $d['smt']['actif']['GZ'][2] : $bz;
+    $equilibre = $smt ? true : round($bz - $dz) == 0;
+    $inclus = collect($d['pages'])->where('inclus', true);
+@endphp
 
 <style>
-    :root {
-        --liasse-primary: #2563eb;
-        --liasse-secondary: #64748b;
-        --liasse-accent: #f59e0b;
-        --liasse-bg: #f1f5f9;
-        --liasse-card-bg: rgba(255, 255, 255, 0.85);
-        --excel-green: #166534;
-    }
+    body, .layout-page { background: #e9edf3 !important; }
+    .content-wrapper { padding: 0 !important; }
+    .lq-barre { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid #dfe5ee; padding: 10px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; box-shadow: 0 4px 14px -10px rgba(15,23,42,.4); }
+    .lq-barre h1 { font-size: 17px !important; font-weight: 800 !important; margin: 0 !important; color: #0f172a; }
+    .lq-barre .sous { font-size: 12px; color: #64748b; }
+    .content-wrapper .lq-barre > *, .content-wrapper .lq-barre > * > * { width: auto !important; max-width: none !important; flex: 0 0 auto; margin-top: 0 !important; margin-bottom: 0 !important; }
+    .content-wrapper .lq-barre > .lq-titre { flex: 1 1 260px; min-width: 0; }
+    .lq-regimes { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; }
+    .lq-regimes a { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #475569; text-decoration: none; }
+    .lq-regimes a.on { background: #fff; color: #00602b; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .lq-chip { font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; white-space: nowrap; }
+    .lq-chip.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .lq-chip.ko { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .lq-droite { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .lq-seg { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; }
+    .lq-seg button { border: 0; background: transparent; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #475569; }
+    .lq-seg button.on { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+    .lq-btn { border: 0; border-radius: 10px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .lq-btn.vert { background: #00602b; color: #fff; }
+    .lq-btn.clair { background: #f1f5f9; color: #0f172a; }
 
-    body {
-        font-family: 'Plus Jakarta Sans', sans-serif !important;
-        background-image: 
-            radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.05) 0px, transparent 50%),
-            radial-gradient(at 50% 0%, rgba(245, 158, 11, 0.05) 0px, transparent 50%);
-        background-attachment: fixed;
-    }
+    .lq-corps { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 0; }
+    @media (max-width: 1100px) { .lq-corps { grid-template-columns: minmax(0, 1fr); } .lq-sommaire { display: none; } }
+    .lq-sommaire { position: sticky; top: 62px; align-self: start; max-height: calc(100vh - 62px); overflow-y: auto; padding: 16px 10px 16px 18px; }
+    .lq-sommaire h3 { font-size: 11px !important; letter-spacing: .1em; text-transform: uppercase; color: #64748b; font-weight: 800 !important; margin: 0 0 8px 6px !important; }
+    .lq-sommaire a { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; color: #0f172a; text-decoration: none; font-size: 12.5px; }
+    .lq-sommaire a:hover, .lq-sommaire a.actif { background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
+    .lq-sommaire a .n { font-weight: 800; color: #00602b; font-size: 11px; text-align: center; }
+    .lq-sommaire a.saute { color: #94a3b8; }
+    .lq-sommaire a.saute .n { color: #cbd5e1; }
+    .lq-sommaire .info { font-size: 11.5px; color: #475569; background: #fff; border-radius: 10px; padding: 10px 12px; margin-top: 12px; line-height: 1.5; }
 
-    /* La liasse est une feuille de travail : elle doit utiliser toute la largeur disponible. */
-    .content-wrapper {
-        padding: .75rem !important;
-    }
-    .content-wrapper > .container-xxl {
-        width: 100% !important;
-        max-width: none !important;
-        padding-left: .5rem !important;
-        padding-right: .5rem !important;
-    }
-    .liasse-container {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        max-width: none;
-        height: calc(100vh - 150px);
-        min-height: 680px;
-        min-width: 0;
-        gap: 1rem;
-        overflow: visible !important;
-        padding-bottom: .5rem;
-    }
-    .excel-canvas {
-        min-width: 0;
-        min-height: 0;
-        width: 100%;
-    }
-    .canvas-body {
-        min-width: 0;
-        width: 100%;
-    }
-    #pageContent {
-        width: 100%;
-        min-width: 0;
-    }
-    #pageContent table {
-        width: 100% !important;
-        max-width: none !important;
-    }
-    @media (max-width: 991.98px) {
-        .liasse-container {
-            height: auto;
-            min-height: 75vh;
-        }
-        .toolbar-premium {
-            flex-wrap: wrap;
-            gap: 1rem;
-            padding: 1rem;
-        }
-        .toolbar-premium > div:first-child {
-            flex-wrap: wrap;
-            gap: .75rem;
-        }
-        .summary-pills {
-            margin-left: 0;
-            flex-wrap: wrap;
-        }
-        .excel-canvas {
-            min-height: 70vh;
-        }
-        .canvas-header {
-            flex-wrap: wrap;
-            gap: .75rem;
-        }
-        .canvas-header > div {
-            flex-wrap: wrap;
-        }
-    }
-
-    .toolbar-premium {
-        background: var(--liasse-card-bg);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 20px;
-        padding: 1rem 2rem;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        box-shadow: 0 8px 32px rgba(31, 38, 135, 0.07);
-        position: relative;
-        z-index: 1000;
-    }
-
-    .summary-pills {
-        display: flex;
-        gap: 1rem;
-        margin-left: 2rem;
-    }
-
-    .summary-pill {
-        background: white;
-        border-radius: 12px;
-        padding: 0.5rem 1rem;
-        border: 1px solid #e2e8f0;
-        display: flex;
-        flex-direction: column;
-        min-width: 120px;
-    }
-
-    .summary-pill .label { font-size: 0.65rem; color: #64748b; text-transform: uppercase; font-weight: 700; }
-    .summary-pill .value { font-size: 0.9rem; font-weight: 800; color: #1e293b; }
-
-    .excel-canvas {
-        background: white;
-        border: 1px solid rgba(226, 232, 240, 0.8);
-        border-radius: 24px;
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.05);
-    }
-
-    .canvas-header {
-        background: #ffffff;
-        padding: 1rem 1.5rem;
-        border-bottom: 1px solid #f1f5f9;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-shrink: 0;
-    }
-
-    .canvas-body {
-        flex: 1;
-        overflow-y: scroll; /* Force l'apparition de l'ascenseur */
-        padding: 2rem;
-        position: relative;
-        background: #fff;
-        scrollbar-gutter: stable; /* Évite que le contenu s'étale quand l'ascenseur apparait */
-    }
-
-    /* Style Premium pour le scrollbar */
-    .canvas-body::-webkit-scrollbar {
-        width: 8px;
-    }
-    .canvas-body::-webkit-scrollbar-track {
-        background: #f8fafc;
-        border-radius: 10px;
-    }
-    .canvas-body::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 10px;
-        border: 2px solid #f8fafc;
-    }
-    .canvas-body::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-    }
-
-    /* Modern Tabs (Excel Style) */
-    .pagination-excel {
-        display: flex;
-        gap: 0;
-        padding: 0;
-        background: #f8fafc;
-        border-top: 1px solid #e2e8f0;
-        overflow-x: auto;
-        white-space: nowrap;
-        flex-shrink: 0;
-        scrollbar-width: thin;
-    }
-
-    .page-btn {
-        padding: 0.75rem 1.5rem;
-        background: #f8fafc;
-        border: none;
-        border-right: 1px solid #e2e8f0;
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: #64748b;
-        cursor: pointer;
-        transition: all 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        position: relative;
-    }
-
-    .page-btn:hover {
-        background: #f1f5f9;
-        color: var(--liasse-primary);
-    }
-
-    .page-btn.active {
-        background: white;
-        color: var(--liasse-primary);
-        font-weight: 800;
-        box-shadow: inset 0 3px 0 var(--liasse-primary);
-    }
-
-    .page-btn.active::after {
-        content: '';
-        position: absolute;
-        bottom: -1px;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: white;
-        z-index: 10;
-    }
-
-    .page-indicator {
-        width: 8px;
-        height: 8px;
-        border-radius: 2px;
-        background: #cbd5e1;
-        transform: rotate(45deg);
-    }
-
-    .page-btn.active .page-indicator { background: var(--liasse-primary); }
-
-    .btn-export {
-        padding: 0.5rem 1rem;
-        border-radius: 12px;
-        font-size: 0.8rem;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        cursor: pointer;
-        border: 1px solid transparent;
-    }
-
-    .btn-pdf { background: #fef2f2; color: #991b1b; border-color: #fee2e2; }
-    .btn-excel { background: #f0fdf4; color: #166534; border-color: #dcfce7; }
-    .btn-xml { background: #fffbeb; color: #92400e; border-color: #fef3c7; }
-    .btn-save { background: #eff6ff; color: #2563eb; border-color: #dbeafe; }
-    .btn-save:hover { background: #2563eb; color: #fff; }
-
-    .btn-export:hover { 
-        transform: translateY(-2px) scale(1.02);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    }
-
-    #loadingOverlay {
-        position: absolute;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(255,255,255,0.7);
-        display: none;
-        justify-content: center;
-        align-items: center;
-        z-index: 100;
-        backdrop-filter: blur(4px);
-    }
-
-    /* Premium Table */
-    .liasse-table { 
-        width: 100%; 
-        border-collapse: separate; 
-        border-spacing: 0;
-        font-size: 0.9rem; 
-    }
-    
-    .liasse-table th { 
-        background: #f8fafc; 
-        color: #475569; 
-        border-bottom: 2px solid #e2e8f0;
-        padding: 12px 15px; 
-        font-size: 0.75rem; 
-        font-weight: 800;
-        text-transform: uppercase; 
-        letter-spacing: 0.05em; 
-        text-align: left;
-    }
-
-    .liasse-table td { 
-        border-bottom: 1px solid #f1f5f9; 
-        padding: 10px 15px; 
-        vertical-align: middle;
-    }
-
-    .row-section { background: #f8fafc; font-weight: 800; color: #1e40af; }
-    .row-total { background: #f1f5f9; font-weight: 800; }
-    
-    .col-code { width: 60px; text-align: center; color: #94a3b8; font-weight: 700; font-size: 0.7rem; }
-    .col-val { width: 160px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-    
-    .liasse-input { 
-        width: 100%; 
-        border: 1.5px solid #e2e8f0; 
-        padding: 6px 10px; 
-        text-align: right; 
-        border-radius: 8px; 
-        transition: all 0.2s; 
-        font-weight: 700;
-        background: #fafafa;
-    }
-    
-    .liasse-input:focus { 
-        background: white;
-        border-color: var(--liasse-primary); 
-        outline: none; 
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); 
-    }
-
-    .text-gradient {
-        background: linear-gradient(135deg, #2563eb, #7c3aed);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-    }
+    .lq-feuilles { padding: 22px 22px 60px; display: flex; flex-direction: column; align-items: center; gap: 26px; min-width: 0; }
+    .lq-bloc { width: 100%; max-width: 860px; }
+    .lq-bloc-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; color: #334155; font-weight: 700; }
+    .lq-bloc-tete .num { background: #00602b; color: #fff; border-radius: 6px; padding: 2px 8px; font-size: 11px; }
+    .lq-bloc-tete .num.saute { background: #94a3b8; }
+    .lq-bloc-tete a { margin-left: auto; font-size: 12px; color: #00602b; text-decoration: none; }
+    [id^=feuille-] { scroll-margin-top: 80px; }
+    .lq-bloc .lf-feuille { box-shadow: 0 10px 30px -12px rgba(15,23,42,.35); padding: 34px 38px 40px; min-height: 1180px; }
+    .lq-bloc.saute .lf-feuille { opacity: .45; }
+    .lq-depot { background: #fff; border: 2px dashed #94a3b8; border-radius: 14px; padding: 34px 28px; text-align: center; color: #334155; }
+    .lq-depot.survol { border-color: #00602b; background: #f0fdf4; }
+    .lq-depot i.grand { font-size: 40px; color: #00602b; }
+    .lq-depot h4 { font-size: 16px !important; font-weight: 800 !important; margin: 10px 0 4px !important; }
+    .lq-depot p { font-size: 12.5px; color: #64748b; margin: 0 0 14px; }
+    .lq-depot.plein { border-style: solid; border-color: #a7f3d0; background: #f0fdf4; text-align: left; display: flex; gap: 16px; align-items: center; }
+    .lq-depot.plein .fic { font-weight: 800; color: #0f172a; }
+    .lq-depot.plein .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .lq-ident { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+    .lq-ident label { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; display: block; }
 </style>
 
 <body>
 <div class="layout-wrapper layout-content-navbar">
     <div class="layout-container">
         @include('components.sidebar')
-
         <div class="layout-page">
-            @include('components.header', ['page_title' => 'Liasse Fiscale <span class="text-gradient">e-SINTAX</span>'])
+            @include('components.header', ['page_title' => 'Liasse <span style="color:#00602b">fiscale</span>'])
 
             <div class="content-wrapper">
-                <div class="container-xxl flex-grow-1 container-p-y">
-
-                    <div class="liasse-container">
-
-                        {{-- Toolbar --}}
-                        <div class="toolbar-premium">
-                            <div class="d-flex align-items-center">
-                                <div class="me-3 p-2 bg-white rounded-3 shadow-sm" style="border: 1px solid #e2e8f0;">
-                                    <img src="/logo_armoiries.png" alt="Armoiries" style="height: 60px; object-fit: contain;">
-                                </div>
-                                <div>
-                        <h4 class="fw-900 mb-0 text-dark">
-                                        @if($regime === 'smt')
-                                            Liasse Fiscale <span style="background:linear-gradient(135deg,#d97706,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">e-SINTAX</span> <span class="badge ms-1" style="font-size:0.65rem;background:#d97706;color:#fff;border-radius:8px;padding:3px 8px;">SMT</span>
-                                        @else
-                                            Liasse Fiscale <span class="text-gradient">e-SINTAX</span> <span class="badge bg-primary ms-1" style="font-size:0.65rem;border-radius:8px;">SN</span>
-                                        @endif
-                                    </h4>
-                                    <p class="text-muted small mb-0 font-weight-600">Exercice : <span class="badge bg-label-primary">{{ $exercice->intitule }}</span> &nbsp;•&nbsp;
-                                        @if($regime === 'smt')
-                                            <strong>Syst. Minimal de Trésorerie</strong> — CA ≤ 50M FCFA
-                                        @else
-                                            <strong>Système Normal SYSCOHADA</strong> — CA > 50M FCFA
-                                        @endif
-                                    </p>
-                                </div>
-                                <div class="summary-pills d-none d-lg-flex">
-                                    <div class="summary-pill">
-                                        <span class="label">Total Actif</span>
-                                        <span class="value text-primary" id="sumActif">--</span>
-                                    </div>
-                                    <div class="summary-pill">
-                                        <span class="label">Total Passif</span>
-                                        <span class="value text-info" id="sumPassif">--</span>
-                                    </div>
-                                    <div class="summary-pill">
-                                        <span class="label">Résultat Net</span>
-                                        <span class="value text-success" id="sumResultat">--</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="d-flex gap-3">
-                                <div class="dropdown">
-                                    <button class="btn btn-primary dropdown-toggle rounded-pill px-4 shadow-sm fw-700" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bx bx-cloud-download me-2 fs-5"></i> Export Complet
-                                    </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow-2xl border-0 p-2" style="min-width: 260px; border-radius: 16px;">
-                                        <li><a class="dropdown-item py-3 rounded-3" href="{{ route('reporting.liasse.export', ['regime'=>$regime,'format'=>'pdf']) }}"><div class="d-flex align-items-center"><i class="bx bxs-file-pdf text-danger me-3 fs-3"></i><div><div class="fw-700">Document PDF</div><small class="text-muted">Prêt pour impression</small></div></div></a></li>
-                                        <li><a class="dropdown-item py-3 rounded-3" href="{{ route('reporting.liasse.export', ['regime'=>$regime,'format'=>'excel']) }}"><div class="d-flex align-items-center"><i class="bx bxs-spreadsheet text-success me-3 fs-3"></i><div><div class="fw-700">Fichier Excel</div><small class="text-muted">Analyse et retraitement</small></div></div></a></li>
-                                        <li><hr class="dropdown-divider opacity-50"></li>
-                                        <li><a class="dropdown-item py-3 rounded-3" style="background: rgba(255, 171, 0, 0.1);" href="{{ route('reporting.liasse.export', ['regime'=>$regime,'format'=>'xml']) }}"><div class="d-flex align-items-center"><i class="bx bx-code-alt text-warning me-3 fs-3"></i><div><div class="fw-700 text-warning">Flux XML EDI</div><small class="text-muted">Télétransmission DGI — type {{ $regime === 'smt' ? 'MT' : 'NO' }}</small></div></div></a></li>
-                                    </ul>
-                                </div>
-                            </div>
+                <div class="lq-barre">
+                    <div class="lq-titre">
+                        <h1>Liasse {{ $smt ? 'Système minimal de trésorerie' : 'Système normal' }}</h1>
+                        <div class="sous">{{ $d['ident']['denomination'] }} · exercice clos le {{ $d['ident']['fin']->format('d/m/Y') }} · {{ $inclus->count() }} feuilles, {{ $d['nbPages'] }} pages</div>
+                    </div>
+                    <div class="lq-regimes">
+                        <a href="{{ route('reporting.liasse.regime', 'sn') }}" class="{{ $smt ? '' : 'on' }}">SN</a>
+                        <a href="{{ route('reporting.liasse.regime', 'smt') }}" class="{{ $smt ? 'on' : '' }}">SMT</a>
+                    </div>
+                    <span class="lq-chip">Total bilan : {{ $nf($totalBilan) ?: '0' }}</span>
+                    <span class="lq-chip {{ $resultat >= 0 ? 'ok' : 'ko' }}">Résultat : {{ $nf($resultat) ?: '0' }}</span>
+                    @unless($smt)
+                        <span class="lq-chip {{ $equilibre ? 'ok' : 'ko' }}">{{ $equilibre ? 'Actif = Passif' : 'Écart actif/passif : ' . $nf($bz - $dz) }}</span>
+                    @endunless
+                    <div class="lq-droite">
+                        <div class="lq-seg" id="lqMode">
+                            <button type="button" data-mode="couleur" class="on">Couleur</button>
+                            <button type="button" data-mode="nb">Noir &amp; blanc</button>
                         </div>
-
-
-                        {{-- Excel Surface --}}
-                        <div class="excel-canvas">
-                            {{-- Canvas Header --}}
-                            <div class="canvas-header">
-                                <span id="currentPageTitle" class="fw-700 text-uppercase text-dark" style="letter-spacing: 0.05em; font-size: 0.85rem;">CHARGEMENT...</span>
-                                <div class="d-flex gap-2">
-                                    <button class="btn-export btn-save" onclick="savePageData()"><i class="bx bx-save"></i> ENREGISTRER</button>
-                                    <div class="vr mx-1 opacity-25"></div>
-                                    <button class="btn-export btn-pdf" onclick="exportPage('pdf')"><i class="bx bxs-file-pdf"></i> PDF</button>
-                                    <button class="btn-export btn-excel" onclick="exportPage('excel')"><i class="bx bxs-spreadsheet"></i> Excel</button>
-                                    <button class="btn-export btn-xml" onclick="exportPage('xml')"><i class="bx bx-code-alt"></i> XML {{ $regime === 'smt' ? 'MT' : 'NO' }}</button>
-                                </div>
-                            </div>
-
-                            {{-- Page Content Area --}}
-                            <div class="canvas-body">
-                                <div id="loadingOverlay">
-                                    <div class="spinner-border text-primary" role="status">
-                                        <span class="visually-hidden">Chargement...</span>
-                                    </div>
-                                </div>
-                                <input type="hidden" id="currentPageCode" value="">
-                                <input type="hidden" id="currentPageNumber" value="1">
-                                <div id="pageContent">
-                                    <!-- AJAX Content loaded here -->
-                                </div>
-                            </div>
-
-                            {{-- Footer Pagination Tabs --}}
-                            <div class="pagination-excel" id="pageTabs">
-                                @foreach($pages as $index => $page)
-                                    <button class="page-btn {{ $index === 1 ? 'active' : '' }}"
-                                            onclick="loadPage({{ $index }}, this)"
-                                            data-page="{{ $index }}"
-                                            title="{{ $page['title'] }}">
-                                        <div class="page-indicator"></div>
-                                        <span>{{ $index }}</span>
-                                        <span class="d-none d-xl-inline">{{ $page['title'] }}</span>
-                                    </button>
-                                @endforeach
-                            </div>
-                        </div>
-
-                    </div>{{-- /.liasse-container --}}
-
+                        <button type="button" class="lq-btn clair" data-bs-toggle="modal" data-bs-target="#lqIdent"><i class="fas fa-id-card"></i> Identification</button>
+                        <a class="lq-btn vert" id="lqTelecharger" href="{{ route('reporting.liasse.pdf', $regime) }}"><i class="fas fa-file-pdf"></i> Télécharger la liasse</a>
+                    </div>
                 </div>
-                @include('components.footer')
+
+                @if(session('success'))<div class="alert alert-success m-3 mb-0">{{ session('success') }}</div>@endif
+                @if($errors->any())<div class="alert alert-danger m-3 mb-0">{{ $errors->first() }}</div>@endif
+
+                <div class="lq-corps">
+                    <nav class="lq-sommaire">
+                        <h3>Pages téléchargées</h3>
+                        @foreach($d['pages'] as $p)
+                            <a href="#feuille-{{ $p['code'] }}" class="{{ $p['inclus'] ? '' : 'saute' }}" data-cible="feuille-{{ $p['code'] }}">
+                                <span class="n">{{ $p['inclus'] ? ($p['numero_imprime'] ?? '•') : '—' }}</span>
+                                <span>{{ $p['titre'] }}@if(!$p['inclus']) <em style="font-size:11px">(sauté)</em>@endif</span>
+                            </a>
+                        @endforeach
+                        <div class="info">
+                            Les états sont calculés depuis la balance de l'exercice, selon le SYSCOHADA révisé.
+                            Les états 301 et 302 s'ajoutent quand leur PDF est déposé ; absents, ils gardent leur place
+                            mais sont sautés à l'impression et dans la numérotation.
+                        </div>
+                    </nav>
+
+                    <main class="lq-feuilles lf-zone" id="lqZone">
+                        @foreach($d['pages'] as $p)
+                            <section class="lq-bloc {{ $p['inclus'] ? '' : 'saute' }}" id="bloc-{{ $p['code'] }}">
+                                <div class="lq-bloc-tete">
+                                    <span class="num {{ $p['inclus'] ? '' : 'saute' }}">{{ $p['inclus'] ? ($p['numero_imprime'] ? '- ' . $p['numero_imprime'] . ' -' : 'hors numérotation') : 'sauté' }}</span>
+                                    {{ $p['titre'] }}
+                                    @if($p['inclus'] && !$p['fichier'])
+                                        <a href="{{ route('reporting.liasse.pdf', $regime) }}?page={{ $p['code'] }}" data-pdf-page><i class="fas fa-download"></i> PDF de cette page</a>
+                                    @endif
+                                </div>
+
+                                @if($p['fichier'])
+                                    @php $a = $d['annexes'][$p['annexe']]; @endphp
+                                    <div id="feuille-{{ $p['code'] }}">
+                                        @if($a)
+                                            <div class="lq-depot plein">
+                                                <i class="fas fa-file-pdf" style="font-size:34px;color:#b91c1c"></i>
+                                                <div>
+                                                    <div class="fic">{{ $a['nom'] }}</div>
+                                                    <div style="font-size:12px;color:#475569">{{ $a['pages'] }} page(s) · déposé le {{ $a['date'] }} · inséré derrière l'intercalaire de l'état {{ $p['annexe'] }}</div>
+                                                </div>
+                                                <div class="actions">
+                                                    <a class="lq-btn clair" target="_blank" href="{{ route('reporting.liasse.annexe.voir', [$regime, $p['annexe']]) }}"><i class="fas fa-eye"></i> Voir</a>
+                                                    <label class="lq-btn clair" style="cursor:pointer; margin:0;"><i class="fas fa-rotate"></i> Remplacer
+                                                        <form method="POST" enctype="multipart/form-data" action="{{ route('reporting.liasse.annexe.deposer', [$regime, $p['annexe']]) }}" style="display:none">@csrf<input type="file" name="fichier" accept="application/pdf" onchange="this.form.submit()"></form>
+                                                    </label>
+                                                    <form method="POST" action="{{ route('reporting.liasse.annexe.retirer', [$regime, $p['annexe']]) }}" onsubmit="return confirm('Retirer l\'état {{ $p['annexe'] }} de la liasse ?')">@csrf @method('DELETE')
+                                                        <button class="lq-btn clair" style="color:#b91c1c"><i class="fas fa-trash"></i> Retirer</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <form class="lq-depot" method="POST" enctype="multipart/form-data" action="{{ route('reporting.liasse.annexe.deposer', [$regime, $p['annexe']]) }}" data-depot>
+                                                @csrf
+                                                <i class="fas fa-cloud-arrow-up grand"></i>
+                                                <h4>Déposer l'état {{ $p['annexe'] }} (PDF)</h4>
+                                                <p>{{ $p['annexe'] === '301' ? 'État annuel des salaires.' : 'Rémunérations versées à des non-salariés.' }} Glissez le fichier ici ou choisissez-le.
+                                                   Il sera inséré derrière l'intercalaire « État {{ $p['annexe'] }} ». Sans fichier, cette place reste vide et n'est pas numérotée.</p>
+                                                <label class="lq-btn vert" style="cursor:pointer"><i class="fas fa-folder-open"></i> Choisir le PDF
+                                                    <input type="file" name="fichier" accept="application/pdf" style="display:none" onchange="this.form.submit()">
+                                                </label>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @else
+                                    @include('reporting.liasse.feuille', ['p' => $p])
+                                @endif
+                            </section>
+                        @endforeach
+                    </main>
+                </div>
             </div>
+            @include('components.footer')
         </div>
     </div>
 </div>
 
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form class="modal-content" method="POST" action="{{ route('reporting.liasse.identification', $regime) }}" style="border:0;border-radius:16px;">
+            @csrf
+            <div class="modal-header border-0">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0">Identification de l'entité</h5>
+                    <small class="text-muted">Dénomination, adresse, NCC, RCCM et téléphone viennent de la fiche de l'entreprise. Complétez ici le reste, pour cet exercice.</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="lq-ident">
+                    @foreach($champsIdent as $champ => $lib)
+                        <div>
+                            <label for="id_{{ $champ }}">{{ $lib }}</label>
+                            <input class="form-control form-control-sm" id="id_{{ $champ }}" name="{{ $champ }}" value="{{ $d['ident']['saisies'][$champ] ?? '' }}" placeholder="{{ $d['ident'][$champ] ?? '' }}">
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                <button class="btn btn-success fw-bold" style="background:#00602b;border:0">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
-    var liassePageRoute = "{{ route('reporting.liasse.page', ['regime' => $regime, 'page' => ':page']) }}";
-    var liasseSaveRoute = "{{ route('reporting.liasse.save') }}";
-    var liasseExportRoute = "{{ url('reporting/liasse/' . $regime . '/export') }}";
-    var csrfToken = "{{ csrf_token() }}";
+(function () {
+    var zone = document.getElementById('lqZone');
+    var lien = document.getElementById('lqTelecharger');
+    var base = lien.getAttribute('href');
+    var boutons = document.querySelectorAll('#lqMode button');
+    function appliquer(mode) {
+        zone.classList.toggle('lf-nb', mode === 'nb');
+        boutons.forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+        var q = mode === 'nb' ? '?couleur=nb' : '';
+        lien.setAttribute('href', base + q);
+        document.querySelectorAll('[data-pdf-page]').forEach(function (a) {
+            var u = new URL(a.href); u.searchParams.set('couleur', mode); a.href = u.toString();
+        });
+        try { localStorage.setItem('cf_etats_impression', mode); } catch (e) {}
+    }
+    boutons.forEach(function (b) { b.addEventListener('click', function () { appliquer(b.dataset.mode); }); });
+    var mode = 'couleur';
+    try { mode = localStorage.getItem('cf_etats_impression') || 'couleur'; } catch (e) {}
+    appliquer(mode);
 
-    function loadPage(pageNumber, element) {
-        $('.page-btn').removeClass('active');
-        $(element).addClass('active');
-        $('#currentPageNumber').val(pageNumber);
-        $('#loadingOverlay').css('display', 'flex');
-
-        $.ajax({
-            url: liassePageRoute.replace(':page', pageNumber),
-            method: 'GET',
-            success: function(response) {
-                $('#pageContent').html(response.html);
-                $('#currentPageTitle').text(response.title);
-                $('#currentPageCode').val(response.code);
-                $('#loadingOverlay').hide();
-                $('.canvas-body').scrollTop(0);
-
-                // Update summary pills if available
-                if (response.summary) {
-                    if (response.summary.total_actif !== undefined) $('#sumActif').text(formatNumber(response.summary.total_actif));
-                    if (response.summary.total_passif !== undefined) $('#sumPassif').text(formatNumber(response.summary.total_passif));
-                    if (response.summary.resultat_net !== undefined) $('#sumResultat').text(formatNumber(response.summary.resultat_net));
+    // Sommaire : page en cours de lecture.
+    var liens = document.querySelectorAll('.lq-sommaire a');
+    if ('IntersectionObserver' in window) {
+        var obs = new IntersectionObserver(function (entrees) {
+            entrees.forEach(function (e) {
+                if (e.isIntersecting) {
+                    liens.forEach(function (a) { a.classList.toggle('actif', a.dataset.cible === e.target.id.replace('bloc-', 'feuille-')); });
                 }
-            },
-            error: function(xhr) {
-                $('#loadingOverlay').hide();
-                $('#pageContent').html('<div class="alert alert-warning m-5 text-center p-5 rounded-4 shadow-sm border-0"><i class="bx bx-error-circle fs-1 text-warning mb-3"></i><br>Cette page est en cours de développement.<br><small class="text-muted">' + (xhr.responseJSON ? xhr.responseJSON.error : '') + '</small></div>');
-                $('#currentPageTitle').text('Page ' + pageNumber + ' (en développement)');
-            }
+            });
+        }, { rootMargin: '-40% 0px -55% 0px' });
+        document.querySelectorAll('.lq-bloc').forEach(function (b) { obs.observe(b); });
+    }
+
+    // Dépôt par glisser-déposer.
+    document.querySelectorAll('[data-depot]').forEach(function (f) {
+        var input = f.querySelector('input[type=file]');
+        ['dragenter', 'dragover'].forEach(function (ev) { f.addEventListener(ev, function (e) { e.preventDefault(); f.classList.add('survol'); }); });
+        ['dragleave', 'drop'].forEach(function (ev) { f.addEventListener(ev, function (e) { e.preventDefault(); f.classList.remove('survol'); }); });
+        f.addEventListener('drop', function (e) {
+            if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; f.submit(); }
         });
-    }
-
-    function formatNumber(num) {
-        return new Intl.NumberFormat('fr-FR').format(num);
-    }
-
-    function savePageData() {
-        var pageCode = $('#currentPageCode').val();
-        var formData = {};
-
-        $('.liasse-input').each(function() {
-            formData[$(this).attr('name')] = $(this).val();
-        });
-
-        if (Object.keys(formData).length === 0) {
-            showToast('Aucune donnée saisissable sur cette page.', 'warning');
-            return;
-        }
-
-        $('#loadingOverlay').css('display', 'flex');
-
-        $.ajax({
-            url: liasseSaveRoute,
-            method: 'POST',
-            data: { _token: csrfToken, page_code: pageCode, data: formData },
-            success: function() {
-                $('#loadingOverlay').hide();
-                showToast('Données enregistrées avec succès.', 'success');
-            },
-            error: function() {
-                $('#loadingOverlay').hide();
-                showToast("Erreur lors de l'enregistrement.", 'danger');
-            }
-        });
-    }
-
-    function exportPage(format) {
-        var page = $('#currentPageCode').val();
-        window.location.href = liasseExportRoute + '/' + format + '?page=' + page;
-    }
-
-    function showToast(message, type) {
-        var toast = $('<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100"><div class="toast show align-items-center text-white bg-' + type + ' border-0" role="alert"><div class="d-flex"><div class="toast-body">' + message + '</div></div></div></div>');
-        $('body').append(toast);
-        setTimeout(function() { toast.remove(); }, 3000);
-    }
-
-    // Load first page on start
-    $(document).ready(function() {
-        var firstBtn = $('.page-btn[data-page="1"]');
-        if (firstBtn.length) {
-            loadPage(1, firstBtn[0]);
-        }
     });
+
+    // TFT : saisie des lignes FF à FQ, enregistrée à la sortie du champ.
+    document.querySelectorAll('[data-tft]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+            var fd = new FormData();
+            fd.append('ref', inp.dataset.tft); fd.append('valeur', inp.value);
+            fd.append('_token', '{{ csrf_token() }}');
+            fetch('{{ route('reporting.liasse.tft', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+                .then(function (r) { if (!r.ok) throw r; location.reload(); })
+                .catch(function () { inp.style.outline = '2px solid #b91c1c'; });
+        });
+    });
+})();
 </script>
 </body>
 </html>

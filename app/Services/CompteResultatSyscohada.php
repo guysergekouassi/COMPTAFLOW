@@ -90,6 +90,16 @@ class CompteResultatSyscohada
             ->orderBy('p.numero_de_compte')
             ->get();
 
+        return $this->depuisSoldes($soldes->all());
+    }
+
+    /**
+     * Classement de soldes déjà calculés (objets numero, intitule, debit, credit).
+     *
+     * @return array{lignes: array<string, array>, comptesNonClasses: array}
+     */
+    public function depuisSoldes(array $soldes): array
+    {
         $index = $this->indexPrefixes();
         $lignes = [];
         foreach (self::LIGNES as $ref => [$lib, $note, $type]) {
@@ -98,7 +108,11 @@ class CompteResultatSyscohada
 
         $nonClasses = [];
         foreach ($soldes as $s) {
-            $ref = $this->refPour((string) $s->numero, $index);
+            $num = (string) $s->numero;
+            if (!in_array($num[0] ?? '', ['6', '7', '8'], true)) {
+                continue;
+            }
+            $ref = $this->refPour($num, $index);
             $d = (float) $s->debit;
             $c = (float) $s->credit;
             if ($ref === null) {
