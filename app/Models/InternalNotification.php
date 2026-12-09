@@ -35,4 +35,19 @@ class InternalNotification extends Model
     {
         return $this->belongsTo(Company::class, 'company_id');
     }
+
+    /**
+     * Non-lus d'un utilisateur dans une entreprise : les messages de cette
+     * entreprise et les notifications de cette entreprise ou sans entreprise.
+     */
+    public static function nonLues(int $userId, int $companyId): int
+    {
+        return static::where('receiver_id', $userId)
+            ->where('is_read', false)
+            ->where(function ($q) use ($companyId) {
+                $q->where('company_id', $companyId)
+                    ->orWhere(fn ($w) => $w->whereNull('company_id')->where('type', '!=', 'message'));
+            })
+            ->count();
+    }
 }

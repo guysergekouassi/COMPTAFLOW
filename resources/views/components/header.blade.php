@@ -601,20 +601,26 @@ function toggleSidebarSection(section) {
     .catch(error => console.error('Error:', error));
 }
 
-// Charger le compteur de notifications au chargement de la page
+// Compteur de la cloche : au chargement puis toutes les 20 s (nouveaux messages
+// visibles sur toutes les pages, sans rechargement).
 document.addEventListener('DOMContentLoaded', function() {
-    fetch("{{ route('api.notifications.unread_count') }}")
-        .then(response => response.json())
-        .then(data => {
-            const badge = document.getElementById('unreadNotificationsCount');
-            if (data.count > 0) {
-                badge.innerText = data.count > 99 ? '99+' : data.count;
-                badge.style.display = 'block';
-            } else {
-                badge.style.display = 'none';
-            }
-        })
-        .catch(error => console.error('Error fetching unread count:', error));
+    function majCloche() {
+        fetch("{{ route('api.notifications.unread_count') }}", { headers: { 'Accept': 'application/json' } })
+            .then(response => response.json())
+            .then(data => {
+                const badge = document.getElementById('unreadNotificationsCount');
+                if (!badge) return;
+                if (data.count > 0) {
+                    badge.innerText = data.count > 99 ? '99+' : data.count;
+                    badge.style.display = 'block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            })
+            .catch(() => {});
+    }
+    majCloche();
+    setInterval(function () { if (!document.hidden) majCloche(); }, 20000);
 });
 </script>
 

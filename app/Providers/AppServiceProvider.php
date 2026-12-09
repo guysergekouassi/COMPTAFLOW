@@ -51,9 +51,10 @@ class AppServiceProvider extends ServiceProvider
                         ->count();
                 }
 
-                $unreadNotificationsCount = InternalNotification::where('receiver_id', $user->id)
-                    ->where('is_read', false)
-                    ->count();
+                $unreadNotificationsCount = InternalNotification::nonLues(
+                    (int) $user->id,
+                    (int) session('current_company_id', $user->company_id)
+                );
 
                 // Tâches reçues (celles qui me sont assignées)
                 $tasksReceivedCount = AdminTask::whereHas('assignees', function($q) use ($user) {

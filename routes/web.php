@@ -265,6 +265,10 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/notifications', [App\Http\Controllers\InternalNotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications', [App\Http\Controllers\InternalNotificationController::class, 'store'])->name('notifications.store');
     Route::post('/notifications/{id}/read', [App\Http\Controllers\InternalNotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('/notifications/tout-lire', [App\Http\Controllers\InternalNotificationController::class, 'toutLire'])->name('notifications.tout_lire');
+    Route::get('/notifications/poll', [App\Http\Controllers\InternalNotificationController::class, 'poll'])->name('notifications.poll');
+    Route::post('/notifications/messages', [App\Http\Controllers\InternalNotificationController::class, 'envoyer'])->name('notifications.envoyer');
+    Route::get('/notifications/conversation/{userId}', [App\Http\Controllers\InternalNotificationController::class, 'conversation'])->whereNumber('userId')->name('notifications.conversation');
     Route::get('/api/notifications/unread-count', [App\Http\Controllers\InternalNotificationController::class, 'unreadCount'])->name('api.notifications.unread_count');
 
     // ROUTES GUIDES D'UTILISATION
