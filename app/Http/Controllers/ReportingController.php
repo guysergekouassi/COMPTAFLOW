@@ -185,13 +185,12 @@ class ReportingController extends Controller
         $ctx = $this->reportContext($request);
         if (!$ctx['exercice']) return $this->noExercice();
 
-        $exercice = $ctx['exercice'];
-        $data     = $this->reportingService->getSIGData($exercice->id, $ctx['companyId'], $ctx['month'], $ctx['detail']);
+        [$cr, $crN1, $periode, $exerciceN1] = $this->compteResultat($ctx);
+        $exercice   = $ctx['exercice'];
+        $exercices  = $ctx['exercices'];
+        $months     = $ctx['months'];
 
-        $exercices = $ctx['exercices'];
-        $months    = $ctx['months'];
-
-        return view('reporting.resultat', compact('data', 'exercice', 'exercices', 'months'));
+        return view('reporting.resultat', compact('cr', 'crN1', 'periode', 'exercice', 'exerciceN1', 'exercices', 'months'));
     }
 
     public function exportResultat(Request $request)
@@ -199,28 +198,44 @@ class ReportingController extends Controller
         $ctx = $this->reportContext($request);
         if (!$ctx['exercice']) return $this->noExercice();
 
-        $exercice = $ctx['exercice'];
-        $month    = $ctx['month'];
-        $detail   = $ctx['detail'];
-        $detailed = $detail;
-
-        $data   = $this->reportingService->getSIGData($exercice->id, $ctx['companyId'], $month, $detail);
-        $dataN1 = $ctx['exerciceN1']
-            ? $this->reportingService->getSIGData($ctx['exerciceN1']->id, $ctx['companyId'], $month, $detail)
-            : null;
-        $exerciceN1 = $ctx['exerciceN1'];
+        [$cr, $crN1, $periode, $exerciceN1] = $this->compteResultat($ctx);
+        $exercice   = $ctx['exercice'];
+        $detail     = $ctx['detail'];
 
         if ($ctx['format'] === 'pdf') {
-            $pdf = \PDF::loadView('reporting.pdf.resultat', compact('data', 'dataN1', 'exercice', 'exerciceN1', 'month', 'detail', 'detailed'));
-            return $this->noCache($pdf->download('resultat_' . $this->fileSuffix($ctx) . '.pdf'));
+            $mono = $request->input('couleur') === 'nb';
+            $pdf = \PDF::loadView('reporting.pdf.resultat', compact('cr', 'crN1', 'periode', 'exercice', 'exerciceN1', 'detail', 'mono'));
+            return $this->noCache($pdf->download('compte_de_resultat_' . $this->fileSuffix($ctx) . '.pdf'));
         }
 
         if ($ctx['format'] === 'excel') {
-            $export = new \App\Exports\ResultatExport($data, $exercice, $month, $detail, $dataN1, $exerciceN1);
-            return $this->noCache(\Excel::download($export, 'resultat_' . $this->fileSuffix($ctx) . '.xlsx'));
+            $export = new \App\Exports\CompteResultatExport($cr, $crN1, $exercice, $exerciceN1, $periode, $detail);
+            return $this->noCache(\Excel::download($export, 'compte_de_resultat_' . $this->fileSuffix($ctx) . '.xlsx'));
         }
 
         return back()->with('error', 'Format d\'exportation non supporté.');
+    }
+
+    /**
+     * Compte de résultat SYSCOHADA de l'exercice et, toujours, de l'exercice
+     * précédent quand il existe (le format officiel comporte la colonne N-1).
+     * Sur un mois : la même période de l'exercice précédent.
+     */
+    private function compteResultat(array $ctx): array
+    {
+        $service  = app(\App\Services\CompteResultatSyscohada::class);
+        $exercice = $ctx['exercice'];
+        $periode  = $this->reportingService->resolvePeriode($exercice, $ctx['month']);
+        $cr = $service->calculer($exercice, $ctx['companyId'], $periode['debut'], $periode['fin']);
+
+        $precedent = $ctx['exerciceN1'] ?? $this->reportingService->getExercicePrecedent($exercice);
+        $crN1 = null;
+        if ($precedent) {
+            $p1 = $this->reportingService->resolvePeriode($precedent, $ctx['month']);
+            $crN1 = $service->calculer($precedent, $ctx['companyId'], $p1['debut'], $p1['fin']);
+        }
+
+        return [$cr, $crN1, $periode, $precedent];
     }
 
     // ═════════════════════════════════════════════════════════════════════

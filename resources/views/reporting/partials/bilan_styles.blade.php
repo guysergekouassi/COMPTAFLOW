@@ -51,3 +51,23 @@
     .bl-zone.bl-mono .bl-synthese td:first-child { border-left: 1.5px solid #000; }
     .bl-zone.bl-mono .bl-synthese .bl-k, .bl-zone.bl-mono .bl-synthese .bl-v { color: #000; }
 </style>
+<style>
+    /* Compte de résultat SYSCOHADA */
+    .bl-zone .cr-table th:first-child { text-align: center; }
+    .bl-zone .cr-table td.cr-ref { text-align: center; font-weight: 700; color: #1e3a8a; font-size: 11px; }
+    .bl-zone .cr-table td.cr-signe, .bl-zone .cr-table td.cr-note { text-align: center; color: #64748b; font-size: 11px; }
+    .bl-zone .cr-table .bl-poste td.bl-lib { padding-left: 14px; }
+    .bl-zone .cr-table .bl-compte td.bl-lib { padding-left: 30px; }
+    .bl-zone .cr-repere { color: #64748b; font-weight: 700; }
+    .bl-zone .cr-table .bl-sous-total td { background: #eef3fb; border-top: 1px solid #b6c4de; }
+    .bl-zone .cr-table .bl-sous-total.cr-majeur td { background: #dde7f7; border-top: 1.5px solid #1e3a8a; }
+    .bl-zone .cr-table .bl-total td.cr-ref, .bl-zone .cr-table .bl-total td.cr-note { color: #fff; }
+    .bl-zone .cr-table .bl-sous-total td.cr-ref { color: #1e3a8a; }
+    .bl-zone .cr-alerte { margin: 10px 0 0; font-size: 11px; color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; padding: 6px 10px; }
+    .bl-zone.bl-mono .cr-table td.cr-ref, .bl-zone.bl-mono .cr-repere,
+    .bl-zone.bl-mono .cr-table td.cr-signe, .bl-zone.bl-mono .cr-table td.cr-note { color: #000; }
+    .bl-zone.bl-mono .cr-table .bl-sous-total td { background: #ececec; border-top: 1px solid #000; color: #000; }
+    .bl-zone.bl-mono .cr-table .bl-sous-total.cr-majeur td { background: #dcdcdc; border-top: 1.5px solid #000; }
+    .bl-zone.bl-mono .cr-table .bl-total td.cr-ref, .bl-zone.bl-mono .cr-table .bl-total td.cr-note { color: #000; }
+    .bl-zone.bl-mono .cr-alerte { color: #000; background: #fff; border-color: #000; }
+</style>
