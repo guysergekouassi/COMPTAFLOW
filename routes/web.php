@@ -812,6 +812,10 @@ Route::get('/plan-comptable/datatable', [PlanComptableController::class, 'datata
         Route::get('/resultat', [AnalyticalReportController::class, 'resultat'])->name('resultat');
         Route::get('/resultat/excel', [AnalyticalReportController::class, 'exportResultatExcel'])->name('resultat.excel');
         Route::get('/resultat/pdf', [AnalyticalReportController::class, 'exportResultatPdf'])->name('resultat.pdf');
+
+        // Rapport analytique : affichages A (grand tableau), B (tous les axes), C (tableau de bord)
+        Route::get('/rapport', [\App\Http\Controllers\Analytique\RapportAnalytiqueController::class, 'index'])->name('rapport');
+        Route::get('/rapport/pdf', [\App\Http\Controllers\Analytique\RapportAnalytiqueController::class, 'pdf'])->name('rapport.pdf');
     });
 
 

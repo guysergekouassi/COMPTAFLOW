@@ -878,6 +878,10 @@
                     <i class="fa-solid fa-chart-pie"></i>
                     <span>Résultat analytique</span>
                 </a>
+                <a href="{{ route('analytique.rapport') }}" class="menu-link-new {{ request()->routeIs('analytique.rapport*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-table-cells"></i>
+                    <span>Rapport analytique</span>
+                </a>
                 @endif
             </div>
             @endif
