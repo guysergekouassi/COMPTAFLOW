@@ -2,6 +2,8 @@
 <html lang="fr" class="layout-menu-fixed layout-compact">
 
 @include('components.head')
+@include('analytique.partials.config_style')
+@php $anCouleurs = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#db2777', '#0891b2', '#4f46e5', '#65a30d']; @endphp
 
 <style>
     .bg-slate-50\/50 { background-color: rgb(248 250 252 / 0.5); }
@@ -104,79 +106,58 @@
                             </div>
                         @endif
 
-                        <!-- Stats Sections -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                            <div class="glass-card p-6 flex items-center">
-                                <div class="p-4 rounded-2xl bg-blue-100 text-blue-600 mr-4">
-                                    <i class="fa-solid fa-layer-group text-2xl"></i>
-                                </div>
-                                <div>
-                                    <p class="text-sm text-slate-500 font-medium">Total des axes</p>
-                                    <h3 class="text-2xl font-bold text-slate-800">{{ $totalAxes }}</h3>
-                                </div>
+                        <div class="an-hero">
+                            <div class="an-hero-ic"><i class="fa-solid fa-layer-group"></i></div>
+                            <div class="an-hero-txt">
+                                <h2>Axes analytiques</h2>
+                                <p>Un axe est une façon d'analyser vos charges et produits : par agence, par projet, par département… Chaque axe regroupe des sections (Agence Nord, Chantier A…). Le code de l'axe est le « N° plan analytique » des fichiers d'import.</p>
                             </div>
-                            <div class="glass-card p-6 flex items-center">
-                                <div class="p-4 rounded-2xl bg-indigo-100 text-indigo-600 mr-4">
-                                    <i class="fa-solid fa-shapes text-2xl"></i>
-                                </div>
-                                <div>
-                                    <p class="text-sm text-slate-500 font-medium">Total des sections</p>
-                                    <h3 class="text-2xl font-bold text-slate-800">{{ $totalSections }}</h3>
-                                </div>
+                            <div class="an-hero-actions">
+                                <button type="button" data-bs-toggle="modal" data-bs-target="#modalCreateAxe" class="an-btn-blanc"><i class="fas fa-plus"></i> Nouvel axe</button>
+                                <a href="{{ route('analytique.sections.index') }}" class="an-btn-verre"><i class="fa-solid fa-shapes"></i> Sections</a>
                             </div>
                         </div>
 
-                        <!-- Actions Bar -->
-                        <div class="flex justify-between items-center mb-6">
-                            <h4 class="text-slate-800 font-bold mb-0">Liste des axes</h4>
-                            <button type="button" data-bs-toggle="modal" data-bs-target="#modalCreateAxe"
-                                class="btn-action flex items-center justify-center gap-2 px-4 py-2.5 text-white rounded-lg font-semibold text-sm border-0 shadow-md hover:opacity-90 transition-all max-w-max"
-                                style="background-color: #1e40af !important; color: white !important;">
-                                <i class="fas fa-plus"></i>
-                                Nouvel Axe
-                            </button>
+                        <div class="an-kpis">
+                            <div class="an-kpi"><div class="an-kpi-ic" style="background:#eff6ff;color:#1d4ed8"><i class="fa-solid fa-layer-group"></i></div><div><div class="an-kpi-lbl">Axes</div><div class="an-kpi-val">{{ $totalAxes }}</div></div></div>
+                            <div class="an-kpi"><div class="an-kpi-ic" style="background:#eef2ff;color:#4338ca"><i class="fa-solid fa-shapes"></i></div><div><div class="an-kpi-lbl">Sections</div><div class="an-kpi-val">{{ $totalSections }}</div></div></div>
+                            <div class="an-kpi"><div class="an-kpi-ic" style="background:#ecfdf5;color:#047857"><i class="fa-solid fa-tags"></i></div><div><div class="an-kpi-lbl">Types d'axe</div><div class="an-kpi-val">{{ $axes->pluck('type')->filter()->map(fn ($t) => ucfirst(strtolower($t)))->unique()->count() }}</div></div></div>
                         </div>
 
-                        <!-- Table Card -->
-                        <div class="glass-card overflow-hidden">
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr class="bg-slate-50/50 border-b border-slate-100">
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Code</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Type</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-50">
-                                        @foreach ($axes as $axe)
-                                        <tr class="table-row">
-                                            <td class="px-8 py-6">
-                                                <span class="font-mono font-bold text-blue-700">{{ $axe->code }}</span>
-                                            </td>
-                                            <td class="px-8 py-6 text-sm text-slate-600 font-semibold">
-                                                {{ ucfirst($axe->type) }}
-                                            </td>
-                                            <td class="px-8 py-6">
-                                                <span class="font-medium text-slate-800">{{ $axe->libelle }}</span>
-                                            </td>
-                                            <td class="px-8 py-6 text-right">
-                                                <div class="flex justify-end gap-2">
-                                                    <button onclick="editAxe({{ $axe->json_data }})" class="p-2 text-slate-400 hover:text-blue-600 transition">
-                                                        <i class="fas fa-edit text-lg"></i>
-                                                    </button>
-                                                    <button onclick="confirmDelete({{ $axe->id }}, '{{ $axe->libelle }}')" class="p-2 text-slate-400 hover:text-red-600 transition">
-                                                        <i class="fas fa-trash text-lg"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                        @if($axes->isEmpty())
+                            <div class="an-carte an-vide"><i class="fa-solid fa-layer-group"></i>Aucun axe pour l'instant. Créez-en un, ou importez le plan analytique (Import / Export › Importation de données › Plan analytique).</div>
+                        @else
+                            <div class="an-axes-grille">
+                                @foreach ($axes as $i => $axe)
+                                    @php $anSections = $axe->sections()->orderBy('code')->get(['code', 'libelle']); @endphp
+                                    <div class="an-axe-carte" style="--an-c: {{ $anCouleurs[$i % count($anCouleurs)] }}">
+                                        <div class="d-flex align-items-start justify-content-between gap-2">
+                                            <div>
+                                                <span class="an-code">{{ $axe->code }}</span>
+                                                <h6 class="mt-2">{{ $axe->libelle }}</h6>
+                                            </div>
+                                            <div class="an-actions">
+                                                <button type="button" onclick="editAxe({{ $axe->json_data }})" class="an-ico-btn" title="Modifier"><i class="fas fa-pen"></i></button>
+                                                <button type="button" onclick="confirmDelete({{ $axe->id }}, @js($axe->libelle))" class="an-ico-btn rouge" title="Supprimer"><i class="fas fa-trash"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span class="an-type"><i class="fa-solid fa-tag me-1"></i>{{ ucfirst($axe->type ?: 'Divers') }}</span>
+                                            <span class="an-pastille">{{ $anSections->count() }} section{{ $anSections->count() > 1 ? 's' : '' }}</span>
+                                        </div>
+                                        <div class="an-chips">
+                                            @forelse($anSections->take(8) as $s)
+                                                <span class="an-chip" title="{{ $s->libelle }}">{{ $s->code }} · {{ \Illuminate\Support\Str::limit($s->libelle, 18) }}</span>
+                                            @empty
+                                                <span class="an-muet small">Aucune section dans cet axe.</span>
+                                            @endforelse
+                                            @if($anSections->count() > 8)<span class="an-chip">+{{ $anSections->count() - 8 }}</span>@endif
+                                        </div>
+                                        <a href="{{ route('analytique.sections.index', ['axe_id' => $axe->id]) }}" class="mt-auto small fw-bold text-decoration-none" style="color:#1d4ed8">Voir les sections de l'axe <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                                    </div>
+                                @endforeach
                             </div>
-                        </div>
+                        @endif
 
                     </div>
                 </div>

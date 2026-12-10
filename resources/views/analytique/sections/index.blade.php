@@ -2,6 +2,8 @@
 <html lang="fr" class="layout-menu-fixed layout-compact">
 
 @include('components.head')
+@include('analytique.partials.config_style')
+@php $anCouleurs = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#db2777', '#0891b2', '#4f46e5', '#65a30d']; @endphp
 
 <style>
     .bg-slate-50\/50 { background-color: rgb(248 250 252 / 0.5); }
@@ -133,105 +135,94 @@
                             </div>
                         @endif
 
-                        <!-- Filter Bar -->
-                        <div class="glass-card p-6 mb-8">
-                            <form action="{{ route('analytique.sections.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                                <div>
-                                    <label class="input-label-premium">Filtrer par Axe</label>
-                                    <select name="axe_id" class="input-field-premium" onchange="this.form.submit()">
-                                        <option value="">Tous les axes</option>
-                                        @foreach ($axes as $axe)
-                                            <option value="{{ $axe->id }}" {{ request('axe_id') == $axe->id ? 'selected' : '' }}>
-                                                {{ $axe->libelle }} ({{ $axe->code }})
-                                            </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div>
-                                    <button type="submit" class="btn-action px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-semibold text-sm w-full">
-                                        <i class="fas fa-filter text-blue-600 mr-2"></i>Filtrer
-                                    </button>
-                                </div>
-                                <div class="flex justify-end gap-2">
-                                    <a href="{{ route('analytique.sections.export', array_filter(['axe_id' => request('axe_id')])) }}"
-                                        class="btn-action flex items-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-semibold text-sm">
-                                        <i class="fas fa-file-export text-emerald-600"></i>Exporter
-                                    </a>
-                                    <button type="button" data-bs-toggle="modal" data-bs-target="#modalImportSections"
-                                        class="btn-action flex items-center gap-2 px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-700 font-semibold text-sm">
-                                        <i class="fas fa-file-import text-blue-600"></i>Importer
-                                    </button>
-                                    <button type="button" data-bs-toggle="modal" data-bs-target="#modalCreateSection"
-                                        class="btn-action flex items-center justify-center gap-2 px-4 py-2.5 text-white rounded-lg font-semibold text-sm border-0 shadow-md hover:opacity-90 transition-all max-w-max"
-                                        style="background-color: #1e40af !important; color: white !important;">
-                                        <i class="fas fa-plus"></i>
-                                        Nouvelle Section
-                                    </button>
-                                </div>
-                            </form>
+                        <div class="an-hero">
+                            <div class="an-hero-ic"><i class="fa-solid fa-shapes"></i></div>
+                            <div class="an-hero-txt">
+                                <h2>Sections analytiques</h2>
+                                <p>Les sections sont les « cases » d'un axe (Agence Nord, Chantier A…) sur lesquelles on ventile une charge ou un produit. Une section se reconnaît à son axe et à son numéro : « 1 / BOUTI » et « 2 / BOUTI » sont deux sections.</p>
+                            </div>
+                            <div class="an-hero-actions">
+                                <button type="button" data-bs-toggle="modal" data-bs-target="#modalCreateSection" class="an-btn-blanc"><i class="fas fa-plus"></i> Nouvelle section</button>
+                                <button type="button" data-bs-toggle="modal" data-bs-target="#modalImportSections" class="an-btn-verre"><i class="fas fa-file-import"></i> Importer</button>
+                                <a href="{{ route('analytique.sections.export', array_filter(['axe_id' => request('axe_id')])) }}" class="an-btn-verre"><i class="fas fa-file-export"></i> Exporter</a>
+                            </div>
                         </div>
 
-                        <!-- Table Card -->
-                        <div class="glass-card overflow-hidden">
-                            <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center">
-                                <h3 class="text-lg font-bold text-slate-800 mb-0">Liste des sections</h3>
-                                <span class="badge bg-blue-50 text-blue-700 border-blue-100 px-3 py-1 font-bold">{{ $totalSections }} sections</span>
+                        @php $anParAxe = $sections->sortBy(fn ($s) => [($s->axe->code ?? ''), $s->code])->groupBy('axe_id'); $anOrdreAxes = $axes->pluck('id')->values(); @endphp
+
+                        <div class="an-carte">
+                            <div class="an-carte-tete">
+                                <div>
+                                    <h5>Liste des sections</h5>
+                                    <div class="an-sous">{{ $totalSections }} section{{ $totalSections > 1 ? 's' : '' }} dans {{ $anParAxe->count() }} axe{{ $anParAxe->count() > 1 ? 's' : '' }}</div>
+                                </div>
+                                <form action="{{ route('analytique.sections.index') }}" method="GET" class="ms-auto d-flex gap-2 align-items-center flex-wrap">
+                                    <select name="axe_id" class="form-select form-select-sm" style="min-width:220px;border-radius:10px" onchange="this.form.submit()">
+                                        <option value="">Tous les axes</option>
+                                        @foreach ($axes as $axe)
+                                            <option value="{{ $axe->id }}" {{ request('axe_id') == $axe->id ? 'selected' : '' }}>{{ $axe->code }} — {{ $axe->libelle }}</option>
+                                        @endforeach
+                                    </select>
+                                    <input type="search" id="anRecherche" class="form-control form-control-sm" style="min-width:220px;border-radius:10px" placeholder="Rechercher un n°, un abrégé, un intitulé…">
+                                </form>
                             </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse">
+                            <div class="table-responsive">
+                                <table class="an-table" id="anTableSections">
                                     <thead>
-                                        <tr class="bg-slate-50/50 border-b border-slate-100">
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom de l'Axe</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Type d'Axe</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">N° plan / N° compte</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Abrégé</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Nom de la Section</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
+                                        <tr>
+                                            <th>N° plan / N° compte</th>
+                                            <th>Abrégé</th>
+                                            <th>Intitulé de la section</th>
+                                            <th>Axe</th>
+                                            <th>Type d'axe</th>
+                                            <th class="text-end">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="divide-y divide-slate-50">
-                                        @foreach ($sections as $section)
-                                        <tr class="table-row">
-                                            <td class="px-8 py-6">
-                                                <span class="badge bg-blue-50 text-blue-700 border border-blue-100">{{ $section->axe->libelle }}</span>
-                                            </td>
-                                            <td class="px-8 py-6 text-sm text-slate-600 font-semibold">
-                                                {{ ucfirst($section->axe->type) }}
-                                            </td>
-                                            <td class="px-8 py-6">
-                                                <span class="font-mono font-bold text-blue-700"><span class="text-slate-400">{{ $section->axe->code ?? '?' }} /</span> {{ $section->code }}</span>
-                                            </td>
-                                            <td class="px-8 py-6 text-sm text-slate-500">{{ $section->abrege ?: '—' }}</td>
-                                            <td class="px-8 py-6">
-                                                <span class="font-medium text-slate-800">{{ $section->libelle }}</span>
-                                            </td>
-                                            <td class="px-8 py-6 text-right">
-                                                <div class="flex justify-end gap-2">
-                                                    <button onclick="editSection({{ $section->json_data }})" class="p-2 text-slate-400 hover:text-blue-600 transition">
-                                                        <i class="fas fa-edit text-lg"></i>
-                                                    </button>
-                                                    <button onclick="confirmDelete({{ $section->id }}, '{{ $section->libelle }}')" class="p-2 text-slate-400 hover:text-red-600 transition">
-                                                        <i class="fas fa-trash text-lg"></i>
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                    <tbody>
+                                        @foreach ($anParAxe as $axeId => $lot)
+                                            @php $axeL = $lot->first()->axe; $couleur = $anCouleurs[max(0, $anOrdreAxes->search($axeId)) % count($anCouleurs)]; @endphp
+                                            <tr class="an-groupe">
+                                                <td colspan="6">
+                                                    <span class="an-axe" style="background: {{ $couleur }}"><i class="fa-solid fa-layer-group"></i> {{ $axeL->code ?? '?' }} · {{ $axeL->libelle ?? 'Axe supprimé' }}</span>
+                                                    <span class="an-muet small ms-2">{{ ucfirst($axeL->type ?? '') }} — {{ $lot->count() }} section{{ $lot->count() > 1 ? 's' : '' }}</span>
+                                                </td>
+                                            </tr>
+                                            @foreach ($lot as $section)
+                                                <tr class="an-ligne" data-texte="{{ mb_strtolower(($section->axe->code ?? '') . ' ' . $section->code . ' ' . $section->abrege . ' ' . $section->libelle . ' ' . ($section->axe->libelle ?? '')) }}">
+                                                    <td><span class="an-code"><span style="opacity:.55">{{ $section->axe->code ?? '?' }} /</span> {{ $section->code }}</span></td>
+                                                    <td>{!! $section->abrege ? e($section->abrege) : '<span class="an-muet">—</span>' !!}</td>
+                                                    <td class="fw-semibold" style="color:#0f172a">{{ $section->libelle }}</td>
+                                                    <td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ $couleur }};margin-right:6px"></span>{{ $section->axe->libelle ?? '' }}</td>
+                                                    <td><span class="an-type">{{ ucfirst($section->axe->type ?? '') }}</span></td>
+                                                    <td class="text-end">
+                                                        <div class="an-actions">
+                                                            <button type="button" onclick="editSection({{ $section->json_data }})" class="an-ico-btn" title="Modifier"><i class="fas fa-pen"></i></button>
+                                                            <button type="button" onclick="confirmDelete({{ $section->id }}, @js($section->libelle))" class="an-ico-btn rouge" title="Supprimer"><i class="fas fa-trash"></i></button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
                                         @endforeach
                                         @if($sections->isEmpty())
-                                        <tr>
-                                            <td colspan="6" class="text-center py-12">
-                                                <div class="flex flex-col items-center">
-                                                    <i class="fa-solid fa-folder-open text-slate-200 text-5xl mb-4"></i>
-                                                    <p class="text-slate-400 font-medium">Aucune section trouvée.</p>
-                                                </div>
-                                            </td>
-                                        </tr>
+                                            <tr><td colspan="6"><div class="an-vide"><i class="fa-solid fa-folder-open"></i>Aucune section. Créez-en une ou importez le plan analytique.</div></td></tr>
                                         @endif
                                     </tbody>
                                 </table>
                             </div>
                         </div>
-
+                        <script>
+                            document.getElementById('anRecherche')?.addEventListener('input', function () {
+                                var q = this.value.trim().toLowerCase();
+                                document.querySelectorAll('#anTableSections tr.an-ligne').forEach(function (tr) {
+                                    tr.style.display = !q || tr.dataset.texte.indexOf(q) !== -1 ? '' : 'none';
+                                });
+                                document.querySelectorAll('#anTableSections tr.an-groupe').forEach(function (g) {
+                                    var n = g.nextElementSibling, visible = false;
+                                    while (n && n.classList.contains('an-ligne')) { if (n.style.display !== 'none') visible = true; n = n.nextElementSibling; }
+                                    g.style.display = visible ? '' : 'none';
+                                });
+                            });
+                        </script>
                     </div>
                 </div>
             </div>
