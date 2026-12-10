@@ -116,7 +116,7 @@ class ControleController extends Controller
             $donnees += $this->ongletJournal($request, $entreprise);
         } elseif ($onglet === 'ia') {
             $ia = class_exists(\App\Services\IA\AuditIa::class)
-                ? app(\App\Services\IA\AuditIa::class)->indicateurs((int) $companyId, $debut, $fin)
+                ? \App\Services\IA\AuditIa::indicateurs((int) $companyId, $debut, $fin)
                 : null;
             $donnees += compact('ia');
         } else {
