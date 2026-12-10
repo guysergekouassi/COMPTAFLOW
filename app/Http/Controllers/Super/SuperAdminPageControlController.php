@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Super;
 
 use App\Http\Controllers\Controller;
-use App\Models\AiProviderCredential;
-use App\Models\AiScanSetting;
 use App\Models\Company;
 use App\Models\SuperAdminPageRule;
 use Illuminate\Http\Request;
@@ -46,10 +44,8 @@ class SuperAdminPageControlController extends Controller
 
         $rules = SuperAdminPageRule::all()->groupBy(fn ($r) => $r->company_id === null ? 'global' : (string) $r->company_id);
         $companies = Company::orderBy('company_name')->get(['id', 'company_name']);
-        $credentials = AiProviderCredential::orderBy('provider')->orderBy('model')->get();
-        $scanSettings = AiScanSetting::first() ?? AiScanSetting::create(['quotas_enabled' => false, 'limits' => []]);
 
-        return view('superadmin.page-control.index', compact('sections', 'rules', 'companies', 'credentials', 'scanSettings'));
+        return view('superadmin.page-control.index', compact('sections', 'rules', 'companies'));
     }
 
     public function savePageRules(Request $request)
@@ -82,73 +78,5 @@ class SuperAdminPageControlController extends Controller
     {
         $rule->delete();
         return back()->with('success', 'La règle de visibilité a été supprimée.');
-    }
-
-    public function storeCredential(Request $request)
-    {
-        $data = $request->validate([
-            'provider' => ['required', 'string', 'max:120'],
-            'model' => ['required', 'string', 'max:160'],
-            'api_key' => ['required', 'string', 'max:5000'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        AiProviderCredential::query()->update(['is_active' => false]);
-
-        AiProviderCredential::updateOrCreate(
-            ['provider' => trim($data['provider']), 'model' => trim($data['model'])],
-            ['api_key' => $data['api_key'], 'notes' => $data['notes'] ?? null, 'is_active' => true, 'updated_by' => $request->user()->id]
-        );
-
-        return back()->with('success', 'La configuration du fournisseur IA a été enregistrée. La clé est chiffrée en base.');
-    }
-
-    public function toggleCredential(AiProviderCredential $credential)
-    {
-        if (!$credential->is_active) {
-            AiProviderCredential::where('id', '!=', $credential->id)->update(['is_active' => false]);
-        }
-        $credential->update(['is_active' => !$credential->is_active, 'updated_by' => request()->user()->id]);
-        return back()->with('success', 'Statut de la configuration IA mis à jour.');
-    }
-
-
-    public function testCredential(AiProviderCredential $credential)
-    {
-        if (!app()->environment('local', 'testing') && !str_starts_with(config('services.python_ai.url', 'https://dc-knowing.com/agent'), 'https://')) {
-            return response()->json(['success' => false, 'message' => 'Le service de test est temporairement indisponible. Contactez le support technique DC-KNOWING.'], 503);
-        }
-
-        $result = app(\App\Services\PythonAiService::class)->testCredential($credential);
-        return response()->json($result, $result['success'] ? 200 : 422);
-    }
-
-    public function saveScanSettings(Request $request)
-    {
-        $data = $request->validate([
-            'quotas_enabled' => ['nullable', 'boolean'],
-            'limits.Starter.monthly' => ['nullable', 'integer', 'min:1'],
-            'limits.Starter.batch' => ['nullable', 'integer', 'min:1'],
-            'limits.Pro.monthly' => ['nullable', 'integer', 'min:1'],
-            'limits.Pro.batch' => ['nullable', 'integer', 'min:1'],
-            'limits.Enterprise.monthly' => ['nullable', 'integer', 'min:1'],
-            'limits.Enterprise.batch' => ['nullable', 'integer', 'min:1'],
-        ]);
-
-        $scanSettings = AiScanSetting::first() ?? new AiScanSetting();
-        $scanSettings->fill([
-            'quotas_enabled' => $request->boolean('quotas_enabled'),
-            'limits' => $data['limits'] ?? [],
-            'updated_by' => $request->user()->id,
-        ]);
-        $scanSettings->save();
-
-        return back()->with('success', 'Les paramètres de quotas du SCAN ont été enregistrés.');
-    }
-
-    public function deleteCredential(AiProviderCredential $credential)
-    {
-        $credential->delete();
-        return back()->with('success', 'Configuration IA supprimée.');
     }
 }

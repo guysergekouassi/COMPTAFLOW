@@ -41,8 +41,7 @@ return [
             'compta.dashboard' => 'Tableau de bord',
             'notifications.index' => 'Notifications',
         ],
-        'Configuration Entreprise' => [
-            'admin.config.hub' => 'Dossier de Configuration',
+        'Paramétrage comptable' => [
             'admin.config.plan_comptable' => 'Modèle de Plan',
             'admin.config.plan_tiers' => 'Modèle de Tiers',
             'admin.config.journals' => 'Modèle des Journaux',
@@ -61,7 +60,7 @@ return [
             'user_management' => 'Équipe & Permissions',
             'admin.habilitations.index' => 'Modification Habilitation',
             'admin.switch' => 'Switch Comptabilité',
-            'compagny_information' => 'Fiche Entreprise',
+            'compagny_information' => 'Paramètres de l\'entreprise (fiche, liaison)',
             'admin.users.create' => 'Créer Utilisateur',
             'admin.admins.create' => 'Créer Administrateur',
             'admin.secondary_admins.create' => 'Créer Admin Sécondaire',
@@ -110,7 +109,7 @@ return [
     // Utilisé lors de l'initialisation d'un nouvel utilisateur dans une Company.
     'role_permissions_map' => [
         'admin' => [
-            'compta.dashboard', 'admin.performance', 'notifications.index', 'admin.config.hub', 'admin.config.plan_comptable',
+            'compta.dashboard', 'admin.performance', 'notifications.index', 'admin.config.plan_comptable',
             'admin.config.plan_tiers', 'admin.config.journals', 'admin.config.tresorerie_posts', 'admin.config.treasury_categories', 'admin.config.external_import', 'admin.import.hub',
             'admin.export.hub', 'admin.fusion.index',
             'compta_accounts.index',

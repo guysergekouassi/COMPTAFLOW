@@ -800,7 +800,7 @@
         <p class="eia-hint">
             <kbd>Ctrl+Entrée</kbd> pour envoyer &nbsp;·&nbsp;
             Max 20 fichiers (20MB total) &nbsp;·&nbsp;
-            Modèle : Vertex AI Pro
+            Modèle : {{ $iaLibelle ?? 'non configuré' }}
         </p>
     </div>
 </div>

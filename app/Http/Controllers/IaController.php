@@ -10,6 +10,7 @@ use App\Models\IaLog;
 use App\Models\PlanComptable;
 use App\Models\PlanTiers;
 use App\Models\Company;
+use App\Services\IA\ConfigurationIa;
 
 class IaController extends Controller
 {
@@ -112,25 +113,31 @@ class IaController extends Controller
 
             // 3. Construction du prompt enrichi (Master Prompt preservé)
             $journalCode = $request->input('journal_code', 'AC'); // Défaut à AC si non fourni
-            $prompt = $this->buildPrompt($planComptableContext, $tiersContext, $mappingsContext, $companyName, $journalCode);
+            $usage = $this->usageScan($request);
+            $consignes = ConfigurationIa::instructions((int) $companyId, $usage);
+            $prompt = $this->buildPrompt($planComptableContext, $tiersContext, $mappingsContext, $companyName, $journalCode, $consignes);
 
             // 4. Appel de l'API Python via le Service
             \Illuminate\Support\Facades\Log::info("Appel Python AI Service...");
             $result = $this->pythonAiService->analyzeInvoice($image, $prompt);
             
+            // Mesure de l'appel (durée, jetons, lignes proposées) pour l'audit et le quota.
+            $donnees = $result['data'] ?? [];
+            $lisible = $result['success'] && isset($result['data'])
+                && ($donnees['statut_lecture'] ?? null) !== 'illisible' && ($donnees['est_facture'] ?? true) !== false;
+            ConfigurationIa::consigner((int) $companyId, $user->id, $usage, ($result['mesure'] ?? []) + [
+                'succes' => $lisible,
+                'lignes_proposees' => $lisible && is_array($donnees['ecriture'] ?? null) ? count($donnees['ecriture']) : 0,
+                'erreur' => $lisible ? null : ($result['error'] ?? ($donnees['explication_rejet'] ?? $donnees['analyse'] ?? 'Document non exploitable')),
+                'image_hash' => $image_hash,
+                'image_nom' => $image->getClientOriginalName(),
+                'json_brut' => $result['success'] ? json_encode($donnees) : json_encode(['error_type' => $result['error_type'] ?? 'api_unavailable', 'message' => $result['error'] ?? null]),
+            ]);
+            $iaUsageId = ConfigurationIa::dernierIdConsigne();
+
             if (!$result['success']) {
                 $errorMsg = $result['error'] ?? 'Le service IA n’a pas pu traiter le document.';
                 $errorType = $result['error_type'] ?? 'api_unavailable';
-
-                IaLog::create([
-                    'company_id' => $companyId,
-                    'user_id' => $user->id,
-                    'image_hash' => $image_hash,
-                    'image_nom' => $image->getClientOriginalName(),
-                    'status' => 'error',
-                    'erreur_message' => substr($errorMsg, 0, 250),
-                    'json_brut' => json_encode(['error_type' => $errorType, 'message' => $errorMsg]),
-                ]);
 
                 $httpStatus = (int) ($result['http_code'] ?? 502);
                 $httpStatus = in_array($httpStatus, [422, 429, 503], true) ? $httpStatus : 502;
@@ -224,23 +231,13 @@ class IaController extends Controller
                 }
             }
 
-            $json_brut = json_encode($data);
-
-            // Log du succès
-            IaLog::create([
-                'company_id' => $companyId,
-                'user_id' => $user->id,
-                'image_hash' => $image_hash,
-                'image_nom' => $image->getClientOriginalName(),
-                'json_brut' => $json_brut,
-                'status' => 'success',
-            ]);
-
             Cache::put($cache_key, $data, 3600);
 
             return response()->json([
                 'success' => true,
-                'data' => $data
+                'data' => $data,
+                // À renvoyer à ia.usage.corrections lors de la validation (lignes modifiées).
+                'ia_usage_id' => $iaUsageId,
             ]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -329,6 +326,36 @@ class IaController extends Controller
     }
 
     /**
+     * Lignes proposées par l'IA puis modifiées par le comptable avant validation
+     * (mesure du taux de précision). L'appel doit appartenir à l'entreprise courante.
+     */
+    public function enregistrerLignesCorrigees(Request $request, int $usage)
+    {
+        $data = $request->validate([
+            'lignes_corrigees' => 'required|integer|min:0|max:10000',
+            'lignes_proposees' => 'nullable|integer|min:0|max:10000',
+        ]);
+        $companyId = (int) ConfigurationIa::entrepriseCourante();
+
+        if (!ConfigurationIa::enregistrerCorrections($companyId, $usage, (int) $data['lignes_corrigees'], isset($data['lignes_proposees']) ? (int) $data['lignes_proposees'] : null)) {
+            return response()->json(['success' => false, 'error' => 'Analyse IA introuvable.'], 404);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
+    /** scan_lot depuis le Centre de Scan (champ « usage » ou page d'origine), sinon scan. */
+    private function usageScan(Request $request): string
+    {
+        $usage = $request->input('usage');
+        if (in_array($usage, ['scan', 'scan_lot'], true)) {
+            return $usage;
+        }
+
+        return str_contains((string) $request->headers->get('referer'), '/bulk-scan') ? 'scan_lot' : 'scan';
+    }
+
+    /**
      * Construit le contexte du Plan Comptable pour le prompt.
      * Limite aux comptes de niveau 4+ pour éviter la surcharge.
      */
@@ -395,27 +422,18 @@ class IaController extends Controller
         return "ASSOCIATIONS APPRISES (priorité haute) :\n{$lines}";
     }
 
-    private function buildPrompt(string $planComptable, string $tiers, string $mappings, string $companyName, string $journalCode = 'AC'): string
+    private function buildPrompt(string $planComptable, string $tiers, string $mappings, string $companyName, string $journalCode = 'AC', string $consignes = ''): string
     {
+        // Consignes : défaut du code + globales + entreprise (ConfigurationIa).
+        $consignes = $consignes !== '' ? $consignes : ConfigurationIa::CONSIGNES_PAR_DEFAUT['scan'];
+
         return <<<PROMPT
 Tu es un expert-comptable SYSCOHADA pour "$companyName".
 Analyse ce document (PDF/Image) avec une précision chirurgicale.
 
-CONSIGNES RELATIVES AUX DONNÉES (CRITIQUE) :
-1. RÉFÉRENCE : Le champ "reference" DOIT être au format "FACT N°" suivi du numéro (ex: FACT N° 12345). Si aucun numéro n'est trouvé, mets "FACT N° - ".
-2. LIBELLÉS (intitule) - FORMAT STRICT : 
-   - Pour les Factures/Charges : Préfixe "FACT N° {numéro}/" suivi du libellé OCR LITTÉRAL.
-   - Pour les Règlements/Paiements : Préfixe "FACT N° {numéro}/RGLT/" suivi du libellé OCR LITTÉRAL.
-   - Pour les Opérations Diverses (OD) : Préfixe "FACT N° {numéro}/OD/" suivi du libellé OCR LITTÉRAL.
-   - Remplace "{numéro}" par le numéro réel de la facture trouvé dans le document.
-   - LITTÉRALITÉ ABSOLUE : Le texte doit être EXACTEMENT celui écrit sur le document. NE PAS RÉSUMER. NE PAS INVENTER.
-   - CASSE DU LIBELLÉ : Le libellé après le "/" doit être en **Sentence case** (Première lettre en majuscule, le reste en minuscule).
-   - Ne mets PAS de code journal dans l'intitulé.
-   - Exemple Charge : "FACT N° 1334/Achat de viande"
-   - Exemple Règlement : "FACT N° 456/RGLT/Paiement facture"
-   - Exemple OD : "FACT N° 789/OD/Salaire Axel"
-3. PLUSIEURS LIGNES D'ÉCRITURE : Si le document comporte plusieurs lignes de dépenses/opérations distinctes, tu DOIS créer une ligne d'écriture pour chaque opération réelle avec son montant et son libellé LITTÉRAL respectif.
-4. AUCUNE REFORMULATION : Si le document dit "Achat de consommables divers", utilise ce texte exact, ne résume pas en "Divers achats".
+$consignes
+
+CONSIGNES TECHNIQUES :
 5. JOURNAL À UTILISER : le journal de saisie sélectionné est "$journalCode". Ne change pas ce code.
 6. RÉPONDS UNIQUEMENT EN JSON PUR (PAS DE MARKDOWN).
 

@@ -367,6 +367,18 @@ body {
 }
 .btn-danger-sm:hover { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.3); }
 
+/* ── CORBEILLE ── */
+.esp-corb-ligne { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--space-border); }
+.esp-corb-ico { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 11px; display: grid; place-items: center; background: #f1f5f9; color: #64748b; }
+.esp-corb-jours { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #eff6ff; color: #1e40af; font-weight: 700; font-size: 0.68rem; }
+.esp-corb-jours.urgent { background: #fef2f2; color: #b91c1c; }
+.esp-corb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.esp-corb-btn { border-radius: 9px; padding: 0.45rem 0.9rem; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: 1px solid; background: #fff; }
+.esp-corb-btn.restaurer { background: #2563eb; border-color: #2563eb; color: #fff; }
+.esp-corb-btn.restaurer:hover { background: #1e40af; }
+.esp-corb-btn.effacer { border-color: #fecaca; color: #b91c1c; }
+.esp-corb-btn.effacer:hover { background: #fef2f2; }
+
 /* ── FORMS ── */
 .dark-card {
     background: var(--space-card);
@@ -460,6 +472,12 @@ body {
 </style>
 
 <body>
+@php
+    // La section ouverte est choisie ici, pas après chargement : la page arrive
+    // directement sur la bonne section, sans montrer le tableau de bord avant.
+    $pageEspace = in_array(request('page'), ['dashboard', 'companies', 'collaborators', 'fusion', 'chat', 'informations', 'corbeille'], true)
+        ? request('page') : 'dashboard';
+@endphp
 
 <div class="layout-wrapper layout-content-navbar">
 <div class="layout-container">
@@ -502,7 +520,7 @@ body {
                 @endif
 
                 <!-- ──────────────── DASHBOARD ──────────────── -->
-                <div class="page-section active" id="section-dashboard">
+                <div class="page-section {{ $pageEspace === 'dashboard' ? 'active' : '' }}" id="section-dashboard">
 
                     <!-- Hero -->
                     <div class="space-hero">
@@ -597,8 +615,55 @@ body {
 
                 </div>
 
+                <!-- ──────────────── CORBEILLE ──────────────── -->
+                {{-- Entreprises supprimées depuis moins de 30 jours : restaurables,
+                     puis effacées pour de bon par la purge quotidienne. --}}
+                <div class="page-section {{ $pageEspace === 'corbeille' ? 'active' : '' }}" id="section-corbeille">
+                    <div class="section-header">
+                        <div class="section-title">Corbeille</div>
+                        <div class="section-divider"></div>
+                    </div>
+                    <div class="dark-card">
+                        <p style="font-size:0.85rem;color:var(--text-muted);margin:0 0 1rem;">
+                            Une entreprise supprimée reste ici {{ \App\Models\Company::CORBEILLE_JOURS }} jours, avec son paramétrage.
+                            Passé ce délai, elle est effacée définitivement.
+                        </p>
+                        @forelse($corbeille as $c)
+                            @php $ent = $c['modele']; @endphp
+                            <div class="esp-corb-ligne">
+                                <div class="esp-corb-ico"><i class="fas fa-building"></i></div>
+                                <div style="flex:1;min-width:0;">
+                                    <div style="font-weight:800;color:var(--text-primary);">{{ $ent->company_name }}</div>
+                                    <div style="font-size:0.75rem;color:var(--text-muted);">
+                                        Supprimée le {{ $c['supprimee_le']->format('d/m/Y à H:i') }} ·
+                                        effacement définitif le {{ $c['expire_le']->format('d/m/Y') }}
+                                        <span class="esp-corb-jours {{ $c['jours_restants'] <= 5 ? 'urgent' : '' }}">{{ $c['jours_restants'] }} jour(s) restant(s)</span>
+                                    </div>
+                                </div>
+                                <div class="esp-corb-actions">
+                                    <form method="POST" action="{{ route('accountant.space.corbeille.restaurer', $ent->id) }}">
+                                        @csrf
+                                        <button type="submit" class="esp-corb-btn restaurer"><i class="fas fa-rotate-left"></i> Restaurer</button>
+                                    </form>
+                                    <form method="POST" action="{{ route('accountant.space.corbeille.supprimer', $ent->id) }}"
+                                          onsubmit="return confirm('Effacer définitivement « {{ addslashes($ent->company_name) }} » ? Cette action est irréversible.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="esp-corb-btn effacer" title="Effacer définitivement"><i class="fas fa-trash"></i> Effacer</button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <div style="text-align:center;padding:2.5rem 1rem;color:var(--text-muted);">
+                                <i class="fas fa-trash-can" style="font-size:2rem;color:#cbd5e1;display:block;margin-bottom:0.6rem;"></i>
+                                La corbeille est vide.
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+
                 <!-- ──────────────── MES SOCIÉTÉS ──────────────── -->
-                <div class="page-section" id="section-companies">
+                <div class="page-section {{ $pageEspace === 'companies' ? 'active' : '' }}" id="section-companies">
                     <div class="section-header">
                         <div class="section-title">Mon portefeuille sociétés</div>
                         <div class="section-divider"></div>
@@ -807,7 +872,7 @@ body {
                 </div>
 
                 <!-- ──────────────── COLLABORATEURS ──────────────── -->
-                <div class="page-section" id="section-collaborators">
+                <div class="page-section {{ $pageEspace === 'collaborators' ? 'active' : '' }}" id="section-collaborators">
                     <div class="row g-4">
                         <!-- Formulaire affecter -->
                         <div class="col-12">
@@ -951,7 +1016,7 @@ body {
                 </div>
 
                 <!-- ──────────────── FUSION ──────────────── -->
-                <div class="page-section" id="section-fusion">
+                <div class="page-section {{ $pageEspace === 'fusion' ? 'active' : '' }}" id="section-fusion">
                     <div class="row g-4">
                         <div class="col-lg-6">
                             <div class="dark-card">
@@ -1015,7 +1080,7 @@ body {
                 </div>
 
                 <!-- ──────────────── MESSAGERIE ──────────────── -->
-                <div class="page-section" id="section-chat">
+                <div class="page-section {{ $pageEspace === 'chat' ? 'active' : '' }}" id="section-chat">
                     <div class="chat-wrap">
                         <div class="chat-contacts">
                             <div style="padding:0.85rem 1rem;font-size:0.62rem;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);border-bottom:1px solid var(--space-border);">Contacts</div>
@@ -1054,7 +1119,7 @@ body {
                 <!-- ──────────────── INFORMATIONS ──────────────── -->
                 {{-- Page de lecture seule. Le gérant y voit tout son cabinet ;
                      un collaborateur n'y voit que ce qui le concerne. --}}
-                <div class="page-section" id="section-informations">
+                <div class="page-section {{ $pageEspace === 'informations' ? 'active' : '' }}" id="section-informations">
                     <div class="row g-4">
                         <div class="col-12">
                             <div class="dark-card">

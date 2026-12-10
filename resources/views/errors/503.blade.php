@@ -1,0 +1,1 @@
+@include('errors.gabarit', ['code' => 503, 'icone' => '⚙', 'titre' => 'Maintenance en cours', 'message' => 'COMPTAFLOW est en cours de mise à jour. Le service revient dans quelques instants.', 'recharger' => true])

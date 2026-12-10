@@ -24,59 +24,6 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 class AdminConfigController extends Controller
 {
     /**
-     * Dashboard de configuration pour l'Administrateur
-     */
-    public function hub()
-    {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-        $mainCompany = Company::where('id', $companyId)->first();
-
-        // Statistiques du modèle de référence
-        $stats = [
-            'accounts' => PlanComptable::where('company_id', $companyId)->count(),
-            'tiers' => PlanTiers::where('company_id', $companyId)->count(),
-            'journals' => CodeJournal::where('company_id', $companyId)->count(),
-            'imported' => EcritureComptable::where('company_id', $companyId)
-                ->where('statut', 'imported')
-                ->count(),
-            'treasury_categories' => \App\Models\TreasuryCategory::where('company_id', $companyId)->count(),
-        ];
-
-        // Récupération de l'exercice actif
-        $exerciceActif = \App\Models\ExerciceComptable::where('company_id', $companyId)
-            ->where('is_active', 1)
-            ->first();
-
-        // Récupérer les informations de l'entreprise Selflow liée (si liaison active)
-        $selflowCompanyInfo = null;
-        if ($mainCompany && $mainCompany->selflow_company_id && $mainCompany->selflow_sync_status === 'active') {
-            try {
-                $selflowUrl = config('app.selflow_api_url', 'http://127.0.0.1:8003');
-                $secret = config('external_sync.external_sync_secret');
-                // `company-info` de Selflow exige `X-Company-Key` : 403 si la
-                // clé désigne un autre dossier, 401 si elle est absente,
-                // inconnue ou révoquée. Sa tolérance de transition est tombée
-                // avec les nôtres.
-                $response = \Illuminate\Support\Facades\Http::timeout(5)
-                    ->withHeaders($mainCompany->enTeteDeLiaison())
-                    ->post($selflowUrl . '/api/external/company-info', [
-                        'secret'             => $secret,
-                        'selflow_company_id' => $mainCompany->selflow_company_id,
-                    ]);
-                if ($response->successful() && $response->json('success')) {
-                    $selflowCompanyInfo = $response->json('company');
-                }
-            } catch (\Exception $e) {
-                Log::warning('Impossible de récupérer les infos Selflow: ' . $e->getMessage());
-            }
-        }
-
-        $user = auth()->user();
-        return view('admin.config.hub', compact('mainCompany', 'stats', 'exerciceActif', 'user', 'selflowCompanyInfo'));
-    }
-
-    /**
      * Mise à jour des paramètres globaux de l'entreprise
      */
     public function updateSettings(Request $request)

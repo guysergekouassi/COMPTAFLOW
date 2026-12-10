@@ -409,7 +409,136 @@ class AccountantSpaceController extends Controller
 
         $informations = $this->informationsEspace($user, $cabinetGere);
 
-        return view('accountant.index', compact('companiesData', 'referentielUsersOptions', 'collaborators', 'assignableCollaborators', 'chatUsers', 'stats', 'selectedCollaboratorId', 'cabinetGere', 'informations'));
+        $corbeille = $this->corbeilleDe($user);
+
+        return view('accountant.index', compact('companiesData', 'referentielUsersOptions', 'collaborators', 'assignableCollaborators', 'chatUsers', 'stats', 'selectedCollaboratorId', 'cabinetGere', 'informations', 'corbeille'));
+    }
+
+    /**
+     * Les entreprises de cette personne supprimées depuis moins de 30 jours.
+     *
+     * Seules celles qu'elle pouvait supprimer y figurent (les siennes, ou celles
+     * du cabinet qu'elle gère) : ce sont aussi les seules qu'elle peut relever.
+     */
+    private function corbeilleDe($user): \Illuminate\Support\Collection
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('companies', 'deleted_at')) {
+            return collect();
+        }
+
+        $cabinetGere = Cabinet::where('user_id', $user->id)->first();
+
+        return Company::onlyTrashed()
+            ->where('deleted_at', '>', now()->subDays(Company::CORBEILLE_JOURS))
+            ->where(function ($q) use ($user, $cabinetGere) {
+                $q->where(fn ($q2) => $q2->whereNull('cabinet_id')->where('user_id', $user->id));
+                if ($cabinetGere) {
+                    $q->orWhere('cabinet_id', $cabinetGere->id);
+                }
+            })
+            ->orderByDesc('deleted_at')
+            ->get()
+            ->map(fn (Company $c) => [
+                'modele' => $c,
+                'supprimee_le' => $c->deleted_at,
+                'expire_le' => $c->deleted_at->copy()->addDays(Company::CORBEILLE_JOURS),
+                'jours_restants' => max(0, Company::CORBEILLE_JOURS - (int) $c->deleted_at->diffInDays(now())),
+            ]);
+    }
+
+    /** Une entreprise de la corbeille de cette personne, ou rien. */
+    private function entrepriseDeMaCorbeille($user, $id): ?Company
+    {
+        $company = Company::onlyTrashed()->whereKey($id)->first();
+
+        if (!$company || !$this->peutSupprimerLeDossier($user, $company)) {
+            return null;
+        }
+
+        return $company;
+    }
+
+    /**
+     * Relève une entreprise de la corbeille, avec son paramétrage.
+     *
+     * La suppression avait archivé, dans un même lot, le plan comptable, les
+     * tiers, les journaux et les exercices : on remet tout le lot en place.
+     */
+    public function restaurerCompany($id)
+    {
+        $user = Auth::user();
+        $company = $this->entrepriseDeMaCorbeille($user, $id);
+
+        if (!$company) {
+            return redirect()->route('accountant.space', ['page' => 'corbeille'])
+                ->with('error', 'Cette entreprise ne figure pas dans votre corbeille.');
+        }
+
+        $nom = $company->company_name;
+
+        DB::transaction(function () use ($company) {
+            $archive = \App\Models\ArchivedRecord::where('model_type', Company::class)
+                ->where('model_id', $company->id)
+                ->whereNull('restored_at')
+                ->latest('id')
+                ->first();
+
+            if ($archive && $archive->batch_id) {
+                \App\Services\RestaurationDArchive::restaurerLeLot($archive->batch_id);
+            }
+
+            if ($company->fresh()?->trashed() ?? true) {
+                Company::onlyTrashed()->whereKey($company->id)->restore();
+            }
+
+            // Le créateur retrouve son rattachement, retiré à la suppression.
+            if ($company->user_id && !DB::table('company_user')
+                    ->where('company_id', $company->id)->where('user_id', $company->user_id)->exists()) {
+                DB::table('company_user')->insert([
+                    'company_id' => $company->id,
+                    'user_id' => $company->user_id,
+                    'role' => 'admin',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        return redirect()->route('accountant.space', ['page' => 'companies'])
+            ->with('success', "« {$nom} » est restaurée, avec son paramétrage. Les accès des collaborateurs sont à redonner si besoin.");
+    }
+
+    /**
+     * Efface définitivement une entreprise de la corbeille, sans attendre les 30 jours.
+     * Même opération que la purge quotidienne (dossiers:purger-corbeille).
+     */
+    public function supprimerDefinitivementCompany($id)
+    {
+        $user = Auth::user();
+        $company = $this->entrepriseDeMaCorbeille($user, $id);
+
+        if (!$company) {
+            return redirect()->route('accountant.space', ['page' => 'corbeille'])
+                ->with('error', 'Cette entreprise ne figure pas dans votre corbeille.');
+        }
+
+        $nom = $company->company_name;
+        $ids = Company::onlyTrashed()
+            ->where(fn ($q) => $q->where('id', $company->id)->orWhere('parent_company_id', $company->id))
+            ->pluck('id');
+
+        DB::transaction(function () use ($ids) {
+            $lot = \App\Models\ArchivedRecord::nouveauLot();
+            \App\Services\SuppressionTracee::supprimer(\App\Models\EcritureComptable::whereIn('company_id', $ids), $lot);
+            \App\Models\ExerciceComptable::whereIn('company_id', $ids)->delete();
+            CodeJournal::whereIn('company_id', $ids)->delete();
+            PlanComptable::whereIn('company_id', $ids)->delete();
+            DB::table('company_user')->whereIn('company_id', $ids)->delete();
+            Company::onlyTrashed()->whereIn('id', $ids)->forceDelete();
+        });
+
+        return redirect()->route('accountant.space', ['page' => 'corbeille'])
+            ->with('success', "« {$nom} » a été effacée définitivement.");
     }
 
     /**
@@ -1092,7 +1221,7 @@ class AccountantSpaceController extends Controller
             app()->forgetInstance('archive.batch_id');
 
             return redirect()->route('accountant.space', ['page' => 'companies'])
-                ->with('success', "L'entreprise « {$nom} » a été supprimée. Elle reste consultable 30 jours dans l'Archive des suppressions.");
+                ->with('success', "L'entreprise « {$nom} » a été placée dans la corbeille : vous pouvez la restaurer pendant 30 jours.");
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->route('accountant.space', ['page' => 'companies'])

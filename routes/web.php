@@ -143,6 +143,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/mon-espace/company/{id}/generate-code', [App\Http\Controllers\AccountantSpaceController::class, 'generateCode'])->name('accountant.space.generate_code');
     Route::post('/mon-espace/bulk-generate-codes', [App\Http\Controllers\AccountantSpaceController::class, 'bulkGenerateCodes'])->name('accountant.space.bulk_generate');
     Route::delete('/mon-espace/company/{id}', [App\Http\Controllers\AccountantSpaceController::class, 'destroyCompany'])->name('accountant.space.company.destroy');
+    Route::post('/mon-espace/corbeille/{id}/restaurer', [App\Http\Controllers\AccountantSpaceController::class, 'restaurerCompany'])->whereNumber('id')->name('accountant.space.corbeille.restaurer');
+    Route::delete('/mon-espace/corbeille/{id}', [App\Http\Controllers\AccountantSpaceController::class, 'supprimerDefinitivementCompany'])->whereNumber('id')->name('accountant.space.corbeille.supprimer');
     Route::post('/mon-espace/mot-de-passe', [App\Http\Controllers\AccountantSpaceController::class, 'updatePassword'])->name('accountant.space.password');
     
     // Chat & Discussions
@@ -185,13 +187,16 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     // *** ROUTES IA - SCAN DE FACTURES (Sécurisées) ***
-    Route::post('/ia-traitement', [IaController::class, 'traiterFacture'])->name('ia.traiter');
-    Route::post('/ia-correction', [IaController::class, 'enregistrerCorrection'])->name('ia.correction');
+    // IA activée par le Super Admin pour l'entreprise (middleware ia.active).
+    Route::post('/ia-traitement', [IaController::class, 'traiterFacture'])->name('ia.traiter')->middleware('ia.active');
+    Route::post('/ia-correction', [IaController::class, 'enregistrerCorrection'])->name('ia.correction')->middleware('ia.active');
+    // Lignes proposées par l'IA puis modifiées par le comptable avant validation.
+    Route::post('/ia/usages/{usage}/corrections', [IaController::class, 'enregistrerLignesCorrigees'])->name('ia.usage.corrections')->whereNumber('usage');
     Route::get('/test-vertex', [IaController::class, 'testVertexAiConnection'])->name('ia.test');
     
     // *** NOUVELLE INTERFACE AGENTS IA PREMIUM ***
-    Route::get('/admin/ia/chat', [App\Http\Controllers\AgentChatController::class, 'index'])->name('admin.ia.chat');
-    Route::post('/admin/ia/chat/send', [App\Http\Controllers\AgentChatController::class, 'sendMessage'])->name('admin.ia.chat.send');
+    Route::get('/admin/ia/chat', [App\Http\Controllers\AgentChatController::class, 'index'])->name('admin.ia.chat')->middleware('ia.active');
+    Route::post('/admin/ia/chat/send', [App\Http\Controllers\AgentChatController::class, 'sendMessage'])->name('admin.ia.chat.send')->middleware('ia.active');
     // Vidage du cache applicatif : réservé au Super Admin (tout utilisateur
     // connecté pouvait auparavant déclencher un config:clear + cache:clear).
     Route::get('/clear-config', function() {
@@ -201,7 +206,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     })->name('ia.clear-config')->middleware('superadmin');
 
     // *** ROUTES MODULE ANALYSE COMPTABLE IA (Multi-fichiers Excel/PDF/CSV + Chat + Projets) ***
-    Route::prefix('excel-ia')->name('excel_ia.')->group(function () {
+    Route::prefix('excel-ia')->name('excel_ia.')->middleware('ia.active')->group(function () {
         Route::get('/', [\App\Http\Controllers\ExcelIaController::class, 'index'])->name('index');
         Route::post('/analyser', [\App\Http\Controllers\ExcelIaController::class, 'analyser'])->name('analyser');
         Route::post('/chat', [\App\Http\Controllers\ExcelIaController::class, 'chat'])->name('chat');
@@ -259,7 +264,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::put('/settings/account', [UserController::class, 'updateAccount'])->name('user.settings.account');
     Route::put('/settings/password', [UserController::class, 'updatePassword'])->name('user.settings.password');
     Route::post('/settings/avatar', [UserController::class, 'updateAvatar'])->name('user.settings.avatar');
-    Route::post('/ui/toggle-sidebar', [App\Http\Controllers\UserSessionController::class, 'toggleSidebarSection'])->name('ui.toggle_sidebar');
+    Route::get('/profile/photo', [UserController::class, 'photo'])->name('user.profile.photo');
+    Route::post('/profile/sessions/fermer-les-autres', [UserController::class, 'deconnecterAutresSessions'])->name('user.profile.sessions.fermer');
 
     // ROUTES NOTIFICATIONS INTERNES
     Route::get('/notifications', [App\Http\Controllers\InternalNotificationController::class, 'index'])->name('notifications.index');
@@ -278,7 +284,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/guide/comptable', [App\Http\Controllers\GuideController::class, 'comptable'])->name('guide.comptable');
 
     // *****************ROUTE GESTION DE COMPANY
-    Route::get('/compagny_information', [CompanyController::class, 'index'])->name('compagny_information');
+    // La fiche entreprise vit désormais dans Paramètres (onglet Entreprise).
+    Route::get('/compagny_information', fn () => redirect()->route('user.settings', ['onglet' => 'entreprise']))->name('compagny_information');
     Route::put('/compagny_information/{company}', [CompanyController::class, 'update'])->name('compagny_information.update');
     Route::get('/compagny_information/{id}/logo', [CompanyController::class, 'logo'])->name('compagny_information.logo');
 
@@ -297,7 +304,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
 
     //api route gemini 
-    Route::post('/gemini/generate', [GeminiController::class, 'generateText']);
+    Route::post('/gemini/generate', [GeminiController::class, 'generateText'])->middleware('ia.active');
     Route::get('/gemini/list-models', function () {
     $apiKey = env('GEMINI_API_KEY');
 
@@ -385,8 +392,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::post('/api/ecritures', [EcritureComptableController::class, 'store'])->name('api.ecriture.store');
     Route::delete('/ecriture-delete-by-saisie/{n_saisie?}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete-by-saisie');
     Route::post('/ecriture', [EcritureComptableController::class, 'store'])->name('ecriture.store');
-    Route::get('/ecriture-scan', [EcritureComptableController::class, 'scanIndex'])->name('ecriture.scan');
-    Route::get('/bulk-scan', [EcritureComptableController::class, 'bulkScanIndex'])->name('ecriture.bulk-scan');
+    Route::get('/ecriture-scan', [EcritureComptableController::class, 'scanIndex'])->name('ecriture.scan')->middleware('ia.active');
+    Route::get('/bulk-scan', [EcritureComptableController::class, 'bulkScanIndex'])->name('ecriture.bulk-scan')->middleware('ia.active');
     // Route::post('/ecriture/store/multiple', [EcritureComptableController::class, 'storeMultiple'])->name('ecriture.store.multiple');
    Route::post('/ecritures-comptables/store', [EcritureComptableController::class, 'storeMultiple'])
      ->name('ecritures-comptables.store-multiple');
@@ -591,21 +598,22 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             ->name('switch')
             ->middleware('permission:admin.switch');
 
-        // Configuration Entreprise (Modèles & Hub)
+        // Paramétrage comptable (modèles de plan, tiers, journaux)
         // Règle NB4 : la configuration d'entreprise est réservée à l'administrateur
         // (principal ou habilité) — jamais accessible à un comptable par URL directe.
-        Route::prefix('config')->middleware('permission:admin.config.hub')->group(function() {
-            // Routes avec préfixe de nom 'admin.' (déjà préfixé par le groupe parent)
-            Route::post('/import-accounts', [App\Http\Controllers\Admin\AdminConfigController::class, 'importAccounts'])->name('import_accounts');
-            Route::post('/import-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'importTiers'])->name('import_tiers');
-            Route::post('/import-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'importJournals'])->name('import_journals');
+        Route::prefix('config')->group(function() {
+            // Routes avec préfixe de nom 'admin.' (déjà préfixé par le groupe parent).
+            // Chaque import relève de la page qui le propose.
+            Route::post('/import-accounts', [App\Http\Controllers\Admin\AdminConfigController::class, 'importAccounts'])->name('import_accounts')->middleware('permission:admin.config.plan_comptable');
+            Route::post('/import-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'importTiers'])->name('import_tiers')->middleware('permission:admin.config.plan_tiers');
+            Route::post('/import-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'importJournals'])->name('import_journals')->middleware('permission:admin.config.journals');
         });
 
         // Seule l'habilitation de chaque page fait foi : ni le role du compte,
         // ni le fait d'etre responsable du dossier n'ajoutent de verrou.
         Route::prefix('config')->name('config.')->group(function() {
-            Route::get('/hub', [App\Http\Controllers\Admin\AdminConfigController::class, 'hub'])
-                ->name('hub')->middleware('permission:admin.config.hub');
+            // L'ancien « Dossier de Configuration » : sa liaison est dans Paramètres.
+            Route::get('/hub', fn () => redirect()->route('user.settings', ['onglet' => 'liaison']))->name('hub');
             Route::get('/plan-comptable', [App\Http\Controllers\Admin\AdminConfigController::class, 'planComptable'])
                 ->name('plan_comptable')->middleware('permission:admin.config.plan_comptable');
             Route::get('/plan-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'planTiers'])
@@ -1095,15 +1103,20 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::delete('/superadmin/secondary-admins/{id}', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'destroy'])->name('superadmin.secondary.destroy');
 
 
-    // Centre Super Admin : visibilité des pages et paramètres IA
+    // Centre Super Admin : visibilité des pages
     Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'index'])->name('superadmin.pages.index');
     Route::post('/superadmin/controle-pages/regles', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'savePageRules'])->name('superadmin.pages.rules.store');
     Route::delete('/superadmin/controle-pages/regles/{rule}', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'deletePageRule'])->name('superadmin.pages.rules.delete');
-    Route::post('/superadmin/cles-ia', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'storeCredential'])->name('superadmin.ai-credentials.store');
-    Route::post('/superadmin/cles-ia/{credential}/activer', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'toggleCredential'])->name('superadmin.ai-credentials.toggle');
-    Route::post('/superadmin/cles-ia/{credential}/tester', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'testCredential'])->name('superadmin.ai-credentials.test');
-    Route::delete('/superadmin/cles-ia/{credential}', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'deleteCredential'])->name('superadmin.ai-credentials.delete');
-    Route::post('/superadmin/quotas-scan', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'saveScanSettings'])->name('superadmin.scan-quotas.store');
+
+    // Centre Super Admin : intelligence artificielle (modèles & clés, entreprises, consignes)
+    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'index'])->name('superadmin.ia.index');
+    Route::post('/superadmin/cles-ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'storeCredential'])->name('superadmin.ai-credentials.store');
+    Route::put('/superadmin/cles-ia/{credential}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'updateCredential'])->name('superadmin.ai-credentials.update');
+    Route::post('/superadmin/cles-ia/{credential}/activer', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'toggleCredential'])->name('superadmin.ai-credentials.toggle');
+    Route::post('/superadmin/cles-ia/{credential}/tester', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'testCredential'])->name('superadmin.ai-credentials.test');
+    Route::delete('/superadmin/cles-ia/{credential}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'deleteCredential'])->name('superadmin.ai-credentials.delete');
+    Route::post('/superadmin/ia/entreprises/{company}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'saveEntreprise'])->name('superadmin.ia.entreprises.save')->whereNumber('company');
+    Route::post('/superadmin/ia/consignes', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'saveConsignes'])->name('superadmin.ia.consignes.save');
 
     // Gestion des Packs/Abonnements
     Route::get('/activation', [SubscriptionController::class, 'showPricing'])->name('pricing.show');

@@ -16,7 +16,11 @@
 @endphp
 
 @if(!$isInAccountantSpace)
-    @include('components.navbar_horizontal')
+    {{-- Menu replié : appliqué avant que le menu ne soit dessiné, pour qu'il
+         n'apparaisse pas ouvert puis se referme sous les yeux. --}}
+    <script>
+        try { if (localStorage.getItem('flowcompta_sidebar_collapsed') === 'true') document.body.classList.add('sidebar-collapsed'); } catch (e) {}
+    </script>
 @endif
 
 
@@ -304,9 +308,38 @@
     .layout-menu {
         display: none;
     }
+
+    /* Bouton « Mon espace » : retour clair vers la liste des entreprises */
+    .sb-retour-espace-zone { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
+    .sb-retour-espace {
+        display: flex; align-items: center; gap: 10px;
+        padding: 9px 12px; border-radius: 12px;
+        background: #ffffff; border: 1px solid #dbe3ef;
+        color: #1e293b; text-decoration: none;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: border-color .15s, box-shadow .15s, background .15s;
+    }
+    .sb-retour-espace:hover, .sb-retour-espace:focus-visible {
+        border-color: #2563eb; background: #f8fbff; color: #1e293b;
+        box-shadow: 0 4px 12px -6px rgba(37, 99, 235, 0.45);
+    }
+    .sb-retour-espace:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.25); outline-offset: 2px; }
+    .sb-retour-espace-icone {
+        width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px;
+        display: flex; align-items: center; justify-content: center;
+        background: #eff6ff; color: #1e40af; font-size: 0.8rem;
+        transition: transform .15s;
+    }
+    .sb-retour-espace:hover .sb-retour-espace-icone { transform: translateX(-2px); background: #2563eb; color: #fff; }
+    .sb-retour-espace-texte { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+    .sb-retour-espace-titre { font-size: 0.82rem; font-weight: 700; color: #0f172a; }
+    .sb-retour-espace-sous { font-size: 0.68rem; color: #64748b; font-weight: 500; margin-top: 2px; }
 </style>
 
 <!-- Nouveau Sidebar Design -->
+{{-- Le menu est rendu ici, puis préparé avant l'envoi (voir App\Support\MenuLateral) :
+     rubrique courante, onglets du haut et liens masqués sont décidés par le serveur. --}}
+@php ob_start(); @endphp
 
 @if (auth()->check() && auth()->user()->isSuperAdmin() && !$isSwitched)
     @include('components.superadmin_sidebar')
@@ -317,20 +350,10 @@
             <img src="data:image/png;base64,{{ trim(file_get_contents(public_path('assets/img/comptaflow-logo.png.b64'))) }}" alt="Logo officiel COMPTAFLOW" class="brand-logo-image" width="52" height="52" style="width:52px;height:52px;object-fit:contain;display:block;flex-shrink:0;">
             <div class="brand-text">
                 <h1 class="brand-title">Flow Compta</h1>
-                @php
-                    // Le cabinet d'appartenance : celui qu'on gère, sinon celui qui nous accueille.
-                    $monCabinet = \App\Models\Cabinet::where('user_id', auth()->id())->first()
-                        ?? \App\Models\Cabinet::whereIn('id', function ($q) {
-                                $q->select('cabinet_id')->from('cabinet_user')->where('user_id', auth()->id());
-                            })->first();
-                @endphp
-                @if($monCabinet)
-                    <div class="company-name-sidebar" title="Code : {{ $monCabinet->code }}">
-                        {{ $monCabinet->nom }}
-                    </div>
-                @endif
+                {{-- Seule l'entreprise ouverte est nommée ici. Le cabinet qui tient sa
+                     comptabilité est indiqué dans les Paramètres et le profil. --}}
                 @if ($currentCompany)
-                    <div class="company-name-sidebar">
+                    <div class="company-name-sidebar" title="{{ $currentCompany->company_name }}">
                         {{ $currentCompany->company_name }}
                     </div>
                     <div class="role-badge-sidebar">
@@ -358,21 +381,15 @@
         </div>
     </div>
 
-    {{-- Bouton "Mon Espace" : chacun y retrouve ses comptabilites, offre comprise --}}
-    @if(auth()->user()->aAccesMonEspace())
-    <div style="padding: 10px 16px; border-bottom: 1px solid #f1f5f9;">
-        <a href="{{ route('accountant.space') }}" class="d-flex align-items-center gap-2 text-decoration-none"
-           style="background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%); border: 1px solid #c7d2fe; border-radius: 10px; padding: 9px 12px; transition: all 0.2s;"
-           onmouseover="this.style.boxShadow='0 4px 12px -4px rgba(99,102,241,0.3)'"
-           onmouseout="this.style.boxShadow='none'">
-            <div style="width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,#6366f1,#8b5cf6); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <i class="fa-solid fa-grid-2" style="color:white; font-size:0.8rem;"></i>
-            </div>
-            <div>
-                <div style="font-size:0.78rem; font-weight:700; color:#3730a3; line-height:1.1;">Mon Espace</div>
-                <div style="font-size:0.62rem; color:#6366f1; font-weight:600;">Gérer mes entreprises</div>
-            </div>
-            <i class="fa-solid fa-chevron-right ms-auto" style="color:#a5b4fc; font-size:0.65rem;"></i>
+    {{-- Retour à Mon Espace : un vrai bouton, qui dit où il mène. --}}
+    @if(auth()->user()->aAccesMonEspace() && !$isInAccountantSpace)
+    <div class="sb-retour-espace-zone">
+        <a href="{{ route('accountant.space') }}" class="sb-retour-espace" title="Revenir à Mon espace et à la liste de mes entreprises">
+            <span class="sb-retour-espace-icone"><i class="fa-solid fa-arrow-left"></i></span>
+            <span class="sb-retour-espace-texte">
+                <span class="sb-retour-espace-titre">Mon espace</span>
+                <span class="sb-retour-espace-sous">Retour à mes entreprises</span>
+            </span>
         </a>
     </div>
     @endif
@@ -491,34 +508,20 @@
             @endif
         </div>
 
-            {{-- SECTION 2 : CONFIGURATION ENTREPRISE --}}
-            {{-- (Inchangé) --}}
+            {{-- SECTION 2 : PARAMÉTRAGE COMPTABLE (plan, tiers, journaux, trésorerie) --}}
+            {{-- La fiche entreprise et la liaison avec les outils externes sont dans Paramètres. --}}
             @php
-                $showConfig = (auth()->user()->hasPermission('compagny_information') ||
-                               auth()->user()->hasPermission('admin.config.hub') || 
-                               auth()->user()->hasPermission('admin.config.plan_comptable') || 
-                               auth()->user()->hasPermission('admin.config.plan_tiers') || 
-                               auth()->user()->hasPermission('admin.config.journals') ||
-                               auth()->user()->hasPermission('admin.config.external_import')) && !session('sidebar_config_hidden', false);
-                
-                $showExport = auth()->user()->hasPermission('admin.export.hub') && !session('sidebar_config_hidden', false);
+                $showConfig = auth()->user()->hasPermission('admin.config.plan_comptable') ||
+                              auth()->user()->hasPermission('admin.config.plan_tiers') ||
+                              auth()->user()->hasPermission('admin.config.journals') ||
+                              auth()->user()->hasPermission('admin.config.tresorerie_posts');
+
+                $showExport = auth()->user()->hasPermission('admin.export.hub');
             @endphp
 
-            @if($showConfig && !session('sidebar_admin_hidden', false))
+            @if($showConfig)
             <div class="menu-section" data-section-id="configuration">
-                <div class="menu-section-header">Configuration Entreprise</div>
-                @if(auth()->user()->hasPermission('compagny_information'))
-                <a href="{{ route('compagny_information') }}" class="menu-link-new {{ request()->routeIs('compagny_information') ? 'active' : '' }}">
-                    <i class="fa-solid fa-building"></i>
-                    <span>Fiche Entreprise</span>
-                </a>
-                @endif
-                @if(auth()->user()->hasPermission('admin.config.hub'))
-                <a href="{{ route('admin.config.hub') }}" class="menu-link-new {{ request()->routeIs('admin.config.hub') ? 'active' : '' }}">
-                    <i class="fa-solid fa-gears"></i>
-                    <span>Dossier de Configuration</span>
-                </a>
-                @endif
+                <div class="menu-section-header">Paramétrage comptable</div>
                 @if(auth()->user()->hasPermission('admin.config.plan_comptable'))
                 <a href="{{ route('admin.config.plan_comptable') }}" class="menu-link-new {{ request()->routeIs('admin.config.plan_comptable') ? 'active' : '' }}">
                     <i class="fa-solid fa-book-bookmark"></i>
@@ -553,7 +556,7 @@
             @endif
 
             {{-- SECTION IMPORT / EXPORT (Combiné) --}}
-            @if((auth()->user()->hasPermission('admin.config.external_import') || $showExport) && !session('sidebar_admin_hidden', false))
+            @if(auth()->user()->hasPermission('admin.config.external_import') || $showExport)
             <div class="menu-section" data-section-id="import_export">
                 <div class="menu-section-header">Import / Export</div>
                 @if(auth()->user()->hasPermission('admin.config.external_import'))
@@ -572,7 +575,7 @@
             @endif
 
             {{-- SECTION FUSION (Sous-entreprises uniquement) --}}
-            @if(isset($currentCompany) && $currentCompany->parent_company_id && !session('sidebar_admin_hidden', false) && auth()->user()->hasPermission('admin.fusion.index'))
+            @if(isset($currentCompany) && $currentCompany->parent_company_id && auth()->user()->hasPermission('admin.fusion.index'))
             <div class="menu-section" data-section-id="fusion">
                 <div class="menu-section-header">Fusion & Démarrage</div>
                 <a href="{{ route('admin.fusion.index') }}" class="menu-link-new {{ request()->routeIs('admin.fusion.*') ? 'active' : '' }}">
@@ -595,7 +598,7 @@
                                   auth()->user()->hasPermission('admin.tasks.index') ||
                                   auth()->user()->isAdmin();
             @endphp
-            @if($hasGouvernance && !session('sidebar_admin_hidden', false))
+            @if($hasGouvernance)
             <div class="menu-section" data-section-id="gouvernance">
                 <div class="menu-section-header">Gouvernance</div>
                 @if(auth()->user()->hasPermission('user_management'))
@@ -717,7 +720,6 @@
         @if ($isComptaAccountActive && (!auth()->user()->isSuperAdmin() || $isSwitched))
             {{-- MODE COMPTABILITÉ ACTIVE --}}
 
-            {{-- Paramétrage masqué car doublon de Configuration Entreprise --}}
 
             {{-- Traitement --}}
             @php
@@ -736,18 +738,23 @@
                     <span>Nouvelle saisie</span>
                 </a>
                 @endif
-                <a href="{{ route('ecriture.bulk-scan') }}" class="menu-link-new {{ request()->routeIs('ecriture.bulk-scan') ? 'active' : '' }}">
+                {{-- Entrées IA : grisées si l'IA n'est pas activée pour l'entreprise ($iaActive, IaServiceProvider) --}}
+                @php $iaOff = empty($iaActive); @endphp
+                <a href="{{ route('ecriture.bulk-scan') }}" class="menu-link-new {{ request()->routeIs('ecriture.bulk-scan') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-copy"></i>
-                    <span>Centre de Scan</span>
+                    <span>Centre de Scan</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
-                <a href="{{ route('excel_ia.index') }}" class="menu-link-new {{ request()->routeIs('excel_ia.*') ? 'active' : '' }}">
+                <a href="{{ route('excel_ia.index') }}" class="menu-link-new {{ request()->routeIs('excel_ia.*') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-robot text-primary"></i>
-                    <span>Analyse Comptable IA</span>
+                    <span>Analyse Comptable IA</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
-                <a href="{{ route('admin.ia.chat') }}" class="menu-link-new {{ request()->routeIs('admin.ia.chat') ? 'active' : '' }}">
+                <a href="{{ route('admin.ia.chat') }}" class="menu-link-new {{ request()->routeIs('admin.ia.chat') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-user-astronaut text-info"></i>
-                    <span>Assistant IA Premium</span>
+                    <span>Assistant IA Premium</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
+                @if($iaOff)
+                <style>.menu-link-new.ia-off{opacity:.5;filter:grayscale(1)}.menu-link-new.ia-off:hover{opacity:.75}.menu-link-new .ia-off-cadenas{margin-left:auto;font-size:11px;width:auto!important}</style>
+                @endif
                 @if(auth()->user()->hasPermission('accounting_entry_list'))
                 <a href="{{ route('ecriture.hub') }}" class="menu-link-new {{ request()->routeIs('ecriture.hub') ? 'active' : '' }}">
                     <i class="fa-solid fa-layer-group"></i>
@@ -1033,7 +1040,7 @@
                 <div class="menu-section-header">Mon Espace</div>
                 
                 <a href="{{ route('accountant.space') }}?page=dashboard" 
-                   class="menu-link-new {{ (!request('page') || request('page') === 'dashboard') ? 'active' : '' }}"
+                   class="menu-link-new {{ (!in_array(request('page'), ['companies', 'collaborators', 'fusion', 'informations', 'chat', 'corbeille'], true)) ? 'active' : '' }}"
                    data-page-link="dashboard"
                    onclick="if(window.showSection) { showSection('dashboard'); return false; }">
                     <i class="fa-solid fa-th-large"></i>
@@ -1072,6 +1079,14 @@
                    onclick="if(window.showSection) { showSection('informations'); return false; }">
                     <i class="fa-solid fa-circle-info"></i>
                     <span>Informations</span>
+                </a>
+
+                <a href="{{ route('accountant.space') }}?page=corbeille"
+                   class="menu-link-new {{ (request('page') === 'corbeille') ? 'active' : '' }}"
+                   data-page-link="corbeille"
+                   onclick="if(window.showSection) { showSection('corbeille'); return false; }">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Corbeille</span>
                 </a>
 
                 <a href="{{ route('accountant.space') }}?page=chat" 
@@ -1165,22 +1180,34 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 @endif
 
+@php
+    $menuPrepare = \App\Support\MenuLateral::preparer(
+        ob_get_clean(),
+        $hiddenPageUris ?? [],
+        session(\App\Support\MenuLateral::SESSION)
+    );
+    if (!$isInAccountantSpace && $menuPrepare['courante']) {
+        session([\App\Support\MenuLateral::SESSION => $menuPrepare['courante']]);
+    }
+@endphp
+
+@if(!$isInAccountantSpace)
+    <style>
+        /* Seule la rubrique de l'onglet courant est montrée, dès le premier affichage. */
+        .sidebar-new .menu-section[data-section-id]:not([data-rubrique-courante]) { display: none; }
+    </style>
+    @include('components.navbar_horizontal', [
+        'rubriquesMenu' => $menuPrepare['rubriques'],
+        'rubriqueCourante' => $menuPrepare['courante'],
+    ])
+@endif
+
+{!! $menuPrepare['html'] !!}
+
 @include('components.navigation_instantanee')
 
 <!-- Ancien sidebar (supprimé car doublon inutile) -->
 
 
 
-@if(isset($hiddenPageUris) && count($hiddenPageUris))
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const hiddenPaths = @json($hiddenPageUris);
-    document.querySelectorAll('.sidebar-nav a[href]').forEach(function (link) {
-        try {
-            const path = new URL(link.href, window.location.origin).pathname.replace(/\\/$/, '');
-            if (hiddenPaths.includes(path)) link.style.display = 'none';
-        } catch (e) { /* lien non standard : on ne bloque pas le menu */ }
-    });
-});
-</script>
-@endif
+{{-- Les pages masquées par le super admin sont retirées du menu côté serveur (MenuLateral). --}}

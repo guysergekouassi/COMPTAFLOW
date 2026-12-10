@@ -705,74 +705,221 @@ public function impersonate(User $user)
             "Vous êtes revenu à votre compte d'administrateur.");
     }
     
-    public function profile()
+    /**
+     * Le compte consulté : le sien, ou — super admin en consultation d'un
+     * dossier — celui de la personne qui a créé ce dossier.
+     */
+    private function compteConsulte(): array
     {
         $user = Auth::user();
-        $company = $user->company;
+        $companyId = session('current_company_id', $user->company_id);
+        $company = $companyId ? Company::find($companyId) : null;
 
-        // --- NOUVELLE LOGIQUE : Masquage SuperAdmin en bypass mode ---
-        if (session('is_super_admin_bypassing') && session('current_company_id')) {
-            $switchedCompany = Company::find(session('current_company_id'));
-            if ($switchedCompany) {
-                $company = $switchedCompany;
-                // On cherche "celui qui l'a créé" (user_id de la compagnie)
-                $owner = User::find($company->user_id);
-                if ($owner) {
-                    $user = $owner;
-                }
-            }
-        }
-        
-        // Calcul des statistiques réelles
-        $totalEntries = \App\Models\EcritureComptable::where('user_id', $user->id)->count();
-        
-        // Calcul de l'activité - 7 derniers jours
-        $activityData = [];
-        $activityLabels = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $date = now()->subDays($i);
-            $count = \App\Models\EcritureComptable::where('user_id', $user->id)
-                ->whereDate('created_at', $date)
-                ->count();
-            
-            $activityData[] = $count;
-            $activityLabels[] = $date->translatedFormat('D'); // Lun, Mar...
+        if (session('is_super_admin_bypassing') && $company && $company->user_id) {
+            $user = User::find($company->user_id) ?? $user;
         }
 
-        $stats = [
-            'total_entries' => $totalEntries,
-            'member_since' => $user->created_at,
-            'last_activity' => $user->updated_at,
-            'activity_data' => $activityData,
-            'activity_labels' => $activityLabels,
-        ];
-
-        if (!in_array($user->role, ['admin', 'super_admin'], true)) {
-             $stats['habilitations_count'] = count(array_filter($user->habilitations ?? []));
-        }
-
-        $habilitations = $user->habilitations ?? [];
-
-        return view('user.profile', compact('user', 'company', 'stats', 'habilitations'));
+        return [$user, $company];
     }
 
-    public function settings()
+    /** « Comptabilité gérée par le cabinet X », si un cabinet porte le dossier. */
+    private function cabinetDuDossier(?Company $company): ?\App\Models\Cabinet
     {
-        $user = Auth::user();
-
-        // --- Masquage SuperAdmin en bypass mode ---
-        if (session('is_super_admin_bypassing') && session('current_company_id')) {
-            $company = Company::find(session('current_company_id'));
-            if ($company && $company->user_id) {
-                $owner = User::find($company->user_id);
-                if ($owner) {
-                    $user = $owner;
-                }
-            }
+        if (!$company || !\Illuminate\Support\Facades\Schema::hasColumn('companies', 'cabinet_id') || !$company->cabinet_id) {
+            return null;
         }
 
-        $habilitations = $user->habilitations ?? [];
-        return view('user.settings', compact('user', 'habilitations'));
+        return \App\Models\Cabinet::find($company->cabinet_id);
+    }
+
+    /**
+     * Les sessions ouvertes de ce compte, quand elles sont gardées en base.
+     * Avec un autre mode de stockage, on ne sait pas les lister : on n'invente rien.
+     */
+    private function sessionsOuvertes(User $user): ?\Illuminate\Support\Collection
+    {
+        if (config('session.driver') !== 'database' || !\Illuminate\Support\Facades\Schema::hasTable(config('session.table', 'sessions'))) {
+            return null;
+        }
+
+        $courante = session()->getId();
+
+        return \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+            ->where('user_id', $user->id)
+            ->orderByDesc('last_activity')
+            ->limit(10)
+            ->get(['id', 'ip_address', 'user_agent', 'last_activity'])
+            ->map(fn ($s) => [
+                'courante' => $s->id === $courante,
+                'ip' => $s->ip_address ?: '—',
+                'appareil' => self::decrireAppareil((string) $s->user_agent),
+                'derniere_activite' => \Carbon\Carbon::createFromTimestamp($s->last_activity),
+            ]);
+    }
+
+    /** « Chrome sur Windows », lisible plutôt que la chaîne brute du navigateur. */
+    private static function decrireAppareil(string $ua): string
+    {
+        $navigateur = match (true) {
+            str_contains($ua, 'Edg/') => 'Edge',
+            str_contains($ua, 'OPR/') || str_contains($ua, 'Opera') => 'Opera',
+            str_contains($ua, 'Chrome/') => 'Chrome',
+            str_contains($ua, 'Firefox/') => 'Firefox',
+            str_contains($ua, 'Safari/') => 'Safari',
+            default => 'Navigateur',
+        };
+        $systeme = match (true) {
+            str_contains($ua, 'Windows') => 'Windows',
+            str_contains($ua, 'Android') => 'Android',
+            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iOS',
+            str_contains($ua, 'Mac OS') => 'macOS',
+            str_contains($ua, 'Linux') => 'Linux',
+            default => 'appareil inconnu',
+        };
+
+        return $navigateur . ' sur ' . $systeme;
+    }
+
+    /**
+     * Mon profil : identité, photo, rôle, entreprise, mot de passe et sessions.
+     * Rien d'autre : ni compteurs sans signification, ni liste brute d'habilitations.
+     */
+    public function profile()
+    {
+        [$user, $company] = $this->compteConsulte();
+
+        return view('user.profile', [
+            'user' => $user,
+            'company' => $company,
+            'cabinet' => $this->cabinetDuDossier($company),
+            'titre' => $company ? $user->titreSurLaComptabiliteCourante() : ($user->isAdmin() ? 'Gérant' : 'Collaborateur'),
+            'sessions' => $this->sessionsOuvertes($user),
+            'consultation' => (bool) session('is_super_admin_bypassing'),
+        ]);
+    }
+
+    /**
+     * Paramètres du dossier ouvert : fiche entreprise, identification fiscale
+     * et liaison avec les outils externes.
+     */
+    public function settings(Request $request)
+    {
+        [$user, $company] = $this->compteConsulte();
+        $moi = Auth::user();
+
+        $peutGererEntreprise = $company && ($moi->hasPermission('compagny_information') || $moi->isAdmin());
+
+        $onglets = ['compte' => 'Mon compte'];
+        if ($peutGererEntreprise) {
+            $onglets = [
+                'entreprise' => 'Entreprise',
+                'fiscal' => 'Identification fiscale',
+                'liaison' => 'Liaison',
+            ] + $onglets;
+        }
+
+        $onglet = $request->query('onglet');
+        if (!isset($onglets[$onglet])) {
+            $onglet = array_key_first($onglets);
+        }
+
+        return view('user.settings', [
+            'user' => $user,
+            'company' => $company,
+            'cabinet' => $this->cabinetDuDossier($company),
+            'onglets' => $onglets,
+            'onglet' => $onglet,
+            'peutGererEntreprise' => $peutGererEntreprise,
+            'liaisons' => $peutGererEntreprise ? $this->etatDesLiaisons($company) : [],
+        ]);
+    }
+
+    /**
+     * L'état des liaisons avec les outils externes qui déversent leurs écritures.
+     *
+     * La clé de liaison ne s'affiche jamais : elle désigne le dossier et reste
+     * rangée chiffrée. On montre seulement si elle existe, son empreinte courte
+     * pour la reconnaître, et sa date de pose.
+     */
+    private function etatDesLiaisons(Company $company): array
+    {
+        $colonnes = \Illuminate\Support\Facades\Schema::getColumnListing('companies');
+        $a = fn (string $c) => in_array($c, $colonnes, true);
+        $date = fn ($v) => $v ? \Carbon\Carbon::parse($v) : null;
+
+        $liaisons = [];
+
+        if ($a('selflow_company_id')) {
+            $revoquee = $a('selflow_sync_key_revoked_at') ? $date($company->selflow_sync_key_revoked_at) : null;
+            $hash = $a('selflow_sync_key_hash') ? $company->selflow_sync_key_hash : null;
+            $liee = (bool) $company->selflow_company_id && !$revoquee;
+            $liaisons[] = [
+                'nom' => 'SELFLOW',
+                'description' => 'ERP opérationnel : ventes, achats et règlements déversés en écritures.',
+                'liee' => $liee,
+                'statut' => $revoquee ? 'coupee' : ($liee ? 'active' : 'aucune'),
+                'reference' => $company->selflow_company_id ? '#' . $company->selflow_company_id : null,
+                'cle' => $hash ? ($revoquee ? 'Révoquée' : 'Active') : 'Aucune',
+                'empreinte' => $hash ? strtoupper(substr($hash, 0, 8)) : null,
+                'depuis' => $a('selflow_linked_at') ? $date($company->selflow_linked_at) : null,
+                'coupee_le' => $revoquee,
+                'derniere_reception' => $a('selflow_last_deposit_at') ? $date($company->selflow_last_deposit_at) : null,
+            ];
+        }
+
+        if ($a('gestionsites_company_id')) {
+            $revoquee = $a('gestionsites_sync_key_revoked_at') ? $date($company->gestionsites_sync_key_revoked_at) : null;
+            $hash = $a('gestionsites_sync_key_hash') ? $company->gestionsites_sync_key_hash : null;
+            $liee = (bool) $company->gestionsites_company_id && !$revoquee;
+            $liaisons[] = [
+                'nom' => 'Gestion de sites',
+                'description' => 'Exploitation des sites : recettes et dépenses déversées en écritures.',
+                'liee' => $liee,
+                'statut' => $revoquee ? 'coupee' : ($liee ? 'active' : 'aucune'),
+                'reference' => $company->gestionsites_company_id ? '#' . $company->gestionsites_company_id : null,
+                'cle' => $hash ? ($revoquee ? 'Révoquée' : 'Active') : 'Aucune',
+                'empreinte' => $hash ? strtoupper(substr($hash, 0, 8)) : null,
+                'depuis' => $a('gestionsites_linked_at') ? $date($company->gestionsites_linked_at) : null,
+                'coupee_le' => $revoquee,
+                'derniere_reception' => $a('gestionsites_last_deposit_at') ? $date($company->gestionsites_last_deposit_at) : null,
+            ];
+        }
+
+        return $liaisons;
+    }
+
+    /** La photo de profil, servie par l'application (lien « storage » ou pas). */
+    public function photo()
+    {
+        [$user] = $this->compteConsulte();
+        $disque = \Illuminate\Support\Facades\Storage::disk('public');
+
+        if (!$user->profile_photo_path || !$disque->exists($user->profile_photo_path)) {
+            abort(404);
+        }
+
+        return $disque->response($user->profile_photo_path, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
+    /** Ferme les autres sessions ouvertes de ce compte (sessions gardées en base). */
+    public function deconnecterAutresSessions()
+    {
+        if (session('is_super_admin_bypassing')) {
+            return back()->with('error', 'Modification interdite en mode consultation.');
+        }
+
+        if (config('session.driver') !== 'database' || !\Illuminate\Support\Facades\Schema::hasTable(config('session.table', 'sessions'))) {
+            return back()->with('error', "Les sessions ne sont pas suivies sur ce serveur : rien à fermer.");
+        }
+
+        $fermees = \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+            ->where('user_id', Auth::id())
+            ->where('id', '!=', session()->getId())
+            ->delete();
+
+        return back()->with('success', $fermees
+            ? "{$fermees} autre(s) session(s) fermée(s). Seule celle-ci reste ouverte."
+            : "Aucune autre session ouverte.");
     }
 
     public function updateAccount(Request $request)
