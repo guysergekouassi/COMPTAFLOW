@@ -11,7 +11,6 @@
 .page-route{font-size:.78rem;color:#718096}
 .page-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .page-actions input,.page-actions select{min-width:120px}
-.key-card{border:1px solid #e2eaf5;border-radius:14px;padding:16px;background:#fff}
 .superadmin-workspace{background:#f6f8fc;border:1px solid #e7edf6;border-radius:18px;padding:18px}
 .page-control-hero{box-shadow:0 8px 24px rgba(28,67,130,.06)}
 .control-stat{background:#fff;border:1px solid #e5ebf4;border-radius:14px;padding:14px 16px;min-width:150px}
@@ -23,7 +22,6 @@
 .page-section summary:hover{background:#f7faff}
 .page-rule-row{transition:background .15s}
 .page-rule-row:hover{background:#f3f7ff}
-.key-card.is-active{border-color:#b8d4ff;background:#f8fbff}
 .superadmin-section-title{font-weight:800;color:#172b4d}
 @media(max-width:800px){.superadmin-workspace{padding:10px}.control-stat{flex:1 1 130px}}
 @media(max-width:800px){.page-rule-row{grid-template-columns:1fr}.page-actions{align-items:stretch}.page-actions>*{flex:1 1 130px}}
@@ -55,17 +53,14 @@
 </div>
 <div class="page-control-hero mb-4">
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-<div><span class="badge bg-primary-subtle text-primary mb-2">SUPER ADMIN · CONFIGURATION</span><h3 class="mb-1 fw-bold">Visibilité des pages & clés IA</h3><p class="text-muted mb-0">Contrôlez les fonctionnalités disponibles, globalement ou entreprise par entreprise.</p></div>
+<div><span class="badge bg-primary-subtle text-primary mb-2">SUPER ADMIN · CONFIGURATION</span><h3 class="mb-1 fw-bold">Visibilité des pages</h3><p class="text-muted mb-0">Contrôlez les fonctionnalités disponibles, globalement ou entreprise par entreprise. L'intelligence artificielle se règle dans <a href="{{ route('superadmin.ia.index') }}">Intelligence artificielle</a>.</p></div>
 <div class="d-flex flex-wrap gap-2">
 <div class="control-stat"><span class="small text-muted">Pages répertoriées</span><strong>{{ collect($sections)->sum(fn($items)=>count($items)) }}</strong></div>
-<div class="control-stat"><span class="small text-muted">Configurations IA</span><strong>{{ $credentials->count() }}</strong></div>
 <div class="control-stat"><span class="small text-muted">Entreprises</span><strong>{{ $companies->count() }}</strong></div>
 </div>
 </div></div>
 <ul class="nav nav-pills mb-3" role="tablist">
 <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pages-tab" type="button">Pages de l'application</button></li>
-<li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#ia-tab" type="button">Fournisseurs & clés API IA</button></li>
-<li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#quotas-tab" type="button">Quotas SCAN</button></li>
 </ul>
 <div class="tab-content">
 <div class="tab-pane fade show active" id="pages-tab">
@@ -104,43 +99,6 @@
 @endif
 @endforeach
 </div>
-<div class="tab-pane fade" id="ia-tab">
-<div class="alert alert-info border-0 mb-3"><strong>API gratuite conseillée pour les essais :</strong> Google AI Studio · Gemini 2.5 Flash-Lite. Créez une clé sur <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>, puis enregistrez-la ici. Modèle : <code>gemini-2.5-flash-lite</code>. N’utilisez que des factures fictives ou anonymisées sur le niveau gratuit : Google indique que les contenus soumis au service gratuit peuvent être utilisés pour améliorer ses produits et examinés par des personnes.</div>
-<div class="row g-4">
-<div class="col-xl-5"><div class="card border-0 shadow-sm"><div class="card-header bg-white"><h5 class="mb-0">Ajouter un fournisseur / modèle</h5></div><div class="card-body">
-<form method="POST" action="{{ route('superadmin.ai-credentials.store') }}">@csrf
-<div class="mb-3"><label class="form-label">Maison / fournisseur IA</label><input name="provider" class="form-control" list="ai-providers" value="Google Gemini" placeholder="Ex. Google Gemini, OpenAI, Anthropic, Mistral" required><datalist id="ai-providers">@foreach($credentials->pluck('provider')->unique() as $provider)<option value="{{ $provider }}">@endforeach</datalist></div>
-<div class="mb-3"><label class="form-label">Nom du modèle</label><input name="model" class="form-control" value="gemini-2.5-flash-lite" placeholder="Ex. gemini-2.5-flash-lite" required></div>
-<div class="mb-3"><label class="form-label">Clé API</label><input name="api_key" type="password" class="form-control" autocomplete="new-password" required></div>
-<div class="mb-3"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2" placeholder="Usage, environnement, remarques"></textarea></div>
-<button class="btn btn-primary w-100"><i class="fa-solid fa-shield-halved me-1"></i>Enregistrer la configuration</button>
-</form><small class="text-muted d-block mt-3">Les clés sont chiffrées en base et ne sont jamais réaffichées en clair. Le fournisseur actif est utilisé par le service Python de scan via une connexion HTTPS sécurisée.</small>
-</div></div></div>
-<div class="col-xl-7"><h5 class="fw-bold mb-3">Modèles configurés</h5>
-@if($credentials->isEmpty())<div class="card border-0 bg-light p-4 text-center text-muted">Aucun fournisseur IA configuré pour le moment.</div>@endif
-@foreach($credentials as $credential)<div class="key-card mb-3 {{ $credential->is_active ? 'is-active' : '' }}"><div class="d-flex justify-content-between gap-3 align-items-start"><div><div class="fw-bold">{{ $credential->provider }} <span class="text-primary">/</span> {{ $credential->model }}</div><div class="small text-muted">Clé enregistrée · {{ $credential->updated_at?->format('d/m/Y H:i') }}</div>@if($credential->notes)<p class="small mb-0 mt-2">{{ $credential->notes }}</p>@endif</div><span class="badge bg-{{ $credential->is_active?'success':'secondary' }}">{{ $credential->is_active?'Active':'Inactive' }}</span></div>
-<div class="d-flex gap-2 mt-3"><button type="button" class="btn btn-sm btn-outline-info" onclick="testAiCredential(this,'{{ route('superadmin.ai-credentials.test',$credential) }}')"><i class="fa-solid fa-plug me-1"></i>Tester la connexion</button><form method="POST" action="{{ route('superadmin.ai-credentials.toggle',$credential) }}">@csrf<button class="btn btn-sm btn-outline-primary">{{ $credential->is_active?'Désactiver':'Activer' }}</button></form><form method="POST" action="{{ route('superadmin.ai-credentials.delete',$credential) }}" onsubmit="return confirm('Supprimer cette configuration IA ?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger">Supprimer</button></form></div></div>@endforeach
-</div></div>
-<div class="tab-pane fade" id="quotas-tab">
-<div class="alert alert-info border-0"><strong>Contrôle désactivé par défaut.</strong> Aucun plafond n'est appliqué tant que cette option reste désactivée. Les valeurs ci-dessous sont préparées pour une configuration ultérieure.</div>
-<div class="card border-0 shadow-sm"><div class="card-header bg-white"><h5 class="mb-0">Paramétrage des quotas de factures</h5></div><div class="card-body">
-<form method="POST" action="{{ route('superadmin.scan-quotas.store') }}">@csrf
-<div class="form-check form-switch mb-4">
-<input class="form-check-input" type="checkbox" role="switch" id="quotas_enabled" name="quotas_enabled" value="1" {{ $scanSettings->quotas_enabled ? 'checked' : '' }}>
-<label class="form-check-label fw-bold" for="quotas_enabled">Activer le contrôle des quotas de scan</label>
-</div>
-<div class="table-responsive"><table class="table table-bordered align-middle">
-<thead class="table-light"><tr><th>Forfait</th><th>Factures / mois</th><th>Factures / traitement groupé</th></tr></thead><tbody>
-@foreach(['Starter','Pro','Enterprise'] as $pack)
-<tr><th>{{ $pack }}</th>
-<td><input type="number" min="1" class="form-control" name="limits[{{ $pack }}][monthly]" value="{{ data_get($scanSettings->limits, $pack.'.monthly') }}" placeholder="Sans limite"></td>
-<td><input type="number" min="1" class="form-control" name="limits[{{ $pack }}][batch]" value="{{ data_get($scanSettings->limits, $pack.'.batch') }}" placeholder="Sans limite"></td>
-</tr>
-@endforeach
-</tbody></table></div>
-<p class="small text-muted">Laissez une valeur vide pour ne pas définir de plafond sur cette dimension. L'application des limites et du compteur de consommation sera activée dans une étape ultérieure.</p>
-<button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Enregistrer les paramètres</button>
-</form></div></div></div>
 </div>
 </div>
 </div></div></div></div>
@@ -164,18 +122,5 @@ document.addEventListener('DOMContentLoaded', function () {
   select.addEventListener('change',sync);sync();
  });
 });
-</script>
-<script>
-async function testAiCredential(button, url) {
- const old=button.innerHTML; button.disabled=true; button.innerHTML='<span class="spinner-border spinner-border-sm me-1"></span>Test…';
- try {
-  const response=await fetch(url,{method:'POST',headers:{'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]')?.content||'','Accept':'application/json'}});
-  const data=await response.json();
-  if(window.Swal) await Swal.fire({icon:data.success?'success':'warning',title:data.success?'Connexion réussie':'Test non concluant',text:data.message||'Le test n’a pas abouti.',confirmButtonColor:'#2456bd'});
-  else alert(data.message||'Test terminé');
- } catch(e) {
-  if(window.Swal) await Swal.fire({icon:'warning',title:'Test indisponible',text:'Le service de test est momentanément indisponible. Contactez le support technique DC-KNOWING.'});
- } finally {button.disabled=false;button.innerHTML=old;}
-}
 </script>
 </body></html>
