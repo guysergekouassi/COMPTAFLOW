@@ -44,7 +44,7 @@
         let url;
         try { url = new URL(a.href); } catch (e) { return false; }
         if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return false;
-        return !!a.closest('.sidebar-new, .menu-section, .navbar');
+        return !!a.closest('.sidebar-new, .menu-section, .navbar, .navbar-horizontal');
     }
 
     document.addEventListener('click', function (evenement) {

@@ -91,7 +91,7 @@
                                                                         @php
                                                                             $icon = match($groupName) {
                                                                                 'Pilotage', 'Pilotage (Super Admin)' => 'fa-chart-pie',
-                                                                                'Configuration Entreprise', 'Configuration' => 'fa-cogs',
+                                                                                'Paramétrage comptable', 'Configuration Entreprise', 'Configuration' => 'fa-cogs',
                                                                                 'Gouvernance', 'Gouvernance (Super Admin)' => 'fa-user-shield',
                                                                                 'Opérations', 'Opérations (Super Admin)' => 'fa-list-check',
                                                                                 'Gestion des Tâches' => 'fa-tasks',

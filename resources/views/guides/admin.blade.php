@@ -214,7 +214,7 @@
                 <ul>
                     <li><a href="#premiere-connexion">1. Première Connexion</a></li>
                     <li><a href="#tableau-bord">2. Tableau de Bord</a></li>
-                    <li><a href="#configuration">3. Configuration Entreprise</a></li>
+                    <li><a href="#configuration">3. Paramétrage comptable</a></li>
                     <li><a href="#equipe">4. Gestion d'Équipe</a></li>
                     <li><a href="#import-export">5. Import/Export</a></li>
                     <li><a href="#fusion">6. Fusion de Données</a></li>
@@ -247,7 +247,7 @@
                 <p>Votre interface comprend :</p>
                 <ul>
                     <li><strong>Menu Pilotage</strong> : Tableaux de bord et notifications</li>
-                    <li><strong>Configuration Entreprise</strong> : Paramétrage des modèles</li>
+                    <li><strong>Paramétrage comptable</strong> : plan comptable, tiers, journaux, postes de trésorerie</li>
                     <li><strong>Gouvernance</strong> : Gestion des utilisateurs et permissions</li>
                     <li><strong>Opérations</strong> : Audit et contrôle d'accès</li>
                     <li><strong>Fonctions comptables</strong> : Toutes les fonctions d'un comptable</li>
@@ -282,12 +282,12 @@
             <div class="guide-section" id="configuration">
                 <h2>3. Configuration de l'Entreprise</h2>
                 
-                <h3>3.1 Dossier de Configuration</h3>
-                <p><strong>Accès :</strong> Menu → Configuration Entreprise → Dossier de Configuration</p>
-                <p>Hub central pour configurer tous les paramètres de l'entreprise.</p>
+                <h3>3.1 Paramètres de l'entreprise</h3>
+                <p><strong>Accès :</strong> Menu utilisateur (en haut à droite) → Paramètres</p>
+                <p>Fiche entreprise, identification fiscale et liaison avec les outils externes (SELFLOW, Gestion de sites).</p>
                 
                 <h3>3.2 Modèle de Plan Comptable</h3>
-                <p><strong>Accès :</strong> Menu → Configuration Entreprise → Modèle de Plan</p>
+                <p><strong>Accès :</strong> Menu → Paramétrage comptable → Modèle de Plan</p>
                 
                 <h4>Charger le plan SYSCOHADA</h4>
                 <p><span class="step-badge">Option 1</span> Plan complet (toutes les classes)</p>
@@ -308,11 +308,11 @@
                 </div>
                 
                 <h3>3.3 Modèle de Tiers</h3>
-                <p><strong>Accès :</strong> Menu → Configuration Entreprise → Modèle de Tiers</p>
+                <p><strong>Accès :</strong> Menu → Paramétrage comptable → Modèle de Tiers</p>
                 <p>Gérez les tiers (clients, fournisseurs) au niveau entreprise.</p>
                 
                 <h3>3.4 Modèle des Journaux</h3>
-                <p><strong>Accès :</strong> Menu → Configuration Entreprise → Modèle des Journaux</p>
+                <p><strong>Accès :</strong> Menu → Paramétrage comptable → Modèle des Journaux</p>
                 
                 <h4>Charger les journaux standards</h4>
                 <p>Cliquez sur "Charger journaux standards" pour créer automatiquement :</p>
@@ -325,7 +325,7 @@
                 </ul>
                 
                 <h3>3.5 Postes de Trésorerie</h3>
-                <p><strong>Accès :</strong> Menu → Configuration Entreprise → Postes de Trésorerie</p>
+                <p><strong>Accès :</strong> Menu → Paramétrage comptable → Postes de Trésorerie</p>
                 <p>Configurez les postes de trésorerie pour le suivi des flux et le TFT.</p>
                 
                 <h4>Créer un poste</h4>
