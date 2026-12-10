@@ -1,254 +1,396 @@
-<!DOCTYPE html>
-<html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free">
-
+<!doctype html>
+<html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
 @include('components.head')
-
+@include('rapprochement.partials.style')
 <style>
-.glass-card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 10px 25px -5px rgba(0,0,0,.05); }
-.btn-action  { transition:all .2s cubic-bezier(.4,0,.2,1); }
-.btn-action:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(30,64,175,.2); }
-.table-row:hover  { background-color:#f1f5f9; }
-.badge-statut-en_cours  { background:#eff6ff; color:#1d4ed8; }
-.badge-statut-valide    { background:#f0fdf4; color:#16a34a; }
-.badge-statut-cloture   { background:#f1f5f9; color:#64748b; }
-.input-field-premium    { transition:all .2s ease; border:2px solid #f1f5f9!important; background:#f8fafc!important;
-    border-radius:12px!important; padding:.75rem 1rem!important; font-size:.8rem!important;
-    font-weight:600!important; color:#0f172a!important; width:100%; box-sizing:border-box; }
-.input-field-premium:focus { border-color:#1e40af!important; background:#fff!important;
-    box-shadow:0 0 0 4px rgba(30,64,175,.05)!important; outline:none!important; }
-.input-label-premium { font-size:.7rem!important; font-weight:800!important; color:#64748b!important;
-    text-transform:uppercase!important; letter-spacing:.05em!important; margin-bottom:.35rem!important; display:block!important; }
-.btn-save-premium { padding:.75rem 1rem!important; border-radius:12px!important; background:#1e40af!important;
-    color:#fff!important; font-weight:800!important; font-size:.8rem!important; border:none!important; width:100%; }
-.btn-save-premium:hover { background:#1e3a8a!important; transform:translateY(-1px)!important; }
-.premium-modal-content { background:rgba(255,255,255,.98); border-radius:20px;
-    box-shadow:0 20px 30px -10px rgba(0,0,0,.1); max-width:560px; margin:auto; padding:1.5rem!important; }
+    .rb .rb-grille { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:16px; align-items:start; }
+    @media (max-width: 1200px) { .rb .rb-grille { grid-template-columns:minmax(0,1fr); } }
+    .rb .rb-etape { display:grid; grid-template-columns:34px minmax(0,1fr); gap:14px; padding:16px 0; border-bottom:1px dashed var(--bord); }
+    .rb .rb-etape:last-child { border-bottom:0; }
+    .content-wrapper .rb .rb-etape > * { width:auto !important; }
+    .rb .rb-num { width:30px; height:30px; border-radius:50%; background:#e8effc; color:var(--bleu); font-weight:800; display:grid; place-items:center; font-size:13px; }
+    .rb .rb-etape.fait .rb-num { background:var(--bleu2); color:#fff; }
+    .rb .rb-etape.inactive { opacity:.45; pointer-events:none; }
+    .rb .rb-etape h3 { font-size:14px !important; font-weight:800 !important; margin:4px 0 10px !important; color:var(--texte); }
+    .rb .rb-ligne { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
+    .content-wrapper .rb .rb-ligne > * { width:auto !important; }
+    .rb .rb-ligne .rb-champ { min-width:170px; flex:1 1 170px; }
+    .rb .rb-depot { border:2px dashed #c7d3e6; border-radius:14px; padding:18px; display:flex; align-items:center; gap:14px; background:#fbfcfe; cursor:pointer; transition:.15s; }
+    .content-wrapper .rb .rb-depot > * { width:auto !important; }
+    .rb .rb-depot:hover, .rb .rb-depot.survol { border-color:var(--bleu2); background:#f3f7ff; }
+    .rb .rb-depot i { font-size:24px; color:var(--bleu2); }
+    .rb .rb-mapping { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:12px; }
+    .rb .rb-modes { display:inline-flex; background:#eef2f7; border-radius:10px; padding:3px; gap:3px; margin-bottom:12px; }
+    .content-wrapper .rb .rb-modes > * { width:auto !important; }
+    .rb .rb-modes button { border:0; background:transparent; padding:6px 12px; border-radius:8px; font-size:12.5px; font-weight:700; color:#475569; }
+    .rb .rb-modes button.on { background:#fff; color:var(--bleu); box-shadow:0 1px 3px rgba(15,23,42,.12); }
+    .rb .rb-brut { max-height:230px; overflow:auto; border:1px solid var(--bord); border-radius:12px; margin-top:14px; }
+    .rb .rb-brut table { font-size:12px; border-collapse:collapse; width:max-content; min-width:100%; }
+    .rb .rb-brut td, .rb .rb-brut th { padding:5px 9px; border-bottom:1px solid #f1f5f9; white-space:nowrap; max-width:260px; overflow:hidden; text-overflow:ellipsis; }
+    .rb .rb-brut th { position:sticky; top:0; background:#f8fafc; font-size:11px; color:#475569; }
+    .rb .rb-brut tr.entete td { background:#fff7ed; font-weight:700; }
+    .rb .rb-brut tr.avant td { color:#cbd5e1; }
+    .rb .rb-tag { display:inline-block; margin-left:4px; padding:1px 6px; border-radius:6px; font-size:10px; font-weight:800; color:#fff; background:var(--bleu2); }
+    .rb .rb-resume { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+    .rb .rb-aside h4 { font-size:13px !important; font-weight:800 !important; margin:0 0 8px !important; }
+    .rb .rb-aside ul { padding-left:18px; margin:0 0 12px; color:#334155; font-size:12.5px; line-height:1.6; }
 </style>
-
 <body>
 <div class="layout-wrapper layout-content-navbar">
-  <div class="layout-container">
-    @include('components.sidebar')
+    <div class="layout-container">
+        @include('components.sidebar')
+        <div class="layout-page">
+            @include('components.header', ['page_title' => 'Rapprochement <span class="text-gradient">bancaire</span>'])
+            <div class="content-wrapper">
+                <div class="container-xxl flex-grow-1 container-p-y rb">
 
-    <div class="layout-page">
-      @include('components.header', ['page_title' => 'Rapprochement <span class="text-gradient">Bancaire</span> <span class="inline-block px-3 py-0.5 text-xs font-bold tracking-widest text-emerald-700 uppercase bg-emerald-50 rounded-full ml-3">Trésorerie</span>'])
+                    @if(session('success'))<div class="rb-alerte ok"><i class="fa-solid fa-circle-check"></i><div>{{ session('success') }}</div></div>@endif
+                    @if(session('error'))<div class="rb-alerte err"><i class="fa-solid fa-triangle-exclamation"></i><div>{{ session('error') }}</div></div>@endif
+                    @if($errors->any())<div class="rb-alerte err"><i class="fa-solid fa-triangle-exclamation"></i><div>{{ $errors->first() }}</div></div>@endif
 
-      <div class="content-wrapper">
-        <div class="container-fluid flex-grow-1 container-p-y">
+                    <div class="rb-grille">
+                        <div>
+                            <div class="rb-carte">
+                                <div class="rb-carte-tete">
+                                    <div class="rb-ico"><i class="fa-solid fa-scale-balanced"></i></div>
+                                    <div style="flex:1">
+                                        <h2>Nouveau rapprochement</h2>
+                                        <small>Relevé de la banque ↔ écritures du compte banque, sur l'exercice en cours.</small>
+                                    </div>
+                                    @if($exercice)
+                                        <span class="rb-pastille bleu"><i class="fa-regular fa-calendar"></i> Exercice {{ \Carbon\Carbon::parse($exercice->date_debut)->format('d/m/Y') }} – {{ \Carbon\Carbon::parse($exercice->date_fin)->format('d/m/Y') }}</span>
+                                    @endif
+                                </div>
 
-          {{-- Alertes --}}
-          @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show mb-5 rounded-2xl border-0 bg-green-50 text-green-800">
-              <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
-              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-          @endif
+                                @if($journaux->isEmpty())
+                                    <div class="rb-vide">
+                                        <i class="fa-solid fa-building-columns" style="font-size:28px;color:#94a3b8"></i>
+                                        <p class="mt-3 mb-1 fw-bold" style="color:#334155">Aucun journal de banque</p>
+                                        <p class="mb-3">Créez un journal de type « Trésorerie » rattaché à un compte 52 (banque) pour pouvoir le rapprocher.</p>
+                                        @if(Route::has('admin.config.journals'))
+                                            <a class="rb-btn primaire" href="{{ route('admin.config.journals') }}"><i class="fa-solid fa-gear"></i> Paramétrer les journaux</a>
+                                        @endif
+                                    </div>
+                                @elseif(!$exercice)
+                                    <div class="rb-vide">Aucun exercice comptable : créez ou sélectionnez un exercice pour rapprocher.</div>
+                                @else
+                                <form id="rbForm" method="POST" action="{{ route('rapprochement.lancer') }}" class="rb-corps" style="padding-top:4px">
+                                    @csrf
+                                    <input type="hidden" name="jeton" id="rbJeton">
+                                    <div id="rbMappingInputs"></div>
 
-          {{-- Barre d'actions --}}
-          <div class="flex justify-between items-center mb-6 gap-4">
-            <div>
-              <p class="text-slate-500 text-sm">Comparez vos écritures du compte banque avec vos relevés bancaires pour détecter les écarts.</p>
-            </div>
-            <button type="button" data-bs-toggle="modal" data-bs-target="#modalNouveauRapprochement"
-              class="btn-action flex items-center gap-2 px-6 py-3 bg-blue-700 text-white rounded-2xl font-semibold text-sm border-0 shadow-lg shadow-blue-200">
-              <i class="fas fa-plus"></i> Nouveau Rapprochement
-            </button>
-          </div>
+                                    {{-- Étape 1 : banque --}}
+                                    <div class="rb-etape fait" id="rbE1">
+                                        <div class="rb-num">1</div>
+                                        <div>
+                                            <h3>Banque</h3>
+                                            <div class="rb-ligne">
+                                                <div class="rb-champ" style="max-width:520px">
+                                                    <label for="rbJournal">Journal de banque</label>
+                                                    <select id="rbJournal">
+                                                        @foreach($journaux as $x)
+                                                            <option value="{{ $x['journal']->id }}" data-memorise="{{ in_array($x['journal']->id, $memorises) ? 1 : 0 }}" @selected($x['journal']->id === $journalChoisi)>
+                                                                {{ $x['journal']->code_journal }} — {{ $x['journal']->intitule }} (compte {{ $x['compte']->numero_de_compte }})
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <span id="rbMemoBadge" class="rb-pastille vert" style="margin-bottom:8px;display:none"><i class="fa-solid fa-wand-magic-sparkles"></i> Colonnes déjà mémorisées pour cette banque</span>
+                                            </div>
+                                        </div>
+                                    </div>
 
-          {{-- Tableau des sessions --}}
-          <div class="glass-card overflow-hidden">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center">
-                <i class="fas fa-balance-scale text-white"></i>
-              </div>
-              <div>
-                <h3 class="text-base font-bold text-slate-800 mb-0">Sessions de Rapprochement</h3>
-                <p class="text-xs text-slate-500 mb-0">Historique de tous vos rapprochements bancaires</p>
-              </div>
-            </div>
+                                    {{-- Étape 2 : relevé --}}
+                                    <div class="rb-etape" id="rbE2">
+                                        <div class="rb-num">2</div>
+                                        <div>
+                                            <h3>Relevé bancaire</h3>
+                                            <label class="rb-depot" id="rbDepot">
+                                                <i class="fa-solid fa-file-arrow-up"></i>
+                                                <div>
+                                                    <div class="fw-bold" id="rbNomFichier">Déposez le relevé ici ou cliquez pour le choisir</div>
+                                                    <div class="rb-aide">Excel (.xlsx, .xls) ou CSV, tel que fourni par la banque.</div>
+                                                </div>
+                                                <input type="file" id="rbFichier" accept=".xlsx,.xls,.ods,.csv,.txt" hidden>
+                                            </label>
+                                            <div id="rbErreurFichier" class="rb-alerte err mt-2" style="display:none"></div>
+                                        </div>
+                                    </div>
 
-            <div class="table-responsive">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200">
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Compte Banque</th>
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Période</th>
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Fichier Relevé</th>
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Solde Banque</th>
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Statut</th>
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider">Créé le</th>
-                    <th class="px-6 py-3 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-50">
-                  @forelse($rapprochements as $r)
-                    <tr class="table-row">
-                      <td class="px-6 py-4">
-                        <div class="font-semibold text-slate-800 text-sm">{{ $r->compteTresorerie->name ?? '—' }}</div>
-                        <div class="text-xs text-slate-400 font-mono">{{ $r->codeJournal->code_journal ?? '' }}</div>
-                      </td>
-                      <td class="px-6 py-4 text-sm text-slate-600">
-                        {{ $r->date_debut->format('d/m/Y') }} → {{ $r->date_fin->format('d/m/Y') }}
-                      </td>
-                      <td class="px-6 py-4 text-sm text-slate-500">
-                        {{ $r->nom_fichier_releve ?? '<span class="italic text-slate-300">Aucun fichier</span>' }}
-                      </td>
-                      <td class="px-6 py-4 text-sm font-mono font-bold text-slate-700">
-                        {{ number_format($r->solde_final_banque, 0, ',', ' ') }} FCFA
-                      </td>
-                      <td class="px-6 py-4">
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold badge-statut-{{ $r->statut }}">
-                          @if($r->statut === 'valide') ✅ Validé
-                          @elseif($r->statut === 'cloture') 🔒 Clôturé
-                          @else 🔄 En cours
-                          @endif
-                        </span>
-                      </td>
-                      <td class="px-6 py-4 text-xs text-slate-500">{{ $r->created_at->format('d/m/Y H:i') }}</td>
-                      <td class="px-6 py-4 text-right">
-                        <a href="{{ route('rapprochement.show', $r->id) }}"
-                          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition">
-                          <i class="fas fa-arrow-right"></i> Ouvrir
-                        </a>
-                      </td>
-                    </tr>
-                  @empty
-                    <tr>
-                      <td colspan="7" class="px-8 py-16 text-center text-slate-400">
-                        <div class="flex flex-col items-center gap-3">
-                          <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center">
-                            <i class="fas fa-balance-scale text-slate-300 text-3xl"></i>
-                          </div>
-                          <span class="font-medium">Aucun rapprochement effectué pour le moment.</span>
-                          <button type="button" data-bs-toggle="modal" data-bs-target="#modalNouveauRapprochement"
-                            class="mt-2 px-6 py-2 bg-blue-700 text-white rounded-xl text-sm font-semibold">
-                            Créer le premier rapprochement
-                          </button>
+                                    {{-- Étape 3 : colonnes --}}
+                                    <div class="rb-etape inactive" id="rbE3">
+                                        <div class="rb-num">3</div>
+                                        <div>
+                                            <h3>Colonnes du relevé</h3>
+                                            <div id="rbMemoOk" class="rb-alerte ok" style="display:none">
+                                                <i class="fa-solid fa-circle-check"></i>
+                                                <div>Colonnes reconnues automatiquement (mémorisées pour cette banque). <a href="#" id="rbVoirMapping">Vérifier ou modifier</a></div>
+                                            </div>
+                                            <div id="rbMappingZone">
+                                                <div class="rb-modes" id="rbModes">
+                                                    <button type="button" data-mode="debit_credit" class="on">Colonnes Débit et Crédit</button>
+                                                    <button type="button" data-mode="montant">Une colonne Montant (signé)</button>
+                                                </div>
+                                                <div class="rb-mapping">
+                                                    <div class="rb-champ"><label>Ligne d'en-tête</label><input type="number" min="1" id="m_entete" value="1"></div>
+                                                    <div class="rb-champ"><label>Date *</label><select id="m_date"></select></div>
+                                                    <div class="rb-champ"><label>Libellé *</label><select id="m_libelle"></select></div>
+                                                    <div class="rb-champ mode-dc"><label>Débit (sorties)</label><select id="m_debit"></select></div>
+                                                    <div class="rb-champ mode-dc"><label>Crédit (entrées)</label><select id="m_credit"></select></div>
+                                                    <div class="rb-champ mode-m" style="display:none"><label>Montant *</label><select id="m_montant"></select></div>
+                                                    <div class="rb-champ mode-m" style="display:none"><label>Un montant positif est</label>
+                                                        <select id="m_signe"><option value="positif_entree">une entrée (crédit)</option><option value="positif_sortie">une sortie (débit)</option></select></div>
+                                                    <div class="rb-champ"><label>Référence</label><select id="m_reference"></select></div>
+                                                    <div class="rb-champ"><label>Solde</label><select id="m_solde"></select></div>
+                                                </div>
+                                                <div class="rb-aide mt-2">Référence et solde sont facultatifs : la référence améliore le rapprochement automatique, le solde donne le solde bancaire de fin de période.</div>
+                                                <div class="rb-brut" id="rbBrut"></div>
+                                            </div>
+                                            <div class="rb-resume" id="rbResume"></div>
+                                            <div id="rbErreursLignes" class="rb-aide"></div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Étape 4 : période --}}
+                                    <div class="rb-etape inactive" id="rbE4">
+                                        <div class="rb-num">4</div>
+                                        <div>
+                                            <h3>Période et solde</h3>
+                                            <div class="rb-ligne">
+                                                <div class="rb-champ"><label for="rbDu">Du</label><input type="date" name="date_debut" id="rbDu" min="{{ \Carbon\Carbon::parse($exercice->date_debut)->format('Y-m-d') }}" max="{{ \Carbon\Carbon::parse($exercice->date_fin)->format('Y-m-d') }}" required></div>
+                                                <div class="rb-champ"><label for="rbAu">Au</label><input type="date" name="date_fin" id="rbAu" min="{{ \Carbon\Carbon::parse($exercice->date_debut)->format('Y-m-d') }}" max="{{ \Carbon\Carbon::parse($exercice->date_fin)->format('Y-m-d') }}" required></div>
+                                                <div class="rb-champ"><label for="rbSolde">Solde du relevé en fin de période</label><input type="text" name="solde_banque" id="rbSolde" inputmode="decimal" placeholder="ex. 12 500 000"></div>
+                                                <div class="rb-champ" style="max-width:170px"><label for="rbTol">Écart de dates toléré</label><select name="tolerance" id="rbTol">
+                                                    @foreach([0,2,3,5,7,10,15] as $t)<option value="{{ $t }}" @selected($t === 5)>{{ $t }} jour{{ $t > 1 ? 's' : '' }}</option>@endforeach
+                                                </select></div>
+                                            </div>
+                                            <div class="rb-aide">Période devinée d'après les dates du relevé (modifiable). Le solde est repris du relevé s'il contient une colonne « Solde ».</div>
+                                            <div class="mt-3">
+                                                <button type="submit" class="rb-btn primaire" id="rbLancer" disabled><i class="fa-solid fa-bolt"></i> Rapprocher</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                                @endif
+                            </div>
+
+                            <div class="rb-carte">
+                                <div class="rb-carte-tete">
+                                    <div class="rb-ico"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                                    <div><h2>Derniers rapprochements</h2><small>Les 10 plus récents de l'entreprise</small></div>
+                                </div>
+                                @if($historique->isEmpty())
+                                    <div class="rb-vide">Aucun rapprochement pour le moment.</div>
+                                @else
+                                <div style="overflow-x:auto">
+                                <table class="rb-table">
+                                    <thead><tr><th>Banque</th><th>Période</th><th>Relevé</th><th class="num">Rapprochées</th><th>Statut</th><th></th></tr></thead>
+                                    <tbody>
+                                    @foreach($historique as $h)
+                                        <tr>
+                                            <td class="fw-bold">{{ $h->codeJournal->code_journal ?? '—' }} <span class="rb-muted fw-normal">{{ $h->codeJournal->intitule ?? '' }}</span></td>
+                                            <td>{{ $h->date_debut->format('d/m/Y') }} → {{ $h->date_fin->format('d/m/Y') }}</td>
+                                            <td class="rb-muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $h->nom_fichier_releve }}</td>
+                                            <td class="num">{{ $h->pointages_count }} / {{ $h->lignes_releve_count }}</td>
+                                            <td>@if($h->statut === 'valide')<span class="rb-pastille vert">Équilibré</span>@else<span class="rb-pastille ambre">Écart à expliquer</span>@endif</td>
+                                            <td class="num">
+                                                <a class="rb-btn petit" href="{{ route('rapprochement.show', $h->id) }}"><i class="fa-solid fa-eye"></i> Ouvrir</a>
+                                                <form method="POST" action="{{ route('rapprochement.destroy', $h->id) }}" style="display:inline" onsubmit="return confirm('Supprimer ce rapprochement ?')">
+                                                    @csrf @method('DELETE')
+                                                    <button class="rb-btn petit danger" title="Supprimer"><i class="fa-solid fa-trash"></i></button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                    </tbody>
+                                </table>
+                                </div>
+                                @endif
+                            </div>
                         </div>
-                      </td>
-                    </tr>
-                  @endforelse
-                </tbody>
-              </table>
+
+                        <aside class="rb-carte rb-aside">
+                            <div class="rb-corps">
+                                <h4><i class="fa-solid fa-circle-info text-primary"></i> Comment ça marche</h4>
+                                <ul>
+                                    <li>La comptabilité = les écritures du compte banque du journal choisi.</li>
+                                    <li>Rapprochement automatique : même montant en sens opposé, dates proches (tolérance), puis libellé / référence les plus proches ; une ligne ne sert qu'une fois.</li>
+                                    <li>Vous pouvez ensuite rapprocher ou défaire à la main, puis exporter en PDF ou Excel.</li>
+                                </ul>
+                                <h4><i class="fa-solid fa-table-columns text-primary"></i> Colonnes utiles du relevé</h4>
+                                <ul>
+                                    <li><b>Obligatoires</b> : date d'opération, libellé, montants (débit / crédit ou montant signé).</li>
+                                    <li><b>Recommandées</b> : référence (n° de chèque, de virement) et solde.</li>
+                                    <li>Les colonnes choisies sont mémorisées pour chaque banque.</li>
+                                </ul>
+                            </div>
+                        </aside>
+                    </div>
+                </div>
             </div>
-
-            @if($rapprochements->hasPages())
-              <div class="px-6 py-4 border-t border-slate-100">
-                {{ $rapprochements->links() }}
-              </div>
-            @endif
-          </div>
-
+            @include('components.footer')
         </div>
-      </div>
     </div>
-    <div class="layout-overlay layout-menu-toggle"></div>
-  </div>
 </div>
 
-@include('components.footer')
+@if(!$journaux->isEmpty() && $exercice)
+<script>
+(function () {
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const champs = ['date', 'libelle', 'debit', 'credit', 'montant', 'reference', 'solde'];
+    const noms = { date: 'Date', libelle: 'Libellé', debit: 'Débit', credit: 'Crédit', montant: 'Montant', reference: 'Réf.', solde: 'Solde' };
+    const $ = id => document.getElementById(id);
+    let etat = { jeton: null, brut: [], mapping: null, colonnes: [] };
+    const fmt = n => (n === null || n === undefined) ? '—' : Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+    const dateFr = d => d ? d.split('-').reverse().join('/') : '—';
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-{{-- ═══════════════════════ MODAL : NOUVEAU RAPPROCHEMENT ═══════════════════════ --}}
-<div class="modal fade" id="modalNouveauRapprochement" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-    <form method="POST" action="{{ route('rapprochement.store') }}" id="formNouveauRapprochement">
-      @csrf
-      <div class="modal-content premium-modal-content" style="max-width:640px;">
+    function majBadge() {
+        const opt = $('rbJournal').selectedOptions[0];
+        $('rbMemoBadge').style.display = opt && opt.dataset.memorise === '1' ? 'inline-flex' : 'none';
+    }
+    $('rbJournal').addEventListener('change', () => { majBadge(); if (etat.jeton) { $('rbFichier').value = ''; reinit(); } });
+    majBadge();
 
-        {{-- Entête --}}
-        <div class="text-center mb-5 position-relative">
-          <button type="button" class="btn-close position-absolute end-0 top-0" data-bs-dismiss="modal"></button>
-          <div class="d-inline-flex align-items-center justify-content-center mb-3"
-            style="width:60px;height:60px;background:linear-gradient(135deg,#1e40af,#3b82f6);border-radius:16px;">
-            <i class="fas fa-balance-scale" style="font-size:28px;color:white;"></i>
-          </div>
-          <h2 class="font-extrabold text-slate-900 mb-1" style="font-size:1.4rem;">Nouveau Rapprochement</h2>
-          <p class="text-muted text-sm">Sélectionnez le compte banque et la période à rapprocher</p>
-        </div>
+    function reinit() {
+        etat = { jeton: null, brut: [], mapping: null, colonnes: [] };
+        $('rbNomFichier').textContent = 'Déposez le relevé ici ou cliquez pour le choisir';
+        ['rbE3', 'rbE4'].forEach(id => $(id).classList.add('inactive'));
+        $('rbE2').classList.remove('fait');
+        $('rbLancer').disabled = true;
+    }
 
-        {{-- Corps --}}
-        <div class="row g-3">
+    const depot = $('rbDepot');
+    ['dragover', 'dragenter'].forEach(ev => depot.addEventListener(ev, e => { e.preventDefault(); depot.classList.add('survol'); }));
+    ['dragleave', 'drop'].forEach(ev => depot.addEventListener(ev, () => depot.classList.remove('survol')));
+    depot.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) envoyer(e.dataTransfer.files[0]); });
+    $('rbFichier').addEventListener('change', e => { if (e.target.files[0]) envoyer(e.target.files[0]); });
 
-          {{-- Compte banque --}}
-          <div class="col-12">
-            <label class="input-label-premium">🏦 Compte Banque</label>
-            <select name="compte_tresorerie_id" id="compteSelect" class="input-field-premium" required>
-              <option value="">— Sélectionnez un compte bancaire —</option>
-              @foreach($comptesBancaires as $c)
-                <option value="{{ $c->id }}"
-                  data-compte="{{ $c->compteComptable->numero_de_compte ?? '' }}">
-                  {{ $c->name }}
-                  @if($c->compteComptable) — {{ $c->compteComptable->numero_de_compte }} @endif
-                </option>
-              @endforeach
-            </select>
-          </div>
+    async function envoyer(fichier) {
+        $('rbErreurFichier').style.display = 'none';
+        $('rbNomFichier').textContent = 'Lecture de « ' + fichier.name + ' »…';
+        const fd = new FormData();
+        fd.append('fichier', fichier);
+        fd.append('journal_id', $('rbJournal').value);
+        try {
+            const r = await fetch(@json(route('rapprochement.fichier')), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, body: fd });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.message || (d.errors ? Object.values(d.errors)[0][0] : 'Fichier refusé.'));
+            etat.jeton = d.jeton; etat.brut = d.brut; etat.mapping = d.mapping;
+            $('rbJeton').value = d.jeton;
+            $('rbNomFichier').textContent = d.nom;
+            $('rbE2').classList.add('fait');
+            $('rbE3').classList.remove('inactive');
+            $('rbMemoOk').style.display = d.memorise ? 'flex' : 'none';
+            $('rbMappingZone').style.display = d.memorise ? 'none' : 'block';
+            afficherMapping(d.apercu.colonnes);
+            appliquerApercu(d.apercu, true);
+        } catch (err) {
+            $('rbNomFichier').textContent = 'Déposez le relevé ici ou cliquez pour le choisir';
+            $('rbErreurFichier').textContent = err.message;
+            $('rbErreurFichier').style.display = 'flex';
+        }
+    }
 
-          {{-- Code Journal --}}
-          <div class="col-12">
-            <label class="input-label-premium">📒 Code Journal (Banque)</label>
-            <select name="code_journal_id" id="codeJournalSelect" class="input-field-premium">
-              <option value="">— Sélectionnez le journal banque —</option>
-              @foreach($codeJournaux as $j)
-                <option value="{{ $j->id }}">{{ $j->code_journal }} — {{ $j->intitule }}</option>
-              @endforeach
-            </select>
-            <span class="text-xs text-slate-400">Journal utilisé pour générer les écritures correctives</span>
-          </div>
+    $('rbVoirMapping').addEventListener('click', e => { e.preventDefault(); $('rbMappingZone').style.display = 'block'; $('rbMemoOk').style.display = 'none'; });
 
-          {{-- Exercice --}}
-          <div class="col-12">
-            <label class="input-label-premium">📅 Exercice comptable</label>
-            <select name="exercice_id" class="input-field-premium" required>
-              <option value="">— Sélectionnez un exercice —</option>
-              @foreach($exercices as $ex)
-                <option value="{{ $ex->id }}">
-                  {{ \Carbon\Carbon::parse($ex->date_debut)->format('d/m/Y') }} →
-                  {{ \Carbon\Carbon::parse($ex->date_fin)->format('d/m/Y') }}
-                  @if($ex->is_active) (Actif) @endif
-                </option>
-              @endforeach
-            </select>
-          </div>
+    function afficherMapping(colonnes) {
+        etat.colonnes = colonnes;
+        const m = etat.mapping;
+        $('m_entete').value = m.entete;
+        champs.forEach(c => {
+            const sel = $('m_' + c);
+            const facultatif = !['date', 'libelle'].includes(c);
+            sel.innerHTML = (facultatif ? '<option value="">— aucune —</option>' : '<option value="">— choisir —</option>')
+                + colonnes.map((t, i) => `<option value="${i}">${esc(t)}</option>`).join('');
+            sel.value = m[c] === null || m[c] === undefined ? '' : String(m[c]);
+        });
+        $('m_signe').value = m.signe || 'positif_entree';
+        modeAffiche(m.mode);
+        dessinerBrut();
+    }
 
-          {{-- Période --}}
-          <div class="col-6">
-            <label class="input-label-premium">📅 Date de début</label>
-            <input type="date" name="date_debut" class="input-field-premium" required>
-          </div>
-          <div class="col-6">
-            <label class="input-label-premium">📅 Date de fin</label>
-            <input type="date" name="date_fin" class="input-field-premium" required>
-          </div>
+    function modeAffiche(mode) {
+        etat.mapping.mode = mode;
+        document.querySelectorAll('#rbModes button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+        document.querySelectorAll('.mode-dc').forEach(x => x.style.display = mode === 'montant' ? 'none' : '');
+        document.querySelectorAll('.mode-m').forEach(x => x.style.display = mode === 'montant' ? '' : 'none');
+    }
+    document.querySelectorAll('#rbModes button').forEach(b => b.addEventListener('click', () => { modeAffiche(b.dataset.mode); recalculer(); }));
 
-          {{-- Soldes --}}
-          <div class="col-12"><hr class="my-1"><p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Soldes de référence</p></div>
-          <div class="col-4">
-            <label class="input-label-premium">Solde initial banque</label>
-            <input type="number" step="0.01" name="solde_initial_banque" class="input-field-premium" placeholder="0" required>
-          </div>
-          <div class="col-4">
-            <label class="input-label-premium">Solde final banque (relevé)</label>
-            <input type="number" step="0.01" name="solde_final_banque" class="input-field-premium" placeholder="0" required>
-          </div>
-          <div class="col-4">
-            <label class="input-label-premium">Solde actuel compta</label>
-            <input type="number" step="0.01" name="solde_initial_compta" id="soldeComptaInput" class="input-field-premium" placeholder="0" required>
-            <span class="text-xs text-slate-400">Solde du compte 512 à cette date</span>
-          </div>
-        </div>
+    function lireMapping() {
+        const m = { entete: parseInt($('m_entete').value || '1', 10), mode: etat.mapping.mode, signe: $('m_signe').value };
+        champs.forEach(c => { const v = $('m_' + c).value; m[c] = v === '' ? null : parseInt(v, 10); });
+        return m;
+    }
 
-        {{-- Footer --}}
-        <div class="d-flex gap-3 mt-4 pt-3" style="border-top:1px solid #e2e8f0;">
-          <button type="button" class="btn flex-fill py-2 rounded-xl text-slate-500" data-bs-dismiss="modal">Annuler</button>
-          <button type="submit" class="btn-save-premium flex-fill py-2">
-            <i class="fas fa-arrow-right me-2"></i> Démarrer le rapprochement
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
-</div>
+    function dessinerBrut() {
+        const m = etat.mapping;
+        const tags = {};
+        champs.forEach(c => { if (m[c] !== null && m[c] !== undefined && (c !== 'debit' && c !== 'credit' || m.mode !== 'montant') && (c !== 'montant' || m.mode === 'montant')) tags[m[c]] = (tags[m[c]] || []).concat(noms[c]); });
+        const largeur = Math.max(etat.colonnes.length, ...etat.brut.map(l => l.length));
+        let h = '<table><thead><tr><th>#</th>';
+        for (let i = 0; i < largeur; i++) h += `<th>${esc(etat.colonnes[i] || '')}${(tags[i] || []).map(t => `<span class="rb-tag">${t}</span>`).join('')}</th>`;
+        h += '</tr></thead><tbody>';
+        etat.brut.slice(0, Math.max(m.entete + 8, 10)).forEach((l, i) => {
+            const cls = i + 1 === m.entete ? 'entete' : (i + 1 < m.entete ? 'avant' : '');
+            h += `<tr class="${cls}"><td class="rb-muted">${i + 1}</td>` + Array.from({ length: largeur }, (_, k) => `<td title="${esc(l[k])}">${esc(l[k])}</td>`).join('') + '</tr>';
+        });
+        $('rbBrut').innerHTML = h + '</tbody></table>';
+    }
 
+    let minuteur;
+    ['m_entete', ...champs.map(c => 'm_' + c), 'm_signe'].forEach(id => $(id).addEventListener('change', () => {
+        if (id === 'm_entete') { etat.mapping.entete = parseInt($('m_entete').value || '1', 10); }
+        recalculer(id === 'm_entete');
+    }));
+
+    function recalculer(nouvelEntete) {
+        clearTimeout(minuteur);
+        minuteur = setTimeout(async () => {
+            const mapping = lireMapping();
+            const r = await fetch(@json(route('rapprochement.apercu')), {
+                method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify({ jeton: etat.jeton, mapping })
+            });
+            const d = await r.json();
+            if (!r.ok) { $('rbResume').innerHTML = `<span class="rb-pastille rouge">${esc(d.message || 'Erreur')}</span>`; return; }
+            etat.mapping = d.mapping;
+            if (nouvelEntete) afficherMapping(d.apercu.colonnes); else dessinerBrut();
+            appliquerApercu(d.apercu, false);
+        }, 150);
+    }
+
+    function appliquerApercu(a, premiereFois) {
+        const res = $('rbResume');
+        if (!a.valide) {
+            res.innerHTML = `<span class="rb-pastille ambre"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(a.message || 'Colonnes incomplètes')}</span>`;
+            $('rbE4').classList.add('inactive'); $('rbLancer').disabled = true;
+            if (premiereFois) $('rbMappingZone').style.display = 'block';
+            return;
+        }
+        res.innerHTML = `<span class="rb-pastille bleu"><i class="fa-solid fa-list"></i> ${a.nb} opération${a.nb > 1 ? 's' : ''}</span>`
+            + `<span class="rb-pastille">du ${dateFr(a.date_min)} au ${dateFr(a.date_max)}</span>`
+            + `<span class="rb-pastille vert">Entrées ${fmt(a.entrees)}</span>`
+            + `<span class="rb-pastille rouge">Sorties ${fmt(a.sorties)}</span>`
+            + (a.solde_final !== null ? `<span class="rb-pastille">Solde final ${fmt(a.solde_final)}</span>` : '');
+        $('rbErreursLignes').innerHTML = a.nb_erreurs ? `${a.nb_erreurs} ligne(s) ignorée(s) : ` + a.erreurs.map(esc).join(' ') : '';
+        $('rbE3').classList.add('fait');
+        $('rbE4').classList.remove('inactive');
+        $('rbDu').value = a.du || '';
+        $('rbAu').value = a.au || '';
+        $('rbSolde').value = a.solde_final !== null ? String(a.solde_final).replace('.', ',') : '';
+        $('rbLancer').disabled = false;
+    }
+
+    $('rbForm').addEventListener('submit', () => {
+        const m = lireMapping();
+        $('rbMappingInputs').innerHTML = Object.entries(m).map(([k, v]) => `<input type="hidden" name="mapping[${k}]" value="${v === null ? '' : esc(v)}">`).join('');
+        $('rbLancer').disabled = true;
+        $('rbLancer').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Rapprochement en cours…';
+    });
+})();
+</script>
+@endif
 </body>
 </html>

@@ -23,6 +23,7 @@ class MenuLateral
     public const ONGLETS = [
         'pilotage'            => ['fa-rocket', 'Pilotage'],
         'traitement'          => ['fa-layer-group', 'Traitement'],
+        'immo_banque'         => ['fa-building-columns', 'Immo & Banque'],
         'analytique'          => ['fa-chart-line', 'Analytique'],
         'configuration'       => ['fa-book-bookmark', 'Paramétrage comptable'],
         'import_export'       => ['fa-right-left', 'Import / Export'],
@@ -54,6 +55,8 @@ class MenuLateral
             str_contains($t, 'création rapide') => 'creation_rapide',
             str_contains($t, 'gestion des tâches'),
             str_contains($t, 'validation') => 'tasks',
+            str_contains($t, 'immobilisations'),
+            str_contains($t, 'rapprochement') => 'immo_banque',
             str_contains($t, 'traitement') => 'traitement',
             str_contains($t, 'analytique') => 'analytique',
             str_contains($t, 'administration interne') => 'admin_interne',

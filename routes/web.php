@@ -257,6 +257,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::post('/immobilisations/generer-dotations', [ImmobilisationController::class, 'genererDotations'])->name('immobilisations.generer_dotations');
     Route::get('/immobilisations/{id}/tableau', [ImmobilisationController::class, 'exportTableau'])->name('immobilisations.export_tableau');
     Route::post('/immobilisations/{id}/ceder', [ImmobilisationController::class, 'ceder'])->name('immobilisations.ceder');
+    Route::post('/immobilisations/{id}/recalculer-plan', [ImmobilisationController::class, 'recalculerPlan'])->name('immobilisations.recalculer_plan');
 
     // ***************** ROUTES PROFIL & PARAMETRES *****************
     Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');
@@ -503,17 +504,17 @@ Route::get('/test-saisie-number', function() {
 
     // *****************ROUTE RAPPROCHEMENT BANCAIRE
     Route::prefix('rapprochement')->name('rapprochement.')->group(function () {
-        Route::get('/',                                       [RapprochementBancaireController::class, 'index'])                ->name('index');
-        Route::post('/',                                      [RapprochementBancaireController::class, 'store'])                ->name('store');
-        Route::get('/{id}',                                   [RapprochementBancaireController::class, 'show'])                 ->name('show');
-        Route::post('/{id}/import',                           [RapprochementBancaireController::class, 'importReleve'])         ->name('import');
-        Route::post('/{id}/analyser',                         [RapprochementBancaireController::class, 'analyser'])             ->name('analyser');
-        Route::post('/{id}/auto',                             [RapprochementBancaireController::class, 'autoRapprocher'])       ->name('auto');
-        Route::post('/{id}/pointage',                         [RapprochementBancaireController::class, 'savePointage'])         ->name('pointage.save');
-        Route::delete('/{id}/pointage/{pointageId}',          [RapprochementBancaireController::class, 'deletePointage'])       ->name('pointage.delete');
-        Route::post('/{id}/enregistrer',                      [RapprochementBancaireController::class, 'enregistrer'])          ->name('enregistrer');
-        Route::post('/{id}/ecriture',                         [RapprochementBancaireController::class, 'genererEcriture'])      ->name('ecriture');
-        Route::get('/{id}/ecritures-disponibles',             [RapprochementBancaireController::class, 'getEcrituresDisponibles'])->name('ecritures_disponibles');
+        Route::get('/',                         [RapprochementBancaireController::class, 'index'])    ->name('index');
+        Route::post('/fichier',                 [RapprochementBancaireController::class, 'fichier'])  ->name('fichier');
+        Route::post('/apercu',                  [RapprochementBancaireController::class, 'apercu'])   ->name('apercu');
+        Route::post('/lancer',                  [RapprochementBancaireController::class, 'lancer'])   ->name('lancer');
+        Route::get('/{id}',                     [RapprochementBancaireController::class, 'show'])     ->whereNumber('id')->name('show');
+        Route::post('/{id}/pointer',            [RapprochementBancaireController::class, 'pointer'])  ->whereNumber('id')->name('pointer');
+        Route::delete('/{id}/pointage/{pointage}', [RapprochementBancaireController::class, 'depointer'])->whereNumber('id')->name('depointer');
+        Route::post('/{id}/relancer',           [RapprochementBancaireController::class, 'relancer']) ->whereNumber('id')->name('relancer');
+        Route::post('/{id}/solde',              [RapprochementBancaireController::class, 'solde'])    ->whereNumber('id')->name('solde');
+        Route::get('/{id}/export/{format}',     [RapprochementBancaireController::class, 'export'])   ->whereNumber('id')->whereIn('format', ['pdf', 'excel'])->name('export');
+        Route::delete('/{id}',                  [RapprochementBancaireController::class, 'destroy'])  ->whereNumber('id')->name('destroy');
     });
 
     // *****************ROUTE GESTION DE LA TRESORERIE
