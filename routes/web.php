@@ -143,6 +143,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/mon-espace/company/{id}/generate-code', [App\Http\Controllers\AccountantSpaceController::class, 'generateCode'])->name('accountant.space.generate_code');
     Route::post('/mon-espace/bulk-generate-codes', [App\Http\Controllers\AccountantSpaceController::class, 'bulkGenerateCodes'])->name('accountant.space.bulk_generate');
     Route::delete('/mon-espace/company/{id}', [App\Http\Controllers\AccountantSpaceController::class, 'destroyCompany'])->name('accountant.space.company.destroy');
+    Route::post('/mon-espace/corbeille/{id}/restaurer', [App\Http\Controllers\AccountantSpaceController::class, 'restaurerCompany'])->whereNumber('id')->name('accountant.space.corbeille.restaurer');
+    Route::delete('/mon-espace/corbeille/{id}', [App\Http\Controllers\AccountantSpaceController::class, 'supprimerDefinitivementCompany'])->whereNumber('id')->name('accountant.space.corbeille.supprimer');
     Route::post('/mon-espace/mot-de-passe', [App\Http\Controllers\AccountantSpaceController::class, 'updatePassword'])->name('accountant.space.password');
     
     // Chat & Discussions
@@ -262,7 +264,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::put('/settings/account', [UserController::class, 'updateAccount'])->name('user.settings.account');
     Route::put('/settings/password', [UserController::class, 'updatePassword'])->name('user.settings.password');
     Route::post('/settings/avatar', [UserController::class, 'updateAvatar'])->name('user.settings.avatar');
-    Route::post('/ui/toggle-sidebar', [App\Http\Controllers\UserSessionController::class, 'toggleSidebarSection'])->name('ui.toggle_sidebar');
+    Route::get('/profile/photo', [UserController::class, 'photo'])->name('user.profile.photo');
+    Route::post('/profile/sessions/fermer-les-autres', [UserController::class, 'deconnecterAutresSessions'])->name('user.profile.sessions.fermer');
 
     // ROUTES NOTIFICATIONS INTERNES
     Route::get('/notifications', [App\Http\Controllers\InternalNotificationController::class, 'index'])->name('notifications.index');
@@ -281,7 +284,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/guide/comptable', [App\Http\Controllers\GuideController::class, 'comptable'])->name('guide.comptable');
 
     // *****************ROUTE GESTION DE COMPANY
-    Route::get('/compagny_information', [CompanyController::class, 'index'])->name('compagny_information');
+    // La fiche entreprise vit désormais dans Paramètres (onglet Entreprise).
+    Route::get('/compagny_information', fn () => redirect()->route('user.settings', ['onglet' => 'entreprise']))->name('compagny_information');
     Route::put('/compagny_information/{company}', [CompanyController::class, 'update'])->name('compagny_information.update');
     Route::get('/compagny_information/{id}/logo', [CompanyController::class, 'logo'])->name('compagny_information.logo');
 
@@ -594,21 +598,22 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             ->name('switch')
             ->middleware('permission:admin.switch');
 
-        // Configuration Entreprise (Modèles & Hub)
+        // Paramétrage comptable (modèles de plan, tiers, journaux)
         // Règle NB4 : la configuration d'entreprise est réservée à l'administrateur
         // (principal ou habilité) — jamais accessible à un comptable par URL directe.
-        Route::prefix('config')->middleware('permission:admin.config.hub')->group(function() {
-            // Routes avec préfixe de nom 'admin.' (déjà préfixé par le groupe parent)
-            Route::post('/import-accounts', [App\Http\Controllers\Admin\AdminConfigController::class, 'importAccounts'])->name('import_accounts');
-            Route::post('/import-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'importTiers'])->name('import_tiers');
-            Route::post('/import-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'importJournals'])->name('import_journals');
+        Route::prefix('config')->group(function() {
+            // Routes avec préfixe de nom 'admin.' (déjà préfixé par le groupe parent).
+            // Chaque import relève de la page qui le propose.
+            Route::post('/import-accounts', [App\Http\Controllers\Admin\AdminConfigController::class, 'importAccounts'])->name('import_accounts')->middleware('permission:admin.config.plan_comptable');
+            Route::post('/import-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'importTiers'])->name('import_tiers')->middleware('permission:admin.config.plan_tiers');
+            Route::post('/import-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'importJournals'])->name('import_journals')->middleware('permission:admin.config.journals');
         });
 
         // Seule l'habilitation de chaque page fait foi : ni le role du compte,
         // ni le fait d'etre responsable du dossier n'ajoutent de verrou.
         Route::prefix('config')->name('config.')->group(function() {
-            Route::get('/hub', [App\Http\Controllers\Admin\AdminConfigController::class, 'hub'])
-                ->name('hub')->middleware('permission:admin.config.hub');
+            // L'ancien « Dossier de Configuration » : sa liaison est dans Paramètres.
+            Route::get('/hub', fn () => redirect()->route('user.settings', ['onglet' => 'liaison']))->name('hub');
             Route::get('/plan-comptable', [App\Http\Controllers\Admin\AdminConfigController::class, 'planComptable'])
                 ->name('plan_comptable')->middleware('permission:admin.config.plan_comptable');
             Route::get('/plan-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'planTiers'])

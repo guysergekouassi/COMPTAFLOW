@@ -15,8 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
  * /admin/habilitations et modifier des droits). Ce middleware applique la même
  * règle côté serveur.
  *
- * Usage : ->middleware('permission:admin.config.hub')
- *         ->middleware('permission:admin.config.hub,admin.config.plan_comptable')
+ * Usage : ->middleware('permission:admin.config.journals')
+ *         ->middleware('permission:admin.config.journals,admin.config.plan_comptable')
  *         (accès accordé si l'utilisateur possède AU MOINS UNE des clés)
  *
  * Les clés correspondent à celles de config/accounting_permissions.php.

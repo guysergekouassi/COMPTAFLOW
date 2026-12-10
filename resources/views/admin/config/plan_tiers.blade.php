@@ -1,3 +1,8 @@
+{{-- Sans déclaration de type, le navigateur passait en mode « quirks » : le corps de page
+     devenait lui-même la zone de défilement et la page longue ne défilait plus. --}}
+<!DOCTYPE html>
+<html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
+
 @include('components.head')
 
 <style>

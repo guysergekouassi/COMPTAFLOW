@@ -33,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // Garde-fou : en production, jamais de trace technique à l'écran, même
+        // si APP_DEBUG est resté à true par erreur dans le .env du serveur.
+        if ($this->app->environment('production') && config('app.debug')) {
+            config(['app.debug' => false]);
+        }
 
         View::composer('components.sidebar', function ($view) {
             if (Auth::check()) {

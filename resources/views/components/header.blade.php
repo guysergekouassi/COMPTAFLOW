@@ -534,21 +534,6 @@
                     <span>Guide d'utilisation</span>
                 </a>
 
-                @php
-                    $canSeeAdminOptions = auth()->user()->isAdmin() || 
-                                          auth()->user()->isSuperAdmin() ||
-                                          auth()->user()->hasPermission('admin.config.hub') || 
-                                          auth()->user()->hasPermission('user_management');
-                    $isAdminHidden = session('sidebar_admin_hidden', false);
-                @endphp
-
-                @if($canSeeAdminOptions)
-                <a href="javascript:void(0)" class="dropdown-link" onclick="toggleSidebarSection('admin')">
-                    <i class="fa-solid {{ $isAdminHidden ? 'fa-eye' : 'fa-eye-slash' }}"></i>
-                    <span>{{ $isAdminHidden ? 'Afficher les options' : 'Masquer les options' }}</span>
-                </a>
-                @endif
-
                 <div class="h-px bg-slate-100 my-1"></div>
                 <a href="#" class="dropdown-link logout" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                     <i class="fa-solid fa-sign-out-alt"></i>
@@ -582,24 +567,6 @@ document.addEventListener('click', function(event) {
         menu.classList.remove('show');
     }
 });
-
-function toggleSidebarSection(section) {
-    fetch("{{ route('ui.toggle_sidebar') }}", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ section: section })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            window.location.reload();
-        }
-    })
-    .catch(error => console.error('Error:', error));
-}
 
 // Compteur de la cloche : au chargement puis toutes les 20 s (nouveaux messages
 // visibles sur toutes les pages, sans rechargement).
