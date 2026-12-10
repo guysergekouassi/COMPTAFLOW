@@ -13,7 +13,6 @@ use App\Models\ExerciceComptable;
 use App\Models\ImportStaging;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Str;
@@ -4662,193 +4661,223 @@ class AdminConfigController extends Controller
 
     /**
      * Module d'Exportation - Traitement de la génération
+     *
+     * Formats : Excel (.xlsx), CSV (;) et Texte (.txt, tabulations). Les
+     * colonnes reprennent celles de l'import : un fichier exporté se
+     * réimporte tel quel. Pour les écritures, le format Texte est celui des
+     * logiciels comptables (date JJMMAA, sans en-tête, N° plan analytique et
+     * N° section, une ligne analytique sous chaque ligne ventilée).
      */
     public function exportProcess(Request $request)
     {
-        $type = $request->input('type'); // plan_comptable, plan_tiers, journals, ecritures
-        $format = $request->input('format'); // excel, csv, sage, fec
-        $user = Auth::user();
+        $type = (string) $request->input('type');
+        $format = (string) $request->input('format', 'excel');
+        if ($format === 'sage') {
+            $format = 'txt'; // ancienne valeur du format Texte
+        }
+        if (!in_array($type, ['plan_comptable', 'plan_tiers', 'journals', 'ecritures'], true)
+            || !in_array($format, ['excel', 'csv', 'txt'], true)) {
+            return redirect()->back()->with('error', "Type d'export ou format inconnu.");
+        }
 
-        // Récupération des données selon le type
-        $data = [];
-        $filename = "export_" . $type . "_" . date('Ymd_His');
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+        $enTetes = [];
+        $lignes = [];
+        $sansEnTete = false;
+        $nom = [
+            'plan_comptable' => 'plan_comptable', 'plan_tiers' => 'plan_tiers',
+            'journals' => 'journaux', 'ecritures' => 'ecritures',
+        ][$type];
 
         switch ($type) {
             case 'plan_comptable':
-                $data = PlanComptable::where('company_id', session('current_company_id', $user->company_id))->orderBy('numero_de_compte')->get();
-                $headers = ['numero_de_compte', 'intitule'];
-                $callback = function($file) use ($data) {
-                    foreach ($data as $row) {
-                        fwrite($file, implode(';', [
-                            str_replace('"', '', $row->numero_de_compte),
-                            str_replace('"', '', $row->intitule),
-                        ]) . "\r\n");
-                    }
-                };
+                $enTetes = ['Numéro de compte', 'Intitulé du compte'];
+                foreach (PlanComptable::where('company_id', $companyId)->orderBy('numero_de_compte')->get() as $c) {
+                    $lignes[] = [(string) $c->numero_de_compte, (string) $c->intitule];
+                }
                 break;
 
             case 'plan_tiers':
-                // Colonnes identiques à l'import : numero_de_tiers, intitule, type_de_tiers, compte_general
-                $data = PlanTiers::with('compte')->where('company_id', session('current_company_id', $user->company_id))->orderBy('numero_de_tiers')->get();
-                $headers = [
-                    'numero_de_tiers',
-                    'intitule',
-                    'type_de_tiers',
-                    'compte_general',
-                ];
-                $callback = function($file) use ($data) {
-                    foreach ($data as $row) {
-                        fwrite($file, implode(';', [
-                            str_replace('"', '', $row->numero_de_tiers),
-                            str_replace('"', '', $row->intitule),
-                            str_replace('"', '', $row->type_de_tiers ?? ''),
-                            // Numéro de compte (pas l'ID FK) pour permettre la réimportation
-                            str_replace('"', '', $row->compte?->numero_de_compte ?? ''),
-                        ]) . "\r\n");
-                    }
-                };
+                $enTetes = ['N° tiers', 'Intitulé', 'Type', 'Compte général'];
+                foreach (PlanTiers::with('compte')->where('company_id', $companyId)->orderBy('numero_de_tiers')->get() as $t) {
+                    $lignes[] = [(string) $t->numero_de_tiers, (string) $t->intitule, (string) ($t->type_de_tiers ?? ''), (string) ($t->compte?->numero_de_compte ?? '')];
+                }
                 break;
 
             case 'journals':
-                $data = CodeJournal::with('account')->where('company_id', session('current_company_id', $user->company_id))->orderBy('code_journal')->get();
-                $headers = ['code_journal', 'intitule', 'type', 'compte_de_tresorerie'];
-                $callback = function($file) use ($data) {
-                    foreach ($data as $row) {
-                        fwrite($file, implode(';', [
-                            str_replace('"', '', $row->code_journal),
-                            str_replace('"', '', $row->intitule),
-                            str_replace('"', '', $row->type ?? ''),
-                            str_replace('"', '', $row->account?->numero_de_compte ?? ''),
-                        ]) . "\r\n");
-                    }
-                };
+                $enTetes = ['Code journal', 'Intitulé', 'Type', 'Compte de trésorerie'];
+                foreach (CodeJournal::with('account')->where('company_id', $companyId)->orderBy('code_journal')->get() as $j) {
+                    $lignes[] = [(string) $j->code_journal, (string) $j->intitule, (string) ($j->type ?? ''), (string) ($j->account?->numero_de_compte ?? '')];
+                }
                 break;
 
             case 'ecritures':
                 $query = EcritureComptable::with(['planComptable', 'planTiers', 'codeJournal'])
-                    ->where('company_id', session('current_company_id', $user->company_id));
+                    ->where('company_id', $companyId);
 
-                if ($request->input('status') == 'validated') {
+                // Période : l'exercice en cours, ou les dates choisies.
+                $exerciceId = session('current_exercice_id');
+                $exercice = $exerciceId ? ExerciceComptable::where('company_id', $companyId)->find($exerciceId) : null;
+                if ($request->input('periode') === 'custom') {
+                    $du = $this->dateSaisie($request->input('date_debut'));
+                    $au = $this->dateSaisie($request->input('date_fin'));
+                    if (!$du || !$au || $du > $au) {
+                        return redirect()->back()->with('error', 'Indiquez une période valide (du … au …, au format jj/mm/aaaa).');
+                    }
+                    $query->whereBetween('date', [$du, $au]);
+                    $nom .= '_' . str_replace('-', '', $du) . '_' . str_replace('-', '', $au);
+                } elseif ($exercice) {
+                    $query->where('exercices_comptables_id', $exercice->id);
+                    $nom .= '_' . Str::slug($exercice->intitule, '_');
+                }
+
+                if ($request->input('status', 'validated') === 'validated') {
                     $query->where('statut', 'approved');
                 }
-
-                if ($request->input('journal') && $request->input('journal') != 'all') {
-                    $query->where('code_journal_id', $request->input('journal'));
+                if ($request->filled('journal') && $request->input('journal') !== 'all') {
+                    $journal = CodeJournal::where('company_id', $companyId)->find($request->input('journal'));
+                    if (!$journal) {
+                        return redirect()->back()->with('error', "Ce journal n'appartient pas à l'entreprise.");
+                    }
+                    $query->where('code_journal_id', $journal->id);
+                    $nom .= '_' . Str::slug($journal->code_journal, '_');
                 }
 
-                $data = $query->orderBy('date')->orderBy('n_saisie')->get();
+                $ecritures = $query->orderBy('date')->orderBy('n_saisie')->orderBy('id')->get();
+                $avecAnalytique = $request->boolean('analytique', $format === 'txt');
+                $ventilations = $avecAnalytique
+                    ? \App\Models\VentilationAnalytique::with('section.axe')->whereIn('ecriture_id', $ecritures->pluck('id'))->orderBy('id')->get()->groupBy('ecriture_id')
+                    : collect();
 
-                if ($format == 'fec') {
-                    $headers = ['JournalCode', 'JournalLib', 'EcritureNum', 'EcritureDate', 'CompteNum', 'CompteLib', 'CompAuxNum', 'CompAuxLib', 'PieceRef', 'PieceDate', 'EcritureLib', 'Debit', 'Credit', 'EcritureLet', 'DateLet', 'ValidDate', 'Montantdevise', 'Idevise'];
-                    $callback = function($file) use ($data) {
-                        foreach ($data as $row) {
-                            fputcsv($file, [
-                                $row->codeJournal?->code_journal ?? '',
-                                $row->codeJournal?->intitule ?? '',
-                                $row->id,
-                                $row->date ? Carbon::parse($row->date)->format('Ymd') : '',
-                                $row->planComptable?->numero_de_compte ?? '',
-                                $row->planComptable?->intitule ?? '',
-                                $row->planTiers?->numero_de_tiers ?? '',
-                                $row->planTiers?->intitule ?? '',
-                                $row->reference_piece ?? '',
-                                $row->date ? Carbon::parse($row->date)->format('Ymd') : '',
-                                $row->description_operation,
-                                number_format($row->debit, 2, ',', ''),
-                                number_format($row->credit, 2, ',', ''),
-                                '', '',
-                                $row->updated_at?->format('Ymd') ?? '',
-                                '', ''
-                            ], "\t");
-                        }
-                    };
-                    $filename .= ".txt";
-                    $contentType = 'text/plain';
-                } elseif ($format == 'sage') {
-                    $headers = [];
-                    $callback = function($file) use ($data) {
-                        foreach ($data as $row) {
-                            $line = implode("\t", [
-                                $row->date ? Carbon::parse($row->date)->format('dmy') : '',
-                                $row->codeJournal?->code_journal ?? '',
-                                $row->planComptable?->numero_de_compte ?? '',
-                                '',
-                                $row->reference_piece ?? '',
-                                $row->description_operation,
-                                $row->debit > 0 ? 'D' : 'C',
-                                number_format(max($row->debit, $row->credit), 2, '.', '')
-                            ]);
-                            fwrite($file, $line . "\r\n");
-                        }
-                    };
-                    $filename .= ".txt";
-                    $contentType = 'text/plain';
-                } else {
-                    // Colonnes dans l'ordre exact de l'import écritures :
-                    // n_saisie_user (numéro de saisie utilisateur), code_journal, date_ecriture,
-                    // numero_de_compte, numero_de_tiers, piece_ref, libelle, debit, credit
-                    $headers = [
-                        'n_saisie',
-                        'code_journal',
-                        'date_ecriture',
-                        'numero_de_compte',
-                        'numero_de_tiers',
-                        'piece_ref',
-                        'libelle',
-                        'debit',
-                        'credit',
+                // Colonnes du format standard de l'import (A → K).
+                $enTetes = ['Date', 'N° saisie', 'Journal', 'Référence', 'Compte', 'Libellé', 'Débit', 'Crédit', 'Tiers', 'N° plan analytique', 'N° section'];
+                $sansEnTete = $format === 'txt';
+                foreach ($ecritures as $e) {
+                    $base = [
+                        $e->date ? Carbon::parse($e->date) : null,
+                        (string) ($e->n_saisie_user ?: $e->n_saisie),
+                        (string) ($e->codeJournal?->code_journal ?? ''),
+                        (string) ($e->reference_piece ?? ''),
+                        (string) ($e->planComptable?->numero_de_compte ?? ''),
+                        (string) ($e->description_operation ?? ''),
                     ];
-                    $callback = function($file) use ($data) {
-                        foreach ($data as $row) {
-                            fwrite($file, implode(';', [
-                                str_replace('"', '', $row->n_saisie_user ?? $row->n_saisie ?? ''),
-                                str_replace('"', '', $row->codeJournal?->code_journal ?? ''),
-                                $row->date ? Carbon::parse($row->date)->format('dmy') : '',
-                                str_replace('"', '', $row->planComptable?->numero_de_compte ?? ''),
-                                str_replace('"', '', $row->planTiers?->numero_de_tiers ?? ''),
-                                str_replace('"', '', $row->reference_piece ?? ''),
-                                str_replace('"', '', $row->description_operation ?? ''),
-                                str_replace('"', '', $row->debit ?? 0),
-                                str_replace('"', '', $row->credit ?? 0),
-                            ]) . "\r\n");
-                        }
-                    };
+                    $lignes[] = array_merge($base, [(float) $e->debit, (float) $e->credit, (string) ($e->planTiers?->numero_de_tiers ?? ''), $avecAnalytique ? '0' : '', '']);
+                    foreach ($ventilations->get($e->id, collect()) as $v) {
+                        $montant = (float) $v->montant;
+                        $lignes[] = array_merge($base, [
+                            (float) $e->debit > 0 ? $montant : 0.0,
+                            (float) $e->debit > 0 ? 0.0 : $montant,
+                            '',
+                            (string) ($v->section?->axe?->code ?? ''),
+                            (string) ($v->section?->code ?? ''),
+                        ]);
+                    }
                 }
                 break;
         }
 
-        $extension = ($format == 'excel' || $format == 'csv') ? '.csv' : '';
-        if (!empty($extension)) {
-            $filename .= $extension;
+        $nomFichier = 'export_' . $nom . '_' . date('Ymd_His');
+
+        if ($format === 'excel') {
+            return $this->exportExcel($enTetes, $lignes, $nomFichier . '.xlsx', $type === 'ecritures' ? 'Écritures' : 'Export');
         }
 
-        $headers_res = [
-            "Content-type"        => $contentType ?? 'text/csv',
-            "Content-Disposition" => "attachment; filename=$filename",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        ];
+        $separateur = $format === 'txt' ? "\t" : ';';
+        $texte = '';
+        if (!$sansEnTete) {
+            $texte .= implode($separateur, $enTetes) . "\r\n";
+        }
+        foreach ($lignes as $ligne) {
+            $cellules = array_map(function ($v, $i) use ($format, $type) {
+                if ($v instanceof Carbon) {
+                    return $format === 'txt' ? $v->format('dmy') : $v->format('d/m/Y');
+                }
+                if (is_float($v)) {
+                    return $this->montantTexte($v);
+                }
 
-        return new StreamedResponse(function() use ($headers, $callback, $format) {
-            $file = fopen('php://output', 'w');
+                return str_replace(["\t", "\r", "\n", ';'], [' ', ' ', ' ', ','], (string) $v);
+            }, $ligne, array_keys($ligne));
+            $texte .= implode($separateur, $cellules) . "\r\n";
+        }
 
-            if ($format != 'sage' && $format != 'fec') {
-                fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-            }
+        if ($format === 'txt') {
+            // Fichier texte ANSI, comme les exports des logiciels comptables.
+            $contenu = mb_convert_encoding($texte, 'Windows-1252', 'UTF-8');
+            $typeMime = 'text/plain; charset=windows-1252';
+            $nomFichier .= '.txt';
+        } else {
+            $contenu = "\xEF\xBB\xBF" . $texte; // BOM : Excel lit les accents
+            $typeMime = 'text/csv; charset=UTF-8';
+            $nomFichier .= '.csv';
+        }
 
-            if (!empty($headers)) {
-                $separator = ($format == 'fec') ? "\t" : ';';
-                if ($format == 'fec') {
-                    fputcsv($file, $headers, $separator);
+        return response($contenu, 200, [
+            'Content-Type' => $typeMime,
+            'Content-Disposition' => 'attachment; filename="' . $nomFichier . '"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /** Un vrai classeur .xlsx : en-tête en gras, dates et montants typés. */
+    private function exportExcel(array $enTetes, array $lignes, string $nomFichier, string $titre)
+    {
+        $classeur = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $feuille = $classeur->getActiveSheet();
+        $feuille->setTitle(mb_substr($titre, 0, 31));
+        $feuille->fromArray($enTetes, null, 'A1');
+        $derniere = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(max(1, count($enTetes)));
+        $feuille->getStyle("A1:{$derniere}1")->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $feuille->getStyle("A1:{$derniere}1")->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('1E40AF');
+
+        foreach ($lignes as $i => $ligne) {
+            $r = $i + 2;
+            foreach (array_values($ligne) as $j => $v) {
+                $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($j + 1);
+                if ($v instanceof Carbon) {
+                    $feuille->setCellValue("$col$r", ExcelDate::PHPToExcel($v->copy()->startOfDay()));
+                    $feuille->getStyle("$col$r")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+                } elseif (is_float($v)) {
+                    $feuille->setCellValue("$col$r", $v);
+                    $feuille->getStyle("$col$r")->getNumberFormat()->setFormatCode('#,##0.##');
                 } else {
-                    fwrite($file, implode($separator, $headers) . "\r\n");
+                    // Texte explicite : les numéros de compte gardent leurs zéros.
+                    $feuille->setCellValueExplicit("$col$r", (string) $v, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
                 }
             }
+        }
+        foreach (range(1, count($enTetes)) as $j) {
+            $feuille->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($j))->setAutoSize(true);
+        }
+        $feuille->freezePane('A2');
 
-            $callback($file);
-            fclose($file);
-        }, 200, $headers_res);
+        $chemin = tempnam(sys_get_temp_dir(), 'cfx');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($classeur))->save($chemin);
+
+        return response()->download($chemin, $nomFichier, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /** 185609 → « 185609 », 12.5 → « 12,50 » (lu par l'import et par Excel). */
+    private function montantTexte(float $montant): string
+    {
+        return floor($montant) == $montant ? number_format($montant, 0, '', '') : number_format($montant, 2, ',', '');
+    }
+
+    /** « 31/01/2026 », « 31012026 » ou « 2026-01-31 » → « 2026-01-31 ». */
+    private function dateSaisie($valeur): ?string
+    {
+        $v = trim((string) $valeur);
+        if (preg_match('/^(\d{2})\/?(\d{2})\/?(\d{4})$/', $v, $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return "$m[3]-$m[2]-$m[1]";
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return $v;
+        }
+
+        return null;
     }
     /**
      * Génère un numéro de saisie global séquentiel au format ECR_000000000001
