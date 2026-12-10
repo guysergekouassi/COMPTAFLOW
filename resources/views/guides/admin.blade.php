@@ -348,23 +348,23 @@
             <div class="guide-section" id="equipe">
                 <h2>4. Gestion d'Équipe</h2>
                 
-                <h3>4.1 Équipe & Permissions</h3>
-                <p><strong>Accès :</strong> Menu → Gouvernance → Équipe & Permissions</p>
-                <p>Gérez tous les utilisateurs de votre entreprise.</p>
+                <h3>4.1 Équipe & accès</h3>
+                <p><strong>Accès :</strong> Menu → Gouvernance → Équipe & accès (onglets Membres, Habilitations, Ajouter un utilisateur)</p>
+                <p>Gérez les utilisateurs de l'entreprise ouverte : seules ses propres personnes y apparaissent.</p>
                 
                 <h4>Créer un utilisateur</h4>
-                <p><span class="step-badge">Étape 1</span> Cliquez sur "Créer Comptable" ou "Créer Administrateur"</p>
+                <p><span class="step-badge">Étape 1</span> Ouvrez l'onglet « Ajouter un utilisateur » et choisissez le type : Administrateur, Admin secondaire ou Comptable / collaborateur</p>
                 <p><span class="step-badge">Étape 2</span> Remplissez les informations :</p>
                 <ul>
                     <li>Nom complet</li>
                     <li>Email (identifiant de connexion)</li>
                     <li>Mot de passe initial</li>
-                    <li>Rôle (Comptable ou Admin secondaire)</li>
+                    <li>Habilitations (admin secondaire ou collaborateur). Le compte est rattaché à l'entreprise ouverte.</li>
                 </ul>
                 <p><span class="step-badge">Étape 3</span> Enregistrez</p>
                 
-                <h3>4.2 Modification des Habilitations</h3>
-                <p><strong>Accès :</strong> Menu → Gouvernance → Modification Habilitation</p>
+                <h3>4.2 Habilitations</h3>
+                <p><strong>Accès :</strong> Menu → Gouvernance → Équipe & accès → onglet Habilitations</p>
                 <p>Personnalisez les permissions de chaque utilisateur.</p>
                 
                 <h4>Modifier les permissions</h4>
@@ -540,8 +540,8 @@
                 </ul>
                 <p><span class="step-badge">Étape 3</span> Enregistrez</p>
                 
-                <h3>7.3 Switch Comptabilité</h3>
-                <p><strong>Accès :</strong> Menu → Gouvernance → Switch Comptabilité</p>
+                <h3>7.3 Changer de comptabilité</h3>
+                <p><strong>Accès :</strong> Mon Espace → Mes entreprises</p>
                 <p>Basculez entre différentes comptabilités si vous en gérez plusieurs.</p>
                 
                 <h3>7.4 Créer une Sous-Entreprise</h3>

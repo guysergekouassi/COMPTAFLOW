@@ -28,7 +28,6 @@ class MenuLateral
         'import_export'       => ['fa-right-left', 'Import / Export'],
         'gouvernance'         => ['fa-sitemap', 'Gouvernance'],
         'tasks'               => ['fa-list-check', 'Gestion des Tâches'],
-        'fusion'              => ['fa-bolt', 'Fusion & Démarrage'],
         'correction_ecriture' => ['fa-screwdriver-wrench', 'Correction Écriture'],
         'admin_interne'       => ['fa-user-tie', 'Administration Interne'],
     ];
@@ -51,7 +50,6 @@ class MenuLateral
             str_contains($t, 'import / export'),
             str_contains($t, 'importation'),
             str_contains($t, 'exportation') => 'import_export',
-            str_contains($t, 'fusion') => 'fusion',
             str_contains($t, 'gouvernance') && !str_contains($t, 'rapide') => 'gouvernance',
             str_contains($t, 'création rapide') => 'creation_rapide',
             str_contains($t, 'gestion des tâches'),

@@ -163,7 +163,7 @@
                 <span>Créer Administrateur</span>
             </a>
 
-            <a href="{{ route('admin.secondary_admins.create') }}" class="menu-link-new {{ request()->routeIs('admin.secondary_admins.create') ? 'active' : '' }}">
+            <a href="{{ route('superadmin.secondary.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.secondary.create') ? 'active' : '' }}">
                 <i class="fa-solid fa-user-check"></i>
                 <span>Créer administrateur secondaire</span>
             </a>

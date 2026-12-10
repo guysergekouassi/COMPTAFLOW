@@ -289,18 +289,27 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::put('/compagny_information/{company}', [CompanyController::class, 'update'])->name('compagny_information.update');
     Route::get('/compagny_information/{id}/logo', [CompanyController::class, 'logo'])->name('compagny_information.logo');
 
-    // *****************ROUTE GESTION DES USERS
-    // Réservé aux habilités « Équipe & Permissions » : ces routes créent, modifient
-    // (rôle + habilitations) et suppriment des comptes. Elles n'étaient protégées
-    // que par 'auth'. Dans une comptabilité, seule l'habilitation fait foi.
+    // *****************ÉQUIPE & ACCÈS (Gouvernance)
+    // Une seule page à onglets : Membres (user_management), Habilitations
+    // (admin.habilitations.index), Ajouter un utilisateur (admin.admins.create).
+    // Tout est limité à l'entreprise ouverte (App\Support\EquipeDossier).
+    Route::get('/user_management', [App\Http\Controllers\Admin\EquipeController::class, 'index'])
+        ->name('user_management')->middleware('permission:user_management,admin.habilitations.index,admin.admins.create');
     Route::middleware('permission:user_management')->group(function () {
-        Route::post('/users', [UserController::class, 'store'])->name('users.store');
-        Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
-        Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::put('/users/{id}', [App\Http\Controllers\Admin\EquipeController::class, 'modifier'])->name('users.update');
+        Route::delete('/users/{id}', [App\Http\Controllers\Admin\EquipeController::class, 'supprimer'])->name('users.destroy');
     });
-    Route::get('/user_management', [UserController::class, 'stat_online'])
-        ->name('user_management')->middleware('permission:user_management');
+    Route::middleware('permission:admin.admins.create')->group(function () {
+        Route::post('/admin/admins', [App\Http\Controllers\Admin\EquipeController::class, 'store'])->name('admin.admins.store');
+        Route::post('/users', [App\Http\Controllers\Admin\EquipeController::class, 'store'])->name('users.store');
+    });
+    Route::put('/admin/habilitations/{user}', [App\Http\Controllers\Admin\EquipeController::class, 'updateHabilitations'])
+        ->name('admin.habilitations.update')->middleware('permission:admin.habilitations.index');
+    // Anciennes adresses, regroupées dans « Équipe & accès ».
+    Route::redirect('/admin/habilitations', '/user_management?onglet=habilitations')->name('admin.habilitations.index');
+    Route::redirect('/admin/admins/create', '/user_management?onglet=ajouter')->name('admin.admins.create');
+    Route::redirect('/admin/users/create', '/user_management?onglet=ajouter');
+    Route::redirect('/admin/secondary-admins/create', '/user_management?onglet=ajouter&type=admin_secondaire');
 
 
     //api route gemini 
@@ -585,7 +594,8 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
         // Contrôle d'Accès
         Route::middleware('permission:admin.access')->group(function () {
             Route::get('/access-control', [App\Http\Controllers\Admin\AccessController::class, 'index'])->name('access');
-            Route::post('/access/toggle-user/{id}', [App\Http\Controllers\Admin\AccessController::class, 'toggleUser'])->name('access.toggle_user');
+            Route::post('/access/{id}/{action}', [App\Http\Controllers\Admin\AccessController::class, 'action'])
+                ->whereNumber('id')->name('access.action');
         });
 
         // Performance (Tableau de bord Admin)
@@ -593,10 +603,8 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             ->name('performance')
             ->middleware('permission:admin.performance');
 
-        // Switch Comptabilité (Nouvelle Route)
-        Route::get('/switch', [App\Http\Controllers\Admin\SwitchController::class, 'index'])
-            ->name('switch')
-            ->middleware('permission:admin.switch');
+        // « Switch Comptabilité » retiré : on change de comptabilité depuis Mon Espace.
+        Route::get('/switch', fn () => redirect()->route('accountant.space', ['page' => 'companies']));
 
         // Paramétrage comptable (modèles de plan, tiers, journaux)
         // Règle NB4 : la configuration d'entreprise est réservée à l'administrateur
@@ -876,20 +884,6 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/tasks/{task}/complete', [App\Http\Controllers\Admin\TaskController::class, 'markAsCompleted'])->name('tasks.complete');
         Route::delete('/tasks/{task}', [App\Http\Controllers\Admin\TaskController::class, 'destroy'])->name('tasks.destroy');
 
-        // Fusion (Sous-compagnies)
-        Route::middleware('permission:admin.fusion.index')->group(function () {
-            Route::get('/fusion', [App\Http\Controllers\Admin\FusionController::class, 'index'])->name('fusion.index');
-            Route::post('/fusion/run', [App\Http\Controllers\Admin\FusionController::class, 'run'])->name('fusion.run');
-            Route::post('/fusion/reset', [App\Http\Controllers\Admin\FusionController::class, 'reset'])->name('fusion.reset');
-        });
-
-        // Habilitations (Gouvernance) — écran le plus sensible de l'application :
-        // il permet d'accorder des droits. L'habilitation suffit ; le contrôleur
-        // interdit toujours de modifier ses propres droits.
-        Route::middleware('permission:admin.habilitations.index')->group(function () {
-            Route::get('/habilitations', [App\Http\Controllers\Admin\HabilitationController::class, 'index'])->name('habilitations.index');
-            Route::put('/habilitations/{user}', [App\Http\Controllers\Admin\HabilitationController::class, 'update'])->name('habilitations.update');
-        });
     });
 
     // Routes de context switching pour l'Admin
@@ -899,22 +893,7 @@ Route::middleware(['auth'])->group(function () {
     // middleware 'admin' ici — c'est la session qui porte l'admin d'origine).
     Route::get('/impersonate/leave', [UserController::class, 'leaveImpersonation'])->name('admin.leave_impersonation');
 
-    // --- Création de comptes et d'exercices : chaque écran suit son habilitation ---
-    // (NB : `POST /users` était déclaré une seconde fois ici, à l'identique de la
-    //  déclaration de la section "GESTION DES USERS". Doublon supprimé.)
-    Route::middleware('permission:admin.users.create')->group(function () {
-        Route::get('/admin/users/create', [UserController::class, 'create'])->name('admin.users.create');
-    });
-
-    Route::middleware('permission:admin.admins.create')->group(function () {
-        Route::get('/admin/admins/create', [UserController::class, 'createAdmin'])->name('admin.admins.create');
-        Route::post('/admin/admins', [UserController::class, 'storeAdmin'])->name('admin.admins.store');
-    });
-
-    Route::middleware('permission:admin.secondary_admins.create')->group(function () {
-        Route::get('/admin/secondary-admins/create', [UserController::class, 'createSecondaryAdmin'])->name('admin.secondary_admins.create');
-        Route::post('/admin/secondary-admins/store', [UserController::class, 'storeSecondaryAdmin'])->name('admin.secondary_admins.store');
-    });
+    // La création d'utilisateurs se fait dans « Équipe & accès » (onglet Ajouter).
 
     // Creation de sous-entreprise retiree : une comptabilite se cree depuis Mon Espace.
 
@@ -923,10 +902,6 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/admin/companies/create', [ComptaAccountController::class, 'create'])->name('compta.create');
         Route::post('/admin/companies', [ComptaAccountController::class, 'storeExercice'])->name('compta.store');
     });
-
-    // Impersonation : entrer dans le compte d'un collaborateur de l'équipe.
-    Route::get('/impersonate/{user}', [UserController::class, 'impersonate'])
-        ->name('admin.impersonate')->middleware('permission:user_management');
 });
 
 // **********************************************
