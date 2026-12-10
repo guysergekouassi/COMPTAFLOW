@@ -174,7 +174,7 @@ return [
             'user_management', 'admin.habilitations.index', 'admin.admins.create', 'admin.access', 'admin.audit',
             'admin.tasks.index', 'tasks.view_daily', 'admin.approvals',
         ],
-        'comptable' => [
+        'collaborateur' => [
             'compta.dashboard', 'notifications.index', 'modal_saisie_direct', 'accounting_entry_list', 'plan_tiers',
             'ecriture.rejected', 'brouillons.index', 'immobilisations.index',
             'accounting_ledger', 'accounting_balance', 'tasks.view_daily',
