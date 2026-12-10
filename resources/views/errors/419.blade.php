@@ -1,0 +1,1 @@
+@include('errors.gabarit', ['code' => 419, 'icone' => '⟳', 'titre' => 'Votre session a expiré', 'message' => "Par sécurité, la page est restée ouverte trop longtemps ou la connexion a été interrompue : l'envoi n'a pas été pris en compte.", 'conseil' => 'Rechargez la page, puis recommencez votre saisie.', 'recharger' => true])

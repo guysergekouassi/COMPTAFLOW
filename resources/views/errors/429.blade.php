@@ -1,0 +1,1 @@
+@include('errors.gabarit', ['code' => 429, 'icone' => '⏱', 'titre' => 'Trop de demandes', 'message' => 'Trop de demandes ont été envoyées en peu de temps. Patientez une minute puis réessayez.', 'recharger' => true])

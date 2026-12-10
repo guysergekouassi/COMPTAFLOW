@@ -64,6 +64,9 @@
     <script src="{{ asset('assets/vendor/js/helpers.js') }}"></script>
     <script src="{{ asset('assets/js/config.js') }}"></script>
 
+    {{-- Coupures réseau, session expirée, erreurs serveur : messages clairs partout. --}}
+    @include('components.connexion_instable')
+
     @vite(['resources/css/app.css'])
 
     <style>

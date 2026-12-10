@@ -33,6 +33,18 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (\Throwable $exception, \Illuminate\Http\Request $request) {
+            // Jeton expiré lors d'un appel AJAX : un message clair, en français,
+            // que la couche « connexion instable » affiche et sait traiter.
+            $jetonExpire = $exception instanceof \Illuminate\Session\TokenMismatchException
+                || ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+                    && $exception->getStatusCode() === 419);
+            if ($jetonExpire && $request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Votre session a expiré. Rechargez la page puis recommencez.',
+                    'code' => 'session_expiree',
+                ], 419);
+            }
+
             if (config('app.debug')) {
                 return null;
             }
