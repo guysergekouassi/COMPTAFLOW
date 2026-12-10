@@ -9,17 +9,22 @@ trait LogsActivity
 {
     public static function bootLogsActivity()
     {
+        // Le contenu créé est gardé dans le journal : « qui a créé quoi » se lit
+        // sans aller chercher l'objet, même s'il a changé depuis.
         static::created(function ($model) {
-            $model->logActivity('CREATE', "Création de " . class_basename($model) . " #{$model->id}");
+            $cree = $model->attributesToArray();
+            unset($cree['password'], $cree['remember_token']);
+            $model->logActivity('CREATE', 'Création de ' . \App\Models\ArchivedRecord::libelle($model), ['cree' => $cree]);
         });
 
         static::updated(function ($model) {
             $changes = $model->getChanges();
-            // Don't log if only timestamps changed
-            unset($changes['updated_at']);
+            // Les changements purement techniques (horodatage, présence en
+            // ligne, jeton de session) ne sont pas des actions de l'utilisateur.
+            unset($changes['updated_at'], $changes['is_online'], $changes['remember_token']);
             if (empty($changes)) return;
 
-            $model->logActivity('UPDATE', "Modification de " . class_basename($model) . " #{$model->id}", [
+            $model->logActivity('UPDATE', 'Modification de ' . \App\Models\ArchivedRecord::libelle($model), [
                 'old' => array_intersect_key($model->getOriginal(), $changes),
                 'new' => $changes
             ]);

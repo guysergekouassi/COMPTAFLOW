@@ -784,6 +784,21 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
 
             DB::commit();
 
+            // Journal d'activité : les écritures importées sont insérées en
+            // bloc, sans trace individuelle ; on note l'import lui-même.
+            try {
+                \App\Models\AuditLog::create([
+                    'user_id'     => $import->user_id,
+                    'company_id'  => $targetCompanyId,
+                    'action'      => 'IMPORT',
+                    'model_type'  => \App\Models\ImportStaging::class,
+                    'model_id'    => $import->id,
+                    'description' => sprintf('Importation de %d écriture(s) depuis le fichier « %s ».', $importedCount, $import->file_name ?? 'sans nom'),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning("IMPORT_JOB [{$this->importId}]: trace d'audit impossible : " . $e->getMessage());
+            }
+
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error("IMPORT_JOB [{$this->importId}]: " . $e->getMessage(), ['exception' => $e]);

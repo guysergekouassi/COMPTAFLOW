@@ -21,31 +21,6 @@ class IaController extends Controller
         $this->pythonAiService = new \App\Services\PythonAiService();
     }
 
-    public function dashboard(Request $request)
-    {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-
-        $stats = [
-            'total' => IaLog::where('company_id', $companyId)->count(),
-            'success' => IaLog::where('company_id', $companyId)->where('status', 'success')->count(),
-            'error' => IaLog::where('company_id', $companyId)->where('status', 'error')->count(),
-            'corrected' => IaLog::where('company_id', $companyId)->where('status', 'corrected')->count(),
-            'avg_tokens' => IaLog::where('company_id', $companyId)
-                ->where('status', 'success')
-                ->selectRaw('AVG(prompt_tokens + response_tokens) as avg')
-                ->first()->avg ?? 0,
-        ];
-
-        $recentLogs = IaLog::where('company_id', $companyId)
-            ->with('user')
-            ->orderBy('created_at', 'desc')
-            ->limit(50)
-            ->get();
-
-        return view('admin.ia.dashboard', compact('stats', 'recentLogs'));
-    }
-
     /**
      * Traite une facture scannée via Vertex AI Gemini Vision.
      */

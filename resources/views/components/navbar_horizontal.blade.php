@@ -189,9 +189,6 @@
         <div class="nav-h-item" data-target="gouvernance">
             <i class="fa-solid fa-sitemap"></i> Gouvernance
         </div>
-        <div class="nav-h-item" data-target="tasks">
-            <i class="fa-solid fa-list-check"></i> Gestion des Tâches
-        </div>
         <div class="nav-h-item" data-target="fusion">
             <i class="fa-solid fa-bolt"></i> Fusion & Démarrage
         </div>
@@ -249,7 +246,6 @@ document.addEventListener('DOMContentLoaded', function() {
             else if (text.includes('fusion & démarrage') || text.includes('fusion')) sectionId = 'fusion';
             else if (text.includes('gouvernance') && !text.includes('rapide')) sectionId = 'gouvernance';
             else if (text.includes('création rapide')) sectionId = 'creation_rapide';
-            else if (text.includes('gestion des tâches') || text.includes('validation')) sectionId = 'tasks';
             else if (text.includes('traitement')) sectionId = 'traitement';
             else if (text.includes('analytique')) sectionId = 'analytique';
             else if (text.includes('administration interne')) sectionId = 'admin_interne';
