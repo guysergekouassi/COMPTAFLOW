@@ -19,16 +19,6 @@
             <h2 class="fw-bold fs-3 text-dark mb-0">Détails de l'analyse</h2>
         </div>
         <div class="d-flex gap-2">
-            @if(!$analyse->injecte_bdd)
-            <form id="injectionForm" action="{{ route('excel_ia.injecter_bdd') }}" method="POST" onsubmit="return preparerInjection(this)">
-                @csrf
-                <input type="hidden" name="analyse_id" value="{{ $analyse->id }}">
-                <input type="hidden" name="ecritures_json" id="ecritures_json_input">
-                <button type="submit" class="btn btn-success fw-bold shadow-sm rounded-3 px-4">
-                    <i class="fas fa-database me-2"></i> Injecter BDD
-                </button>
-            </form>
-            @endif
             <form action="{{ route('excel_ia.export_txt') }}" method="POST">
                 @csrf
                 <input type="hidden" name="analyse_id" value="{{ $analyse->id }}">
@@ -221,29 +211,6 @@
         }
     }
 
-    function preparerInjection(form) {
-        const ecritures = [];
-        document.querySelectorAll('.ecriture-row').forEach(row => {
-            ecritures.push({
-                date: row.querySelector('[data-key="date"]').innerText.trim(),
-                num_facture: row.querySelector('[data-key="num_facture"]').innerText.trim(),
-                journal: row.querySelector('[data-key="journal"]').innerText.trim(),
-                compte: row.querySelector('[data-key="compte"]').innerText.trim(),
-                libelle: row.querySelector('[data-key="libelle"]').innerText.trim(),
-                debit: row.querySelector('[data-key="debit"]').innerText.trim().replace(/\s/g, '').replace(',', '.'),
-                credit: row.querySelector('[data-key="credit"]').innerText.trim().replace(/\s/g, '').replace(',', '.'),
-                tiers: row.querySelector('[data-key="tiers"]').innerText.trim()
-            });
-        });
-
-        if (ecritures.length === 0) {
-            alert("Aucune écriture à injecter.");
-            return false;
-        }
-
-        document.getElementById('ecritures_json_input').value = JSON.stringify(ecritures);
-        return true;
-    }
     </script>
 
 </body>
