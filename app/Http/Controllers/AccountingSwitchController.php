@@ -53,6 +53,6 @@ class AccountingSwitchController extends Controller
         Session::put('current_company_id', Auth::user()->company_id);
 
 
-        return redirect()->route('admin.switch')->with('info', 'Vous avez quitté le compte de comptabilité.');
+        return redirect()->route('accountant.space', ['page' => 'companies'])->with('info', 'Vous avez quitté le compte de comptabilité.');
     }
 }

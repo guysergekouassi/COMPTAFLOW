@@ -192,9 +192,6 @@
         <div class="nav-h-item" data-target="tasks">
             <i class="fa-solid fa-list-check"></i> Gestion des Tâches
         </div>
-        <div class="nav-h-item" data-target="fusion">
-            <i class="fa-solid fa-bolt"></i> Fusion & Démarrage
-        </div>
         <div class="nav-h-item" data-target="correction_ecriture">
             <i class="fa-solid fa-screwdriver-wrench"></i> Correction Écriture
         </div>
@@ -246,7 +243,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (text.includes('pilotage')) sectionId = 'pilotage';
             else if (text.includes('configuration entreprise')) sectionId = 'configuration';
             else if (text.includes('import / export') || text.includes('importation') || text.includes('exportation')) sectionId = 'import_export';
-            else if (text.includes('fusion & démarrage') || text.includes('fusion')) sectionId = 'fusion';
             else if (text.includes('gouvernance') && !text.includes('rapide')) sectionId = 'gouvernance';
             else if (text.includes('création rapide')) sectionId = 'creation_rapide';
             else if (text.includes('gestion des tâches') || text.includes('validation')) sectionId = 'tasks';

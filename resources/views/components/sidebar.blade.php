@@ -571,22 +571,11 @@
             </div>
             @endif
 
-            {{-- SECTION FUSION (Sous-entreprises uniquement) --}}
-            @if(isset($currentCompany) && $currentCompany->parent_company_id && !session('sidebar_admin_hidden', false) && auth()->user()->hasPermission('admin.fusion.index'))
-            <div class="menu-section" data-section-id="fusion">
-                <div class="menu-section-header">Fusion & Démarrage</div>
-                <a href="{{ route('admin.fusion.index') }}" class="menu-link-new {{ request()->routeIs('admin.fusion.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-bolt text-warning"></i>
-                    <span>Fusion Données Mère</span>
-                </a>
-            </div>
-            @endif
-
             {{-- SECTION 3 : GOUVERNANCE (Avec Opérations intégrées) --}}
             @php
                 $hasGouvernance = auth()->user()->hasPermission('user_management') || 
                                   auth()->user()->hasPermission('admin.habilitations.index') ||
-                                  auth()->user()->hasPermission('admin.switch') ||
+                                  auth()->user()->hasPermission('admin.admins.create') ||
                                   auth()->user()->hasPermission('admin.audit') ||
                                   auth()->user()->hasPermission('admin.access') ||
                                   auth()->user()->hasPermission('tasks.assign') ||
@@ -598,22 +587,11 @@
             @if($hasGouvernance && !session('sidebar_admin_hidden', false))
             <div class="menu-section" data-section-id="gouvernance">
                 <div class="menu-section-header">Gouvernance</div>
-                @if(auth()->user()->hasPermission('user_management'))
+                {{-- Équipe & accès : membres, habilitations et création, en onglets --}}
+                @if(auth()->user()->hasPermission('user_management') || auth()->user()->hasPermission('admin.habilitations.index') || auth()->user()->hasPermission('admin.admins.create'))
                 <a href="{{ route('user_management') }}" class="menu-link-new {{ request()->routeIs('user_management') ? 'active' : '' }}">
                     <i class="fa-solid fa-user-shield"></i>
-                    <span>Équipe & Permissions</span>
-                </a>
-                @endif
-                @if(auth()->user()->hasPermission('admin.habilitations.index'))
-                <a href="{{ route('admin.habilitations.index') }}" class="menu-link-new {{ request()->routeIs('admin.habilitations.index') ? 'active' : '' }}">
-                    <i class="fa-solid fa-user-check"></i>
-                    <span>Modification Habilitation</span>
-                </a>
-                @endif
-                @if(auth()->user()->hasPermission('admin.switch'))
-                <a href="{{ route('admin.switch') }}" class="menu-link-new {{ request()->routeIs('admin.switch') ? 'active' : '' }}">
-                    <i class="fa-solid fa-repeat"></i>
-                    <span>Switch Comptabilité</span>
+                    <span>Équipe & accès</span>
                 </a>
                 @endif
 
@@ -641,32 +619,8 @@
                 @if(auth()->user()->hasPermission('admin.access'))
                 <a href="{{ route('admin.access') }}" class="menu-link-new {{ request()->routeIs('admin.access') ? 'active' : '' }}">
                     <i class="fa-solid fa-lock-open"></i>
-                    <span>Contrôle d'Accès</span>
+                    <span>Contrôle d'accès</span>
                 </a>
-                @endif
-
-                {{-- Quick Actions Sub-Section (Épurée) --}}
-                @php
-                    // La creation d'entreprise se fait depuis Mon Espace, plus depuis le menu.
-                    $hasQuickActions = auth()->user()->hasPermission('admin.admins.create') ||
-                                      auth()->user()->hasPermission('admin.secondary_admins.create');
-                @endphp
-                @if($hasQuickActions)
-                <div class="mt-2 pt-2 border-top border-light">
-                    <small class="text-muted text-uppercase px-3 mb-2 d-block" style="font-size: 0.65rem;">Création Rapide</small>
-                    @if(auth()->user()->hasPermission('admin.admins.create'))
-                    <a href="{{ route('admin.admins.create') }}" class="menu-link-quick {{ request()->routeIs('admin.admins.create') ? 'active' : '' }}">
-                        <i class="fa-solid fa-user-plus"></i>
-                        <span>Créer Administrateur</span>
-                    </a>
-                    @endif
-                    @if(auth()->user()->hasPermission('admin.secondary_admins.create'))
-                    <a href="{{ route('admin.secondary_admins.create') }}" class="menu-link-quick {{ request()->routeIs('admin.secondary_admins.create') ? 'active' : '' }}">
-                        <i class="fa-solid fa-user-gear"></i>
-                        <span>Créer Admin Sécondaire</span>
-                    </a>
-                    @endif
-                </div>
                 @endif
 
                 {{-- Gestion des Tâches (intégrée dans Gouvernance) --}}
@@ -1005,7 +959,7 @@
                 @endif
                 <a href="{{ route('user_management') }}" class="menu-link-new {{ request()->routeIs('user_management') ? 'active' : '' }}">
                     <i class="fa-solid fa-user-group"></i>
-                    <span>Équipe & Permissions</span>
+                    <span>Équipe & accès</span>
                 </a>
             </div>
 

@@ -397,13 +397,6 @@ class User extends Authenticatable
             return true;
         }
 
-        // 2. Logique Fusion : Uniquement pour les sous-entreprises (Sauf Super Admin)
-        if ($permission === 'admin.fusion.index' && !$this->isSuperAdmin()) {
-            if (!$this->company || !$this->company->parent_company_id) {
-                return false;
-            }
-        }
-
         // 3. Protection SuperAdmin : Seuls les SuperAdmins (Primaire ou Secondaire) peuvent accéder aux routes superadmin.*
         // Si c'est une permission superadmin et que l'utilisateur n'est pas SA
         if (str_starts_with($permission, 'superadmin.') && !$this->isSuperAdmin()) {
