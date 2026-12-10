@@ -52,39 +52,46 @@ class ImmobilisationService
     public function genererTableauAmortissement(Immobilisation $immobilisation)
     {
         $anneeDebut = $immobilisation->date_mise_en_service->year;
-        $anneeFin = $anneeDebut + $immobilisation->duree_amortissement;
-        
-        $cumulAmortissement = 0;
-        $vnc = $immobilisation->valeur_acquisition;
+        $base = round((float) $immobilisation->valeur_acquisition - (float) $immobilisation->valeur_residuelle, 2);
+        // Avec le prorata temporis de la première année, le plan s'étend sur
+        // une année de plus : la dernière annuité porte le reliquat.
+        $anneeFin = $anneeDebut + $immobilisation->duree_amortissement + 1;
 
-        for ($annee = $anneeDebut; $annee < $anneeFin; $annee++) {
-            // Calculer la dotation pour cette année
+        $cumulAmortissement = 0.0;
+        $annees = [];
+
+        for ($annee = $anneeDebut; $annee < $anneeFin && $cumulAmortissement < $base - 0.005; $annee++) {
             $dotation = $this->calculerDotationAnnuelle($immobilisation, $annee, $cumulAmortissement);
-            
-            $cumulAmortissement += $dotation;
-            $vnc = $immobilisation->valeur_acquisition - $cumulAmortissement;
-
-            // Créer ou mettre à jour l'amortissement
-            Amortissement::updateOrCreate(
-                [
-                    'immobilisation_id' => $immobilisation->id,
-                    'annee' => $annee,
-                ],
-                [
-                    'exercice_id' => $this->getExerciceParAnnee($immobilisation->company_id, $annee),
-                    'base_amortissable' => $immobilisation->valeur_acquisition - $immobilisation->valeur_residuelle,
-                    'dotation_annuelle' => $dotation,
-                    'cumul_amortissement' => $cumulAmortissement,
-                    'valeur_nette_comptable' => max($vnc, $immobilisation->valeur_residuelle),
-                    'statut' => 'previsionnel',
-                ]
-            );
-
-            // Arrêter si VNC atteint la valeur résiduelle
-            if ($vnc <= $immobilisation->valeur_residuelle) {
+            // Jamais au-delà de la base amortissable ; reliquat sur la dernière année.
+            if ($annee === $anneeFin - 1 || $cumulAmortissement + $dotation > $base) {
+                $dotation = $base - $cumulAmortissement;
+            }
+            $dotation = round($dotation, 2);
+            if ($dotation <= 0) {
                 break;
             }
+            $cumulAmortissement = round($cumulAmortissement + $dotation, 2);
+            $annees[] = $annee;
+
+            $amortissement = Amortissement::firstOrNew(['immobilisation_id' => $immobilisation->id, 'annee' => $annee]);
+            if ($amortissement->exists && $amortissement->statut === 'comptabilise') {
+                continue; // une dotation comptabilisée ne se réécrit pas
+            }
+            $amortissement->fill([
+                'exercice_id' => $this->getExerciceParAnnee($immobilisation->company_id, $annee),
+                'base_amortissable' => $base,
+                'dotation_annuelle' => $dotation,
+                'cumul_amortissement' => $cumulAmortissement,
+                'valeur_nette_comptable' => round((float) $immobilisation->valeur_acquisition - $cumulAmortissement, 2),
+                'statut' => 'previsionnel',
+            ])->save();
         }
+
+        // Lignes prévisionnelles devenues sans objet (plan raccourci).
+        Amortissement::where('immobilisation_id', $immobilisation->id)
+            ->where('statut', 'previsionnel')
+            ->whereNotIn('annee', $annees ?: [0])
+            ->delete();
 
         return $immobilisation->amortissements;
     }
@@ -484,11 +491,16 @@ class ImmobilisationService
     private function getJournalOperationsDiverses($companyId)
     {
         // Récupérer le journal des opérations diverses (OD)
-        $journal = \App\Models\CodeJournal::where('company_id', $companyId)
-            ->where('code_journal', 'OD')
-            ->first();
+        $journaux = \App\Models\CodeJournal::withoutGlobalScopes()->where('company_id', $companyId);
+        $journal = (clone $journaux)->where('code_journal', 'OD')->first()
+            ?? (clone $journaux)->where(fn ($q) => $q->where('code_journal', 'like', 'OD%')->orWhere('intitule', 'like', '%divers%'))->orderBy('code_journal')->first()
+            ?? (clone $journaux)->where('type', 'Standard')->orderBy('code_journal')->first();
 
-        return $journal ? $journal->id : null;
+        if (!$journal) {
+            throw new \RuntimeException("Aucun journal d'opérations diverses (OD) : créez-en un pour comptabiliser les dotations.");
+        }
+
+        return $journal->id;
     }
 
     private function getProchainNumeroSaisie()

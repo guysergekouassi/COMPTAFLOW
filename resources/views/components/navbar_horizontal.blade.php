@@ -177,6 +177,9 @@
         <div class="nav-h-item" data-target="traitement">
             <i class="fa-solid fa-layer-group"></i> Traitement
         </div>
+        <div class="nav-h-item" data-target="immo_banque">
+            <i class="fa-solid fa-building-columns"></i> Immo & Banque
+        </div>
         <div class="nav-h-item" data-target="analytique">
             <i class="fa-solid fa-chart-line"></i> Analytique
         </div>

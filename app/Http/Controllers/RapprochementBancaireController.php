@@ -2,381 +2,367 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\RapprochementBancaire;
 use App\Models\LigneReleveBancaire;
-use App\Models\PointageRapprochement;
-use App\Models\CompteTresorerie;
-use App\Models\ExerciceComptable;
-use App\Models\EcritureComptable;
-use App\Services\ReleveImportService;
-use App\Services\RapprochementMatchingService;
+use App\Models\RapprochementBancaire;
+use App\Models\RapprochementMapping;
+use App\Services\Rapprochement\RapprochementBancaireService;
+use App\Services\Rapprochement\RapprochementMatcher;
+use App\Services\Rapprochement\ReleveBancaireLecteur;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
+/**
+ * Rapprochement bancaire en une page :
+ * banque (journal de trésorerie) → relevé (Excel/CSV) → colonnes → résultat.
+ */
 class RapprochementBancaireController extends Controller
 {
     public function __construct(
-        private ReleveImportService          $importService,
-        private RapprochementMatchingService $matchingService
+        private RapprochementBancaireService $service,
+        private ReleveBancaireLecteur $lecteur,
     ) {}
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  INDEX — Liste des sessions
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function index()
+    private function companyId(): int
     {
-        $companyId      = Auth::user()->company_id;
-        $rapprochements = RapprochementBancaire::with(['compteTresorerie', 'codeJournal', 'exercice'])
+        return (int) session('current_company_id', Auth::user()->company_id);
+    }
+
+    private function rapprochement(int $id): RapprochementBancaire
+    {
+        return RapprochementBancaire::withoutGlobalScopes()
+            ->where('company_id', $this->companyId())
+            ->with(['codeJournal', 'exercice'])
+            ->findOrFail($id);
+    }
+
+    public function index(Request $request)
+    {
+        $companyId = $this->companyId();
+        $journaux  = $this->service->journauxBanque($companyId);
+        $exercice  = $this->service->exerciceCourant($companyId);
+        $memorises = RapprochementMapping::withoutGlobalScopes()->where('company_id', $companyId)->pluck('code_journal_id')->all();
+
+        $historique = RapprochementBancaire::withoutGlobalScopes()
             ->where('company_id', $companyId)
+            ->with('codeJournal')
+            ->withCount(['lignesReleve', 'pointages'])
             ->orderByDesc('created_at')
-            ->paginate(20);
-
-        $comptesBancaires = CompteTresorerie::where('company_id', $companyId)
-            ->with('compteComptable')
+            ->limit(10)
             ->get();
 
-        $exercices = ExerciceComptable::where('company_id', $companyId)
-            ->orderByDesc('date_debut')
-            ->get();
-
-        // Journaux de type Banque (BQ, BNI, SGBCI, etc.)
-        $codeJournaux = \App\Models\CodeJournal::where('company_id', $companyId)
-            ->orderBy('code_journal')
-            ->get();
-
-        return view('rapprochement.index', compact(
-            'rapprochements', 'comptesBancaires', 'exercices', 'codeJournaux'
-        ));
+        return view('rapprochement.index', [
+            'journaux'   => $journaux,
+            'exercice'   => $exercice,
+            'memorises'  => $memorises,
+            'historique' => $historique,
+            'journalChoisi' => (int) $request->query('journal', $journaux->first()['journal']->id ?? 0),
+        ]);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  STORE — Créer une nouvelle session
-    // ─────────────────────────────────────────────────────────────────────────
+    // ── Étape 1 : réception du relevé ────────────────────────────────────────
 
-    public function store(Request $request)
+    public function fichier(Request $request)
     {
-        $validated = $request->validate([
-            'compte_tresorerie_id' => 'required|exists:compte_tresoreries,id',
-            'exercice_id'          => 'required|exists:exercices_comptables,id',
-            'date_debut'           => 'required|date',
-            'date_fin'             => 'required|date|after_or_equal:date_debut',
-            'solde_initial_banque' => 'required|numeric',
-            'solde_final_banque'   => 'required|numeric',
-            'solde_initial_compta' => 'required|numeric',
-            'code_journal_id'      => 'nullable|exists:code_journals,id',
+        $request->validate([
+            'journal_id' => 'required|integer',
+            'fichier'    => 'required|file|max:10240|mimes:csv,txt,xlsx,xls,ods',
+        ], [], ['fichier' => 'relevé bancaire', 'journal_id' => 'banque']);
+
+        $companyId = $this->companyId();
+        $banque = $this->service->journalBanque($companyId, (int) $request->journal_id);
+        if (!$banque) {
+            return response()->json(['message' => 'Cette banque n\'appartient pas à l\'entreprise.'], 422);
+        }
+
+        $fichier = $request->file('fichier');
+        $ext     = strtolower($fichier->getClientOriginalExtension() ?: 'csv');
+        $jeton   = (string) Str::uuid();
+        Storage::disk('local')->putFileAs($this->dossier($companyId), $fichier, $jeton . '.' . $ext);
+
+        try {
+            $lignes = $this->lecteur->lireLignes(Storage::disk('local')->path($this->dossier($companyId) . '/' . $jeton . '.' . $ext), $ext);
+        } catch (\Throwable $e) {
+            return response()->json(['message' => 'Fichier illisible : ' . $e->getMessage()], 422);
+        }
+        if (count($lignes) < 2) {
+            return response()->json(['message' => 'Le fichier ne contient aucune ligne exploitable.'], 422);
+        }
+
+        $memorise = RapprochementMapping::withoutGlobalScopes()->where('company_id', $companyId)
+            ->where('code_journal_id', $banque['journal']->id)->value('mapping');
+        $memorise = is_string($memorise) ? json_decode($memorise, true) : $memorise;
+        $mapping  = $memorise ? $this->lecteur->appliquerMemorise($memorise, $lignes) : null;
+        $reconnu  = $mapping !== null;
+        if (!$mapping) {
+            $entete  = $this->lecteur->detecterEntete($lignes);
+            $mapping = $this->lecteur->proposerMapping($this->lecteur->colonnes($lignes, $entete), $entete);
+        }
+
+        session(['rapprochement_fichier.' . $jeton => ['nom' => $fichier->getClientOriginalName(), 'ext' => $ext, 'journal' => (int) $banque['journal']->id]]);
+
+        return response()->json([
+            'jeton'    => $jeton,
+            'nom'      => $fichier->getClientOriginalName(),
+            'mapping'  => $mapping,
+            'memorise' => $reconnu,
+            'brut'     => array_map(fn ($l) => array_map(fn ($v) => is_float($v) ? rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') : (string) $v, $l), array_slice($lignes, 0, 40)),
+            'apercu'   => $this->apercuDepuis($lignes, $mapping),
         ]);
-
-        $companyId = Auth::user()->company_id;
-
-        $rapprochement = RapprochementBancaire::create([
-            ...$validated,
-            'company_id'  => $companyId,
-            'statut'      => 'en_cours',
-            'created_by'  => Auth::id(),
-        ]);
-
-        return redirect()->route('rapprochement.show', $rapprochement->id)
-            ->with('success', 'Session de rapprochement créée.');
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  SHOW — Page principale de la session
-    // ─────────────────────────────────────────────────────────────────────────
+    /** Aperçu (nombre de lignes, période, solde) pour un mapping donné. */
+    public function apercu(Request $request)
+    {
+        [$lignes] = $this->lignesDuJeton((string) $request->input('jeton'));
+        $mapping  = $this->mappingDepuis($request->input('mapping', []));
+
+        return response()->json(['mapping' => $mapping, 'apercu' => $this->apercuDepuis($lignes, $mapping)]);
+    }
+
+    private function apercuDepuis(array $lignes, array $mapping): array
+    {
+        $colonnes = $this->lecteur->colonnes($lignes, (int) $mapping['entete']);
+        if (!$this->lecteur->mappingValide($mapping)) {
+            return ['valide' => false, 'colonnes' => $colonnes, 'message' => 'Indiquez au moins la date, le libellé et les montants.'];
+        }
+        $x = $this->lecteur->extraire($lignes, $mapping);
+        $companyId = $this->companyId();
+        $exercice = $this->service->exerciceCourant($companyId);
+        [$du, $au] = $this->periodeProposee($x['date_min'], $x['date_max'], $exercice);
+
+        return [
+            'valide'      => count($x['lignes']) > 0,
+            'colonnes'    => $colonnes,
+            'nb'          => count($x['lignes']),
+            'date_min'    => $x['date_min'],
+            'date_max'    => $x['date_max'],
+            'du'          => $du,
+            'au'          => $au,
+            'entrees'     => round(array_sum(array_column($x['lignes'], 'credit')), 2),
+            'sorties'     => round(array_sum(array_column($x['lignes'], 'debit')), 2),
+            'solde_final' => $x['solde_final'],
+            'erreurs'     => array_slice($x['erreurs'], 0, 5),
+            'nb_erreurs'  => count($x['erreurs']),
+            'lignes'      => array_slice($x['lignes'], 0, 6),
+            'message'     => count($x['lignes']) ? null : 'Aucune opération reconnue avec ces colonnes.',
+        ];
+    }
+
+    /** Période devinée : dates extrêmes du relevé, bornées à l'exercice courant. */
+    private function periodeProposee(?string $min, ?string $max, $exercice): array
+    {
+        $debutEx = $exercice ? Carbon::parse($exercice->date_debut)->format('Y-m-d') : null;
+        $finEx   = $exercice ? Carbon::parse($exercice->date_fin)->format('Y-m-d') : null;
+        $du = $min ?? $debutEx;
+        $au = $max ?? $finEx;
+        if ($debutEx && $du < $debutEx) {
+            $du = $debutEx;
+        }
+        if ($finEx && $au > $finEx) {
+            $au = $finEx;
+        }
+
+        return [$du, $au];
+    }
+
+    // ── Étape 2 : lancement ─────────────────────────────────────────────────
+
+    public function lancer(Request $request)
+    {
+        $data = $request->validate([
+            'jeton'        => 'required|string',
+            'date_debut'   => 'required|date',
+            'date_fin'     => 'required|date|after_or_equal:date_debut',
+            'solde_banque' => 'nullable|string|max:40',
+            'tolerance'    => 'nullable|integer|min:0|max:31',
+            'mapping'      => 'required|array',
+        ], [], ['date_debut' => 'début de période', 'date_fin' => 'fin de période']);
+
+        $companyId = $this->companyId();
+        [$lignes, $info] = $this->lignesDuJeton($data['jeton']);
+        $banque = $this->service->journalBanque($companyId, (int) $info['journal']);
+        abort_unless($banque, 404);
+        $exercice = $this->service->exerciceCourant($companyId);
+        abort_unless($exercice, 422, 'Aucun exercice comptable sélectionné.');
+
+        $mapping = $this->mappingDepuis($data['mapping']);
+        if (!$this->lecteur->mappingValide($mapping)) {
+            return back()->with('error', 'Colonnes incomplètes : indiquez la date, le libellé et les montants.');
+        }
+        $x = $this->lecteur->extraire($lignes, $mapping);
+        $du = $data['date_debut'];
+        $au = $data['date_fin'];
+        $releve = array_values(array_filter($x['lignes'], fn ($l) => $l['date_operation'] >= $du && $l['date_operation'] <= $au));
+        if (!$releve) {
+            return back()->with('error', 'Aucune opération du relevé dans la période choisie.');
+        }
+
+        $solde = $data['solde_banque'] !== null && trim($data['solde_banque']) !== ''
+            ? $this->lecteur->montant($data['solde_banque'])
+            : $this->lecteur->soldeFinal($x['lignes'], $au);
+
+        $r = DB::transaction(function () use ($companyId, $banque, $exercice, $du, $au, $solde, $info, $data, $releve, $mapping, $lignes) {
+            RapprochementMapping::withoutGlobalScopes()->updateOrCreate(
+                ['company_id' => $companyId, 'code_journal_id' => $banque['journal']->id],
+                ['mapping' => $this->lecteur->aMemoriser($mapping, $this->lecteur->colonnes($lignes, (int) $mapping['entete'])), 'created_by' => Auth::id()]
+            );
+
+            $r = RapprochementBancaire::create([
+                'company_id'         => $companyId,
+                'code_journal_id'    => $banque['journal']->id,
+                'exercice_id'        => $exercice->id,
+                'date_debut'         => $du,
+                'date_fin'           => $au,
+                'solde_final_banque' => (float) ($solde ?? 0),
+                'nom_fichier_releve' => mb_substr($info['nom'], 0, 255),
+                'statut'             => 'en_cours',
+                'tolerance_jours'    => (int) ($data['tolerance'] ?? RapprochementMatcher::TOLERANCE_DEFAUT),
+                'created_by'         => Auth::id(),
+            ]);
+            $now = now();
+            foreach (array_chunk($releve, 200) as $paquet) {
+                LigneReleveBancaire::insert(array_map(fn ($l) => $l + [
+                    'rapprochement_id' => $r->id, 'date_valeur' => null, 'statut' => 'non_pointe',
+                    'created_at' => $now, 'updated_at' => $now,
+                ], $paquet));
+            }
+
+            return $r;
+        });
+
+        $n = $this->service->rapprocherAutomatiquement($r);
+        $this->majStatut($r);
+        Storage::disk('local')->delete($this->dossier($companyId) . '/' . $data['jeton'] . '.' . $info['ext']);
+        session()->forget('rapprochement_fichier.' . $data['jeton']);
+
+        $msg = "$n opération(s) rapprochée(s) automatiquement.";
+        if ($solde === null) {
+            $msg .= ' Le relevé n\'indique pas de solde : saisissez le solde bancaire de fin de période.';
+        }
+
+        return redirect()->route('rapprochement.show', $r->id)->with('success', $msg);
+    }
+
+    // ── Résultat ────────────────────────────────────────────────────────────
 
     public function show(int $id)
     {
-        $companyId     = Auth::user()->company_id;
-        $rapprochement = RapprochementBancaire::with([
-            'compteTresorerie.compteComptable',
-            'codeJournal',
-            'exercice',
-            'lignesReleve',
-            'pointages.ecritureComptable.codeJournal',
-            'pointages.ligneReleve',
-        ])->where('company_id', $companyId)->findOrFail($id);
+        $r = $this->rapprochement($id);
 
-        // Écritures comptables pour ce compte et cette période
-        $ecritures = EcritureComptable::with(['codeJournal', 'planComptable', 'planTiers'])
-            ->where('company_id', $companyId)
-            ->where('compte_tresorerie_id', $rapprochement->compte_tresorerie_id)
-            ->whereBetween('date', [
-                $rapprochement->date_debut->format('Y-m-d'),
-                $rapprochement->date_fin->format('Y-m-d'),
-            ])
-            ->orderBy('date')
-            ->get();
-
-        // IDs des écritures déjà pointées
-        $ecrituresPointeesIds = $rapprochement->pointages->pluck('ecriture_comptable_id')->toArray();
-
-        // Statistiques
-        $stats = $rapprochement->lignesReleve->count() > 0
-            ? $this->matchingService->getStats($id)
-            : null;
-
-        // Plan comptable pour le modal « Générer écriture corrective »
-        // On propose les comptes de charges (6xx), produits (7xx) et frais (627xxx = frais banque)
-        $planComptables = \App\Models\PlanComptable::where('company_id', $companyId)
-            ->orderBy('numero_de_compte')
-            ->get(['id', 'numero_de_compte', 'intitule']);
-
-        return view('rapprochement.show', compact(
-            'rapprochement', 'ecritures', 'ecrituresPointeesIds', 'stats', 'planComptables'
-        ));
+        return view('rapprochement.show', ['r' => $r, 'etat' => $this->service->etat($r)]);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  IMPORT DU RELEVÉ BANCAIRE
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function importReleve(Request $request, int $id)
+    public function pointer(Request $request, int $id)
     {
-        $request->validate([
-            'fichier' => 'required|file|mimes:csv,xlsx,xls,ods|max:10240',
-        ]);
+        $data = $request->validate(['ligne_id' => 'required|integer', 'ecriture_id' => 'required|integer']);
+        $r = $this->rapprochement($id);
+        $this->service->pointer($r, (int) $data['ligne_id'], (int) $data['ecriture_id']);
+        $this->majStatut($r);
 
-        $rapprochement = RapprochementBancaire::findOrFail($id);
+        return redirect()->route('rapprochement.show', $r->id)->with('success', 'Lignes rapprochées manuellement.');
+    }
 
-        // Supprimer les anciennes lignes si on réimporte
-        $rapprochement->lignesReleve()->delete();
-        $rapprochement->pointages()->delete();
+    public function depointer(int $id, int $pointage)
+    {
+        $r = $this->rapprochement($id);
+        $this->service->depointer($r, $pointage);
+        $this->majStatut($r);
 
-        // Parser le fichier
-        $result = $this->importService->parse($request->file('fichier'));
+        return redirect()->route('rapprochement.show', $r->id)->with('success', 'Rapprochement annulé pour ces deux lignes.');
+    }
 
-        if (!empty($result['erreurs']) && empty($result['lignes'])) {
-            return response()->json([
-                'success' => false,
-                'message' => implode(' | ', $result['erreurs']),
-            ], 422);
+    public function relancer(int $id)
+    {
+        $r = $this->rapprochement($id);
+        $n = $this->service->rapprocherAutomatiquement($r);
+        $this->majStatut($r);
+
+        return redirect()->route('rapprochement.show', $r->id)
+            ->with('success', "Rapprochement automatique relancé : $n paire(s) trouvée(s) (les pointages manuels sont conservés).");
+    }
+
+    public function solde(Request $request, int $id)
+    {
+        $data = $request->validate(['solde_banque' => 'required|string|max:40']);
+        $r = $this->rapprochement($id);
+        $solde = $this->lecteur->montant($data['solde_banque']);
+        if ($solde === null) {
+            return back()->with('error', 'Montant de solde illisible.');
         }
+        $r->update(['solde_final_banque' => $solde]);
+        $this->majStatut($r);
 
-        // Insérer les lignes
-        $lignes = [];
-        foreach ($result['lignes'] as $ligne) {
-            $lignes[] = array_merge($ligne, ['rapprochement_id' => $rapprochement->id]);
+        return redirect()->route('rapprochement.show', $r->id)->with('success', 'Solde bancaire mis à jour.');
+    }
+
+    public function destroy(int $id)
+    {
+        $this->rapprochement($id)->delete();
+
+        return redirect()->route('rapprochement.index')->with('success', 'Rapprochement supprimé.');
+    }
+
+    public function export(int $id, string $format)
+    {
+        $r = $this->rapprochement($id);
+        $etat = $this->service->etat($r);
+        $nom = 'rapprochement_' . ($r->codeJournal->code_journal ?? 'banque') . '_' . $r->date_fin->format('Y-m-d');
+        $donnees = ['r' => $r, 'etat' => $etat, 'entreprise' => \App\Models\Company::find($r->company_id)];
+
+        if ($format === 'excel') {
+            return \Maatwebsite\Excel\Facades\Excel::download(
+                new \App\Exports\RapprochementBancaireExport('rapprochement.export_table', $donnees),
+                $nom . '.xlsx'
+            );
         }
+        abort_unless($format === 'pdf', 404);
 
-        LigneReleveBancaire::insert($lignes);
-
-        // Mettre à jour le nom du fichier
-        $rapprochement->update([
-            'nom_fichier_releve' => $request->file('fichier')->getClientOriginalName(),
-        ]);
-
-        // Recharger les lignes pour la réponse
-        $lignesInserted = $rapprochement->lignesReleve()->orderBy('ordre')->get();
-
-        return response()->json([
-            'success'  => true,
-            'nb_lignes'=> count($result['lignes']),
-            'erreurs'  => $result['erreurs'],
-            'lignes'   => $lignesInserted,
-        ]);
+        return \PDF::loadView('rapprochement.pdf', $donnees)->setPaper('a4', 'portrait')->download($nom . '.pdf');
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  ANALYSER — Croiser les deux tableaux
-    // ─────────────────────────────────────────────────────────────────────────
+    // ── Outils ──────────────────────────────────────────────────────────────
 
-    public function analyser(int $id)
+    private function majStatut(RapprochementBancaire $r): void
     {
-        $stats = $this->matchingService->getStats($id);
-        return response()->json(['success' => true, 'stats' => $stats]);
+        $etat = $this->service->etat($r->fresh(['lignesReleve', 'pointages', 'codeJournal', 'exercice']));
+        $r->update(['statut' => $etat['synthese']['equilibre'] ? 'valide' : 'en_cours']);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  RAPPROCHEMENT AUTO
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function autoRapprocher(int $id)
+    private function dossier(int $companyId): string
     {
-        $result = $this->matchingService->autoMatch($id);
-        $stats  = $this->matchingService->getStats($id);
-
-        return response()->json([
-            'success'     => true,
-            'auto_result' => $result,
-            'stats'       => $stats,
-        ]);
+        return 'rapprochement/' . $companyId;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  SAUVEGARDER UN POINTAGE (manuel)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function savePointage(Request $request, int $id)
+    private function lignesDuJeton(string $jeton): array
     {
-        $validated = $request->validate([
-            'ligne_releve_id'      => 'required|exists:lignes_releve_bancaire,id',
-            'ecriture_comptable_id'=> 'required|exists:ecriture_comptables,id',
-            'note'                 => 'nullable|string|max:500',
-        ]);
+        abort_unless(preg_match('/^[0-9a-f\-]{36}$/', $jeton), 422, 'Relevé introuvable, importez-le de nouveau.');
+        $info = session('rapprochement_fichier.' . $jeton);
+        abort_unless(is_array($info), 422, 'Relevé expiré, importez-le de nouveau.');
+        $chemin = $this->dossier($this->companyId()) . '/' . $jeton . '.' . $info['ext'];
+        abort_unless(Storage::disk('local')->exists($chemin), 422, 'Relevé introuvable, importez-le de nouveau.');
 
-        $pointage = $this->matchingService->savePointage(
-            $id,
-            $validated['ligne_releve_id'],
-            $validated['ecriture_comptable_id'],
-            'manuel',
-            $validated['note'] ?? null
-        );
-
-        $stats = $this->matchingService->getStats($id);
-
-        return response()->json([
-            'success'  => true,
-            'pointage' => $pointage->load(['ligneReleve', 'ecritureComptable']),
-            'stats'    => $stats,
-        ]);
+        return [$this->lecteur->lireLignes(Storage::disk('local')->path($chemin), $info['ext']), $info];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  SUPPRIMER UN POINTAGE
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function deletePointage(int $id, int $pointageId)
+    private function mappingDepuis(array $brut): array
     {
-        $this->matchingService->deletePointage($pointageId);
-        $stats = $this->matchingService->getStats($id);
+        $col = fn ($k) => isset($brut[$k]) && $brut[$k] !== '' && $brut[$k] !== null ? max(0, (int) $brut[$k]) : null;
 
-        return response()->json(['success' => true, 'stats' => $stats]);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  ENREGISTRER — Finaliser la session
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function enregistrer(Request $request, int $id)
-    {
-        $rapprochement = RapprochementBancaire::findOrFail($id);
-        $stats = $this->matchingService->getStats($id);
-
-        $statut = $stats['equilibre'] ? 'valide' : 'en_cours';
-
-        $rapprochement->update([
-            'statut' => $statut,
-            'note'   => $request->input('note'),
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'statut'  => $statut,
-            'message' => $statut === 'valide'
-                ? '✅ Rapprochement validé — soldes équilibrés !'
-                : '💾 Rapprochement sauvegardé (en cours — écart résiduel : ' . $stats['ecart_residuel'] . ' FCFA)',
-        ]);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  GÉNÉRER UNE ÉCRITURE CORRECTIVE
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function genererEcriture(Request $request, int $id)
-    {
-        $validated = $request->validate([
-            'ligne_releve_id'   => 'required|exists:lignes_releve_bancaire,id',
-            'plan_comptable_id' => 'required|exists:plan_comptables,id',
-            'description'       => 'required|string|max:255',
-            'sens'              => 'nullable|in:debit,credit',
-        ]);
-
-        $rapprochement = RapprochementBancaire::with(['codeJournal', 'compteTresorerie', 'exercice'])->findOrFail($id);
-        $ligne         = LigneReleveBancaire::findOrFail($validated['ligne_releve_id']);
-        $companyId     = Auth::user()->company_id;
-
-        // ── Générer un n_saisie de type RAPPRO_XXXXX ──────────────────────────
-        $lastNum = EcritureComptable::where('company_id', $companyId)
-            ->where('n_saisie', 'like', 'RAPPRO_%')
-            ->max(DB::raw('CAST(SUBSTRING(n_saisie, 8) AS UNSIGNED)')) ?? 0;
-        $nSaisie = 'RAPPRO_' . str_pad($lastNum + 1, 5, '0', STR_PAD_LEFT);
-
-        // ── Sens de l'écriture (logique banque à l'envers) ────────────────────
-        // Banque CRÉDIT (entrée argent en banque) = DÉBIT en comptabilité (débit 512)
-        // Banque DÉBIT  (sortie argent en banque) = CRÉDIT en comptabilité (crédit 512)
-        $montantBanqueDebit  = $ligne->debit  > 0 ? (float) $ligne->debit  : 0;
-        $montantBanqueCredit = $ligne->credit > 0 ? (float) $ligne->credit : 0;
-
-        // L'écriture double :
-        // Ligne 1 — compte contrepartie (compte de charge/produit saisi par user)
-        // Ligne 2 — compte banque (512) lié au CompteTresorerie → géré via compte_tresorerie_id
-
-        // Débit / Crédit du compte de contrepartie :
-        //   Si la banque est débitée (sortie) → la charge est débitée
-        //   Si la banque est créditée (entrée) → le produit est crédité
-        $debitContrepartie  = $montantBanqueDebit  > 0 ? $montantBanqueDebit  : 0;
-        $creditContrepartie = $montantBanqueCredit > 0 ? $montantBanqueCredit : 0;
-
-        // Sens forcé par l'utilisateur ?
-        if ($validated['sens'] === 'debit') {
-            $debitContrepartie  = max($montantBanqueDebit, $montantBanqueCredit);
-            $creditContrepartie = 0;
-        } elseif ($validated['sens'] === 'credit') {
-            $debitContrepartie  = 0;
-            $creditContrepartie = max($montantBanqueDebit, $montantBanqueCredit);
-        }
-
-        // ── Créer l'écriture ─────────────────────────────────────────────────
-        $ecriture = EcritureComptable::create([
-            'company_id'              => $companyId,
-            'n_saisie'                => $nSaisie,
-            'n_saisie_user'           => $nSaisie,
-            'date'                    => $ligne->date_operation->format('Y-m-d'),
-            'description_operation'   => $validated['description'],
-            'reference_piece'         => 'RAPPRO-' . str_pad($id, 5, '0', STR_PAD_LEFT),
-            'plan_comptable_id'       => $validated['plan_comptable_id'],
-            'code_journal_id'         => $rapprochement->code_journal_id,
-            'exercices_comptables_id' => $rapprochement->exercice_id,
-            'compte_tresorerie_id'    => $rapprochement->compte_tresorerie_id,
-            'debit'                   => $debitContrepartie,
-            'credit'                  => $creditContrepartie,
-            'user_id'                 => Auth::id(),
-            'statut'                  => 'valide',
-        ]);
-
-        // ── Pointer automatiquement ──────────────────────────────────────────
-        $this->matchingService->savePointage(
-            $id, $ligne->id, $ecriture->id, 'auto',
-            'Écriture corrective générée automatiquement (' . $nSaisie . ')'
-        );
-
-        $stats = $this->matchingService->getStats($id);
-
-        return response()->json([
-            'success'   => true,
-            'ecriture'  => $ecriture,
-            'n_saisie'  => $nSaisie,
-            'stats'     => $stats,
-            'message'   => '✅ Écriture ' . $nSaisie . ' créée et pointée automatiquement.',
-        ]);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  GET ÉCRITURES NON POINTÉES (pour le rapprochement manuel AJAX)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    public function getEcrituresDisponibles(Request $request, int $id)
-    {
-        $rapprochement    = RapprochementBancaire::findOrFail($id);
-        $pointeesIds      = $rapprochement->pointages()->pluck('ecriture_comptable_id')->toArray();
-
-        $ecritures = EcritureComptable::with(['codeJournal'])
-            ->where('company_id', Auth::user()->company_id)
-            ->where('compte_tresorerie_id', $rapprochement->compte_tresorerie_id)
-            ->whereBetween('date', [
-                $rapprochement->date_debut->format('Y-m-d'),
-                $rapprochement->date_fin->format('Y-m-d'),
-            ])
-            ->whereNotIn('id', $pointeesIds)
-            ->when($request->montant, fn($q, $m) =>
-                $q->where(fn($q2) =>
-                    $q2->where('debit', $m)->orWhere('credit', $m)
-                )
-            )
-            ->orderBy('date')
-            ->get();
-
-        return response()->json(['ecritures' => $ecritures]);
+        return [
+            'entete'    => max(1, (int) ($brut['entete'] ?? 1)),
+            'date'      => $col('date'),
+            'libelle'   => $col('libelle'),
+            'reference' => $col('reference'),
+            'mode'      => ($brut['mode'] ?? '') === 'montant' ? 'montant' : 'debit_credit',
+            'debit'     => $col('debit'),
+            'credit'    => $col('credit'),
+            'montant'   => $col('montant'),
+            'signe'     => ($brut['signe'] ?? '') === 'positif_sortie' ? 'positif_sortie' : 'positif_entree',
+            'solde'     => $col('solde'),
+        ];
     }
 }

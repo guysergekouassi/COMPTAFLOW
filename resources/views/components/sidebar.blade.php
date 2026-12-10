@@ -786,20 +786,23 @@
                     <span>Exercice comptable</span>
                 </a>
                 @endif
+            </div>
+            @endif
+
+            {{-- Immobilisations & Rapprochement --}}
+            <div class="menu-section" data-section-id="immo_banque">
+                <div class="menu-section-header">Immobilisations & Rapprochement</div>
                 @if(auth()->user()->hasPermission('immobilisations.index'))
-                <a href="{{ route('immobilisations.index') }}" class="menu-link-new {{ request()->routeIs('immobilisations.index') ? 'active' : '' }}">
+                <a href="{{ route('immobilisations.index') }}" class="menu-link-new {{ request()->routeIs('immobilisations.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-city"></i>
                     <span>Immobilisations</span>
                 </a>
                 @endif
-
-                {{-- Rapprochement Bancaire déplacé dans Traitement --}}
                 <a href="{{ route('rapprochement.index') }}" class="menu-link-new {{ request()->routeIs('rapprochement.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-balance-scale text-emerald-600"></i>
+                    <i class="fa-solid fa-scale-balanced"></i>
                     <span>Rapprochement Bancaire</span>
                 </a>
             </div>
-            @endif
 
             {{-- SECTION : CORRECTION ÉCRITURE --}}
             <div class="menu-section">
