@@ -216,6 +216,85 @@ class ImportFormatsTest extends TestCase
         $this->assertSame(1, VentilationAnalytique::where('ecriture_id', $achat->id)->count(), 'Ventilation sur MAG01');
     }
 
+    /** Un fichier de référentiel (en-tête + lignes) écrit dans le format demandé. */
+    private function fichierTableau(string $extension, array $entetes, array $lignes, string $nom): UploadedFile
+    {
+        $dossier = storage_path('framework/testing/import_formats');
+        @mkdir($dossier, 0777, true);
+        $chemin = "$dossier/$nom.$extension";
+        switch ($extension) {
+            case 'txt':
+                file_put_contents($chemin, mb_convert_encoding(implode("\r\n", array_map(fn ($l) => implode("\t", $l), array_merge([$entetes], $lignes))), 'ISO-8859-1', 'UTF-8'));
+                break;
+            case 'csv':
+                file_put_contents($chemin, "\xEF\xBB\xBF" . implode("\r\n", array_map(fn ($l) => implode(';', $l), array_merge([$entetes], $lignes))));
+                break;
+            case 'xlsx':
+                $classeur = new Spreadsheet();
+                $classeur->getActiveSheet()->fromArray(array_merge([$entetes], $lignes), null, 'A1', true);
+                (new Xlsx($classeur))->save($chemin);
+                break;
+            case 'xml':
+                $xml = '<?xml version="1.0" encoding="UTF-8"?><Liste>';
+                foreach ($lignes as $l) {
+                    $xml .= '<Ligne>';
+                    foreach ($entetes as $j => $h) {
+                        $b = preg_replace('/[^A-Za-z_]/', '_', iconv('UTF-8', 'ASCII//TRANSLIT', $h));
+                        $xml .= "<$b>" . htmlspecialchars($l[$j], ENT_XML1) . "</$b>";
+                    }
+                    $xml .= '</Ligne>';
+                }
+                file_put_contents($chemin, $xml . '</Liste>');
+                break;
+            case 'html':
+                $html = '<html><head><meta charset="UTF-8"></head><body><table><tr><th>' . implode('</th><th>', $entetes) . '</th></tr>';
+                foreach ($lignes as $l) {
+                    $html .= '<tr><td>' . implode('</td><td>', array_map('htmlspecialchars', $l)) . '</td></tr>';
+                }
+                file_put_contents($chemin, $html . '</table></body></html>');
+                break;
+        }
+
+        return new UploadedFile($chemin, "$nom.$extension", null, null, true);
+    }
+
+    /** Charge, mappe (mapping proposé), prévisualise et valide un import de référentiel. */
+    private function importerReferentiel(string $type, string $source, UploadedFile $fichier): ImportStaging
+    {
+        $session = ['current_company_id' => $this->company->id, 'current_exercice_id' => $this->exercice->id];
+        $this->actingAs($this->user)->withSession($session)->post(route('admin.import.upload'), ['type' => $type, 'source' => $source, 'file' => $fichier]);
+        $import = ImportStaging::where('company_id', $this->company->id)->where('type', $type)->latest('id')->first();
+        $this->assertNotNull($import, "Aucun import $type créé : " . json_encode(session('error')));
+        $mapping = $this->mappingPropose($this->get(route('admin.import.mapping', $import->id))->assertOk()->getContent());
+        $this->post(route('admin.import.process_mapping', $import->id), ['mapping' => $mapping])->assertRedirect(route('admin.import.staging', $import->id));
+        $this->get(route('admin.import.staging', $import->id))->assertOk();
+        $this->post(route('admin.import.commit', $import->id));
+        $import->refresh();
+        $this->assertSame('committed', $import->status, "$type ($source) : " . $import->error_log . ' ' . json_encode($mapping));
+
+        return $import;
+    }
+
+    /** @dataProvider formats */
+    public function test_chaque_format_importe_plan_et_journaux(string $source, string $extension): void
+    {
+        $this->preparer();
+
+        $this->importerReferentiel('initial', $source, $this->fichierTableau($extension, ['Numéro de compte', 'Intitulé du compte'], [
+            ['605100', 'Fournitures non stockables eau'],
+            ['622200', 'Locations de bâtiments'],
+        ], 'plan'));
+        $this->assertTrue(PlanComptable::where('company_id', $this->company->id)->where('intitule', 'like', 'Locations de b%')->exists(), "Plan ($extension)");
+
+        $this->importerReferentiel('journals', $source, $this->fichierTableau($extension, ['Code journal', 'Intitulé', 'Type'], [
+            ['ACHI', 'Achats importés', 'Achats'],
+            ['OD', 'Opérations diverses', 'Opérations Diverses'],
+        ], 'journaux'));
+        $intitules = CodeJournal::where('company_id', $this->company->id)->pluck('intitule')->all();
+        $this->assertContains('ACHATS IMPORTÉS', $intitules, "Journaux ($extension) : accents conservés en majuscules");
+        $this->assertContains('OPÉRATIONS DIVERSES', $intitules, "Journaux ($extension)");
+    }
+
     public function test_un_fichier_qui_ne_correspond_pas_au_format_choisi_est_refuse(): void
     {
         $this->preparer();

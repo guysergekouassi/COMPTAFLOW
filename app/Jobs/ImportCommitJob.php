@@ -473,7 +473,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 'tiers_id'          => $tiersId,
                 'debit'             => $debit,
                 'credit'            => $credit,
-                'libelle'           => strtoupper(trim($rowMapped['libelle'] ?? 'IMPORTATION EXTERNE')),
+                'libelle'           => mb_strtoupper(trim($rowMapped['libelle'] ?? 'IMPORTATION EXTERNE')),
                 'plan_analytique'   => (isset($rowMapped['plan_analytique']) && $rowMapped['plan_analytique'] == 1) ? 1 : 0,
                 'ventilations'      => $ventilations,
             ];
@@ -997,7 +997,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                     } elseif ($import->type === 'tiers') {
                         // ── Plan Tiers ──
                         $num   = strtoupper(trim($row['numero_de_tiers'] ?? ''));
-                        $label = strtoupper(trim($row['intitule'] ?? ''));
+                        $label = mb_strtoupper(trim($row['intitule'] ?? ''));
                         if (empty($num) || empty($label) || $num === 'NON GÉNÉRÉ') continue;
 
                         $compteGenNum = trim($row['compte_general'] ?? '');
@@ -1065,7 +1065,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                     } elseif ($import->type === 'journals') {
                         // ── Code Journal ──
                         $code  = strtoupper(trim($row['code_journal'] ?? ''));
-                        $label = strtoupper(trim($row['intitule'] ?? ''));
+                        $label = mb_strtoupper(trim($row['intitule'] ?? ''));
                         if (empty($code) || empty($label)) continue;
 
                         // Résolution du compte de trésorerie (si présent)

@@ -827,7 +827,7 @@ class AdminConfigController extends Controller
 
         PlanTiers::create([
             'numero_de_tiers' => $num,
-            'intitule' => strtoupper($request->intitule),
+            'intitule' => mb_strtoupper($request->intitule),
             'type_de_tiers' => $request->type_de_tiers,
             'compte_general' => $request->compte_general,
             'user_id' => $user->id,
@@ -888,7 +888,7 @@ class AdminConfigController extends Controller
 
         CodeJournal::create([
             'code_journal' => $code,
-            'intitule' => strtoupper($request->intitule),
+            'intitule' => mb_strtoupper($request->intitule),
             'type' => $request->type,
             'compte_de_tresorerie' => $compteId,
             'compte_de_contrepartie' => $request->compte_de_contrepartie,
