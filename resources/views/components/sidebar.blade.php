@@ -730,6 +730,12 @@
             @if ($showTraitement)
             <div class="menu-section" data-section-id="traitement">
                 <div class="menu-section-header">Traitement</div>
+                {{-- Sous-rubriques : de petits intitulés pour ne plus mélanger saisie, consultation et suivi. --}}
+                <style>
+                    .menu-subhead { padding: 10px 16px 3px; font-size: 10.5px; font-weight: 700; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase; }
+                    .menu-subhead:first-of-type { padding-top: 2px; }
+                </style>
+                <div class="menu-subhead">Saisie</div>
                 @if(auth()->user()->hasPermission('modal_saisie_direct'))
                 <a href="{{ route('accounting_entry_real', ['open' => 1]) }}" class="menu-link-new {{ request()->routeIs('accounting_entry_real') ? 'active' : '' }}">
                     <i class="fa-solid fa-plus-circle"></i>
@@ -749,6 +755,11 @@
                     <span>Assistant IA Premium</span>
                 </a>
                 @if(auth()->user()->hasPermission('accounting_entry_list'))
+                <div class="menu-subhead">Consultation</div>
+                <a href="{{ route('accounting_entry_list') }}" class="menu-link-new {{ request()->routeIs('accounting_entry_list') ? 'active' : '' }}">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Liste des écritures</span>
+                </a>
                 <a href="{{ route('ecriture.hub') }}" class="menu-link-new {{ request()->routeIs('ecriture.hub') ? 'active' : '' }}">
                     <i class="fa-solid fa-layer-group"></i>
                     <span>Hub des Journaux</span>
@@ -759,25 +770,18 @@
                     <span>Hub des Tiers</span>
                 </a>
                 @endif
-                <a href="{{ route('accounting_entry_list') }}" class="menu-link-new {{ request()->routeIs('accounting_entry_list') ? 'active' : '' }}">
-                    <i class="fa-solid fa-list-check"></i>
-                    <span>Liste des écritures</span>
-                </a>
                 <a href="{{ route('lettrage.index') }}" class="menu-link-new {{ request()->routeIs('lettrage.index') ? 'active' : '' }}">
                     <i class="fa-solid fa-link"></i>
                     <span>Lettrage des Tiers</span>
                 </a>
                 @endif
-                @if(auth()->user()->hasPermission('ecriture.rejected'))
-                <a href="{{ route('ecriture.rejected') }}" class="menu-link-new {{ request()->routeIs('ecriture.rejected') ? 'active' : '' }}">
-                    <i class="fa-solid fa-file-circle-xmark"></i>
-                    <span>Écritures rejetées</span>
-                </a>
+                @if(auth()->user()->hasPermission('ecriture.rejected') || auth()->user()->hasPermission('brouillons.index') || auth()->user()->hasPermission('exercice_comptable'))
+                <div class="menu-subhead">Suivi</div>
                 @endif
-                @if(auth()->user()->hasPermission('brouillons.index'))
-                <a href="{{ route('brouillons.index') }}" class="menu-link-new {{ request()->routeIs('brouillons.index') ? 'active' : '' }}">
+                @if(auth()->user()->hasPermission('ecriture.rejected') || auth()->user()->hasPermission('brouillons.index'))
+                <a href="{{ route('ecriture.a_reprendre') }}" class="menu-link-new {{ request()->routeIs('ecriture.a_reprendre') ? 'active' : '' }}">
                     <i class="fa-solid fa-file-pen"></i>
-                    <span>Brouillons</span>
+                    <span>Rejets &amp; brouillons</span>
                 </a>
                 @endif
                 @if(auth()->user()->hasPermission('exercice_comptable'))
@@ -804,10 +808,12 @@
             {{-- SECTION : CORRECTION ÉCRITURE --}}
             <div class="menu-section">
                 <div class="menu-section-header">Correction Écriture</div>
+                <div class="menu-subhead" style="padding: 2px 16px 3px; font-size: 10.5px; font-weight: 700; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase;">Contrôler</div>
                 <a href="{{ route('adjustment.duplicates') }}" class="menu-link-new {{ request()->routeIs('adjustment.duplicates') ? 'active' : '' }}">
                     <i class="fa-solid fa-clone"></i>
                     <span>Détection de doublons</span>
                 </a>
+                <div class="menu-subhead" style="padding: 10px 16px 3px; font-size: 10.5px; font-weight: 700; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase;">Modifier en masse</div>
                 <a href="{{ route('adjustment.bulk_edit') }}" class="menu-link-new {{ request()->routeIs('adjustment.bulk_edit') ? 'active' : '' }}">
                     <i class="fa-solid fa-list-check"></i>
                     <span>Modification par lot</span>

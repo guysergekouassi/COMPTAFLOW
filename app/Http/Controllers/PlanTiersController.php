@@ -320,52 +320,29 @@ class PlanTiersController extends Controller
         if (!$user) return redirect()->route('login');
 
         $activeCompanyId = session('current_company_id', $user->company_id);
-        $exerciceId = session('current_exercice_id');
+        $exerciceActif = \App\Support\ListeEcritures::exerciceCourant($activeCompanyId);
 
-        if (!$exerciceId) {
-            $exerciceActif = \App\Models\ExerciceComptable::where('company_id', $activeCompanyId)->where('is_active', 1)->first();
-            $exerciceId = $exerciceActif ? $exerciceActif->id : null;
+        $tiers = PlanTiers::with('compte')->where('company_id', $activeCompanyId)->orderBy('numero_de_tiers')->get();
+
+        // Compteurs : même exercice et même règle de visibilité que la liste
+        // des écritures, pour qu'un tiers annoncé actif ne s'ouvre pas sur une
+        // liste vide.
+        $counts = collect();
+        if ($exerciceActif) {
+            $counts = \App\Support\ListeEcritures::visibles(
+                \App\Models\EcritureComptable::where('company_id', $activeCompanyId)
+                    ->where('exercices_comptables_id', $exerciceActif->id)
+                    ->whereNotNull('plan_tiers_id'),
+                $user
+            )
+                ->select('plan_tiers_id', DB::raw('count(distinct n_saisie) as total_entries'))
+                ->groupBy('plan_tiers_id')
+                ->pluck('total_entries', 'plan_tiers_id');
         }
 
-        $exerciceActif = \App\Models\ExerciceComptable::find($exerciceId);
-
-        // Récupérer les tiers avec leurs catégories
-        $tiers = PlanTiers::where('company_id', $activeCompanyId)->get();
-
-        // Calculer le nombre d'écritures par tiers pour l'exercice en cours
-        $counts = \App\Models\EcritureComptable::where('company_id', $activeCompanyId)
-            ->where('exercices_comptables_id', $exerciceId)
-            ->whereNotNull('plan_tiers_id')
-            ->select('plan_tiers_id', DB::raw('count(distinct n_saisie) as total_entries'))
-            ->groupBy('plan_tiers_id')
-            ->get()
-            ->pluck('total_entries', 'plan_tiers_id');
-
-        // Groupement dynamique par préfixe de compte (Priorité)
-        $groupedTiers = $tiers->groupBy(function ($item) {
-            $num = $item->numero_de_tiers;
-            $prefix2 = substr($num, 0, 2);
-            
-            $cats = [
-                '40' => 'FOURNISSEURS',
-                '41' => 'CLIENTS',
-                '42' => 'PERSONNEL',
-                '43' => 'ORGANISMES SOCIAUX',
-                '44' => 'ÉTAT & IMPÔTS',
-                '45' => 'ASSOCIÉS',
-                '46' => 'DÉBITEURS & CRÉDITEURS DIVERS',
-                '47' => 'COMPTES TRANSITOIRES',
-                '48' => 'DETTES SUR IMMO',
-                '49' => 'DÉPRÉCIATION'
-            ];
-            
-            if (isset($cats[$prefix2])) return $cats[$prefix2];
-            
-            // Si pas de préfixe reconnu, on utilise le type_de_tiers s'il existe
-            if (!empty($item->type_de_tiers)) return strtoupper($item->type_de_tiers);
-            
-            return 'DIVERS';
-        });
+        // Groupement par racine de compte (40 fournisseurs, 41 clients…),
+        // sinon par type de tiers : la liste filtre avec la même règle.
+        $groupedTiers = $tiers->groupBy(fn ($item) => \App\Support\ListeEcritures::categorieTiers($item));
 
         return view('plan_tiers_hub', compact('groupedTiers', 'exerciceActif', 'counts'));
     }

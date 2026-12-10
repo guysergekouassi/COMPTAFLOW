@@ -10,15 +10,14 @@ use Illuminate\Support\Str;
 
 class BrouillonController extends Controller
 {
-    public function index()
+    /**
+     * La liste des brouillons est affichée par la page « À reprendre »
+     * (EcrituresAReprendreController). Toutes les actions ci-dessous sont
+     * cloisonnées sur la société ouverte en session (mode switch compris).
+     */
+    private function societeCourante(): int
     {
-        $companyId = Auth::user()->company_id;
-        $drafts = Brouillon::where('company_id', $companyId)
-            ->with(['planComptable', 'planTiers'])
-            ->get()
-            ->groupBy('batch_id');
-
-        return view('accounting.brouillons', compact('drafts'));
+        return (int) session('current_company_id', Auth::user()->company_id);
     }
 
     public function store(Request $request)
@@ -85,7 +84,7 @@ class BrouillonController extends Controller
                     'credit' => $ecriture['credit'] ?? 0,
                     'piece_justificatif' => $pieceFilename ?? $ecriture['piece_justificatif'] ?? null,
                     'user_id' => $user->id,
-                    'company_id' => $user->company_id,
+                    'company_id' => $companyId,
                 ]);
             }
 
@@ -106,8 +105,7 @@ class BrouillonController extends Controller
     public function destroy($batchId)
     {
         try {
-            $companyId = Auth::user()->company_id;
-            Brouillon::where('batch_id', $batchId)->where('company_id', $companyId)->delete();
+            Brouillon::where('batch_id', $batchId)->where('company_id', $this->societeCourante())->delete();
             return redirect()->back()->with('success', 'Brouillon supprimé avec succès.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Erreur lors de la suppression du brouillon.');
@@ -118,7 +116,7 @@ class BrouillonController extends Controller
     {
         $brouillons = Brouillon::with(['planComptable', 'planTiers', 'codeJournal'])
             ->where('batch_id', $batchId)
-            ->where('company_id', Auth::user()->company_id)
+            ->where('company_id', $this->societeCourante())
             ->get();
 
         if ($brouillons->isEmpty()) {

@@ -1217,7 +1217,7 @@
                     
                     const json = await res.json();
                     if (json.success) {
-                        window.location.href = "{{ route('brouillons.index') }}?success=Brouillon enregistré avec succès";
+                        window.location.href = "{{ route('ecriture.a_reprendre', ['section' => 'brouillons']) }}&success=Brouillon enregistré avec succès";
                     } else {
                         throw new Error(json.error || json.message || "Erreur lors de l'enregistrement du brouillon");
                     }
