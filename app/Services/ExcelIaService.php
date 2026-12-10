@@ -7,6 +7,7 @@ use App\Models\PlanTiers;
 use App\Models\CodeJournal;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use App\Services\IA\ConfigurationIa;
 
 /**
  * Service IA spécialisé pour l'analyse et le chat comptable.
@@ -59,8 +60,14 @@ class ExcelIaService
             $userPrompt .= "\n\n---\n## REQUÊTE CALCULÉE\n" . $message;
             $userPrompt .= "\n(Rappel : Si je parle du 'fichier' ou des 'données', je parle de la BASE DE CONNAISSANCE ci-dessus).";
 
+            // Consignes (défaut + globales + entreprise) placées en tête de la requête.
+            $userPrompt = ConfigurationIa::instructions($companyId, 'chat') . "\n\n" . $userPrompt;
             $result = $this->pythonAi->chat($userPrompt, $companyId, 'superviseur');
-            
+            ConfigurationIa::consigner($companyId, auth()->id(), 'chat', ($result['mesure'] ?? []) + [
+                'succes' => (bool) $result['success'],
+                'erreur' => $result['success'] ? null : ($result['error'] ?? null),
+            ]);
+
             if (!$result['success']) {
                 return $result;
             }
@@ -107,13 +114,17 @@ class ExcelIaService
             $systemInstruction = $identityPrompt . $instructionsProjet;
             $userPrompt = $analysisPrompt;
 
+            $userPrompt = ConfigurationIa::instructions($companyId, 'chat') . "\n\n" . $userPrompt;
             $result = $this->pythonAi->chat($userPrompt, $companyId, 'comptabilite');
 
-            if (!$result['success']) {
-                return $result;
-            }
+            $analyse = $result['success'] ? $this->parseReponseIA($result['data']['reponse'] ?? '') : $result;
+            ConfigurationIa::consigner($companyId, auth()->id(), 'chat', ($result['mesure'] ?? []) + [
+                'succes' => (bool) ($analyse['success'] ?? false),
+                'lignes_proposees' => is_array($analyse['ecritures'] ?? null) ? count($analyse['ecritures']) : 0,
+                'erreur' => ($analyse['success'] ?? false) ? null : ($analyse['error'] ?? null),
+            ]);
 
-            return $this->parseReponseIA($result['data']['reponse'] ?? '');
+            return $analyse;
 
         } catch (\Throwable $e) {
             Log::error("[ExcelIA] Erreur critique: " . $e->getMessage());

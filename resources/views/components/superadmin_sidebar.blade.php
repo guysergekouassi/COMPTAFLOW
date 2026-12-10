@@ -200,8 +200,11 @@
 
         <div class="menu-section">
             <div class="menu-section-header">Configuration système</div>
-            <a href="{{ route('superadmin.pages.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.pages.*', 'superadmin.ai-credentials.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-sliders"></i><span>Visibilité des pages & clés IA</span>
+            <a href="{{ route('superadmin.pages.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.pages.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-sliders"></i><span>Visibilité des pages</span>
+            </a>
+            <a href="{{ route('superadmin.ia.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.ia.*', 'superadmin.ai-credentials.*') ? 'active' : '' }}">
+                <i class="fa-solid fa-microchip"></i><span>Intelligence artificielle</span>
             </a>
         </div>
 

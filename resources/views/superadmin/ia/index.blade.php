@@ -82,7 +82,8 @@ body, .layout-page { background:#f5f7fb !important; }
 .sia-barre span.plein { background:#dc2626; }
 .sia-switch { display:flex; align-items:center; gap:8px; white-space:nowrap; }
 .content-wrapper .sia-switch > * { width:auto !important; }
-.sia-switch .form-check-input { width:2.4em; height:1.25em; cursor:pointer; }
+.sia-switch.form-switch { padding-left:0; }
+.sia .sia-switch .form-check-input { flex:0 0 2.4em; width:2.4em !important; min-width:2.4em; height:1.25em; margin:0 !important; float:none; cursor:pointer; }
 .sia-consignes-ligne summary { cursor:pointer; color:var(--bleu); font-size:12px; font-weight:700; }
 .sia-consignes-ligne textarea { margin-top:6px; min-width:260px; font-size:12.5px; }
 .sia-defaut { background:#f8fafd; border:1px solid var(--bord); border-radius:12px; padding:10px 14px; margin-top:10px; }
@@ -231,8 +232,7 @@ body, .layout-page { background:#f5f7fb !important; }
         <thead><tr><th>Entreprise</th><th>IA</th><th>Modèle utilisé</th><th>Quota mensuel</th><th>Consignes propres</th><th></th></tr></thead>
         <tbody>
         @forelse($companies as $co)
-            @php($lien = $liens->get($co->id))
-            @php($quota = $quotas->get($co->id))
+            @php $lien = $liens->get($co->id); $quota = $quotas->get($co->id); @endphp
             <tr id="entreprise-{{ $co->id }}" data-sia-ligne data-recherche="{{ mb_strtolower($co->company_name) }}">
                 <td class="sia-entreprise">{{ $co->company_name }}<small>{{ $co->pack ? 'Forfait '.$co->pack : 'Forfait non renseigné' }}</small>
                     @if($lien && $lien->actif && (!$lien->credential || !$lien->credential->is_active))

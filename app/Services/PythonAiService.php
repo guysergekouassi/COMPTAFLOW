@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use App\Models\AiProviderCredential;
+use App\Services\IA\ConfigurationIa;
 
 class PythonAiService
 {
@@ -33,18 +34,15 @@ class PythonAiService
             return ['success' => false, 'error' => "Le service de traitement intelligent rencontre actuellement une difficulté. Merci de contacter le support technique DC-KNOWING.", 'error_type' => 'api_transport_security'];
         }
 
-        $credential = AiProviderCredential::where('is_active', true)->orderByDesc('updated_at')->first();
-        if (!$credential) {
+        // Modèle et clé attribués à l'entreprise par le Super Admin (aucun par défaut).
+        $modele = $clientId ? ConfigurationIa::pourEntreprise((int) $clientId) : null;
+        if (!$modele || !$modele['cle']) {
             return ['success' => false, 'error' => "Le service de traitement intelligent rencontre actuellement une difficulté. Merci de contacter le support technique DC-KNOWING.", 'error_type' => 'api_not_configured'];
         }
 
+        $debut = microtime(true);
         try {
-            $response = Http::timeout(120)->withHeaders([
-                'X-AI-Provider' => $credential->provider,
-                'X-AI-Model' => $credential->model,
-                'X-AI-API-Key' => $credential->api_key,
-                'Accept' => 'application/json',
-            ])->post("{$this->baseUrl}/agent/chat", [
+            $response = Http::timeout(120)->withHeaders($this->entetes($modele))->post("{$this->baseUrl}/agent/chat", [
                 'message' => $message,
                 'client_id' => $clientId,
                 'session_id' => $sessionId,
@@ -53,22 +51,25 @@ class PythonAiService
 
             if ($response->failed()) {
                 Log::error("Python AI Chat Error: " . $response->body());
-                return ['success' => false, 'error' => "L'IA ne répond pas (Code: " . $response->status() . ")"];
+                return ['success' => false, 'error' => "L'IA ne répond pas (Code: " . $response->status() . ")", 'mesure' => $this->mesure($debut, $message)];
             }
 
-            return ['success' => true, 'data' => $response->json()];
+            $data = $response->json();
+            return ['success' => true, 'data' => $data, 'mesure' => $this->mesure($debut, $message, (string) ($data['reponse'] ?? ''), $data)];
 
         } catch (\Exception $e) {
             Log::error("Python AI Chat Exception: " . $e->getMessage());
-            return ['success' => false, 'error' => "Erreur de connexion à l'IA : " . $e->getMessage()];
+            return ['success' => false, 'error' => "Erreur de connexion à l'IA : " . $e->getMessage(), 'mesure' => $this->mesure($debut, $message)];
         }
     }
 
     /**
      * Analyse une facture (fichier uploadé).
      */
-    public function analyzeInvoice($file, ?string $prompt = null)
+    public function analyzeInvoice($file, ?string $prompt = null, ?int $companyId = null)
     {
+        $companyId ??= ConfigurationIa::entrepriseCourante();
+
         if (!$this->secureTransportAllowed()) {
             return [
                 'success' => false,
@@ -78,11 +79,9 @@ class PythonAiService
             ];
         }
 
-        $credential = AiProviderCredential::where('is_active', true)
-            ->orderByDesc('updated_at')
-            ->first();
+        $modele = $companyId ? ConfigurationIa::pourEntreprise($companyId) : null;
 
-        if (!$credential) {
+        if (!$modele || !$modele['cle']) {
             return [
                 'success' => false,
                 'error_type' => 'api_not_configured',
@@ -91,14 +90,10 @@ class PythonAiService
             ];
         }
 
+        $debut = microtime(true);
         try {
             $response = Http::timeout(180)
-                ->withHeaders([
-                    'X-AI-Provider' => $credential->provider,
-                    'X-AI-Model' => $credential->model,
-                    'X-AI-API-Key' => $credential->api_key,
-                    'Accept' => 'application/json',
-                ])
+                ->withHeaders($this->entetes($modele))
                 ->attach(
                     'fichier',
                     file_get_contents($file->getRealPath()),
@@ -126,8 +121,8 @@ class PythonAiService
                 };
 
                 Log::warning('Python AI invoice request failed', [
-                    'provider' => $credential->provider,
-                    'model' => $credential->model,
+                    'provider' => $modele['fournisseur'],
+                    'model' => $modele['modele'],
                     'http_status' => $status,
                     'error_type' => $errorType,
                 ]);
@@ -139,15 +134,17 @@ class PythonAiService
                         ? "Le service de traitement intelligent a temporairement atteint sa capacité. Merci de contacter le support technique DC-KNOWING."
                         : "Le service de traitement intelligent rencontre actuellement une difficulté. Merci de contacter le support technique DC-KNOWING.",
                     'http_code' => $status,
+                    'mesure' => $this->mesure($debut, (string) $prompt, '', null, 1),
                 ];
             }
 
-            return ['success' => true, 'data' => $response->json()];
+            $data = $response->json();
+            return ['success' => true, 'data' => $data, 'mesure' => $this->mesure($debut, (string) $prompt, json_encode($data) ?: '', $data, 1)];
 
         } catch (\Throwable $e) {
             Log::error("Python AI Facture Exception", [
-                'provider' => $credential->provider,
-                'model' => $credential->model,
+                'provider' => $modele['fournisseur'],
+                'model' => $modele['modele'],
                 'exception' => $e->getMessage(),
             ]);
             return [
@@ -155,8 +152,38 @@ class PythonAiService
                 'error_type' => 'api_unavailable',
                 'error' => "Le service d'analyse est momentanément indisponible. Vérifiez la connexion au serveur IA.",
                 'http_code' => 503,
+                'mesure' => $this->mesure($debut, (string) $prompt, '', null, 1),
             ];
         }
+    }
+
+    /** En-têtes transmis au service IA : fournisseur, modèle et clé de l'entreprise. */
+    private function entetes(array $modele): array
+    {
+        return [
+            'X-AI-Provider' => $modele['fournisseur'],
+            'X-AI-Model' => $modele['modele'],
+            'X-AI-API-Key' => $modele['cle'],
+            'Accept' => 'application/json',
+        ];
+    }
+
+    /**
+     * Durée et jetons d'un appel. Les jetons renvoyés par le service sont
+     * utilisés s'ils existent (usage.*), sinon ils sont estimés (≈ 4 caractères
+     * par jeton, plus un forfait par document joint).
+     */
+    private function mesure(float $debut, string $entree, string $sortie = '', ?array $data = null, int $documents = 0): array
+    {
+        $usage = is_array($data['usage'] ?? null) ? $data['usage'] : [];
+        $tokEntree = $usage['input_tokens'] ?? $usage['prompt_tokens'] ?? $data['tokens_entree'] ?? null;
+        $tokSortie = $usage['output_tokens'] ?? $usage['completion_tokens'] ?? $data['tokens_sortie'] ?? null;
+
+        return [
+            'duree_ms' => (int) round((microtime(true) - $debut) * 1000),
+            'tokens_entree' => (int) ($tokEntree ?? (ConfigurationIa::estimerTokens($entree) + $documents * 1300)),
+            'tokens_sortie' => (int) ($tokSortie ?? ConfigurationIa::estimerTokens($sortie)),
+        ];
     }
 
     public function testCredential(AiProviderCredential $credential): array

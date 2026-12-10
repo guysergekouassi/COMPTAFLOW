@@ -7,6 +7,7 @@
     body, .layout-page { background: #f5f7fb !important; }
     .iab-wrap { display:flex; justify-content:center; padding: 40px 16px 60px; }
     .content-wrapper .iab-carte { width:100% !important; max-width:620px !important; background:#fff; border:1px solid #e5eaf2; border-radius:18px; padding:40px 36px; text-align:center; box-shadow:0 14px 40px -24px rgba(15,23,42,.35); }
+    .content-wrapper .iab-carte .iab-icone { width:76px !important; max-width:76px !important; }
     .iab-icone { width:76px; height:76px; margin:0 auto 18px; border-radius:22px; display:grid; place-items:center; font-size:30px; color:#1e40af; background:linear-gradient(135deg,#e8effc,#dbe7ff); }
     .iab-carte h2 { font-size:22px; font-weight:800; color:#0f172a; margin:0 0 10px; }
     .iab-carte p { color:#475569; font-size:14.5px; line-height:1.6; margin:0 auto 22px; max-width:480px; }

@@ -736,18 +736,23 @@
                     <span>Nouvelle saisie</span>
                 </a>
                 @endif
-                <a href="{{ route('ecriture.bulk-scan') }}" class="menu-link-new {{ request()->routeIs('ecriture.bulk-scan') ? 'active' : '' }}">
+                {{-- Entrées IA : grisées si l'IA n'est pas activée pour l'entreprise ($iaActive, IaServiceProvider) --}}
+                @php $iaOff = empty($iaActive); @endphp
+                <a href="{{ route('ecriture.bulk-scan') }}" class="menu-link-new {{ request()->routeIs('ecriture.bulk-scan') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-copy"></i>
-                    <span>Centre de Scan</span>
+                    <span>Centre de Scan</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
-                <a href="{{ route('excel_ia.index') }}" class="menu-link-new {{ request()->routeIs('excel_ia.*') ? 'active' : '' }}">
+                <a href="{{ route('excel_ia.index') }}" class="menu-link-new {{ request()->routeIs('excel_ia.*') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-robot text-primary"></i>
-                    <span>Analyse Comptable IA</span>
+                    <span>Analyse Comptable IA</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
-                <a href="{{ route('admin.ia.chat') }}" class="menu-link-new {{ request()->routeIs('admin.ia.chat') ? 'active' : '' }}">
+                <a href="{{ route('admin.ia.chat') }}" class="menu-link-new {{ request()->routeIs('admin.ia.chat') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-user-astronaut text-info"></i>
-                    <span>Assistant IA Premium</span>
+                    <span>Assistant IA Premium</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
+                @if($iaOff)
+                <style>.menu-link-new.ia-off{opacity:.5;filter:grayscale(1)}.menu-link-new.ia-off:hover{opacity:.75}.menu-link-new .ia-off-cadenas{margin-left:auto;font-size:11px;width:auto!important}</style>
+                @endif
                 @if(auth()->user()->hasPermission('accounting_entry_list'))
                 <a href="{{ route('ecriture.hub') }}" class="menu-link-new {{ request()->routeIs('ecriture.hub') ? 'active' : '' }}">
                     <i class="fa-solid fa-layer-group"></i>

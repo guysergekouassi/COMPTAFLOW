@@ -16,7 +16,7 @@ class IaServiceProvider extends ServiceProvider
     public const VUES = [
         'components.sidebar',
         'components.navbar_horizontal',
-        'excel_ia',
+        'excel_ia*',
         'admin.ia.*',
         'accounting.scan',
         'accounting.bulk_scan',

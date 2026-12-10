@@ -46,11 +46,20 @@ class AgentChatController extends Controller
         $user = Auth::user();
         $companyId = session('current_company_id', $user->company_id);
         
+        // Consignes (défaut + globales + entreprise) placées avant la question.
+        $message = \App\Services\IA\ConfigurationIa::instructions((int) $companyId, 'chat')
+            ."\n\n---\nQUESTION :\n".$request->message;
+
         $result = $this->pythonAi->chat(
-            $request->message,
+            $message,
             $companyId,
             $request->agent
         );
+
+        \App\Services\IA\ConfigurationIa::consigner((int) $companyId, $user->id, 'chat', ($result['mesure'] ?? []) + [
+            'succes' => (bool) $result['success'],
+            'erreur' => $result['success'] ? null : ($result['error'] ?? null),
+        ]);
 
         if (!$result['success']) {
             return response()->json(['success' => false, 'error' => $result['error']], 500);
