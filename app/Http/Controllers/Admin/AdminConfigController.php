@@ -4717,7 +4717,7 @@ class AdminConfigController extends Controller
                     ->where('company_id', $companyId);
 
                 // Période : l'exercice en cours, ou les dates choisies.
-                $exerciceId = session('current_exercice_id');
+                $exerciceId = session('current_exercice_id') ?: session('exercice_actif_id');
                 $exercice = $exerciceId ? ExerciceComptable::where('company_id', $companyId)->find($exerciceId) : null;
                 if ($request->input('periode') === 'custom') {
                     $du = $this->dateSaisie($request->input('date_debut'));

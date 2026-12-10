@@ -5,9 +5,8 @@
     $ieSociete = session('current_company_id', auth()->user()->company_id);
     $ieJournaux = \App\Models\CodeJournal::where('company_id', $ieSociete)->orderBy('code_journal')->get();
     $ieAxes = \App\Models\AxeAnalytique::where('company_id', $ieSociete)->orderBy('code')->get();
-    $ieExercice = session('current_exercice_id')
-        ? \App\Models\ExerciceComptable::where('company_id', $ieSociete)->find(session('current_exercice_id'))
-        : null;
+    $ieExerciceId = session('current_exercice_id') ?: session('exercice_actif_id');
+    $ieExercice = $ieExerciceId ? \App\Models\ExerciceComptable::where('company_id', $ieSociete)->find($ieExerciceId) : null;
     $ieFormatsRef = ['excel' => 'Excel (.xlsx)', 'csv' => 'CSV (;)', 'txt' => 'Texte (.txt)'];
 @endphp
 
@@ -114,7 +113,7 @@
                                                     </select>
                                                 </div>
                                             </div>
-                                            <div class="row g-3 mb-3" id="iePeriodeDates" style="display:none">
+                                            <div class="row g-3 mb-3 d-none" id="iePeriodeDates">
                                                 <div class="col-md-6">
                                                     <label class="ie-label" for="ieDu">Du</label>
                                                     <input type="date" name="date_debut" id="ieDu" class="form-control" value="{{ $ieExercice ? \Carbon\Carbon::parse($ieExercice->date_debut)->format('Y-m-d') : '' }}">
@@ -185,7 +184,7 @@
         (function () {
             var periode = document.getElementById('iePeriode');
             var dates = document.getElementById('iePeriodeDates');
-            function maj() { dates.style.display = periode.value === 'custom' ? '' : 'none'; }
+            function maj() { dates.classList.toggle('d-none', periode.value !== 'custom'); }
             periode.addEventListener('change', maj);
             maj();
         })();
