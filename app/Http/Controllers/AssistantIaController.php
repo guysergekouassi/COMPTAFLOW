@@ -166,6 +166,20 @@ class AssistantIaController extends Controller
         return response()->json(['success' => true, 'proposition' => $proposition->fresh()->versInterface()]);
     }
 
+    /** Scan : lignes proposées / corrigées au moment de l'enregistrement. */
+    public function corrections(Request $request, \App\Services\IA\ConfigurationIa $configuration)
+    {
+        $d = $request->validate([
+            'usage' => 'required|in:scan,scan_lot',
+            'ia_log_id' => 'nullable|integer',
+            'lignes_proposees' => 'required|integer|min:0|max:10000',
+            'lignes_corrigees' => 'required|integer|min:0|max:10000',
+        ]);
+        ExecuteurPropositions::enregistrerCorrections($configuration, $this->societe(), Auth::id(), $d['usage'], $d['ia_log_id'] ?? null, $d['lignes_proposees'], $d['lignes_corrigees']);
+
+        return response()->json(['success' => true]);
+    }
+
     // ── Aides ─────────────────────────────────────────────────────────────
 
     private function trouver(Request $request, bool $creer): ?IaConversation

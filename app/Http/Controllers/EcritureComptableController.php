@@ -232,7 +232,24 @@ class EcritureComptableController extends Controller
 
         $comptesTresorerie = CompteTresorerie::with('category')->orderBy('name')->get();
 
-        return view('accounting.scan', compact('plansComptables', 'plansTiers', 'data', 'nextSaisieNumber', 'comptesTresorerie'));
+        // Journal : celui choisi en saisie, sinon le premier journal d'achats du dossier.
+        $codeJournaux = CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get(['id', 'code_journal', 'intitule', 'type']);
+        $journalParDefaut = $codeJournaux->firstWhere('id', (int) ($data['id_code'] ?? 0))?->id
+            ?? $codeJournaux->first(fn ($j) => stripos((string) $j->type, 'achat') !== false || str_starts_with(strtoupper($j->code_journal), 'AC'))?->id
+            ?? $codeJournaux->first()?->id;
+
+        // Analytique du dossier uniquement (le modèle n'a pas de cloisonnement automatique).
+        $sectionsAnalytiques = SectionAnalytique::where('sections_analytiques.company_id', $activeCompanyId)
+            ->join('axes_analytiques as a', 'a.id', '=', 'sections_analytiques.axe_id')
+            ->whereNull('a.deleted_at')
+            ->orderBy('a.code')->orderBy('sections_analytiques.code')
+            ->get(['sections_analytiques.id', 'sections_analytiques.code', 'sections_analytiques.libelle', 'a.libelle as axe']);
+        $comptesAnalytiques = app(\App\Services\Analytique\ComptesAnalytiques::class)->pourSociete((int) $activeCompanyId);
+
+        return view('accounting.scan', compact(
+            'plansComptables', 'plansTiers', 'data', 'nextSaisieNumber', 'comptesTresorerie',
+            'codeJournaux', 'journalParDefaut', 'sectionsAnalytiques', 'comptesAnalytiques'
+        ));
     }
 
     public function bulkScanIndex(Request $request)

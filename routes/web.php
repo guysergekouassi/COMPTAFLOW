@@ -199,6 +199,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
         Route::delete('/conversations/{id}', [App\Http\Controllers\AssistantIaController::class, 'vider'])->name('conversations.vider');
         Route::post('/propositions/{id}/valider', [App\Http\Controllers\AssistantIaController::class, 'valider'])->name('propositions.valider');
         Route::post('/propositions/{id}/rejeter', [App\Http\Controllers\AssistantIaController::class, 'rejeter'])->name('propositions.rejeter');
+        Route::post('/corrections', [App\Http\Controllers\AssistantIaController::class, 'corrections'])->name('corrections');
     });
     // Vidage du cache applicatif : réservé au Super Admin (tout utilisateur
     // connecté pouvait auparavant déclencher un config:clear + cache:clear).
