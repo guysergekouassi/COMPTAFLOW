@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin'             => \App\Http\Middleware\EnsureIsAdmin::class,
             'superadmin'        => \App\Http\Middleware\EnsureIsSuperAdmin::class,
             'permission'        => \App\Http\Middleware\CheckPermission::class,
+            // IA activée pour l'entreprise par le Super Admin (sinon page d'abonnement).
+            'ia.active'         => \App\Http\Middleware\EnsureIaActive::class,
         ]);
 
         $middleware->web(append: [
