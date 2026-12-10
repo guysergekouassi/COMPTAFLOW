@@ -833,7 +833,8 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
     // ***************** ROUTES LIASSE FISCALE *****************
     Route::group(['prefix' => 'reporting/liasse', 'as' => 'reporting.liasse.'], function () {
         // Redirect legacy root URL to SN
-        Route::get('/', function() { return redirect()->route('reporting.liasse.regime', ['regime' => 'sn']); })->name('index');
+        // Le régime fiscal de l'entreprise décide de la liasse (SN ou SMT).
+        Route::get('/', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'accueil'])->name('index');
 
         // Routes paramétrées par régime : sn ou smt
         Route::get('/{regime}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'index'])
@@ -851,7 +852,14 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
             ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.retirer');
         Route::get('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'voirAnnexe'])
             ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.voir');
+        Route::post('/{regime}/donnees', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'donnees'])
+            ->where('regime', 'sn|smt')->name('donnees');
+        Route::post('/{regime}/proposition', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'proposition'])
+            ->where('regime', 'sn|smt')->name('proposition');
     });
+    // Identification fiscale de l'entreprise (partagée liasse / paramètres)
+    Route::post('/parametres/identification-fiscale', [App\Http\Controllers\Parametres\IdentificationFiscaleController::class, 'enregistrer'])
+        ->name('parametres.identification_fiscale.enregistrer');
 });
 
 Route::middleware(['auth'])->group(function () {

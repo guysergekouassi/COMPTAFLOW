@@ -20,6 +20,7 @@ class DossierLiasse
     public const PAGE_IDENT = 'IDENTIFICATION';
     public const PAGE_TFT = 'TFT_SAISIES';
     public const PAGE_ANNEXES = 'ANNEXES';
+    public const PAGE_SAISIES = 'SAISIES';
     public const DISQUE = 'local';
 
     /** Champs d'identification saisis une fois par exercice. */
