@@ -80,7 +80,6 @@ return [
         ],
         'Paramétrage comptable' => [
             'compagny_information' => 'Paramètres : fiche entreprise, identification fiscale, liaison',
-            'admin.config.hub' => 'Dossier de configuration',
             'admin.config.plan_comptable' => 'Modèle de plan comptable',
             'admin.config.plan_tiers' => 'Modèle de plan tiers',
             'admin.config.journals' => 'Modèle des journaux',
@@ -129,7 +128,6 @@ return [
         'bilan' => ['reporting.bilan' => 'Bilan', 'reporting.tft' => 'TFT', 'reporting.tft_personalized' => 'TFT personnalisé', 'reporting.liasse.regime' => 'Liasse fiscale'],
         'compte_resultat' => ['reporting.resultat' => 'Compte de résultat', 'reporting.monthly_resultat' => 'Résultat mensuel'],
         'compagny_information' => ['compagny_information' => 'Fiche entreprise'],
-        'admin.config.hub' => ['admin.config.hub' => 'Dossier de configuration'],
         'admin.config.plan_comptable' => ['admin.config.plan_comptable' => 'Modèle de plan comptable'],
         'admin.config.plan_tiers' => ['admin.config.plan_tiers' => 'Modèle de plan tiers'],
         'admin.config.journals' => ['admin.config.journals' => 'Modèle des journaux'],
