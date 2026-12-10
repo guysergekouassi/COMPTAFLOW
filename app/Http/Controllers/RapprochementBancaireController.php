@@ -201,7 +201,7 @@ class RapprochementBancaireController extends Controller
             return back()->with('error', 'Aucune opération du relevé dans la période choisie.');
         }
 
-        $solde = $data['solde_banque'] !== null && trim($data['solde_banque']) !== ''
+        $solde = trim((string) ($data['solde_banque'] ?? '')) !== ''
             ? $this->lecteur->montant($data['solde_banque'])
             : $this->lecteur->soldeFinal($x['lignes'], $au);
 

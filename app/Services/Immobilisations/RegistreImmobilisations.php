@@ -37,6 +37,7 @@ class RegistreImmobilisations
             ->sortBy(fn ($l) => [$l['compte'], $l['immo']->date_mise_en_service->format('Y-m-d'), $l['immo']->code]);
 
         $groupes = $lignes->groupBy('compte')->map(function (Collection $ls, $compte) {
+            $compte = (string) $compte;
             $premier = $ls->first();
 
             return [
