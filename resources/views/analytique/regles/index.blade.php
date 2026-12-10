@@ -2,6 +2,7 @@
 <html lang="fr" class="layout-menu-fixed layout-compact">
 
 @include('components.head')
+@include('analytique.partials.config_style')
 
 <style>
     .bg-slate-50\/50 { background-color: rgb(248 250 252 / 0.5); }
@@ -39,6 +40,10 @@
         margin-bottom: 0.35rem !important;
         display: block !important;
     }
+    .glass-card { border-radius: 16px !important; box-shadow: 0 8px 22px -16px rgba(15, 23, 42, .25) !important; }
+    .an-regle-form .ventilation-row { border-left: 4px solid #2563eb !important; }
+    .an-regle-form #totalPercentageDisplay { font-size: 26px; }
+    .content-wrapper .grid > * { width: auto !important; }
     .btn-action { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
     .btn-action:hover {
         transform: translateY(-2px);
@@ -57,19 +62,27 @@
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
                         
-                        <!-- Header -->
-                        <div class="glass-card px-8 py-6 mb-8 flex justify-between items-center relative overflow-hidden">
-                            <div class="relative z-10">
-                                <h4 class="text-slate-800 font-black mb-1 text-2xl">Configuration des Règles</h4>
-                                <p class="text-slate-500 font-medium text-sm mb-0">Définissez les ventilations par défaut pour automatiser la saisie</p>
+                        <div class="an-hero">
+                            <div class="an-hero-ic"><i class="fa-solid fa-scale-balanced"></i></div>
+                            <div class="an-hero-txt">
+                                <h2>Règles de ventilation</h2>
+                                <p>Associez un compte de charges ou de produits à une répartition par défaut entre sections analytiques. Lors de la saisie, la ventilation est proposée automatiquement.</p>
                             </div>
-                            <div class="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-blue-50/50 to-transparent pointer-events-none"></div>
+                            <div class="an-hero-actions">
+                                <a href="{{ url('/analytique/sections') }}" class="an-btn-verre"><i class="fa-solid fa-shapes"></i> Sections</a>
+                            </div>
+                        </div>
+
+                        <div class="an-kpis">
+                            <div class="an-kpi"><div class="an-kpi-ic" style="background:#eff6ff;color:#1e40af"><i class="fa-solid fa-book"></i></div><div><div class="an-kpi-lbl">Comptes 6 et 7</div><div class="an-kpi-val">{{ count($accounts) }}</div></div></div>
+                            <div class="an-kpi"><div class="an-kpi-ic" style="background:#f5f3ff;color:#6d28d9"><i class="fa-solid fa-shapes"></i></div><div><div class="an-kpi-lbl">Sections disponibles</div><div class="an-kpi-val">{{ count($sections) }}</div></div></div>
+                            <div class="an-kpi"><div class="an-kpi-ic" style="background:#ecfdf5;color:#047857"><i class="fa-solid fa-percent"></i></div><div><div class="an-kpi-lbl">Total attendu</div><div class="an-kpi-val">100 %</div></div></div>
                         </div>
 
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                             <!-- Formulaire de Configuration -->
                             <div class="lg:col-span-2">
-                                <div class="glass-card p-8">
+                                <div class="glass-card an-regle-form p-8">
                                     <form action="{{ route('analytique.regles.store') }}" method="POST" id="rulesForm">
                                         @csrf
                                         <div class="mb-6">
@@ -161,7 +174,7 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-span-3 relaltive">
+            <div class="col-span-3 relative">
                 <input type="number" name="ventilations[INDEX][pourcentage]" class="input-field-premium text-right font-bold pourcentage-input" 
                        placeholder="0" min="0" max="100" step="0.01" required oninput="calculateTotal()">
                 <span class="absolute right-8 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold pointer-events-none">%</span>
