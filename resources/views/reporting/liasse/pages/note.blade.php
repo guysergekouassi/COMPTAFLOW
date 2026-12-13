@@ -9,7 +9,7 @@
     $top = $gt[0] + $gt[1] * 0.3528 * 1.2 + 2.6;
     $n0 = fn ($v) => $v === null ? '' : (round($v) < 0 ? '-' : '') . number_format(abs(round($v)), 0, ',', ' ');
     $pc = fn ($v) => $v === null ? '' : number_format($v, 2, ',', ' ') . '%';
-    $titre = 'NOTE ' . $p['note'] . ($p['note'] === '2' ? ':' : ' :') . ' ' . e($note['titre']);
+    $titre = 'NOTE ' . $p['note'] . ((string) $p['note'] === '2' ? ':' : ' :') . ' ' . e($note['titre']);
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => $titre])
 <div class="lf-abs" style="left:{{ $gx }}mm; top:{{ $top }}mm; width:{{ $gw }}mm; font-size:{{ $gfs }}pt;">

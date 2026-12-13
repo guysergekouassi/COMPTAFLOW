@@ -16,7 +16,7 @@
 @endphp
 <div class="lf-abs" style="left:{{ $mm($x0) }}mm; top:{{ ($g['cadre'][1] ?? 8.1) - 1 }}mm; width:{{ $mm(114) }}mm; height:{{ $mm(12) }}mm; border:0.2mm solid #808080; text-align:center; font-size:{{ $g['cadre_fs'] ?? 4.6 }}pt; line-height:{{ $mm(11) }}mm;">{{ $d['systeme'] }}</div>
 <div class="lf-abs" style="left:{{ $mm($x0) }}mm; top:{{ $tTop }}mm; width:{{ $mm($w) }}mm; height:{{ $mm(13) }}mm; background:#d9d9d9; border:0.2mm solid #808080; text-align:center; color:#006600; font-weight:bold; font-size:{{ $g['titre'][1] ?? 7.9 }}pt; line-height:{{ $mm(12) }}mm;" class="lf-titre">ETAT COMPLEMENTAIRE DIRECTION GENERALE DES IMPOTS/COMPTABILITE NATIONALE</div>
-<table class="lf-t lf-abs" style="left:{{ $mm($x0) }}mm; top:{{ $hTop }}mm; width:{{ $mm($w) }}mm; font-size:4.7pt;">
+<table class="lf-t lf-abs" style="left:{{ $mm($x0) }}mm; top:{{ $hTop }}mm; width:{{ $mm($w) }}mm; font-size:5.2pt;">
     <colgroup>@foreach($wc as $c)<col style="width:{{ $mm($c) }}mm">@endforeach</colgroup>
     <tr style="height:{{ $mm(11.5) }}mm"><th class="h" colspan="2" rowspan="2" style="font-weight:bold; font-size:5.6pt">DETAIL DES CHARGES EN FCFA</th><th class="h" rowspan="2" style="font-weight:bold; font-size:5.6pt">Exercice N</th><th class="h" rowspan="2" style="font-weight:bold; font-size:5.6pt">Exercice N-1</th><th class="h" colspan="2" style="font-weight:bold; font-size:5.6pt">Variation N/N-1</th></tr>
     <tr style="height:{{ $mm(11.5) }}mm"><th class="h" style="font-weight:bold; font-size:5.6pt">En valeur</th><th class="h" style="font-weight:bold; font-size:5.6pt">En %</th></tr>
