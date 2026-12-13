@@ -134,3 +134,5 @@ PLAN/
 !modele_plan_comptable.xlsx
 !modele_codes_journaux.xlsx
 !modele_ecritures.xlsx
+# Cache de polices généré par dompdf (régénéré automatiquement)
+/storage/fonts/carlito_*
