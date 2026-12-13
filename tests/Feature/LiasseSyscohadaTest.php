@@ -9,6 +9,7 @@ use App\Models\ExerciceComptable;
 use App\Models\PlanComptable;
 use App\Models\User;
 use App\Services\Liasse\DossierLiasse;
+use App\Services\Liasse\IdentificationEntreprise;
 use App\Services\Liasse\LiasseSyscohada;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -111,7 +112,7 @@ class LiasseSyscohadaTest extends TestCase
 
         foreach (['sn' => 'Actif = Passif', 'smt' => 'Système minimal de trésorerie'] as $regime => $texte) {
             $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse/' . $regime)
-                ->assertOk()->assertSee($texte, false)->assertSee('Pages téléchargées', false);
+                ->assertOk()->assertSee($texte, false)->assertSee('Pages de la liasse', false);
         }
 
         // Sans 301 / 302 : intercalaires et fichiers sautés.
@@ -141,6 +142,91 @@ class LiasseSyscohadaTest extends TestCase
             ->delete('/reporting/liasse/sn/annexe/301')->assertRedirect();
         $d = app(DossierLiasse::class)->construire($this->entreprise, $this->exercice, 'sn');
         $this->assertFalse(collect($d['pages'])->keyBy('code')['ETAT_301']['inclus']);
+    }
+
+    public function test_ordre_des_pages_et_numerotation_sans_les_etats_absents(): void
+    {
+        $this->jeuDeDonnees();
+        $d = app(DossierLiasse::class)->construire($this->entreprise, $this->exercice, 'sn');
+        $codes = array_column($d['pages'], 'code');
+
+        // Ordre du modèle DGI (système normal).
+        $this->assertSame(['COUVERTURE', 'GARDE', 'RECEVABILITE', 'NOTE36', 'NOTE36_SUITE', 'FICHE_R1', 'FICHE_R2', 'FICHE_R3', 'BILAN', 'BILAN_ACTIF', 'BILAN_PASSIF', 'RESULTAT', 'FICHE_R4', 'TFT'], array_slice($codes, 0, 14));
+        $this->assertSame(['GARDE_301', 'ETAT_301', 'GARDE_302', 'ETAT_302'], array_slice($codes, -4));
+        $this->assertLessThan(array_search('NOTES_DGI', $codes), array_search('NOTE_3A', $codes));
+
+        // Couverture et garde hors numérotation ; ensuite 1, 2, 3… sans trou ; 301 / 302 absents non numérotés.
+        $this->assertNull($d['pages'][0]['numero_imprime']);
+        $numeros = collect($d['pages'])->where('inclus', true)->pluck('numero_imprime')->filter()->values()->all();
+        $this->assertSame(range(1, count($numeros)), $numeros);
+        $this->assertSame(count($numeros), $d['nbPages']);
+
+        // Système minimal : ses propres états, puis les mêmes états complémentaires.
+        $smt = array_column(app(DossierLiasse::class)->construire($this->entreprise, $this->exercice, 'smt')['pages'], 'code');
+        $this->assertSame(['SMT_BILAN', 'SMT_ACTIF', 'SMT_PASSIF', 'SMT_RESULTAT', 'FICHE_R4', 'NOTE_2', 'SMT_NOTE_7'], array_slice($smt, 8, 7));
+        $this->assertNotContains('TFT', $smt);
+    }
+
+    public function test_notes_sans_donnees_non_imprimees_et_cochees_na(): void
+    {
+        $this->jeuDeDonnees();
+        $d = app(DossierLiasse::class)->construire($this->entreprise, $this->exercice, 'sn');
+        $codes = array_column($d['pages'], 'code');
+        $r4 = collect($d['r4'])->keyBy(0);
+
+        // Immobilisations, ventes, achats, capital : imprimées et cochées A.
+        foreach (['3A', '21', '22', '13'] as $note) {
+            $this->assertContains('NOTE_' . $note, $codes, 'note ' . $note);
+            $this->assertTrue($r4[$note][2], 'R4 ' . $note);
+        }
+        // Aucun titre de placement ni transport : note absente et N/A.
+        foreach (['9', '23'] as $note) {
+            $this->assertNotContains('NOTE_' . $note, $codes);
+            $this->assertFalse($r4[$note][2]);
+        }
+    }
+
+    public function test_identification_partagee_avec_les_parametres_et_regime(): void
+    {
+        $this->jeuDeDonnees();
+        $this->actingAs($this->admin)->withSession($this->sess())
+            ->from('/reporting/liasse/sn')
+            ->post('/parametres/identification-fiscale', ['ncc' => '1234567A', 'ntd' => '998877', 'regime_fiscal' => '3', 'forme_juridique' => '03'])
+            ->assertRedirect('/reporting/liasse/sn');
+
+        // Une seule source : la fiche de l'entreprise et la liasse lisent la même valeur.
+        $this->assertSame('1234567A', $this->entreprise->fresh()->ncc);
+        $id = app(IdentificationEntreprise::class)->lire($this->entreprise->fresh());
+        $this->assertSame('998877', $id['ntd']);
+        $d = app(DossierLiasse::class)->construire($this->entreprise->fresh(), $this->exercice, 'smt');
+        $this->assertSame('1234567A', $d['ident']['ncc']);
+
+        // Le régime fiscal choisit la liasse : synthétique => système minimal de trésorerie.
+        $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse/sn')
+            ->assertRedirect(route('reporting.liasse.regime', 'smt'));
+        $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse')
+            ->assertRedirect(route('reporting.liasse.regime', 'smt'));
+    }
+
+    public function test_saisies_de_l_exercice_et_commentaire_propose(): void
+    {
+        $this->jeuDeDonnees();
+        $this->actingAs($this->admin)->withSession($this->sess())->post('/reporting/liasse/sn/donnees', ['champs' => [
+            'commentaire_21' => 'Hausse des ventes.',
+            'effectifs' => ['eff' => ['a' => ['nm' => 2]]],
+            'nb_exemplaires' => '3',
+            'cle invalide' => 'ignorée',
+        ]])->assertRedirect();
+
+        $d = app(DossierLiasse::class)->construire($this->entreprise, $this->exercice, 'sn');
+        $this->assertSame('Hausse des ventes.', $d['notes']['21']['commentaire']);
+        $this->assertEquals(2, $d['notes']['27B']['totEff']['nm']);
+        $this->assertSame('3', $d['saisies']['nb_exemplaires']);
+        $this->assertArrayNotHasKey('cle invalide', $d['saisies']);
+
+        $r = $this->actingAs($this->admin)->withSession($this->sess())
+            ->postJson('/reporting/liasse/sn/proposition', ['note' => '21', 'source' => 'regles'])->assertOk();
+        $this->assertNotSame('', trim($r->json('texte')));
     }
 
     public function test_autre_entreprise_refusee_pour_un_exercice_etranger(): void
