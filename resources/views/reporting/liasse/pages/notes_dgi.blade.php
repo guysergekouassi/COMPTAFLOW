@@ -1,34 +1,26 @@
+{{-- Fiche récapitulative des états supplémentaires DGI & INS (A / N/A cochés automatiquement). --}}
 @php
-    $a301 = $d['annexes']['301'] !== null;
-    $a302 = $d['annexes']['302'] !== null;
-    $smt = $d['regime'] === 'smt';
-    $lignes = [
-        ['COMP-CHARGES', 'État complémentaire n°1 : détail des charges', true],
-    ];
-    if (!$smt) {
-        $lignes[] = ['COMP-TVA', 'État complémentaire n°2 : état de la TVA', false];
-        $lignes[] = ['COMP-TVA (2)', 'État complémentaire n°3 : TVA non déductible (INS)', false];
-    }
-    foreach ([1 => 'Tableau des provisions inscrites au bilan', 2 => 'Tableau des frais généraux', 3 => 'Tableau des immobilisations acquises ou cédées', 4 => 'Tableau des amortissements et inventaire des immobilisations', 5 => 'Tableau de détermination du résultat fiscal', 6 => 'Tableau des rémunérations', 7 => 'Tableau des honoraires, commissions et courtages'] as $i => $lib) {
-        $lignes[] = ['SUPPL' . $i, 'État supplémentaire n°' . $i . ' : ' . $lib, false];
-    }
-    $lignes[] = ['BIC', 'Détermination des bénéfices industriels et commerciaux', false];
-    $lignes[] = ['BNC', 'Détermination des bénéfices non commerciaux', false];
-    $lignes[] = ['BA', 'Détermination des bénéfices agricoles', false];
-    $lignes[] = ['301', 'Déclaration des rémunérations versées aux salariés de l\'entreprise', $a301];
-    $lignes[] = ['302', 'Déclaration des rémunérations versées à des contribuables n\'ayant pas la qualité de salariés de l\'entreprise', $a302];
-    $lignes[] = ['', 'Autres (à préciser) (2)', false];
+    $k = 3.15;
+    $mm = fn ($px) => round($px / $k, 2);
+    $x0 = 43; $x1 = 619; $w = $x1 - $x0;
+    $rows = $d['dgi'];
+    $case = fn ($on) => '<span style="font-family:\'DejaVu Sans\',sans-serif;font-size:9pt;line-height:1">' . ($on ? '☑' : '☐') . '</span>';
+    $vides = 8;
 @endphp
-<div class="lf-titre">NOTES DGI : FICHE RÉCAPITULATIVE DES ÉTATS SUPPLÉMENTAIRES DGI ET INS</div>
-<table class="lf-t">
-    <thead><tr><th style="width:80px">ÉTATS</th><th>INTITULÉS</th><th style="width:44px">A</th><th style="width:44px">N/A</th></tr></thead>
-    @foreach($lignes as [$code, $lib, $joint])
-        <tr>
-            <td class="ref">{{ $code }}</td>
-            <td>{{ $lib }}</td>
-            <td style="text-align:center"><span class="lf-coche">{{ $joint ? 'X' : '' }}</span></td>
-            <td style="text-align:center"><span class="lf-coche">{{ $joint ? '' : 'X' }}</span></td>
-        </tr>
+@include('reporting.liasse.pages._corps', ['titre' => 'FICHE RECAPITULATIVE DES ETATS SUPPLEMENTAIRES&nbsp; DGI &amp; INS&nbsp; PRESENTES (1)'])
+<table class="lf-t lf-abs lf-cal" style="left:{{ $mm($x0) }}mm; top:{{ $mm(144) }}mm; width:{{ $mm($w) }}mm; font-size:7.1pt;">
+    <colgroup><col style="width:{{ $mm(76) }}mm"><col style="width:{{ $mm(425) }}mm"><col style="width:{{ $mm(38) }}mm"><col style="width:{{ $mm(37) }}mm"></colgroup>
+    <thead><tr style="height:{{ $mm(19) }}mm"><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">NOTES</th><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">INTITULES</th><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">A</th><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">N/A</th></tr></thead>
+    @foreach($rows as [$n, $lib, $a])
+        <tr style="height:{{ $mm(19.7) }}mm"><td style="font-weight:bold">{{ $n }}</td><td style="font-weight:bold; white-space:nowrap">{{ $lib }}</td><td class="c s">{!! $case($a) !!}</td><td class="c s">{!! $case(!$a) !!}</td></tr>
     @endforeach
+    @for($i = 0; $i < $vides; $i++)
+        <tr style="height:{{ $mm(13.4) }}mm"><td></td><td></td><td class="s"></td><td class="s"></td></tr>
+    @endfor
 </table>
-<p class="lf-pied">A : joint à la liasse — N/A : non joint. (2) Le contribuable peut insérer autant de déclarations fiscales supplémentaires qu'il le souhaite.</p>
+<div class="lf-abs lf-cal" style="left:{{ $mm($x0) }}mm; top:{{ $mm(607) }}mm; font-size:6.6pt; line-height:1.35;">
+    (1) les Notes non documentées ne doivent pas être jointes aux états financiers. Leur contenu peut être amélioré par les entités<br>
+    A : Applicable &nbsp;&nbsp;&nbsp;&nbsp; N/A : Non applicable.<br>
+    Par exemple pour une entité qui n'a pas d'activité agricole, elle doit cocher à l'intersection (ligne "BA" &amp; colonne "N/A")<br>
+    (2): Le contribuable peut insérer autant de déclarations fiscales supplémentaires qu'il le souhaite.
+</div>

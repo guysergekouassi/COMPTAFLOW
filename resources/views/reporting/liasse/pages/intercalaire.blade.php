@@ -1,10 +1,7 @@
-<div class="lf-inter">
-    <div>
-        @if(($p['annexe'] ?? null) === '301')
-            ÉTAT ANNUEL DES SALAIRES<br>(ÉTAT 301)
-            <br><span style="font-size:12px; font-weight:normal;">Déclaration des rémunérations versées aux salariés de l'entreprise</span>
-        @else
-            ÉTAT RÉCAPITULATIF DES RÉMUNÉRATIONS VERSÉES À DES CONTRIBUABLES N'AYANT PAS LA QUALITÉ DE SALARIÉS DE L'ENTREPRISE<br>(ÉTAT 302)
-        @endif
-    </div>
-</div>
+{{-- Intercalaire d'un état déposé (301 / 302), suivi du fichier déposé. --}}
+@php
+    $t = $p['annexe'];
+    $lib = $t === '301' ? 'ETAT 301<br>DECLARATION DES REMUNERATIONS VERSEES AUX SALARIES DE L\'ENTREPRISE'
+        : 'ETAT 302<br>DECLARATION DES REMUNERATIONS VERSEES A DES CONTRIBUABLES N\'AYANT PAS LA QUALITE DE SALARIES DE L\'ENTREPRISE';
+@endphp
+@include('reporting.liasse.pages._intercalaire', ['texte' => $lib])

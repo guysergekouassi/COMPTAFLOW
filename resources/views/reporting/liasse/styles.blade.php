@@ -1,72 +1,66 @@
-{{-- Feuilles de la liasse DGI : mêmes règles à l'écran et dans le PDF (dompdf : tableaux, pas de flex). --}}
+{{-- Feuilles de la liasse DGI : une feuille = une page A4, mêmes cotes (mm) à l'écran et dans le PDF.
+     dompdf : tableaux et positionnement absolu, pas de flex ni de grid. --}}
+@php $lfFont = fn ($f) => !empty($pdf) ? public_path('fonts/liasse/' . $f) : asset('fonts/liasse/' . $f); @endphp
 <style>
-    .lf-feuille { background: #fff; color: #000; font-family: Arial, Helvetica, 'DejaVu Sans', sans-serif; font-size: 9.5px; line-height: 1.25; position: relative; }
+    @font-face { font-family: 'Carlito'; font-style: normal; font-weight: normal; src: url('{{ $lfFont('Carlito-Regular.ttf') }}') format('truetype'); }
+    @font-face { font-family: 'Carlito'; font-style: normal; font-weight: bold; src: url('{{ $lfFont('Carlito-Bold.ttf') }}') format('truetype'); }
+    .lf-cal, .lf-cal * { font-family: Carlito, Calibri, sans-serif; }
+    .lf-feuille { position: relative; width: 210mm; height: 296.6mm; overflow: hidden; background: #fff; color: #000;
+        font-family: Helvetica, Arial, 'Liberation Sans', sans-serif; font-size: 7.6pt; line-height: 1.2; box-sizing: border-box; }
+    .lf-feuille * { box-sizing: border-box; }
     .lf-feuille table { border-collapse: collapse; }
-    .lf-haut { width: 100%; margin-bottom: 6px; }
-    .lf-haut td { vertical-align: top; padding: 0; }
-    .lf-num { text-align: center; font-size: 11px; font-weight: bold; padding-top: 6px !important; }
-    .lf-cadre { border: 1.5px solid #000; padding: 4px 8px; text-align: center; font-size: 8.5px; font-weight: bold; line-height: 1.35; float: right; min-width: 150px; }
-    .lf-ident { width: 100%; margin: 4px 0 10px; font-size: 9px; }
-    .lf-ident td { padding: 2.5px 4px 2.5px 0; vertical-align: bottom; white-space: nowrap; }
-    .lf-ident .v { border-bottom: 1px dotted #000; width: 100%; font-weight: bold; white-space: normal; }
-    .lf-titre { text-align: center; font-size: 15px; font-weight: bold; color: #00602b; letter-spacing: .5px; margin: 8px 0 10px; text-transform: uppercase; }
-    .lf-sous-titre { text-align: center; font-size: 10px; font-weight: bold; margin: -6px 0 10px; }
+    .lf-abs { position: absolute; }
+    .lf-num { position: absolute; top: 19.2mm; left: 0; width: 210mm; text-align: center; font-size: 8.5pt; }
+    .lf-cadre { position: absolute; top: 23.4mm; right: 18mm; width: 30.5mm; padding: 1.3mm 1mm; border: 0.25mm solid #808080; border-left-width: 0.5mm;
+        text-align: center; font-size: 6.6pt; line-height: 1.25; }
+    .lf-ident { position: absolute; left: 18.5mm; top: 30.4mm; width: 173.5mm; height: 17mm; font-size: 7.6pt; }
+    .lf-ident div { position: absolute; height: 4.2mm; line-height: 4mm; white-space: nowrap; overflow: hidden; }
+    .lf-ident .v { border-bottom: 0.2mm dashed #7f7f7f; font-weight: bold; }
+    .lf-corps { position: absolute; left: 18mm; top: 49mm; width: 174mm; }
+    .lf-titre { text-align: center; font-size: 10.2pt; font-weight: bold; color: #006600; margin: 0 0 2.6mm; white-space: nowrap; }
 
-    .lf-t { width: 100%; border: 1px solid #000; font-size: 9px; }
-    .lf-t th, .lf-t td { border: 1px solid #7f7f7f; padding: 3.5px 5px; vertical-align: middle; }
-    .lf-t thead th { background: #d9e1f2; font-weight: bold; text-align: center; font-size: 8.5px; border-color: #000; }
-    .lf-t td.ref { text-align: center; font-weight: bold; width: 30px; }
-    .lf-t td.note { text-align: center; width: 34px; }
-    .lf-t td.sg { text-align: center; width: 16px; }
-    .lf-t td.m { text-align: right; white-space: nowrap; width: 84px; }
-    .lf-t tr.gris td { background: #d9d9d9; font-weight: bold; }
-    .lf-t tr.gris-fonce td { background: #bfbfbf; font-weight: bold; }
-    .lf-t tr.section td { background: #f2f2f2; font-weight: bold; font-style: italic; }
-    .lf-t tr.hachure td { height: 10px; background: #fff repeating-linear-gradient(45deg, #fff 0 4px, #bfbfbf 4px 5px); }
-    .lf-t td.saisie { background: #ddebf7; }
-    .lf-t td.vide { background: #fff repeating-linear-gradient(45deg, #fff 0 4px, #d0d0d0 4px 5px); }
-    .lf-t td.lib-retrait { padding-left: 14px; }
-    .lf-t .neg { color: #000; }
-    .lf-controle { margin-top: 6px; font-size: 8.5px; }
-    .lf-controle .ok { color: #00602b; font-weight: bold; }
-    .lf-controle .ko { color: #b00000; font-weight: bold; }
-    .lf-pied { margin-top: 10px; font-size: 8px; }
-    .lf-commentaire { margin-top: 12px; border: 1px solid #7f7f7f; min-height: 40px; padding: 4px 6px; font-size: 8.5px; }
+    /* Tableaux */
+    .lf-t { width: 100%; font-size: 6.9pt; }
+    .lf-t th, .lf-t td { border: 0.2mm solid #808080; padding: 0.5mm 1mm; vertical-align: middle; overflow: hidden; }
+    .lf-t thead th, .lf-t th.h { background: #d9e1f2; font-weight: normal; text-align: center; }
+    .lf-t td.c { text-align: center; }
+    .lf-t td.m { text-align: right; white-space: nowrap; }
+    .lf-t td.b, .lf-t tr.b td { font-weight: bold; }
+    .lf-t tr.t td { background: #d9d9d9; font-weight: bold; }
+    .lf-t tr.g td { background: #bfbfbf; font-weight: bold; }
+    .lf-t td.s { background: #ddebf7; }
+    .lf-t td.hach { background: #d0cece url('{{ !empty($pdf) ? public_path('images/liasse/hachures.png') : asset('images/liasse/hachures.png') }}') repeat; }
+    .lf-t td.code { background: #e7e6e6; text-align: center; font-weight: bold; }
+    .lf-t td.vide, .lf-t th.vide { border: 0; background: transparent; }
+    .lf-t .r { padding-left: 2.6mm; }
+    .lf-pied { font-size: 6.2pt; font-family: 'Times New Roman', Times, serif; margin-top: 0.6mm; line-height: 1.25; }
+    .lf-com { font-family: 'Times New Roman', Times, serif; font-size: 6.6pt; margin-top: 0.6mm; white-space: pre-line; }
+    .lf-com b { font-family: 'Times New Roman', Times, serif; }
+    .lf-coche { display: inline-block; width: 4mm; height: 3.6mm; border: 0.25mm solid #000; text-align: center; line-height: 3.4mm; font-weight: bold; font-size: 7.5pt; }
 
-    /* Couverture, garde, intercalaires */
-    .lf-couv { border: 3px double #000; padding: 30px 26px; text-align: center; min-height: 900px; }
-    .lf-couv .bande-o { height: 220px; width: 14px; background: #f28c28; float: left; }
-    .lf-couv .bande-v { height: 220px; width: 14px; background: #009a49; float: left; clear: left; margin-top: 260px; }
-    .lf-couv .ministere { font-weight: bold; font-size: 12px; line-height: 1.6; }
-    .lf-couv .support { margin: 120px 30px 30px; border: 2px dashed #1f7a8c; padding: 22px; font-size: 21px; font-weight: bold; color: #1f7a8c; line-height: 1.4; }
-    .lf-couv .systeme { font-size: 24px; font-weight: bold; color: #e46c0a; text-decoration: underline; margin-top: 40px; }
-    .lf-couv .entite { margin-top: 90px; font-size: 13px; font-weight: bold; }
-    .lf-inter { border: 3px double #00602b; min-height: 900px; text-align: center; }
-    .lf-inter div { padding-top: 380px; font-size: 20px; font-weight: bold; color: #00602b; padding-left: 50px; padding-right: 50px; line-height: 1.5; }
-    .lf-garde td { padding: 4px 6px; }
-    .lf-coche { display: inline-block; width: 12px; height: 12px; border: 1px solid #000; text-align: center; line-height: 12px; font-size: 10px; font-weight: bold; }
+    /* Couverture */
+    .lf-couv-cadre1 { position: absolute; left: 15.9mm; top: 17mm; width: 180mm; height: 262.8mm; border: 0.55mm solid #000; }
+    .lf-couv-cadre2 { position: absolute; left: 17.8mm; top: 18.7mm; width: 176.2mm; height: 259.3mm; border: 0.35mm solid #000; }
+    .lf-couv-o { position: absolute; left: 18mm; top: 19.3mm; width: 19.6mm; height: 82.3mm; background: #e39c1d; }
+    .lf-couv-v { position: absolute; left: 18mm; top: 182mm; width: 19.6mm; height: 96.4mm; background: #548235; }
+    .lf-couv-min { position: absolute; left: 40mm; width: 125.6mm; text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 11pt; }
+    .lf-couv-liasse { position: absolute; left: 18mm; top: 162.6mm; width: 176mm; text-align: center; font-family: "Times New Roman", Times, serif; font-weight: bold;
+        font-size: 20.5pt; color: #e39c1d; text-decoration: underline; }
+
+    /* Intercalaires */
+    .lf-inter-txt { position: absolute; left: 20mm; width: 170mm; text-align: center; font-weight: bold; font-family: 'Times New Roman', Times, serif; }
 
     /* Noir et blanc */
-    .lf-nb .lf-titre, .lf-nb .lf-inter div { color: #000; }
-    .lf-nb .lf-inter { border-color: #000; }
-    .lf-nb .lf-t thead th { background: #e6e6e6; }
-    .lf-nb .lf-t td.saisie { background: #fff; }
-    .lf-nb .lf-couv .bande-o, .lf-nb .lf-couv .bande-v { background: #9a9a9a; }
-    .lf-nb .lf-couv .support { color: #000; border-color: #000; }
-    .lf-nb .lf-couv .systeme { color: #000; }
-    .lf-nb .lf-controle .ok, .lf-nb .lf-controle .ko { color: #000; }
-</style>
-<style>
-    .lf-t-compact { font-size: 6.6px; }
-    .lf-t-compact th, .lf-t-compact td { padding: 2px 3px; }
-    .lf-t-compact thead th { font-size: 6.4px; }
-    .lf-t-compact td.m { width: auto; }
-    .lf-t-compact td.ref { width: 18px; }
-    .lf-t-compact td.note { width: 18px; }
+    .lf-nb .lf-titre { color: #000; }
+    .lf-nb .lf-t thead th, .lf-nb .lf-t th.h { background: #e6e6e6; }
+    .lf-nb .lf-t td.s { background: #f2f2f2; }
+    .lf-nb .lf-couv-o { background: #a6a6a6; }
+    .lf-nb .lf-couv-v { background: #6e6e6e; }
+    .lf-nb .lf-couv-liasse { color: #555; }
+
+    /* Saisie à l'écran (masquée dans le PDF) */
+    .lf-input { width: 100%; border: 0; background: transparent; font: inherit; padding: 0; margin: 0; color: inherit; }
+    .lf-input.m { text-align: right; }
+    .lf-input:focus { outline: 0.3mm solid #2563eb; background: #fff; }
     .lf-pdf .lf-ecran { display: none; }
-</style>
-<style>
-    .lf-input { width: 100%; border: 0; background: transparent; text-align: right; font: inherit; font-weight: bold; padding: 0; }
-    .lf-input::placeholder { color: #000; font-weight: normal; opacity: .75; }
-    .lf-input:focus { outline: 1px solid #2563eb; background: #fff; }
 </style>

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\ExerciceComptable;
 use App\Services\Liasse\DossierLiasse;
+use App\Services\Liasse\IdentificationEntreprise;
 use App\Services\Liasse\LiasseSyscohada;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,9 +49,22 @@ class LiasseFiscaleController extends Controller
         };
     }
 
-    public function index(string $regime = 'sn')
+    /** Entrée du menu : la liasse suit le régime fiscal de l'entreprise (SN par défaut). */
+    public function accueil(IdentificationEntreprise $ident)
+    {
+        [$entreprise] = $this->contexte();
+
+        return redirect()->route('reporting.liasse.regime', ['regime' => $ident->regimeLiasse($entreprise) ?? 'sn']);
+    }
+
+    public function index(IdentificationEntreprise $identite, string $regime = 'sn')
     {
         [$entreprise, $exercice] = $this->contexte();
+        $attendu = $identite->regimeLiasse($entreprise);
+        if ($attendu && $attendu !== $regime) {
+            return redirect()->route('reporting.liasse.regime', ['regime' => $attendu])
+                ->with('info', 'La liasse affichée suit le régime fiscal de l\'entreprise.');
+        }
         if (!$exercice) {
             return redirect()->route('exercice_comptable')->with('error', 'Veuillez créer ou sélectionner un exercice.');
         }
@@ -61,7 +75,7 @@ class LiasseFiscaleController extends Controller
             'd' => $d,
             'nf' => self::formateur(),
             'regime' => $regime,
-            'champsIdent' => DossierLiasse::CHAMPS_IDENT,
+            'ia' => DossierLiasse::iaDisponible($entreprise->id),
         ]);
     }
 
@@ -99,9 +113,7 @@ class LiasseFiscaleController extends Controller
         $nom = 'liasse_' . $regime . '_' . Str::slug($entreprise->company_name) . '_' . \Carbon\Carbon::parse($exercice->date_fin)->format('Y')
             . ($seule ? '_' . strtolower($seule) : '') . '.pdf';
 
-        $rendre = fn (array $feuilles) => \PDF::loadView('reporting.liasse.pdf', [
-            'd' => $d, 'nf' => self::formateur(), 'feuilles' => $feuilles, 'mono' => $mono, 'pdf' => true,
-        ])->setPaper('a4')->output();
+        $rendre = fn (array $feuilles) => self::rendrePdf($d, $feuilles, $mono);
 
         // Cas simple : pas de fichier à insérer.
         if (count($segments) === 1 && isset($segments[0]['html'])) {
@@ -143,6 +155,14 @@ class LiasseFiscaleController extends Controller
         return response($contenu, 200, $this->entetes($nom));
     }
 
+    /** PDF (dompdf) des feuilles données : même vue qu'à l'écran, adaptée aux limites de dompdf. */
+    public static function rendrePdf(array $d, array $feuilles, bool $mono): string
+    {
+        $html = view('reporting.liasse.pdf', ['d' => $d, 'nf' => self::formateur(), 'feuilles' => $feuilles, 'mono' => $mono, 'pdf' => true])->render();
+
+        return \PDF::loadHTML(\App\Services\Liasse\HtmlPdf::adapter($html))->setPaper('a4')->output();
+    }
+
     private function entetes(string $nom): array
     {
         return [
@@ -152,16 +172,51 @@ class LiasseFiscaleController extends Controller
         ];
     }
 
-    public function identification(Request $request, string $regime)
+    /**
+     * Saisies de l'exercice (activités R2, effectifs 27B, commentaires des notes,
+     * textes de la note 2, réintégrations…) : champs[clé] = texte ou tableau.
+     */
+    public function donnees(Request $request, string $regime)
     {
         [$entreprise, $exercice] = $this->contexte();
         abort_unless($exercice, 404);
 
-        $valeurs = $request->only(array_keys(DossierLiasse::CHAMPS_IDENT));
-        $valeurs = array_map(fn ($v) => is_string($v) ? mb_substr(trim($v), 0, 255) : null, $valeurs);
-        $this->dossier->ecrire($entreprise->id, $exercice->id, DossierLiasse::PAGE_IDENT, $valeurs);
+        $valeurs = [];
+        foreach ((array) $request->input('champs', []) as $cle => $v) {
+            if (!preg_match('/^[a-z0-9_]{1,60}$/', (string) $cle)) {
+                continue;
+            }
+            if (is_array($v)) {
+                $v = json_encode(array_slice($v, 0, 50), JSON_UNESCAPED_UNICODE);
+            }
+            $v = $v === null ? null : mb_substr(trim((string) $v), 0, 5000);
+            $valeurs[$cle] = $v === '' ? null : $v;
+        }
+        $this->dossier->ecrire($entreprise->id, $exercice->id, DossierLiasse::PAGE_SAISIES, $valeurs);
 
-        return redirect()->route('reporting.liasse.regime', $regime)->with('success', 'Identification enregistrée.');
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return redirect()->to(route('reporting.liasse.regime', $regime) . ($request->input('ancre') ? '#' . preg_replace('/[^A-Za-z0-9_-]/', '', $request->input('ancre')) : ''))
+            ->with('success', 'Saisies enregistrées.');
+    }
+
+    /** Commentaire proposé pour une note (règles, ou IA si elle est active pour l'entreprise). */
+    public function proposition(Request $request, string $regime)
+    {
+        [$entreprise, $exercice] = $this->contexte();
+        abort_unless($exercice, 404);
+        $note = (string) $request->input('note');
+        $d = $this->dossier->construire($entreprise, $exercice, $regime);
+        abort_unless(isset($d['notes'][$note]), 404);
+
+        $texte = $this->dossier->proposerCommentaire($d['notes'][$note]);
+        if ($request->input('source') === 'ia' && ($ia = $this->dossier->proposerCommentaireIa($entreprise->id, $d['notes'][$note], $texte))) {
+            $texte = $ia;
+        }
+
+        return response()->json(['texte' => $texte]);
     }
 
     /** Saisie d'une ligne FF…FQ du TFT (vide = retour au calcul). */
