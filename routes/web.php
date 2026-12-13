@@ -392,7 +392,9 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::delete('/ecriture-delete-by-saisie/{n_saisie?}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete-by-saisie');
     Route::post('/ecriture', [EcritureComptableController::class, 'store'])->name('ecriture.store');
     Route::get('/ecriture-scan', [EcritureComptableController::class, 'scanIndex'])->name('ecriture.scan');
-    Route::get('/bulk-scan', [EcritureComptableController::class, 'bulkScanIndex'])->name('ecriture.bulk-scan');
+    Route::get('/bulk-scan', [App\Http\Controllers\ImputationLotController::class, 'index'])->name('ecriture.bulk-scan');
+    Route::post('/bulk-scan/preparer', [App\Http\Controllers\ImputationLotController::class, 'preparer'])->name('ecriture.bulk-scan.preparer');
+    Route::post('/bulk-scan/enregistrer', [App\Http\Controllers\ImputationLotController::class, 'enregistrer'])->name('ecriture.bulk-scan.enregistrer');
     // Route::post('/ecriture/store/multiple', [EcritureComptableController::class, 'storeMultiple'])->name('ecriture.store.multiple');
    Route::post('/ecritures-comptables/store', [EcritureComptableController::class, 'storeMultiple'])
      ->name('ecritures-comptables.store-multiple');

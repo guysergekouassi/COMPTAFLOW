@@ -252,65 +252,6 @@ class EcritureComptableController extends Controller
         ));
     }
 
-    public function bulkScanIndex(Request $request)
-    {
-        $user = Auth::user();
-        $activeCompanyId = session('current_company_id', $user->company_id);
-
-        $plansComptables = PlanComptable::select('id', 'numero_de_compte', 'intitule')
-            ->where('company_id', $activeCompanyId)
-            ->orderBy('numero_de_compte')
-            ->get();
-
-        $plansTiers = PlanTiers::select('id', 'numero_de_tiers', 'intitule', 'compte_general')
-            ->where('company_id', $activeCompanyId)
-            ->with('compte')
-            ->get();
-
-        $codeJournaux = CodeJournal::where('company_id', $activeCompanyId)->get();
-
-        // ─────────────────────────────────────────────
-        // VERROU D'EXERCICE : le Centre de Scan doit lui aussi rester dans l'exercice
-        // sélectionné dans le contexte de session (même règle que scanIndex()).
-        // ─────────────────────────────────────────────
-        $exerciceContextId = session('current_exercice_id');
-        $exerciceActif = null;
-
-        if ($exerciceContextId) {
-            $exerciceActif = ExerciceComptable::where('id', $exerciceContextId)
-                ->where('company_id', $activeCompanyId)
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('is_active', 1)
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
-        }
-
-        $comptesTresorerie = CompteTresorerie::with('category')->orderBy('name')->get();
-        $axes = AxeAnalytique::where('company_id', $activeCompanyId)->with('sections')->get();
-
-        $nextSaisieNumber = NumerotationSaisie::utilisateur($activeCompanyId, $user);
-
-        return view('accounting.bulk_scan', compact(
-            'plansComptables',
-            'plansTiers',
-            'codeJournaux',
-            'exerciceActif',
-            'comptesTresorerie',
-            'nextSaisieNumber',
-            'axes'
-        ));
-    }
-
     private function determineFluxClasse($numeroCompte)
     {
         $classe = substr($numeroCompte, 0, 1);

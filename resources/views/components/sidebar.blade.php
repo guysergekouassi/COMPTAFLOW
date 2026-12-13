@@ -738,7 +738,7 @@
                 @endif
                 <a href="{{ route('ecriture.bulk-scan') }}" class="menu-link-new {{ request()->routeIs('ecriture.bulk-scan') ? 'active' : '' }}">
                     <i class="fa-solid fa-copy"></i>
-                    <span>Centre de Scan</span>
+                    <span>Imputation par lot</span>
                 </a>
                 <a href="{{ route('excel_ia.index') }}" class="menu-link-new {{ request()->routeIs('excel_ia.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-robot text-primary"></i>
