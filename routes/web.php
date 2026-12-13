@@ -287,6 +287,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/guide', [App\Http\Controllers\GuideController::class, 'index'])->name('guide.index');
     Route::get('/guide/superadmin', [App\Http\Controllers\GuideController::class, 'superadmin'])->name('guide.superadmin');
     Route::get('/guide/admin', [App\Http\Controllers\GuideController::class, 'admin'])->name('guide.admin');
+    Route::get('/guide/admin/pdf', [App\Http\Controllers\GuideController::class, 'adminPdf'])->name('guide.admin.pdf');
+    Route::get('/guide/admin/word', [App\Http\Controllers\GuideController::class, 'adminWord'])->name('guide.admin.word');
     Route::get('/guide/comptable', [App\Http\Controllers\GuideController::class, 'comptable'])->name('guide.comptable');
 
     // *****************ROUTE GESTION DE COMPANY

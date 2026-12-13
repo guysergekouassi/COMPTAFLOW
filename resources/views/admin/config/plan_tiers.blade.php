@@ -335,7 +335,7 @@
                 <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="type" value="tiers">
-                    <input type="hidden" name="source" value="excel">
+                    <input type="hidden" name="source" value="auto">
                     <div class="modal-header bg-slate-900 p-6">
                         <h5 class="modal-title text-white font-black">Importer des Tiers</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>

@@ -229,6 +229,33 @@
         box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
     }
 
+    /* --- Page Exercices (préfixe ex-) --- */
+    .ex-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .content-wrapper .ex-kpis > * { width: auto !important; }
+    .ex-kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 14px; box-shadow: 0 6px 18px -10px rgba(15, 23, 42, .15); }
+    .ex-kpi-ic { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex: 0 0 44px; }
+    .ex-kpi-lbl { font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: .06em; }
+    .ex-kpi-val { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    @media (max-width: 992px) { .ex-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .ex-intitule { display: flex; align-items: center; gap: 12px; font-weight: 800; color: #0f172a; }
+    .ex-intitule-ic { width: 38px; height: 38px; border-radius: 10px; background: #eff6ff; color: #1e40af; display: flex; align-items: center; justify-content: center; }
+    .ex-periode { font-size: 12px; color: #64748b; font-weight: 600; }
+    .ex-date { font-weight: 700; color: #1e293b; font-variant-numeric: tabular-nums; }
+    .ex-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+    .ex-badge-ouvert { background: #eff6ff; color: #1d4ed8; border: 1px solid #dbeafe; }
+    .ex-badge-clos { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .ex-pill { display: inline-block; min-width: 44px; padding: 4px 12px; border-radius: 999px; background: #f1f5f9; color: #0f172a; font-weight: 800; font-size: 13px; }
+    #exerciceTable tbody tr:hover { background: #f8fafc; }
+    #exerciceTable tbody tr.ex-row-active { background: linear-gradient(90deg, rgba(34, 197, 94, .06), transparent 40%); }
+    #exerciceTable thead th { font-size: 0.72rem !important; padding: 1rem 1.25rem !important; }
+    #exerciceTable tbody td { padding: 1rem 1.25rem !important; }
+    #exerciceTable_wrapper > .row:last-child { padding: 6px 20px 16px; margin: 0; }
+    #modalCenterCreate .premium-modal-content { max-width: 540px; padding: 2rem !important; }
+    #modalCenterCreate .ex-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    #modalCenterCreate .ex-aide { font-size: 12px; color: #64748b; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 10px 14px; }
+    #modalCenterCreate .ex-resume { display: flex; justify-content: space-between; align-items: center; background: #eff6ff; color: #1e3a8a; border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: 13px; }
+    @media (max-width: 576px) { #modalCenterCreate .ex-dates { grid-template-columns: 1fr; } }
+
     .btn-action-activate {
         transition: all 0.2s ease !important;
     }
@@ -275,6 +302,14 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                             </div>
                         @endif
+
+                        <!-- Synthèse des exercices (calculée à partir du tableau) -->
+                        <div class="ex-kpis" id="exKpis">
+                            <div class="ex-kpi"><div class="ex-kpi-ic" style="background:#ecfdf5;color:#059669"><i class="fas fa-bolt"></i></div><div><div class="ex-kpi-lbl">Exercice actif</div><div class="ex-kpi-val" id="exKpiActif">—</div></div></div>
+                            <div class="ex-kpi"><div class="ex-kpi-ic" style="background:#eff6ff;color:#1d4ed8"><i class="fas fa-calendar-days"></i></div><div><div class="ex-kpi-lbl">Exercices</div><div class="ex-kpi-val" id="exKpiTotal">—</div></div></div>
+                            <div class="ex-kpi"><div class="ex-kpi-ic" style="background:#eef2ff;color:#4338ca"><i class="fas fa-lock-open"></i></div><div><div class="ex-kpi-lbl">Ouverts</div><div class="ex-kpi-val" id="exKpiOuverts">—</div></div></div>
+                            <div class="ex-kpi"><div class="ex-kpi-ic" style="background:#f1f5f9;color:#475569"><i class="fas fa-lock"></i></div><div><div class="ex-kpi-lbl">Clôturés</div><div class="ex-kpi-val" id="exKpiClos">—</div></div></div>
+                        </div>
 
                         <!-- Actions Bar (même modèle que Plan Tiers) -->
                         <div class="flex justify-between items-center mb-8 w-full gap-4">
@@ -337,9 +372,9 @@
                                 <table class="w-full text-left border-collapse" id="exerciceTable">
                                     <thead class="bg-slate-50/50 border-b border-slate-100">
                                         <tr>
+                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Intitulé</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Date de début</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Date de fin</th>
-                                            <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider">Intitulé</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-center">Statut</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-center">Durée</th>
                                             <th class="px-8 py-5 text-sm font-bold text-slate-500 uppercase tracking-wider text-center">Journaux</th>
@@ -371,19 +406,23 @@
                                         </div>
 
                                         <div class="space-y-4">
-                                            <!-- Date de début -->
-                                            <div class="space-y-1">
-                                                <label for="date_debut" class="input-label-premium">Date de début</label>
-                                                <input type="date" class="input-field-premium" id="date_debut" name="date_debut" required>
-                                                <span id="error_date_debut" class="text-danger small mt-1 d-block"></span>
-                                            </div>
+                                            <div class="ex-dates">
+                                                <!-- Date de début -->
+                                                <div class="space-y-1">
+                                                    <label for="date_debut" class="input-label-premium">Date de début</label>
+                                                    <input type="date" class="input-field-premium" id="date_debut" name="date_debut" required>
+                                                    <span id="error_date_debut" class="text-danger small mt-1 d-block"></span>
+                                                </div>
 
-                                            <!-- Date de fin -->
-                                            <div class="space-y-1">
-                                                <label for="date_fin" class="input-label-premium">Date de fin</label>
-                                                <input type="date" class="input-field-premium" id="date_fin" name="date_fin" required>
-                                                <span id="error_date_fin" class="text-danger small mt-1 d-block"></span>
+                                                <!-- Date de fin -->
+                                                <div class="space-y-1">
+                                                    <label for="date_fin" class="input-label-premium">Date de fin</label>
+                                                    <input type="date" class="input-field-premium" id="date_fin" name="date_fin" required>
+                                                    <span id="error_date_fin" class="text-danger small mt-1 d-block"></span>
+                                                </div>
                                             </div>
+                                            <div class="ex-aide"><i class="fas fa-keyboard me-1 text-blue-600"></i> Tapez la date au clavier (ex. <strong>01012026</strong> devient <strong>01/01/2026</strong>) ou choisissez-la dans le calendrier. La date de fin est proposée d'office (un an moins un jour).</div>
+                                            <div class="ex-resume" id="exResume" style="display:none"><span><i class="fas fa-clock me-1"></i> Durée</span><span id="exResumeDuree"></span></div>
 
                                             <!-- Intitulé -->
                                             <div class="space-y-1">
@@ -640,11 +679,18 @@
                         },
                         columns: [
                             {
+                                data: 'intitule',
+                                render: function(data, type, row) {
+                                    if (type !== 'display') return data;
+                                    return `<div class="ex-intitule"><span class="ex-intitule-ic"><i class="fas fa-calendar-days"></i></span><div>${$('<div>').text(data || '').html()}<div class="ex-periode">${row.cloturer ? 'Clôturé' : 'Ouvert à la saisie'}</div></div></div>`;
+                                }
+                            },
+                            {
                                 data: 'date_debut',
                                 render: function(data, type, row) {
                                     // 'display' : jj/mm/aaaa ; tri/filtre : la chaîne ISO brute
                                     if (type === 'display' && data) {
-                                        return formatDate(data);
+                                        return `<span class="ex-date">${formatDate(data)}</span>`;
                                     }
                                     return data;
                                 }
@@ -653,12 +699,11 @@
                                 data: 'date_fin',
                                 render: function(data, type, row) {
                                     if (type === 'display' && data) {
-                                        return formatDate(data);
+                                        return `<span class="ex-date">${formatDate(data)}</span>`;
                                     }
                                     return data;
                                 }
                             },
-                            { data: 'intitule' },
                             {
                                 data: 'is_active',
                                 className: 'text-center',
@@ -671,19 +716,29 @@
                                             </div>
                                         `;
                                     }
-                                    return '<span class="text-slate-400 text-xs font-bold uppercase tracking-widest">Inactif</span>';
+                                    return row.cloturer
+                                        ? '<span class="ex-badge ex-badge-clos"><i class="fas fa-lock"></i> Clôturé</span>'
+                                        : '<span class="ex-badge ex-badge-ouvert"><i class="fas fa-lock-open"></i> Ouvert</span>';
                                 }
                             },
                             {
                                 data: 'nb_mois',
+                                className: 'text-center',
                                 render: function(data, type, row) {
                                     if (type === 'display' && data !== null) {
-                                        return parseFloat(data).toFixed(2).replace(/\.?0+$/, '');
+                                        const n = parseFloat(data).toFixed(2).replace(/\.?0+$/, '');
+                                        return `<span class="ex-date">${n} mois</span>`;
                                     }
                                     return data;
                                 }
                             },
-                            { data: 'nombre_journaux_saisis' },
+                            {
+                                data: 'nombre_journaux_saisis',
+                                className: 'text-center',
+                                render: function(data, type) {
+                                    return type === 'display' ? `<span class="ex-pill">${data ?? 0}</span>` : data;
+                                }
+                            },
                             @if(auth()->user()->hasPermission('exercice_comptable'))
                             {
                                 data: null,
@@ -763,11 +818,20 @@
                         responsive: true,
                         autoWidth: false,
                         pageLength: 5,
-                        order: [[0, 'desc']], // Tri par date de début par défaut
+                        order: [[1, 'desc']], // Tri par date de début par défaut
+                        createdRow: function(tr, row) { if (row.is_active) tr.classList.add('ex-row-active'); },
                         dom: "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" +
                              "<'row'<'col-sm-12'tr>>" +
                              "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
                         drawCallback: function() {
+                            // Synthèse en tête de page
+                            const lignes = this.api().rows().data().toArray();
+                            const actif = lignes.find(l => l.is_active);
+                            $('#exKpiActif').text(actif ? actif.intitule : 'Aucun');
+                            $('#exKpiTotal').text(lignes.length);
+                            $('#exKpiOuverts').text(lignes.filter(l => !l.cloturer).length);
+                            $('#exKpiClos').text(lignes.filter(l => l.cloturer).length);
+
                             // Initialiser les tooltips après chaque dessin du tableau
                             if (window.bootstrap?.Tooltip) {
                                 const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
@@ -848,7 +912,29 @@
 
                     const parts = parseIsoDate(dateDebutInput.value);
                     intituleInput.value = parts ? `EXERCICE ${parts.year}` : '';
+                    afficherDuree();
                 }
+
+                // Durée de l'exercice, affichée sous les dates.
+                function afficherDuree() {
+                    const d = parseIsoDate(dateDebutInput ? dateDebutInput.value : '');
+                    const f = parseIsoDate(dateFinInput ? dateFinInput.value : '');
+                    const bloc = document.getElementById('exResume');
+                    if (!bloc) return;
+                    if (!d || !f) { bloc.style.display = 'none'; return; }
+                    const debut = new Date(d.year, d.month - 1, d.day);
+                    const fin = new Date(f.year, f.month - 1, f.day);
+                    if (fin <= debut) {
+                        bloc.style.display = 'flex';
+                        document.getElementById('exResumeDuree').textContent = 'la date de fin doit suivre la date de début';
+                        return;
+                    }
+                    const jours = Math.round((fin - debut) / 86400000) + 1;
+                    const mois = (f.year - d.year) * 12 + (f.month - d.month) + (f.day >= d.day - 1 ? 1 : 0);
+                    bloc.style.display = 'flex';
+                    document.getElementById('exResumeDuree').textContent = `${mois} mois (${jours} jours)`;
+                }
+                if (dateFinInput) dateFinInput.addEventListener('change', afficherDuree);
 
                 // Proposer une date de fin cohérente (un an moins un jour) tant que
                 // l'utilisateur n'en a pas saisi une lui-même.
@@ -1033,6 +1119,7 @@
                     const onDateDebutChange = function() {
                         genererIntitule();
                         suggererDateFin();
+                        afficherDuree();
                     };
                     dateDebutInput.addEventListener('change', onDateDebutChange);
                     dateDebutInput.addEventListener('input', onDateDebutChange);
