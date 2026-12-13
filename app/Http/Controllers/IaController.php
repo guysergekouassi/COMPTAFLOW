@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\IA\ConfigurationIa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -278,6 +279,22 @@ class IaController extends Controller
      * Construit le contexte du Plan Comptable pour le prompt.
      * Limite aux comptes de niveau 4+ pour éviter la surcharge.
      */
+    /** Lignes corrigées par le comptable sur une analyse consignée (taux de précision). */
+    public function enregistrerLignesCorrigees(Request $request, int $usage)
+    {
+        $data = $request->validate([
+            'lignes_corrigees' => 'required|integer|min:0|max:10000',
+            'lignes_proposees' => 'nullable|integer|min:0|max:10000',
+        ]);
+        $companyId = (int) ConfigurationIa::entrepriseCourante();
+
+        if (!ConfigurationIa::enregistrerCorrections($companyId, $usage, (int) $data['lignes_corrigees'], isset($data['lignes_proposees']) ? (int) $data['lignes_proposees'] : null)) {
+            return response()->json(['success' => false, 'error' => 'Analyse IA introuvable.'], 404);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
     private function buildPlanComptableContext(int $companyId): string
     {
         // On récupère en priorité les comptes de charges (6), tiers (4) et immo (2)

@@ -123,7 +123,7 @@ class ConfigurationIaTest extends TestCase
 
         // Les appels POST sont alors refusés (429), les pages restent visibles.
         $this->actingAs($this->admin)->withSession(['current_company_id' => $this->entreprise->id])
-            ->postJson(route('admin.ia.chat.send'), ['message' => 'Bonjour', 'agent' => 'superviseur'])
+            ->postJson(route('ia.messages'), ['message' => 'Bonjour', 'agent' => 'superviseur'])
             ->assertStatus(429)->assertJson(['error_type' => 'ia_quota']);
     }
 

@@ -67,7 +67,7 @@ TXT,
     /** Lien IA de l'entreprise (ou null si aucun). */
     public static function lien(int $companyId): ?IaEntreprise
     {
-        if (!self::tablesPretes()) {
+        if (!static::tablesPretes()) {
             return null;
         }
 
@@ -77,7 +77,7 @@ TXT,
     /** L'IA est utilisable : activée pour l'entreprise ET modèle attribué disponible. */
     public static function estActive(int $companyId): bool
     {
-        $lien = self::lien($companyId);
+        $lien = static::lien($companyId);
 
         return (bool) ($lien && $lien->actif && $lien->credential && $lien->credential->is_active);
     }
@@ -89,7 +89,7 @@ TXT,
      */
     public static function pourEntreprise(int $companyId): ?array
     {
-        $lien = self::lien($companyId);
+        $lien = static::lien($companyId);
         if (!$lien || !$lien->actif || !$lien->credential || !$lien->credential->is_active) {
             return null;
         }
@@ -117,9 +117,9 @@ TXT,
     /** Libellé du modèle pour l'entreprise courante (pied de page du chat). */
     public static function libelleCourant(?int $companyId = null): ?string
     {
-        $companyId ??= self::entrepriseCourante();
+        $companyId ??= static::entrepriseCourante();
 
-        return $companyId ? (self::pourEntreprise($companyId)['libelle'] ?? null) : null;
+        return $companyId ? (static::pourEntreprise($companyId)['libelle'] ?? null) : null;
     }
 
     /** Entreprise de la session, à défaut celle du compte. */
@@ -135,15 +135,15 @@ TXT,
     /** Consignes complètes : défaut du code + globales + entreprise. */
     public static function instructions(int $companyId, string $usage): string
     {
-        $usage = array_key_exists($usage, self::USAGES) ? $usage : 'chat';
-        $base = self::CONSIGNES_PAR_DEFAUT[$usage === 'scan_lot' ? 'scan' : $usage];
+        $usage = array_key_exists($usage, static::USAGES) ? $usage : 'chat';
+        $base = static::CONSIGNES_PAR_DEFAUT[$usage === 'scan_lot' ? 'scan' : $usage];
 
         $blocs = [trim($base)];
-        $globales = self::consignesGlobales();
+        $globales = static::consignesGlobales();
         if ($globales !== '') {
             $blocs[] = "CONSIGNES GÉNÉRALES DU CABINET (prioritaires sur les règles par défaut en cas de conflit) :\n".$globales;
         }
-        $propres = trim((string) (self::lien($companyId)?->instructions ?? ''));
+        $propres = trim((string) (static::lien($companyId)?->instructions ?? ''));
         if ($propres !== '') {
             $blocs[] = "CONSIGNES PROPRES À CETTE ENTREPRISE (prioritaires sur toutes les autres) :\n".$propres;
         }
@@ -169,7 +169,7 @@ TXT,
      */
     public static function quotaRestant(int $companyId): ?array
     {
-        $lien = self::lien($companyId);
+        $lien = static::lien($companyId);
         if (!$lien || !$lien->quota_type || $lien->quota_mensuel === null || !isset(IaEntreprise::QUOTA_TYPES[$lien->quota_type])) {
             return null;
         }
@@ -198,7 +198,7 @@ TXT,
 
     public static function quotaAtteint(int $companyId): bool
     {
-        return (bool) (self::quotaRestant($companyId)['atteint'] ?? false);
+        return (bool) (static::quotaRestant($companyId)['atteint'] ?? false);
     }
 
     // ─── Journal des appels ─────────────────────────────────────────────────
@@ -213,10 +213,10 @@ TXT,
     {
         self::$dernierId = null;
         try {
-            if (!self::tablesPretes()) {
+            if (!static::tablesPretes()) {
                 return;
             }
-            $modele = self::pourEntreprise($companyId);
+            $modele = static::pourEntreprise($companyId);
             $entree = (int) ($mesure['tokens_entree'] ?? 0);
             $sortie = (int) ($mesure['tokens_sortie'] ?? 0);
             $cout = $mesure['cout'] ?? ($modele
@@ -227,7 +227,7 @@ TXT,
             $log = IaLog::create([
                 'company_id' => $companyId,
                 'user_id' => $userId,
-                'usage' => array_key_exists($usage, self::USAGES) ? $usage : 'chat',
+                'usage' => array_key_exists($usage, static::USAGES) ? $usage : 'chat',
                 'ai_provider_credential_id' => $modele['credential_id'] ?? null,
                 'fournisseur' => $modele['fournisseur'] ?? null,
                 'modele' => $modele['modele'] ?? null,

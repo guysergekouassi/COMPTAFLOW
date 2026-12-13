@@ -44,6 +44,8 @@ class ConfigurationIaDeTest extends ConfigurationIa
     {
         self::$consignations[] = compact('companyId', 'userId', 'usage', 'mesure');
     }
+    // Rien n'est écrit en base : pas d'identifiant de journal à rattacher.
+    public static function dernierIdConsigne(): ?int { return null; }
 }
 
 /**
@@ -285,12 +287,13 @@ class AssistantIaOutilsTest extends TestCase
 
     public function test_messages_d_erreur_explicites(): void
     {
+        // IA non activée pour l'entreprise : le middleware « ia.active » répond avant le contrôleur.
         ConfigurationIaDeTest::$active = false;
-        $this->envoyer()->assertStatus(503)->assertJson(['error_type' => 'non_configuree']);
+        $this->envoyer()->assertStatus(403)->assertJson(['error_type' => 'ia_inactive']);
 
         ConfigurationIaDeTest::$active = true;
         ConfigurationIaDeTest::$quota = ['limite' => 100, 'consomme' => 100, 'restant' => 0, 'atteint' => true];
-        $this->envoyer()->assertStatus(429)->assertJson(['error_type' => 'quota']);
+        $this->envoyer()->assertStatus(429)->assertJson(['error_type' => 'ia_quota']);
 
         ConfigurationIaDeTest::$quota = null;
         $this->faux->ajouter(ErreurIa::depuisHttp(429, 'Modèle de test'));

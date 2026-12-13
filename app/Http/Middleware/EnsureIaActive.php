@@ -22,19 +22,21 @@ class EnsureIaActive
 
     public function handle(Request $request, Closure $next): Response
     {
-        $companyId = ConfigurationIa::entrepriseCourante();
+        // Résolue par le conteneur : les tests peuvent substituer la configuration.
+        $config = app(ConfigurationIa::class);
+        $companyId = $config::entrepriseCourante();
 
-        if (!$companyId || !ConfigurationIa::estActive($companyId)) {
+        if (!$companyId || !$config::estActive($companyId)) {
             return $this->refus($request, 'ia_inactive', self::MESSAGE, 403);
         }
 
-        if (!$request->isMethod('GET') && !$request->isMethod('HEAD') && ConfigurationIa::quotaAtteint($companyId)) {
+        if (!$request->isMethod('GET') && !$request->isMethod('HEAD') && $config::quotaAtteint($companyId)) {
             return $this->refus(
                 $request,
                 'ia_quota',
                 "Le quota mensuel d'utilisation de l'IA de votre entreprise est atteint. Contactez l'assistance DC-KNOWING pour l'augmenter.",
                 429,
-                ConfigurationIa::quotaRestant($companyId)
+                $config::quotaRestant($companyId)
             );
         }
 
