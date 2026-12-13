@@ -9,49 +9,24 @@ use App\Models\EcritureComptable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Validation des écritures en attente. La liste est affichée par l'onglet
+ * « Validations » de Tâches & validations (Admin\TaskController).
+ */
 class ApprovalController extends Controller
 {
-    public function index()
+    /** Demande portant sur une écriture de l'entreprise consultée, sinon 404. */
+    private function demande($id): Approval
     {
         $companyId = session('current_company_id') ?? auth()->user()->company_id;
-        $sessionExerciseId = session('current_exercice_id');
 
-        $query = Approval::with('requester')
-            ->where('status', 'pending');
-
-        if ($companyId) {
-            $query->whereHasMorph('approvable', [\App\Models\EcritureComptable::class], function ($q) use ($companyId, $sessionExerciseId) {
-                $q->where('company_id', $companyId);
-                if ($sessionExerciseId) {
-                    $q->where('exercices_comptables_id', $sessionExerciseId);
-                }
-            });
-        }
-
-        $pendingApprovals = $query->orderBy('created_at', 'desc')->get();
-
-        $historyQuery = Approval::with(['requester', 'handler'])
-            ->where('status', '!=', 'pending');
-
-        if ($companyId) {
-            $historyQuery->whereHasMorph('approvable', [\App\Models\EcritureComptable::class], function ($q) use ($companyId, $sessionExerciseId) {
-                $q->where('company_id', $companyId);
-                if ($sessionExerciseId) {
-                    $q->where('exercices_comptables_id', $sessionExerciseId);
-                }
-            });
-        }
-
-        $history = $historyQuery->orderBy('updated_at', 'desc')
-            ->limit(20)
-            ->get();
-
-        return view('admin.approvals.index', compact('pendingApprovals', 'history'));
+        return Approval::whereHasMorph('approvable', [EcritureComptable::class], fn ($q) => $q->where('company_id', $companyId))
+            ->findOrFail($id);
     }
 
     public function approve($id)
     {
-        $approval = Approval::findOrFail($id);
+        $approval = $this->demande($id);
 
         Log::info('Approval attempt', [
             'approval_id' => $id,
@@ -127,8 +102,10 @@ class ApprovalController extends Controller
 
     public function reject(Request $request, $id)
     {
-        $approval = Approval::findOrFail($id);
-        
+        $approval = $this->demande($id);
+        $motif = trim((string) $request->input('comment', 'Autre')
+            . ($request->filled('precision') ? ' : ' . $request->input('precision') : ''));
+
         Log::info('Rejection attempt', [
             'approval_id' => $id,
             'type' => $approval->type,
@@ -178,11 +155,11 @@ class ApprovalController extends Controller
             $approval->update([
                 'status' => 'rejected',
                 'handled_by' => auth()->id(),
-                'comment' => $request->comment
+                'comment' => $motif
             ]);
 
             DB::commit();
-            return back()->with('success', 'Écriture rejetée avec motif : ' . $request->comment);
+            return back()->with('success', 'Écriture rejetée. Motif : ' . $motif);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Rejection failed', [
@@ -195,17 +172,19 @@ class ApprovalController extends Controller
     }
     public function getDetails($id)
     {
+        $approval = $this->demande($id);
+        $companyId = session('current_company_id') ?? auth()->user()->company_id;
+
         try {
-            $approval = Approval::findOrFail($id);
             $nSaisie = $approval->data['n_saisie'] ?? null;
-            
+
             if (!$nSaisie) {
-                return response()->json(['success' => false, 'message' => 'N° Saisie non trouvé']);
+                return response()->json(['success' => false, 'message' => 'N° de saisie introuvable.']);
             }
 
             $ecritures = EcritureComptable::with(['planComptable', 'planTiers', 'codeJournal', 'compteTresorerie'])
-                ->where('n_saisie', $nSaisie)
-                ->where('company_id', auth()->user()->company_id)
+                ->where(fn ($q) => $q->where('n_saisie', $nSaisie)->orWhere('n_saisie_user', $nSaisie))
+                ->where('company_id', $companyId)
                 ->get();
 
             return response()->json([

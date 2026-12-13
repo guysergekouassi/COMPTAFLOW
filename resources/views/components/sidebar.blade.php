@@ -600,20 +600,29 @@
 
                 {{-- Intégration des Opérations --}}
                 @if(auth()->user()->hasPermission('admin.audit'))
-                <a href="{{ route('admin.audit') }}" class="menu-link-new {{ request()->routeIs('admin.audit') ? 'active' : '' }}">
-                    <i class="fa-solid fa-history"></i>
-                    <span>Traçabilité & Activités</span>
+                {{-- Journal d'activité, audit de l'IA et éléments supprimés : une page à onglets --}}
+                <a href="{{ route('admin.controle') }}" class="menu-link-new {{ request()->routeIs('admin.controle*') ? 'active' : '' }}">
+                    <i class="fa-solid fa-magnifying-glass-chart"></i>
+                    <span>Contrôle & audit</span>
                 </a>
-                <a href="{{ route('admin.ia.dashboard') }}" class="menu-link-new {{ request()->routeIs('admin.ia.dashboard') ? 'active' : '' }}">
-                    <i class="fa-solid fa-microchip"></i>
-                    <span>Audit de l'IA</span>
+                @endif
+                {{-- Mes tâches, tâches confiées et validations d'écritures : une page à onglets --}}
+                @if(auth()->user()->hasPermission('tasks.view_daily') || auth()->user()->hasPermission('tasks.assign') || auth()->user()->hasPermission('admin.tasks.index') || auth()->user()->hasPermission('admin.approvals'))
+                @php
+                    $aTraiter = (auth()->user()->hasPermission('admin.approvals') ? (int) ($pendingApprovalsCount ?? 0) : 0)
+                        + \App\Models\AdminTask::deLEntreprise((int) session('current_company_id', auth()->user()->company_id))
+                            ->whereHas('assignees', fn ($q) => $q->where('user_id', auth()->id())->where('admin_task_user.status', '!=', 'completed'))
+                            ->count();
+                @endphp
+                <a href="{{ route('admin.taches') }}" class="menu-link-new {{ request()->routeIs('admin.taches') ? 'active' : '' }}">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Tâches & validations</span>
+                    @if($aTraiter > 0)
+                        <span class="badge bg-danger rounded-pill ms-auto">{{ $aTraiter }}</span>
+                    @endif
                 </a>
                 @endif
                 @if(auth()->user()->hasPermission('admin.audit'))
-                <a href="{{ route('admin.archives') }}" class="menu-link-new {{ request()->routeIs('admin.archives') ? 'active' : '' }}">
-                    <i class="fa-solid fa-box-archive"></i>
-                    <span>Archive des suppressions</span>
-                </a>
                 <a href="{{ route('admin.imports.annulation') }}" class="menu-link-new {{ request()->routeIs('admin.imports.annulation') ? 'active' : '' }}">
                     <i class="fa-solid fa-rotate-left"></i>
                     <span>Annulation d'imports</span>
@@ -626,47 +635,6 @@
                 </a>
                 @endif
 
-                {{-- Gestion des Tâches (intégrée dans Gouvernance) --}}
-                @php
-                    $hasTasks = auth()->user()->hasPermission('tasks.assign') || 
-                                auth()->user()->hasPermission('tasks.view_daily') ||
-                                auth()->user()->hasPermission('admin.approvals') ||
-                                auth()->user()->hasPermission('admin.tasks.index');
-                @endphp
-                @if($hasTasks)
-                <div class="mt-2 pt-2 border-top border-light">
-                    <small class="text-muted text-uppercase px-3 mb-2 d-block" style="font-size: 0.65rem;">Gestion des Tâches</small>
-                    @if(auth()->user()->hasPermission('tasks.assign') || auth()->user()->hasPermission('admin.tasks.index'))
-                    <a href="{{ route('admin.tasks.index') }}" class="menu-link-new {{ request()->routeIs('admin.tasks.index') ? 'active' : '' }}">
-                        <i class="fa-solid fa-file-pen"></i>
-                        <span>Assigner Tâche</span>
-                        @if(isset($tasksSentCount) && $tasksSentCount > 0)
-                            <span class="badge bg-soft-primary text-primary rounded-pill ms-auto">{{ $tasksSentCount }}</span>
-                        @endif
-                    </a>
-                    @endif
-                    @if(auth()->user()->hasPermission('tasks.view_daily'))
-                    <a href="{{ route('admin.tasks.daily') }}" class="menu-link-new {{ request()->routeIs('admin.tasks.daily') ? 'active' : '' }}">
-                        <i class="fa-solid fa-list-check"></i>
-                        <span>Tâches Quotidiennes</span>
-                        @if(isset($tasksReceivedCompletedCount) && $tasksReceivedCompletedCount > 0)
-                            <span class="badge bg-soft-success text-success rounded-pill ms-auto">{{ $tasksReceivedCompletedCount }}</span>
-                        @endif
-                    </a>
-                    @endif
-                    @if(auth()->user()->hasPermission('admin.approvals'))
-                    <a href="{{ route('admin.approvals') }}" class="menu-link-new {{ request()->routeIs('admin.approvals') ? 'active' : '' }}">
-                        <i class="fa-solid fa-stamp"></i>
-                        <span>Approbations</span>
-                        @if(isset($pendingApprovalsCount) && $pendingApprovalsCount > 0)
-                            <span class="badge bg-soft-warning text-warning ms-auto">
-                                {{ $pendingApprovalsCount }}
-                            </span>
-                        @endif
-                    </a>
-                    @endif
-                </div>
-                @endif
             </div>
             @endif
 

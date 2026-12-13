@@ -94,12 +94,12 @@ return [
             'admin.habilitations.index' => 'Équipe & accès : modifier les habilitations',
             'admin.admins.create' => 'Équipe & accès : ajouter un utilisateur',
             'admin.access' => 'Contrôle d\'accès',
-            'admin.audit' => 'Traçabilité & audit',
+            'admin.audit' => 'Contrôle & audit',
         ],
         'Gestion des tâches' => [
-            'admin.tasks.index' => 'Assigner des tâches',
-            'tasks.view_daily' => 'Tâches quotidiennes',
-            'admin.approvals' => 'Approbations',
+            'admin.tasks.index' => 'Tâches & validations : confier des tâches',
+            'tasks.view_daily' => 'Tâches & validations : mes tâches',
+            'admin.approvals' => 'Tâches & validations : valider les écritures',
         ],
     ],
 
@@ -138,10 +138,10 @@ return [
         'admin.habilitations.index' => ['user_management' => 'Onglet Habilitations'],
         'admin.admins.create' => ['user_management' => 'Onglet Ajouter un utilisateur'],
         'admin.access' => ['admin.access' => 'Contrôle d\'accès'],
-        'admin.audit' => ['admin.audit' => 'Traçabilité', 'admin.ia.dashboard' => 'Audit de l\'IA', 'admin.archives' => 'Archive des suppressions', 'admin.imports.annulation' => 'Annulation d\'imports'],
-        'admin.tasks.index' => ['admin.tasks.index' => 'Assigner des tâches'],
-        'tasks.view_daily' => ['admin.tasks.daily' => 'Tâches quotidiennes'],
-        'admin.approvals' => ['admin.approvals' => 'Approbations'],
+        'admin.audit' => ['admin.controle' => 'Contrôle & audit (journal, IA, éléments supprimés)', 'admin.imports.annulation' => 'Annulation d\'imports'],
+        'admin.tasks.index' => ['admin.taches' => 'Tâches & validations : tâches confiées'],
+        'tasks.view_daily' => ['admin.taches' => 'Tâches & validations : mes tâches'],
+        'admin.approvals' => ['admin.taches' => 'Tâches & validations : validations'],
     ],
 
     // Pages ouvertes à tout membre de la comptabilité, sans habilitation.

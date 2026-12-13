@@ -561,28 +561,21 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
     // NB : chaque route porte l'habilitation correspondante (config/accounting_permissions.php),
     // afin que le contrôle serveur soit identique au filtrage affiché dans la sidebar.
     Route::prefix('admin')->name('admin.')->group(function() {
-        // Approbations
+        // Validation des écritures (onglet « Validations » de Tâches & validations)
         Route::middleware('permission:admin.approvals')->group(function () {
-            Route::get('/approvals', [App\Http\Controllers\Admin\ApprovalController::class, 'index'])->name('approvals');
             Route::post('/approvals/{id}/approve', [App\Http\Controllers\Admin\ApprovalController::class, 'approve'])->name('approvals.approve');
             Route::post('/approvals/{id}/reject', [App\Http\Controllers\Admin\ApprovalController::class, 'reject'])->name('approvals.reject');
             Route::get('/approvals/{id}/details', [App\Http\Controllers\Admin\ApprovalController::class, 'getDetails'])->name('approvals.details');
         });
 
-        // Audit & Suivi
+        // Contrôle & audit : journal d'activité, audit de l'IA, éléments supprimés.
         Route::middleware('permission:admin.audit')->group(function () {
-            Route::get('/audit', [App\Http\Controllers\Admin\AuditController::class, 'index'])->name('audit');
-            Route::get('/audit/export', [App\Http\Controllers\Admin\AuditController::class, 'export'])->name('audit.export');
-        });
-        Route::get('/ia-dashboard', [App\Http\Controllers\IaController::class, 'dashboard'])
-            ->name('ia.dashboard')
-            ->middleware('permission:admin.audit');
-
-        // Archive des suppressions (conservation 30 jours) : même habilitation
-        // que la traçabilité, dont elle est le prolongement.
-        Route::middleware('permission:admin.audit')->group(function () {
-            Route::get('/archives', [App\Http\Controllers\Admin\ArchiveController::class, 'index'])->name('archives');
-            Route::get('/archives/{id}', [App\Http\Controllers\Admin\ArchiveController::class, 'show'])->name('archives.show');
+            Route::get('/controle', [App\Http\Controllers\Admin\ControleController::class, 'index'])->name('controle');
+            Route::get('/controle/export', [App\Http\Controllers\Admin\ControleController::class, 'export'])->name('controle.export');
+            // Anciennes adresses : renvoient vers l'onglet correspondant.
+            Route::get('/audit', fn (\Illuminate\Http\Request $r) => redirect()->route('admin.controle', ['onglet' => 'journal'] + $r->query()));
+            Route::get('/ia-dashboard', fn () => redirect()->route('admin.controle', ['onglet' => 'ia']));
+            Route::get('/archives', fn (\Illuminate\Http\Request $r) => redirect()->route('admin.controle', ['onglet' => 'supprimes'] + $r->query()));
         });
 
         // Annulation d'imports : retire les écritures d'imports validés (Gouvernance).
@@ -874,16 +867,19 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
 Route::middleware(['auth'])->group(function () {
     // Tâches
     Route::prefix('admin')->name('admin.')->group(function () {
-        // Tâches — l'assignation est réservée aux habilités ; la consultation
-        // des tâches reçues reste ouverte aux comptables (tasks.view_daily).
-        Route::get('/tasks/assign', [App\Http\Controllers\Admin\TaskController::class, 'index'])
-            ->name('tasks.index')->middleware('permission:tasks.assign,admin.tasks.index'); // Assigner Tâche
+        // Tâches & validations : une seule page à onglets. Confier une tâche est
+        // réservé aux habilités ; les tâches reçues restent ouvertes aux
+        // comptables (tasks.view_daily) ; les validations exigent admin.approvals.
+        Route::get('/taches', [App\Http\Controllers\Admin\TaskController::class, 'index'])
+            ->name('taches')->middleware('permission:tasks.view_daily,tasks.assign,admin.tasks.index,admin.approvals');
         Route::post('/tasks/store', [App\Http\Controllers\Admin\TaskController::class, 'store'])
             ->name('tasks.store')->middleware('permission:tasks.assign,admin.tasks.index');
-        Route::get('/tasks/daily', [App\Http\Controllers\Admin\TaskController::class, 'dailyTasks'])
-            ->name('tasks.daily')->middleware('permission:tasks.view_daily'); // Tâche Quotidienne
-        Route::patch('/tasks/{task}/complete', [App\Http\Controllers\Admin\TaskController::class, 'markAsCompleted'])->name('tasks.complete');
+        Route::patch('/tasks/{task}/statut', [App\Http\Controllers\Admin\TaskController::class, 'changerStatut'])->name('tasks.statut');
         Route::delete('/tasks/{task}', [App\Http\Controllers\Admin\TaskController::class, 'destroy'])->name('tasks.destroy');
+        // Anciennes adresses : renvoient vers l'onglet correspondant.
+        Route::get('/tasks/assign', fn () => redirect()->route('admin.taches', ['onglet' => 'confiees']));
+        Route::get('/tasks/daily', fn () => redirect()->route('admin.taches', ['onglet' => 'mes-taches']));
+        Route::get('/approvals', fn () => redirect()->route('admin.taches', ['onglet' => 'validations']));
 
     });
 
