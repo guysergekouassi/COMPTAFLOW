@@ -75,7 +75,6 @@ class LiasseFiscaleController extends Controller
             'd' => $d,
             'nf' => self::formateur(),
             'regime' => $regime,
-            'champsIdent' => DossierLiasse::CHAMPS_IDENT,
         ]);
     }
 
@@ -213,14 +212,11 @@ class LiasseFiscaleController extends Controller
         return response()->json(['texte' => $texte]);
     }
 
-    public function identification(Request $request, string $regime)
+    /** Ancienne saisie d'identification : désormais partagée avec les paramètres de l'entreprise. */
+    public function identification(Request $request, string $regime, IdentificationEntreprise $identite)
     {
-        [$entreprise, $exercice] = $this->contexte();
-        abort_unless($exercice, 404);
-
-        $valeurs = $request->only(array_keys(DossierLiasse::CHAMPS_IDENT));
-        $valeurs = array_map(fn ($v) => is_string($v) ? mb_substr(trim($v), 0, 255) : null, $valeurs);
-        $this->dossier->ecrire($entreprise->id, $exercice->id, DossierLiasse::PAGE_IDENT, $valeurs);
+        [$entreprise] = $this->contexte();
+        $identite->enregistrer($entreprise, $request->only(array_keys(IdentificationEntreprise::CHAMPS + IdentificationEntreprise::LISTES)));
 
         return redirect()->route('reporting.liasse.regime', $regime)->with('success', 'Identification enregistrée.');
     }

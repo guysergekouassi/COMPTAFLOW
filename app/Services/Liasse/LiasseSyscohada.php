@@ -374,18 +374,13 @@ class LiasseSyscohada
     }
 
     /** Fonction (préfixe, 'debit'|'credit') => total des mouvements de l'exercice hors à-nouveaux. */
-    private function mouvementsHorsAN(ExerciceComptable $ex, int $companyId): \Closure
+    public function mouvementsHorsAN(ExerciceComptable $ex, int $companyId): \Closure
     {
         $rows = DB::table('ecriture_comptables as e')
             ->join('plan_comptables as p', 'p.id', '=', 'e.plan_comptable_id')
             ->where('e.company_id', $companyId)
             ->where('e.exercices_comptables_id', $ex->id)
             ->where(fn ($q) => $q->whereNull('e.is_ran')->orWhere('e.is_ran', 0))
-            ->where(function ($q) {
-                foreach (['1', '2', '4', '8'] as $c) {
-                    $q->orWhere('p.numero_de_compte', 'like', $c . '%');
-                }
-            })
             ->groupBy('p.numero_de_compte')
             ->selectRaw('p.numero_de_compte as numero, SUM(e.debit) as d, SUM(e.credit) as c')
             ->get();

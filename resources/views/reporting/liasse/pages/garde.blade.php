@@ -1,43 +1,52 @@
+{{-- Page de garde (dépôt DGI). --}}
 @php
     $id = $d['ident'];
     $smt = $d['regime'] === 'smt';
-    $docs = [
-        ['Fiche d\'identification et renseignements divers', true],
-        ['Bilan', true],
-        ['Compte de résultat', true],
-        ['Tableau des flux de trésorerie', !$smt],
-        ['Notes annexes', true],
-        ['États supplémentaires DGI', true],
-    ];
+    $tiret = fn ($v) => ($v === null || trim((string) $v) === '') ? '-' : $v;
+    $docs = ['Fiche d\'identification et renseignements divers', 'Bilan', 'Compte de résultat', 'Tableau des flux de trésorerie', 'Notes annexes', 'Etats supplémentaires DGI'];
+    $coches = [true, true, true, !$smt, true, true];
+    $L = 'position:absolute;';
 @endphp
-<div style="border:3px double #000; padding:22px 26px; min-height:900px;">
-    <table style="width:100%"><tr>
-        <td style="width:55%; font-weight:bold; font-size:10px; line-height:1.6;">RÉPUBLIQUE DE CÔTE D'IVOIRE<br>MINISTÈRE EN CHARGE DES FINANCES<br>DIRECTION GÉNÉRALE DES IMPÔTS</td>
-        <td style="text-align:right; font-size:10px;">CENTRE DE DÉPÔT DE :<br><b>{{ $id['centre_depot'] ?: '……………………' }}</b></td>
-    </tr></table>
-    <div class="lf-titre" style="margin-top:50px; font-size:17px;">ÉTATS FINANCIERS NORMALISÉS<br>SYSTÈME COMPTABLE OHADA</div>
-    <div class="lf-sous-titre" style="font-size:12px; margin-top:4px;">EXERCICE CLOS LE {{ $id['fin']->format('d/m/Y') }}</div>
-    <table class="lf-t lf-garde" style="margin-top:30px;">
-        <thead><tr><th colspan="2">DÉSIGNATION DE L'ENTITÉ</th></tr></thead>
-        <tr><td style="width:40%">Dénomination sociale</td><td><b>{{ $id['denomination'] }}</b></td></tr>
-        <tr><td>Sigle usuel</td><td>{{ $id['sigle'] }}</td></tr>
-        <tr><td>Adresse</td><td>{{ $id['adresse'] }}</td></tr>
-        <tr><td>N° de compte contribuable (NCC)</td><td>{{ $id['ncc'] }}</td></tr>
-        <tr><td>N° de télédéclarant (NTD)</td><td>{{ $id['ntd'] }}</td></tr>
-    </table>
-    <div class="lf-titre" style="margin-top:26px; font-size:14px;">{{ $d['systeme'] }}</div>
-    <table class="lf-t lf-garde">
-        <thead><tr><th style="text-align:left">Documents déposés</th><th style="width:60px">Déposé</th></tr></thead>
-        @foreach($docs as [$lib, $ok])
-            <tr><td>{{ $lib }}</td><td style="text-align:center"><span class="lf-coche">{{ $ok ? '✘' : '' }}</span></td></tr>
-        @endforeach
-    </table>
-    <table style="width:100%; margin-top:16px; font-size:10px;"><tr>
-        <td>Nombre de pages déposées : <b>{{ $d['nbPages'] }}</b></td>
-        <td style="text-align:right">Nombre d'exemplaires : <b>{{ $id['nb_exemplaires'] ?: '……' }}</b></td>
-    </tr></table>
-    <table class="lf-t" style="margin-top:40px;">
-        <thead><tr><th colspan="3">RÉSERVÉ À LA DIRECTION GÉNÉRALE DES IMPÔTS</th></tr></thead>
-        <tr><td style="height:60px; width:33%; vertical-align:top">Date de dépôt :</td><td style="vertical-align:top; width:33%">Agent :</td><td style="vertical-align:top">Signature et cachet :</td></tr>
-    </table>
+<div class="lf-abs" style="left:7.9mm; top:21.9mm; width:194.2mm; height:253.2mm; border:0.25mm solid #595959;"></div>
+@foreach(['REPUBLIQUE' => 28.3, 'MINISTERE' => 34.5, 'DIRECTION' => 42] as $t => $y)
+    <div class="lf-abs" style="left:7.9mm; width:194.2mm; top:{{ $y }}mm; text-align:center; font-size:7.6pt;">{{ $t }}</div>
+@endforeach
+<div class="lf-cal">
+    <div class="lf-abs" style="left:7.9mm; width:194.2mm; top:65.1mm; text-align:center; font-size:7.6pt;">CENTRE DE DEPOT DE</div>
+    <div class="lf-abs" style="left:68mm; width:73mm; top:69.6mm; text-align:center; font-size:7.6pt; font-weight:bold; border-bottom:0.2mm dashed #7f7f7f; height:4.2mm;">{{ $tiret($id['centre_depot']) }}</div>
+    <div class="lf-abs" style="left:7.9mm; width:194.2mm; top:87.6mm; text-align:center; font-size:10.4pt; font-weight:bold; line-height:5.8mm;">ETATS FINANCIERS NORMALISES<br>SYSTEME COMPTABLE OHADA (SYSCOHADA)</div>
+    <div class="lf-abs" style="left:7.9mm; width:194.2mm; top:108.6mm; text-align:center; font-size:7.6pt;">EXERCICE CLOS LE</div>
+    <div class="lf-abs" style="left:89mm; width:32mm; top:113.2mm; text-align:center; font-size:7.6pt; font-weight:bold; border-bottom:0.2mm dotted #000; height:4.2mm;">{{ $id['fin']->format('d/m/Y') }}</div>
 </div>
+<div class="lf-abs" style="left:7.9mm; width:194.2mm; top:131.1mm; height:5.4mm; border-top:0.25mm solid #595959; border-bottom:0.25mm solid #595959; text-align:center; font-weight:bold; font-size:9pt; line-height:5mm;">DESIGNATION DE L'ENTITE</div>
+@foreach([
+    ['DENOMINATION SOCIALE :', $id['denomination'], 141.7, 146.4],
+    ['SIGLE USUEL :', $tiret($id['sigle']), 158.9, 163.1, 'left:47mm'],
+    ['ADRESSE COMPLETE :', $tiret($id['adresse']), 166.9, 171.4, 'left:47mm'],
+    ['N° COMPTE CONTRIBUABLE (NCC) :', $tiret($id['ncc']), 174.3, 178.7],
+    ['N° DE TELEDECLARANT (NTD):', $tiret($id['ntd']), 180.3, 184.8],
+] as $r)
+    <div class="lf-abs" style="left:10.5mm; top:{{ $r[2] }}mm; font-size:6.8pt;">{{ $r[0] }}</div>
+    <div class="lf-abs lf-cal" style="{{ $r[4] ?? 'left:69mm' }}; top:{{ $r[2] - 0.3 }}mm; font-size:7.4pt; font-weight:bold;">{{ $r[1] }}</div>
+    <div class="lf-abs" style="left:10.5mm; width:189mm; top:{{ $r[3] }}mm; border-top:0.2mm dashed #7f7f7f;"></div>
+@endforeach
+<div class="lf-abs" style="left:10.5mm; top:147.3mm; font-size:4.6pt; font-family:'Times New Roman',Times,serif;">(ou nom et prénoms de l'exploitant)</div>
+<div class="lf-abs" style="left:10.5mm; width:189mm; top:155mm; border-top:0.2mm dashed #7f7f7f;"></div>
+<div class="lf-abs" style="left:7.9mm; width:194.2mm; top:188.2mm; text-align:center; font-size:8.4pt; font-weight:bold;">{{ $d['systeme'] }}</div>
+<div class="lf-abs" style="left:10mm; width:95mm; top:195.4mm; text-align:center; font-size:7.6pt; font-weight:bold;">Documents déposés</div>
+<div class="lf-abs" style="left:114mm; width:86mm; top:195.4mm; text-align:center; font-size:7.6pt; font-weight:bold;">Réservé à la Direction Générale des Impôts</div>
+<table class="lf-abs lf-t" style="left:10.2mm; top:204.8mm; width:94.8mm; font-size:6.7pt;">
+    <colgroup><col style="width:85.2mm"><col style="width:9.6mm"></colgroup>
+    @foreach($docs as $i => $lib)
+        <tr style="height:5.8mm"><td style="padding-left:3mm">{{ $lib }}</td><td class="c lf-cal" style="font-weight:bold; font-size:8pt;">{{ $coches[$i] ? 'X' : '' }}</td></tr>
+    @endforeach
+    <tr style="height:14.3mm"><td></td><td></td></tr>
+    <tr style="height:5.4mm"><td style="padding-left:3mm">Nombre de pages déposées par exemplaire :</td><td class="c lf-cal b">{{ $d['nbPages'] }}</td></tr>
+    <tr style="height:4.8mm"><td style="padding-left:3mm">Nombre d'exemplaires déposés :</td><td class="c lf-cal b">{{ $d['saisies']['nb_exemplaires'] ?? '' }}</td></tr>
+    <tr style="height:5mm"><td colspan="2"></td></tr>
+</table>
+<table class="lf-abs lf-t" style="left:114.3mm; top:204.8mm; width:85.7mm; font-size:5.6pt;">
+    <tr style="height:23.2mm"><td class="c" style="vertical-align:top">Date de dépôt</td></tr>
+    <tr style="height:26mm"><td class="c" style="vertical-align:top">Nom de l'agent de la DGI ayant réceptionné le dépôt</td></tr>
+    <tr style="height:14.6mm"><td class="c" style="vertical-align:top">Signature de l'agent et cachet du service</td></tr>
+</table>

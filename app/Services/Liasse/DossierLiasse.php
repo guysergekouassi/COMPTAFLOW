@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\ExerciceComptable;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -23,62 +24,139 @@ class DossierLiasse
     public const PAGE_SAISIES = 'SAISIES';
     public const DISQUE = 'local';
 
-    /** Champs d'identification saisis une fois par exercice. */
-    public const CHAMPS_IDENT = [
-        'sigle' => 'Sigle usuel',
-        'ntd' => 'N° de télédéclarant (NTD)',
-        'centre_depot' => 'Centre de dépôt',
-        'code_activite' => 'Code activité principale',
-        'designation_activite' => 'Désignation de l\'activité',
-        'forme_juridique' => 'Code forme juridique',
-        'regime_fiscal' => 'Code régime fiscal',
-        'boite_postale' => 'Boîte postale',
-        'signataire' => 'Nom du signataire',
-        'qualite_signataire' => 'Qualité du signataire',
-        'nb_exemplaires' => 'Nombre d\'exemplaires',
+    /** Notes « système normal » dans l'ordre de la fiche R4 : code => intitulé. */
+    public const NOTES_SN = [
+        '1' => 'DETTES GARANTIES PAR DES SURETES REELLES ET LES ENGAGEMENTS FINANCIERS',
+        '2' => 'INFORMATIONS OBLIGATOIRES',
+        '3A' => 'IMMOBILISATIONS BRUTES',
+        '3B' => 'BIENS PRIS EN LOCATION-ACQUISITION',
+        '3C' => 'IMMOBILISATIONS : AMORTISSEMENTS',
+        '3C bis' => 'IMMOBILISATIONS : DEPRECIATIONS',
+        '3D' => 'IMMOBILISATIONS : PLUS-VALUES ET MOINS VALUE DE CESSION',
+        '3E' => 'INFORMATIONS SUR LES REEVALUATIONS EFFECTUEES PAR L\'ENTITE',
+        '4' => 'IMMOBILISATIONS FINANCIERES',
+        '5' => 'ACTIF CIRCULANT  ET DETTES CIRCULANTES HAO',
+        '6' => 'STOCKS ET ENCOURS',
+        '7' => 'CLIENTS',
+        '8' => 'AUTRES CREANCES',
+        '8A' => 'TABLEAU D’ETALEMENT DES CHARGES IMMOBILISEES',
+        '8B' => 'TABLEAU D’ETALEMENT DES PROVISIONS POUR CHARGES A REPARTIR',
+        '8C' => 'TABLEAU D\'ETALEMENT DES PROVISIONS POUR ENGAGEMENT DE RETRAITE',
+        '9' => 'TITRES DE PLACEMENT',
+        '10' => 'VALEURS A ENCAISSER',
+        '11' => 'DISPONIBILITES',
+        '12' => 'ECARTS DE CONVERSION ET TRANSFERT DE CHARGES',
+        '13' => 'CAPITAL : VALEUR NOMINALE DES ACTIONS OU PARTS',
+        '14' => 'PRIMES ET RESERVES',
+        '15A' => 'SUBVENTIONS ET PROVISIONS REGLEMENTEES',
+        '15B' => 'AUTRES FONDS PROPRES',
+        '16A' => 'DETTES FINANCIERES ET RESSOURCES ASSIMILEES',
+        '16B' => 'ENGAGEMENTS DE RETRAITE ET AVANTAGES ASSIMILES : (METHODE ACTUARIELLE)',
+        '16B bis' => 'ENGAGEMENTS DE RETRAITE ET AVANTAGES ASSIMILES : (METHODE ACTUARIELLE SUITE)',
+        '16C' => 'ACTIFS ET PASSIFS EVENTUELS',
+        '17' => 'FOURNISSEURS D\'EXPLOITATION',
+        '18' => 'DETTES  FISCALES ET SOCIALES',
+        '19' => 'AUTRES DETTES ET PROVISIONS POUR RISQUES A COURT TERME',
+        '20' => 'BANQUES, CREDIT D\'ESCOMPTE ET DE TRESORERIE',
+        '21' => 'CHIFFRE D\'AFFAIRES  ET AUTRES PRODUITS',
+        '22' => 'ACHATS',
+        '23' => 'TRANSPORTS',
+        '24' => 'SERVICES EXTERIEURS',
+        '25' => 'IMPOTS ET TAXES',
+        '26' => 'AUTRES CHARGES',
+        '27A' => 'CHARGES DE PERSONNEL',
+        '27B' => 'EFFECTIFS, MASSE SALARIALE ET PERSONNEL EXTERIEUR',
+        '28' => 'DOTATIONS ET CHARGES POUR PROVISIONS ET DEPRECIATIONS',
+        '29' => 'CHARGES ET REVENUS FINANCIERS',
+        '30' => 'AUTRES  CHARGES ET PRODUITS HAO',
+        '31' => 'REPARTITION DU RESULTAT ET AUTRES ELEMENTS CARACTERISTIQUES DES CINQ DERNIERS EXERCICES',
+        '32' => 'PRODUCTION DE L\'EXERCICE',
+        '33' => 'ACHATS DESTINES A LA PRODUCTION',
+        '34' => 'FICHE DE SYNTHESE DES PRINCIPAUX INDICATEURS FINANCIERS',
+        '35' => 'LISTE DES INFORMATIONS SOCIALES, ENVIRONNEMENTALES ET SOCIETALES A FOURNIR',
+        '36' => 'TABLES DES CODES',
+        '37' => 'DETERMINATION IMPOT SUR RESULTAT',
+        '38' => 'EVENEMENTS POSTERIEURS A LA CLOTURE DE L\'EXERCICE ',
+        '39' => 'CHANGEMENTS DE METHODES COMPTABLES, D’ESTIMATIONS ET CORRECTIONS D’ERREURS ',
+        'DGI' => 'ETATS SUPPLEMENTAIRES  DGI et INS',
     ];
 
-    public function __construct(private LiasseSyscohada $liasse) {}
+    /** Notes du système minimal de trésorerie (fiche R4 SMT). */
+    public const NOTES_SMT = [
+        '1' => 'DETTES GARANTIES PAR DES SURETES REELLES',
+        '2' => 'INFORMATIONS OBLIGATOIRES',
+        '3' => 'ACQUISITION ET SUIVI DU MATERIEL, DU MOBILIER ET AUTRES IMMOBILISATIONS',
+        '4' => 'ETAT DES STOCKS',
+        '5' => 'ETAT DES CREANCES ET DES DETTES NON ECHUES',
+        '6' => 'EMPRUNTS ET AUTRES DETTES FINANCIERES',
+        '7' => 'JOURNAL DE TRESORERIE',
+        '8' => 'JOURNAL DE SUIVI DES CREANCES IMPAYEES',
+        '9' => 'JOURNAL DE SUIVI DES DETTES A PAYER',
+        '10' => 'MATERIEL, MOBILIER ET AUTRES IMMOBILISATIONS : AMORTISSEMENTS',
+        '11' => 'NOTES SUPPLEMENTAIRES',
+        '12' => 'TABLE DES CODES',
+        'DGI' => 'ETATS SUPPLEMENTAIRES  DGI et INS',
+    ];
 
-    /** Définition des pages par régime : code, titre, cadre (code imprimé en haut à droite), vue. */
-    public static function pages(string $regime): array
+    public function __construct(private LiasseSyscohada $liasse, private NotesLiasse $notes, private IdentificationEntreprise $identite) {}
+
+    private static function p(string $code, string $titre, ?string $vue, ?array $cadre, array $plus = []): array
     {
-        $systeme = $regime === 'smt' ? 'SYSTÈME MINIMAL DE TRÉSORERIE' : 'SYSTÈME NORMAL';
-        $communDebut = [
-            ['code' => 'COUVERTURE', 'titre' => 'Couverture', 'cadre' => null, 'vue' => 'couverture', 'numero' => false],
-            ['code' => 'GARDE', 'titre' => 'Page de garde', 'cadre' => null, 'vue' => 'garde', 'numero' => false],
-            ['code' => 'FICHE_R1', 'titre' => 'Fiche R1 — Identification', 'cadre' => ['FICHE R1', $systeme], 'vue' => 'fiche_r1'],
-        ];
-        $communFin = [
-            ['code' => 'ETAT_COMP_1', 'titre' => 'État complémentaire n°1 — Détail des charges', 'cadre' => ['ÉTAT COMPLÉMENTAIRE N°1', $systeme], 'vue' => 'etat_comp_1'],
-            ['code' => 'NOTES_DGI', 'titre' => 'Notes DGI — États supplémentaires', 'cadre' => ['NOTES DGI - INS', $systeme], 'vue' => 'notes_dgi'],
-            ['code' => 'GARDE_301', 'titre' => 'Intercalaire État 301', 'cadre' => null, 'vue' => 'intercalaire', 'annexe' => '301'],
-            ['code' => 'ETAT_301', 'titre' => 'État 301 (fichier déposé)', 'cadre' => null, 'vue' => null, 'annexe' => '301', 'fichier' => true],
-            ['code' => 'GARDE_302', 'titre' => 'Intercalaire État 302', 'cadre' => null, 'vue' => 'intercalaire', 'annexe' => '302'],
-            ['code' => 'ETAT_302', 'titre' => 'État 302 (fichier déposé)', 'cadre' => null, 'vue' => null, 'annexe' => '302', 'fichier' => true],
-        ];
+        return array_merge(['code' => $code, 'titre' => $titre, 'vue' => $vue, 'cadre' => $cadre, 'numero' => true, 'annexe' => null, 'fichier' => false, 'note' => null, 'page' => null], $plus);
+    }
 
-        if ($regime === 'smt') {
-            $etats = [
-                ['code' => 'SMT_BILAN', 'titre' => 'Bilan (page 1/1)', 'cadre' => ['BILAN', $systeme, 'PAGE 1/1'], 'vue' => 'smt_bilan'],
-                ['code' => 'SMT_ACTIF', 'titre' => 'Bilan — Actif (page 1/2)', 'cadre' => ['BILAN', $systeme, 'PAGE 1/2'], 'vue' => 'smt_actif'],
-                ['code' => 'SMT_PASSIF', 'titre' => 'Bilan — Passif (page 2/2)', 'cadre' => ['BILAN', $systeme, 'PAGE 2/2'], 'vue' => 'smt_passif'],
-                ['code' => 'SMT_RESULTAT', 'titre' => 'Compte de résultat', 'cadre' => ['COMPTE DE RÉSULTAT', $systeme, 'PAGE 1/1'], 'vue' => 'smt_resultat'],
-                ['code' => 'FICHE_R4', 'titre' => 'Fiche R4 — Récapitulatif des notes', 'cadre' => ['FICHE R4', $systeme], 'vue' => 'fiche_r4'],
-                ['code' => 'SMT_NOTE_7', 'titre' => 'Note 7 — Journal de trésorerie', 'cadre' => ['NOTE 7', $systeme], 'vue' => 'smt_note_7'],
-            ];
+    /**
+     * Pages du régime dans l'ordre des liasses de référence. $notes = codes
+     * des notes chiffrées à imprimer (SN), dans l'ordre.
+     */
+    public static function pages(string $regime, array $notes = ['2']): array
+    {
+        $smt = $regime === 'smt';
+        $sys = $smt ? 'SYSTEME MINIMAL DE TRESORERIE' : 'SYSTEME NORMAL';
+        $l = [
+            self::p('COUVERTURE', 'Couverture', 'couverture', null, ['numero' => false]),
+            self::p('GARDE', 'Page de garde', 'garde', null, ['numero' => false]),
+            self::p('RECEVABILITE', 'Conditions de recevabilité', 'recevabilite', null, ['num_top' => 10.4]),
+            self::p('NOTE36', 'Note 36 — Table des codes', 'note36', ['NOTE 36', $sys]),
+            self::p('NOTE36_SUITE', 'Note 36 (suite) — Nomenclature', 'note36_suite', ['NOTE 36 (suite)', $sys]),
+            self::p('FICHE_R1', 'Fiche R1', 'fiche_r1', ['FICHE R1']),
+            self::p('FICHE_R2', 'Fiche R2', 'fiche_r2', ['FICHE R2']),
+            self::p('FICHE_R3', 'Fiche R3', 'fiche_r3', ['FICHE R3']),
+        ];
+        if ($smt) {
+            $l[] = self::p('SMT_BILAN', 'Bilan (page 1/1)', 'smt_bilan', ['BILAN ' . $sys, 'PAGE 1/1']);
+            $l[] = self::p('SMT_ACTIF', 'Bilan — Actif (page 1/2)', 'smt_actif', ['BILAN ' . $sys, 'PAGE 1/2']);
+            $l[] = self::p('SMT_PASSIF', 'Bilan — Passif (page 2/2)', 'smt_passif', ['BILAN ' . $sys, 'PAGE 2/2']);
+            $l[] = self::p('SMT_RESULTAT', 'Compte de résultat', 'smt_resultat', ['COMPTE DE RESULTAT', $sys]);
+            $l[] = self::p('FICHE_R4', 'Fiche R4', 'fiche_r4', ['FICHE R4']);
+            $l[] = self::p('NOTE_2', 'Note 2 — Informations obligatoires', 'note_2', ['NOTE 2', $sys], ['note' => '2']);
+            $l[] = self::p('SMT_NOTE_7', 'Note 7 — Journal de trésorerie', 'smt_note_7', ['NOTE 7', $sys]);
+            $l[] = self::p('INTERCALAIRE_DGI', 'Intercalaire — États supplémentaires', 'intercalaire_dgi', null, ['numero' => false]);
         } else {
-            $etats = [
-                ['code' => 'BILAN', 'titre' => 'Bilan (page 1/1)', 'cadre' => ['BILAN', $systeme, 'PAGE 1/1'], 'vue' => 'bilan'],
-                ['code' => 'BILAN_ACTIF', 'titre' => 'Bilan — Actif (page 1/2)', 'cadre' => ['BILAN', $systeme, 'PAGE 1/2'], 'vue' => 'bilan_actif'],
-                ['code' => 'BILAN_PASSIF', 'titre' => 'Bilan — Passif (page 2/2)', 'cadre' => ['BILAN', $systeme, 'PAGE 2/2'], 'vue' => 'bilan_passif'],
-                ['code' => 'RESULTAT', 'titre' => 'Compte de résultat', 'cadre' => ['COMPTE DE RÉSULTAT', $systeme, 'PAGE 1/1'], 'vue' => 'resultat'],
-                ['code' => 'FICHE_R4', 'titre' => 'Fiche R4 — Récapitulatif des notes', 'cadre' => ['FICHE R4', $systeme], 'vue' => 'fiche_r4'],
-                ['code' => 'TFT', 'titre' => 'Tableau des flux de trésorerie', 'cadre' => ['TFT', $systeme, 'PAGE 1/1'], 'vue' => 'tft'],
-            ];
+            $l[] = self::p('BILAN', 'Bilan (page 1/1)', 'bilan', ['BILAN ' . $sys, 'PAGE 1/1']);
+            $l[] = self::p('BILAN_ACTIF', 'Bilan — Actif (page 1/2)', 'bilan_actif', ['BILAN ' . $sys, 'PAGE 1/2']);
+            $l[] = self::p('BILAN_PASSIF', 'Bilan — Passif (page 2/2)', 'bilan_passif', ['BILAN ' . $sys, 'PAGE 2/2']);
+            $l[] = self::p('RESULTAT', 'Compte de résultat', 'resultat', ['COMPTE DE RESULTAT ' . $sys, 'PAGE 1/1']);
+            $l[] = self::p('FICHE_R4', 'Fiche R4', 'fiche_r4', ['FICHE R4']);
+            $l[] = self::p('TFT', 'Tableau des flux de trésorerie', 'tft', ['FLUX DE TRESORERIE ' . $sys, 'PAGE 1/1']);
+            foreach ($notes as $n) {
+                $l[] = self::p('NOTE_' . str_replace(' ', '_', $n), 'Note ' . $n, 'note', ['NOTE ' . $n, $sys], ['note' => $n]);
+            }
+        }
+        $l[] = self::p('NOTES_DGI', 'Notes DGI — Récapitulatif', 'notes_dgi', ['NOTES DGI']);
+        for ($i = 1; $i <= 4; $i++) {
+            $l[] = self::p('ETAT_COMP_1_' . $i, 'État complémentaire n°1 — page ' . $i . '/4', 'etat_comp_1', ['ETAT COMPLEMENTAIRE N°1 PAGE ' . $i . '/4'], ['page' => $i]);
+        }
+        if (!$smt) {
+            $l[] = self::p('ETAT_COMP_2', 'État complémentaire n°2 — TVA', 'etat_comp_2', ['ETAT COMPLEMENTAIRE N°2 PAGE 1/1']);
+        }
+        $l[] = self::p('SUPPL_4', 'État supplémentaire n°4 — Immobilisations', 'suppl_4', ['ETAT SUPPLEMENTAIRE N°4']);
+        foreach (['301', '302'] as $t) {
+            $l[] = self::p('GARDE_' . $t, 'Intercalaire État ' . $t, 'intercalaire', null, ['annexe' => $t]);
+            $l[] = self::p('ETAT_' . $t, 'État ' . $t . ' (fichier déposé)', null, null, ['annexe' => $t, 'fichier' => true]);
         }
 
-        return array_map(fn ($p) => $p + ['numero' => true, 'annexe' => null, 'fichier' => false], array_merge($communDebut, $etats, $communFin));
+        return $l;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -179,6 +257,7 @@ class DossierLiasse
 
         $saisiesTft = $this->lire($companyId, $exercice->id, self::PAGE_TFT);
         $tft = $this->liasse->tft($exercice, $companyId, $bilan, $bilanN1, $cr, $saisiesTft);
+        $tftN1 = $precedent ? $this->liasse->tft($precedent, $companyId, $bilanN1, null, $crN1, $this->lire($companyId, $precedent->id, self::PAGE_TFT)) : null;
 
         $smt = $smtN1 = null;
         if ($regime === 'smt') {
@@ -186,15 +265,39 @@ class DossierLiasse
             $smtN1 = $precedent ? $this->liasse->smt($precedent, $companyId, $bilanN1, null, $balanceN1) : null;
         }
 
-        $annexes = $this->annexes($companyId, $exercice->id);
+        $saisies = $this->lire($companyId, $exercice->id, self::PAGE_SAISIES);
+        $json = function (string $cle) use ($saisies) {
+            $v = json_decode((string) ($saisies[$cle] ?? ''), true);
+
+            return is_array($v) ? $v : [];
+        };
         $ident = $this->identification($entreprise, $exercice);
+        $annexes = $this->annexes($companyId, $exercice->id);
+
+        // Notes annexes.
+        $mvt = $this->liasse->mouvementsHorsAN($exercice, $companyId);
+        $notes = $this->notes->tableaux($balance, $balanceN1);
+        $notes['2'] = $this->notes->informations($saisies, $regime);
+        $notes['3A'] = $this->notes->immobilisations('3A', $balance, $mvt);
+        $notes['3C'] = $this->notes->immobilisations('3C', $balance, $mvt);
+        $notes['13'] = $this->notes->capital($ident, $bilan);
+        $notes['27B'] = $this->notes->effectifs($json('effectifs'), $cr);
+        $notes['31'] = $this->notes->cinqExercices($bilan, $bilanN1, $cr, $crN1, $balance, $balanceN1, $notes['27B'], $saisies);
+        $notes['34'] = $this->notes->indicateurs($bilan, $bilanN1, $cr, $crN1, $tft, $tftN1, $balance, $balanceN1);
+        $notes['37'] = $this->notes->impot($cr, $saisies);
+        foreach ($notes as $code => &$n) {
+            $n['commentaire'] = $saisies['commentaire_' . self::cle($code)] ?? null;
+        }
+        unset($n);
+        $imprimees = array_values(array_filter(array_keys(self::NOTES_SN), fn ($c) => isset($notes[$c]) && $notes[$c]['donnees']));
 
         // Pages, numérotation (les annexes absentes sont sautées).
         $pages = [];
         $numero = 0;
-        foreach (self::pages($regime) as $p) {
+        foreach (self::pages($regime, $imprimees) as $p) {
             $p['inclus'] = !$p['annexe'] || $annexes[$p['annexe']] !== null;
             $p['pages_fichier'] = $p['fichier'] && $annexes[$p['annexe']] ? (int) $annexes[$p['annexe']]['pages'] : 0;
+            $p['geo'] = self::geometrie($regime, $p, $notes);
             if ($p['inclus'] && $p['numero']) {
                 $p['numero_imprime'] = $numero + 1;
                 $numero += $p['fichier'] ? max(1, $p['pages_fichier']) : 1;
@@ -204,126 +307,278 @@ class DossierLiasse
             $pages[] = $p;
         }
 
-        return [
+        $r2 = array_values(array_filter($json('activites'), fn ($l) => is_array($l) && trim(implode('', array_map('strval', $l))) !== ''));
+        if (!$r2 && $ident['activite']) {
+            $r2 = [['designation' => $ident['activite'], 'code' => $ident['code_activite'], 'montant' => (string) round((float) ($cr['XB']['montant'] ?? 0))]];
+        }
+
+        $d = [
             'regime' => $regime,
-            'systeme' => $regime === 'smt' ? 'SYSTÈME MINIMAL DE TRÉSORERIE' : 'SYSTÈME NORMAL',
+            'systeme' => $regime === 'smt' ? 'SYSTEME MINIMAL DE TRESORERIE' : 'SYSTEME NORMAL',
             'entreprise' => $entreprise,
             'exercice' => $exercice,
             'precedent' => $precedent,
             'ident' => $ident,
+            'saisies' => $saisies,
+            'activites' => $r2,
             'balance' => $balance,
+            'balanceN1' => $balanceN1,
             'bilan' => $bilan,
             'bilanN1' => $bilanN1,
             'cr' => $cr,
             'crN1' => $crN1,
             'tft' => $tft,
+            'tftN1' => $tftN1,
             'smt' => $smt,
             'smtN1' => $smtN1,
-            'charges' => $this->liasse->detailCharges($cr, $crN1),
+            'notes' => $notes,
+            'notesImprimees' => $imprimees,
+            'charges' => $this->etatCharges($balance, $balanceN1),
+            'tva' => $this->etatTva($balance, $balanceN1, $mvt, $balanceN1 !== null && $precedent ? $this->liasse->mouvementsHorsAN($precedent, $companyId) : null),
+            'immobilisations' => $this->immobilisations($companyId, $exercice),
             'annexes' => $annexes,
             'pages' => $pages,
-            'nbPages' => $numero + 2,
-            'r4' => $this->ficheR4($regime, $bilan, $cr, $tft),
+            'nbPages' => $numero,
         ];
+        $d['r4'] = $this->ficheR4($regime, $notes, $bilan, $cr);
+        $d['dgi'] = $this->notesDgi($regime, $d);
+
+        return $d;
+    }
+
+    /** Page de la liasse de référence dont la feuille reprend la mise en page. */
+    public const REFERENCE = [
+        'sn' => ['COUVERTURE' => 1, 'GARDE' => 2, 'RECEVABILITE' => 3, 'NOTE36' => 4, 'NOTE36_SUITE' => 5, 'FICHE_R1' => 6, 'FICHE_R2' => 7,
+            'FICHE_R3' => 8, 'BILAN' => 9, 'BILAN_ACTIF' => 10, 'BILAN_PASSIF' => 11, 'RESULTAT' => 12, 'FICHE_R4' => 13, 'TFT' => 14,
+            'NOTE_1' => 15, 'NOTE_2' => 16, 'NOTE_3A' => 17, 'NOTE_3C' => 18, 'NOTE_6' => 19, 'NOTE_7' => 20, 'NOTE_8' => 21, 'NOTE_11' => 22,
+            'NOTE_13' => 23, 'NOTE_18' => 24, 'NOTE_21' => 25, 'NOTE_22' => 26, 'NOTE_24' => 27, 'NOTE_25' => 28, 'NOTE_27A' => 29,
+            'NOTE_27B' => 30, 'NOTE_31' => 31, 'NOTE_34' => 32, 'NOTE_37' => 33, 'NOTES_DGI' => 34, 'ETAT_COMP_1_1' => 35, 'ETAT_COMP_1_2' => 36,
+            'ETAT_COMP_1_3' => 37, 'ETAT_COMP_1_4' => 38, 'ETAT_COMP_2' => 39, 'SUPPL_4' => 40],
+        'smt' => ['COUVERTURE' => 1, 'GARDE' => 2, 'RECEVABILITE' => 3, 'NOTE36' => 4, 'NOTE36_SUITE' => 5, 'FICHE_R1' => 6, 'FICHE_R2' => 7,
+            'FICHE_R3' => 8, 'SMT_BILAN' => 9, 'SMT_ACTIF' => 10, 'SMT_PASSIF' => 11, 'SMT_RESULTAT' => 12, 'FICHE_R4' => 13, 'NOTE_2' => 14,
+            'SMT_NOTE_7' => 15, 'INTERCALAIRE_DGI' => 16, 'NOTES_DGI' => 17, 'ETAT_COMP_1_1' => 18, 'ETAT_COMP_1_2' => 19, 'ETAT_COMP_1_3' => 20,
+            'ETAT_COMP_1_4' => 21, 'SUPPL_4' => 22],
+    ];
+
+    public static function geometrie(string $regime, array $p, array $notes = []): array
+    {
+        static $geo;
+        $geo ??= require __DIR__ . '/Donnees/geometrie.php';
+        $ref = self::REFERENCE[$regime][$p['code']] ?? null;
+        if (!$ref && $p['note'] !== null) {
+            // Notes absentes des liasses de référence : mise en page d'une note du même type.
+            $type = $notes[$p['note']]['cols'] ?? null;
+            $ref = ['ech' => 20, 'echv' => 24, 'stock' => 19, 'varv' => 24][$type] ?? 26;
+        }
+        if (!$ref && $p['code'] === 'ETAT_COMP_2' && $regime === 'smt') {
+            $ref = 39;
+        }
+
+        return $ref ? ($geo[$regime][$ref] ?? $geo['sn'][$ref] ?? []) : [];
+    }
+
+    public static function cle(string $code): string
+    {
+        return strtolower(str_replace(' ', '_', $code));
     }
 
     public function identification(Company $e, ExerciceComptable $ex): array
     {
-        $s = $this->lire((int) $e->id, (int) $ex->id, self::PAGE_IDENT);
+        $i = $this->identite->lire($e);
         $debut = Carbon::parse($ex->date_debut);
         $fin = Carbon::parse($ex->date_fin);
 
-        return [
+        return $i + [
             'denomination' => $e->company_name,
-            'adresse' => trim(implode(', ', array_filter([$e->adresse ?: $e->siege_social, $e->commune, $e->quartier, $e->city]))),
-            'sigle' => $s['sigle'] ?? '',
-            'ncc' => $e->ncc ?: $e->compte_contribuable,
-            'ntd' => $s['ntd'] ?? '',
-            'rccm' => $e->rccm,
-            'cnps' => $e->cnps,
-            'telephone' => $e->phone_number,
-            'email' => $e->email_adresse,
-            'ville' => $e->city,
-            'activite' => ($s['designation_activite'] ?? '') ?: $e->activity,
-            'code_activite' => $s['code_activite'] ?? '',
-            'forme_juridique' => ($s['forme_juridique'] ?? '') ?: $e->juridique_form,
-            'regime_fiscal' => ($s['regime_fiscal'] ?? '') ?: $e->regime,
-            'centre_depot' => ($s['centre_depot'] ?? '') ?: $e->rattachement_dgi,
-            'boite_postale' => ($s['boite_postale'] ?? '') ?: $e->code_postal,
-            'signataire' => $s['signataire'] ?? '',
-            'qualite_signataire' => $s['qualite_signataire'] ?? '',
-            'nb_exemplaires' => $s['nb_exemplaires'] ?? '',
-            'capital' => $e->social_capital,
             'debut' => $debut,
             'fin' => $fin,
             'duree' => (int) round($debut->floatDiffInMonths($fin->copy()->addDay())),
-            'saisies' => $s,
         ];
     }
 
-    /** Fiche R4 : A (applicable) quand la note porte des montants, N/A sinon. */
-    private function ficheR4(string $regime, array $bilan, array $cr, array $tft): array
+    /** État complémentaire n°1 : lignes du modèle (4 pages) avec N, N-1, variations. */
+    public function etatCharges(array $balance, ?array $balanceN1): array
     {
-        $a = $bilan['actif'];
-        $p = $bilan['passif'];
-        $nz = fn (...$v) => collect($v)->contains(fn ($x) => abs((float) $x) >= 0.5);
-        $m = fn ($ref) => $cr[$ref]['montant'] ?? 0;
+        $pages = require __DIR__ . '/Donnees/etat_charges.php';
+        $sn = $sn1 = $tn = $tn1 = 0.0;
+        foreach ($pages as &$page) {
+            foreach ($page as &$l) {
+                [$type, $code, $lib, $pref] = $l;
+                if ($type === 'C') {
+                    $n = NotesLiasse::montant($balance, $pref, 'DC');
+                    $n1 = NotesLiasse::montant($balanceN1, $pref, 'DC');
+                    $sn += $n;
+                    $sn1 += $n1;
+                } elseif ($type === 'S') {
+                    [$n, $n1] = [$sn, $sn1];
+                    $tn += $sn;
+                    $tn1 += $sn1;
+                    $sn = $sn1 = 0.0;
+                } else {
+                    [$n, $n1] = [$tn, $tn1];
+                }
+                $l = ['type' => $type, 'code' => $code, 'lib' => $lib, 'n' => $n, 'n1' => $n1, 'var' => $n - $n1, 'pct' => NotesLiasse::pct($n, $n1)];
+            }
+            unset($l);
+        }
+        unset($page);
 
-        if ($regime === 'smt') {
-            return [
-                ['1', 'Dettes garanties par des sûretés réelles', false],
-                ['2', 'Informations obligatoires', true],
-                ['3', 'Acquisition et suivi du matériel, du mobilier et autres immobilisations', $nz($a['AZ']['brut'])],
-                ['4', 'État des stocks', $nz($a['BB']['net'])],
-                ['5', 'État des créances et des dettes non échues', $nz($a['BG']['net'], $p['DP']['net'])],
-                ['6', 'Emprunts et autres dettes financières', $nz($p['DA']['net'], $p['DB']['net'])],
-                ['7', 'Journal de trésorerie', true],
-                ['8', 'Journal de suivi des créances impayées', $nz($a['BI']['net'])],
-                ['9', 'Journal de suivi des dettes à payer', $nz($p['DJ']['net'])],
-                ['10', 'Matériel, mobilier et autres immobilisations (amortissements)', $nz($a['AZ']['amort'])],
-                ['11', 'Notes supplémentaires', false],
-                ['12', 'Table des codes', true],
+        return $pages;
+    }
+
+    /** État complémentaire n°2 : TVA, mouvements de la période (comptes 443 et 445, hors à-nouveaux). */
+    public function etatTva(array $balance, ?array $balanceN1, \Closure $mvt, ?\Closure $mvtN1): array
+    {
+        $m = fn (?\Closure $f, array $pref, string $sens) => $f ? array_sum(array_map(fn ($x) => $f($x, $sens), $pref)) : 0.0;
+        $def = [
+            ['T.V.A. facturée sur ventes de la période', ['4431'], 'credit'],
+            ['T.V.A. facturée sur prestations de services de la période', ['4432'], 'credit'],
+            ['T.V.A. facturée sur travaux de la période', ['4433'], 'credit'],
+            ['T.V.A. facturée sur production livrée à soi-même de la période', ['4434'], 'credit'],
+            ['T.V.A. sur factures à établir de la période', ['4435'], 'credit'],
+            ['T.V.A. facturée de la période', [], 'A'],
+            ['T.V.A. exigible de la période', [], 'V'],
+            ['T.V.A. récupérable sur immobilisations de la période', ['4451'], 'debit'],
+            ['T.V.A. récupérable sur achats de la période', ['4452'], 'debit'],
+            ['T.V.A. récupérable sur transport de la période', ['4453'], 'debit'],
+            ['T.V.A. récupérable sur services extérieurs et autres charges de la période', ['4454'], 'debit'],
+            ['T.V.A. récupérable sur factures non parvenues de la période', ['4455'], 'debit'],
+            ['T.V.A. transférée par d\'autres entités de la période', ['4456'], 'debit'],
+            ['T.V.A. Récupérable de la période', [], 'B'],
+            ['T.V.A. Récupérée de la période', [], 'V'],
+            ['Prorata de déduction', [], 'P'],
+            ['État, T.V.A. due', [], 'D'],
+            ['État, crédit de T.V.A. à reporter', [], 'V'],
+            ['T.V.A. Due ou crédit de T.V.A.', [], 'X'],
+        ];
+        $out = [];
+        $cumul = [0.0, 0.0];
+        $tot = [];
+        foreach ($def as [$lib, $pref, $sens]) {
+            $type = in_array($sens, ['debit', 'credit'], true) ? 'C' : $sens;
+            $v = [null, null];
+            if ($type === 'C') {
+                $v = [$m($mvt, $pref, $sens), $m($mvtN1, $pref, $sens)];
+                $cumul[0] += $v[0];
+                $cumul[1] += $v[1];
+            } elseif ($type === 'A' || $type === 'B') {
+                $v = $tot[$type] = $cumul;
+                $cumul = [0.0, 0.0];
+            } elseif ($type === 'D' || $type === 'X') {
+                $v = [$tot['A'][0] - $tot['B'][0], $tot['A'][1] - $tot['B'][1]];
+            }
+            $out[] = ['lib' => $lib, 'type' => $type, 'n' => $v[0], 'n1' => $v[1]];
+        }
+
+        return $out;
+    }
+
+    /** État supplémentaire n°4 : inventaire des immobilisations (module Immobilisations). */
+    public function immobilisations(int $companyId, ExerciceComptable $ex): array
+    {
+        if (!Schema::hasTable('immobilisations')) {
+            return [];
+        }
+        $fin = Carbon::parse($ex->date_fin);
+        $debut = Carbon::parse($ex->date_debut);
+        $out = [];
+        foreach (\App\Models\Immobilisation::where('company_id', $companyId)->orderBy('date_acquisition')->get() as $i) {
+            $acq = $i->date_acquisition ? Carbon::parse($i->date_acquisition) : null;
+            if ($acq && $acq->gt($fin)) {
+                continue;
+            }
+            $mes = $i->date_mise_en_service ? Carbon::parse($i->date_mise_en_service) : $acq;
+            $taux = (float) ($i->taux_amortissement ?: ($i->duree_amortissement ? 100 / $i->duree_amortissement : 0));
+            $base = (float) $i->valeur_acquisition - (float) $i->valeur_residuelle;
+            $annuite = $base * $taux / 100;
+            $cumul = function (Carbon $au) use ($mes, $annuite, $base) {
+                if (!$mes || $au->lt($mes)) {
+                    return 0.0;
+                }
+
+                return min($base, $annuite * ($mes->floatDiffInYears($au->copy()->addDay())));
+            };
+            $anterieurs = $cumul($debut->copy()->subDay());
+            $total = $cumul($fin);
+            $out[] = [
+                'compte' => $i->compte_immobilisation_id ? (string) DB::table('plan_comptables')->where('id', $i->compte_immobilisation_id)->value('numero_de_compte') : '',
+                'numero' => $i->code, 'libelle' => $i->libelle, 'acquisition' => $acq, 'service' => $mes,
+                'valeur' => (float) $i->valeur_acquisition, 'taux' => $taux,
+                'anterieurs' => round($anterieurs), 'dotation' => round($total - $anterieurs), 'cumul' => round($total),
+                'vnc' => round((float) $i->valeur_acquisition - $total),
             ];
         }
 
-        return [
-            ['1', 'Dettes garanties par des sûretés réelles et engagements financiers', false],
-            ['2', 'Informations obligatoires', true],
-            ['3A', 'Immobilisations brutes', $nz($a['AZ']['brut'])],
-            ['3B', 'Biens pris en location acquisition', $nz($p['DB']['net'])],
-            ['3C', 'Immobilisations (amortissements)', $nz($a['AD']['amort'], $a['AI']['amort'])],
-            ['3D', 'Immobilisations : plus-values et moins-values de cession', $nz($m('TN'), $m('RO'))],
-            ['3E', 'Informations sur les réévaluations', $nz($p['CE']['net'])],
-            ['4', 'Immobilisations financières', $nz($a['AQ']['net'])],
-            ['5', 'Actif circulant et dettes circulantes HAO', $nz($a['BA']['net'], $p['DH']['net'])],
-            ['6', 'Stocks et encours', $nz($a['BB']['net'])],
-            ['7', 'Clients', $nz($a['BI']['net'], $p['DI']['net'])],
-            ['8', 'Autres créances', $nz($a['BJ']['net'])],
-            ['9', 'Titres de placement', $nz($a['BQ']['net'])],
-            ['10', 'Valeurs à encaisser', $nz($a['BR']['net'])],
-            ['11', 'Disponibilités', $nz($a['BS']['net'])],
-            ['12', 'Écarts de conversion et transferts de charges', $nz($a['BU']['net'], $p['DV']['net'], $m('TI'), $m('TM'))],
-            ['13', 'Capital', $nz($p['CA']['net'])],
-            ['14', 'Primes et réserves', $nz($p['CD']['net'], $p['CF']['net'], $p['CG']['net'], $p['CH']['net'])],
-            ['15A', 'Subventions et provisions réglementées', $nz($p['CL']['net'], $p['CM']['net'])],
-            ['16A', 'Dettes financières et ressources assimilées', $nz($p['DD']['net'])],
-            ['17', 'Fournisseurs d\'exploitation', $nz($p['DJ']['net'], $a['BH']['net'])],
-            ['18', 'Dettes fiscales et sociales', $nz($p['DK']['net'])],
-            ['19', 'Autres dettes et provisions pour risques à court terme', $nz($p['DM']['net'], $p['DN']['net'])],
-            ['20', 'Banques, crédit d\'escompte et de trésorerie', $nz($p['DT']['net'])],
-            ['21', 'Chiffre d\'affaires et autres produits', $nz($m('XB'), $m('TH'))],
-            ['22', 'Achats', $nz($m('RA'), $m('RC'), $m('RE'))],
-            ['23', 'Transports', $nz($m('RG'))],
-            ['24', 'Services extérieurs', $nz($m('RH'))],
-            ['25', 'Impôts et taxes', $nz($m('RI'))],
-            ['26', 'Autres charges', $nz($m('RJ'))],
-            ['27A', 'Charges de personnel', $nz($m('RK'))],
-            ['28', 'Dotations et charges pour provisions et dépréciations', $nz($m('RL'), $m('TJ'))],
-            ['29', 'Charges et revenus financiers', $nz($m('RM'), $m('TK'))],
-            ['30', 'Autres charges et produits HAO', $nz($m('RP'), $m('TO'), $m('RQ'))],
-            ['31', 'Répartition du résultat et autres éléments caractéristiques des cinq derniers exercices', true],
-            ['34', 'Fiche de synthèse des principaux indicateurs financiers', true],
-            ['37', 'Détermination de l\'impôt sur le résultat', $nz($m('RS'))],
-        ];
+        usort($out, fn ($a, $b) => strcmp($a['compte'], $b['compte']));
+
+        return $out;
+    }
+
+    /** Fiche R4 : chaque note cochée A (applicable, imprimée) ou N/A. */
+    private function ficheR4(string $regime, array $notes, array $bilan, array $cr): array
+    {
+        if ($regime === 'smt') {
+            $a = $bilan['actif'];
+            $p = $bilan['passif'];
+            $nz = fn (...$v) => collect($v)->contains(fn ($x) => abs((float) $x) >= 0.5);
+            $app = ['2' => true, '7' => true, 'DGI' => true];
+            $out = [];
+            foreach (self::NOTES_SMT as $c => $lib) {
+                $out[] = [$c, $lib, $app[$c] ?? false];
+            }
+
+            return $out;
+        }
+        $out = [];
+        foreach (self::NOTES_SN as $c => $lib) {
+            $out[] = [$c, $lib, $c === 'DGI' || $c === '36' || (isset($notes[$c]) && $notes[$c]['donnees'])];
+        }
+
+        return $out;
+    }
+
+    /** Fiche récapitulative des états DGI & INS : [code, intitulé, applicable]. */
+    private function notesDgi(string $regime, array $d): array
+    {
+        $tva = collect($d['tva'])->contains(fn ($l) => $l['type'] === 'C' && abs((float) $l['n']) >= 0.5);
+        $l = [['COMP - CHARGES', 'ETAT COMPLEMENTAIRE : DETAIL DES CHARGES', true]];
+        if ($regime !== 'smt') {
+            $l[] = ['COMP - TVA (1)', 'ETAT COMPLEMENTAIRE : TVA', $tva];
+            $l[] = ['COMP - TVA (2)', 'ETAT COMPLEMENTAIRE POUR l\'INS: TVA SUPPORTEE NON DEDUCTIBLE', false];
+        }
+        $l = array_merge($l, [
+            ['SUPPL 1', 'ELEMENTS STATISTIQUES UEMOA', false],
+            ['SUPPL 2', 'REPARTITION DU RESULTAT FISCAL DES SOCIETES DE PERSONNES', false],
+            ['SUPPL 3', 'COMPLEMENT INFORMATIONS ENTITES INDIVIDUELLES', false],
+            ['SUPPL 4', 'TABLEAU DES AMORTISSEMENTS ET INVENTAIRE DES IMMOBILISATIONS', true],
+            ['SUPPL 5', 'DETAIL DES FRAIS ACCESSOIRES SUR ACHATS', false],
+            ['SUPPL 6', 'DETAIL DES AVANTAGES EN NATURE ET EN ESPECES IMPOSES ALLOUES  AU PERSONNEL', false],
+            ['SUPPL 7', 'CREANCES ET DETTES ECHUES DE L\'EXERCICE', false],
+            ['BIC', 'DETERMINATION DU BENEFICE INDUSTRIEL OU COMMERCIAL', false],
+            ['BNC', 'DETERMINATION DU BENEFICE NON COMMERCIAL', false],
+            ['BA', 'DETERMINATION DU BENEFICE AGRICOLE', false],
+            ['301', 'DECLARATION DES REMUNERATIONS VERSEES AUX SALARIES DE L\'ENTREPRISE', $d['annexes']['301'] !== null],
+            ['302', 'DECLARATION DES REMUNERATIONS VERSEES A DES CONTRIBUABLES N\'AYANT PAS LA QUALITE DE SALARIES DE L\'ENTREPRISE.', $d['annexes']['302'] !== null],
+            ['……', 'AUTRES A PRECISER  (2)', false],
+            ['…….', 'AUTRES A PRECISER  (2)', false],
+        ]);
+
+        return $l;
+    }
+
+    public function proposerCommentaire(array $note): string
+    {
+        return NotesLiasse::proposer($note);
+    }
+
+    /** Proposition IA : seulement si un appel générique existe et que l'IA est active pour l'entreprise. */
+    public function proposerCommentaireIa(int $companyId, array $note, string $base): ?string
+    {
+        return null;
+    }
+
+    public static function iaDisponible(int $companyId): bool
+    {
+        return false;
     }
 }
