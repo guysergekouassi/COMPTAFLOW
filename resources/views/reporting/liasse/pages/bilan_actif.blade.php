@@ -19,7 +19,7 @@
     $rh = $mm(17.9);
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => 'BILAN'])
-<table class="lf-t lf-abs" style="left:{{ $mm(34) }}mm; top:{{ $mm(139) }}mm; width:{{ $mm(599) }}mm; font-size:6.2pt;">
+<table class="lf-t lf-abs" style="left:{{ $mm(34) }}mm; top:{{ $mm(139) }}mm; width:{{ $mm(599) }}mm; font-size:6.8pt;">
     <colgroup>@foreach([23, 254, 28, 73, 74, 74, 73] as $w)<col style="width:{{ $mm($w) }}mm">@endforeach</colgroup>
     <tr style="height:{{ $mm(24) }}mm"><th class="h" rowspan="2">REF</th><th class="h" rowspan="2">ACTIF (1)</th><th class="h" rowspan="2">NOTE</th><th class="h" colspan="3">EXERCICE au 31/12/ N</th><th class="h">EXERCICE AU<br>31/12/N-1</th></tr>
     <tr style="height:{{ $mm(24) }}mm"><th class="h">BRUT</th><th class="h">AMORT et DEPREC.</th><th class="h">NET</th><th class="h">NET</th></tr>

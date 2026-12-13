@@ -3,7 +3,7 @@
     $tw = array_sum($wc);
     $z = fn ($v) => abs($v) < 0.5 ? '-' : $n0($v);
 @endphp
-<table class="lf-t" style="font-size:{{ $gfs * 0.82 }}pt">
+<table class="lf-t" style="font-size:{{ $gfs * 0.98 }}pt">
     <colgroup>@foreach($wc as $c)<col style="width:{{ round($c / $tw * $gw, 2) }}mm">@endforeach</colgroup>
     <tr><th class="h" rowspan="2" style="text-align:left; vertical-align:top; background:#d9e1f2"><div style="text-align:right">SITUATIONS ET MOUVEMENTS</div><div style="margin-top:6mm">RUBRIQUES</div></th>
         <th class="h b">A</th><th class="h" colspan="3">AUGMENTATIONS <b>B</b></th><th class="h" colspan="2">DIMINUTIONS <b>C</b></th><th class="h b">D = A + B - C</th></tr>

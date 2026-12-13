@@ -34,7 +34,7 @@
     $nfmt = fn ($x) => (round($x) < 0 ? '-' : '') . number_format(abs(round($x)), 0, ',', ' ');
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => 'TABLEAU DES FLUX DE TRESORERIE'])
-<table class="lf-t lf-abs" style="left:{{ $mm(28) }}mm; top:{{ $mm(149) }}mm; width:{{ $mm(605) }}mm; font-size:7pt;">
+<table class="lf-t lf-abs" style="left:{{ $mm(28) }}mm; top:{{ $mm(149) }}mm; width:{{ $mm(605) }}mm; font-size:7.8pt;">
     <colgroup>@foreach([22, 373, 15, 33, 7, 74, 7, 74] as $w)<col style="width:{{ $mm($w) }}mm">@endforeach</colgroup>
     <tr style="height:{{ $mm(15) }}mm"><th class="h" rowspan="2">REF</th><th class="h" rowspan="2" colspan="2">LIBELLES</th><th class="h" rowspan="2">NOTE</th><th class="h" colspan="2">EXERCICE</th><th class="h" colspan="2">EXERCICE</th></tr>
     <tr style="height:{{ $mm(15) }}mm"><th class="h" colspan="2">N</th><th class="h" colspan="2">N-1</th></tr>

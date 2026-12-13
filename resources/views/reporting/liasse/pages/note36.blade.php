@@ -15,13 +15,13 @@
         [588, 'Inde', '5', '2'], [604, 'Liban', '5', '3'], [620, 'Autres pays asiatiques', '5', '9'], [636, 'Russie', '6', '0'], [668, 'Autres pays', '9', '9'],
         [701, '(Zone monétaire = Zone franc CFA)', null, null],
     ];
-    $fs = 6.9;
+    $fs = 9;
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => 'NOTE 36 : TABLE DES CODES'])
 <div class="lf-abs" style="left:{{ $mm(29) }}mm; top:{{ $mm(184) }}mm; width:{{ $mm(604) }}mm; height:{{ $mm(622) }}mm; border:0.2mm solid #808080;"></div>
 <div class="lf-abs" style="left:{{ $mm(29) }}mm; top:{{ $mm(184) }}mm; width:{{ $mm(604) }}mm; height:{{ $mm(25) }}mm; background:#d9e1f2; border:0.2mm solid #808080;"></div>
-<div class="lf-abs b" style="left:{{ $mm(29) }}mm; top:{{ $mm(191) }}mm; width:{{ $mm(304) }}mm; text-align:center; font-weight:bold; font-size:7.8pt;">1- Code forme juridique <sup style="font-size:5pt">(1)</sup></div>
-<div class="lf-abs b" style="left:{{ $mm(333) }}mm; top:{{ $mm(191) }}mm; width:{{ $mm(300) }}mm; text-align:center; font-weight:bold; font-size:7.8pt;">3- Code pays du siège social</div>
+<div class="lf-abs b" style="left:{{ $mm(29) }}mm; top:{{ $mm(191) }}mm; width:{{ $mm(304) }}mm; text-align:center; font-weight:bold; font-size:9.6pt;">1- Code forme juridique <sup style="font-size:5pt">(1)</sup></div>
+<div class="lf-abs b" style="left:{{ $mm(333) }}mm; top:{{ $mm(191) }}mm; width:{{ $mm(300) }}mm; text-align:center; font-weight:bold; font-size:9.6pt;">3- Code pays du siège social</div>
 @foreach([[277, 28], [305, 28], [577, 28], [605, 28]] as [$x, $w])
     <div class="lf-abs" style="left:{{ $mm($x) }}mm; top:{{ $mm(209) }}mm; width:{{ $mm($w) }}mm; height:{{ $mm(500) }}mm; background:#f2f2f2; border:0.2mm solid #808080;"></div>
 @endforeach

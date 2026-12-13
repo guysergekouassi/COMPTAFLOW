@@ -28,7 +28,7 @@
     $rh = $mm(16.9);
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => 'COMPTE DE RESULTAT'])
-<table class="lf-t lf-abs" style="left:{{ $mm(33) }}mm; top:{{ $mm(150) }}mm; width:{{ $mm(601) }}mm; font-size:6.9pt;">
+<table class="lf-t lf-abs" style="left:{{ $mm(33) }}mm; top:{{ $mm(150) }}mm; width:{{ $mm(601) }}mm; font-size:7.8pt;">
     <colgroup>@foreach([27, 320, 17, 24, 42, 7, 78, 7, 79] as $w)<col style="width:{{ $mm($w) }}mm">@endforeach</colgroup>
     <tr style="height:{{ $mm(29) }}mm"><th class="h" rowspan="2">REF</th><th class="h" rowspan="2" colspan="2">LIBELLES</th><th class="h" rowspan="2">(2)</th><th class="h" rowspan="2">NOTE</th><th class="h" colspan="2">EXERCICE AU<br>31/12/N</th><th class="h" colspan="2">EXERCICE AU<br>31/12/N-1</th></tr>
     <tr style="height:{{ $mm(17) }}mm"><th class="h" colspan="2">NET (1)</th><th class="h" colspan="2">NET (1)</th></tr>

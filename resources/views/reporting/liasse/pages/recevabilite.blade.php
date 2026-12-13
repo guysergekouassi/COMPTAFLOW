@@ -27,8 +27,8 @@
 @endphp
 @foreach($lignes as $l)
     @if(($l[2] ?? '') === 't')
-        <div class="lf-abs" style="left:0; width:210mm; top:{{ $l[0] - 1.4 }}mm; text-align:center; font-weight:bold; font-size:7.8pt;">{{ $l[1] }}</div>
+        <div class="lf-abs" style="left:0; width:221.6mm; top:{{ $l[0] - 2 }}mm; text-align:center; font-weight:bold; font-size:10.4pt;">{{ $l[1] }}</div>
     @else
-        <div class="lf-abs" style="left:37.5mm; top:{{ $l[0] - 1.4 }}mm; font-size:7pt; white-space:nowrap; {{ ($l[2] ?? '') === 'h' ? 'font-weight:bold; text-decoration:underline; font-size:7.8pt;' : '' }}">{!! $l[1] !!}</div>
+        <div class="lf-abs" style="left:37.5mm; top:{{ $l[0] - 2 }}mm; font-size:9.6pt; white-space:nowrap; {{ ($l[2] ?? '') === 'h' ? 'font-weight:bold; text-decoration:underline; font-size:10.2pt;' : '' }}">{!! $l[1] !!}</div>
     @endif
 @endforeach

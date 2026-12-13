@@ -29,7 +29,7 @@
     .lf-t tr.t td { background: #d9d9d9; font-weight: bold; }
     .lf-t tr.g td { background: #bfbfbf; font-weight: bold; }
     .lf-t td.s { background: #ddebf7; }
-    .lf-t td.hach { background: #d0cece; }
+    .lf-t td.hach { background: #d0cece url('{{ !empty($pdf) ? public_path('images/liasse/hachures.png') : asset('images/liasse/hachures.png') }}') repeat; }
     .lf-t td.code { background: #e7e6e6; text-align: center; font-weight: bold; }
     .lf-t td.vide, .lf-t th.vide { border: 0; background: transparent; }
     .lf-t .r { padding-left: 2.6mm; }

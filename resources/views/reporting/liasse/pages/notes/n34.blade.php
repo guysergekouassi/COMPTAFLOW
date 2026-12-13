@@ -30,14 +30,14 @@
     @foreach($L as $l)
         @php $t = $l[2] ?? ''; @endphp
         @if(in_array($t, ['g', 't'], true))
-            <tr class="{{ $t }}" style="height:{{ $rh * 0.95 }}mm"><td colspan="4" class="{{ $t === 'g' ? 'c' : '' }}">{{ $l[0] }}</td></tr>
+            <tr class="{{ $t }}" style="height:3.78mm"><td colspan="4" class="{{ $t === 'g' ? 'c' : '' }}">{{ $l[0] }}</td></tr>
         @else
             @php
                 $a = $N[$l[1]] ?? null; $b = $N1[$l[1]] ?? null;
                 if ($t === 'pt') { $va = $a === null ? '' : number_format($a, 2, ',', ' ') . '%'; $vb = $b === null ? '' : number_format($b, 2, ',', ' ') . '%'; $pv = ($a !== null && $b !== null) ? round($a - $b) . ' points' : ''; }
                 else { $va = $val($N, $l[1]); $vb = $val($N1, $l[1]); $pv = in_array($t, ['p', 'bp', 'b'], true) && $a !== null && $b !== null ? (($x = \App\Services\Liasse\NotesLiasse::pct((float) $a, (float) $b)) === null ? '' : number_format($x, 2, ',', ' ') . '%') : ''; }
             @endphp
-            <tr class="{{ str_contains($t, 'b') ? 'b' : '' }}" style="height:{{ $rh * 0.95 }}mm"><td>{{ $l[0] }}</td><td class="m">{{ $va }}</td><td class="m">{{ $vb }}</td><td class="m">{{ $pv }}</td></tr>
+            <tr class="{{ str_contains($t, 'b') ? 'b' : '' }}" style="height:3.78mm"><td>{{ $l[0] }}</td><td class="m">{{ $va }}</td><td class="m">{{ $vb }}</td><td class="m">{{ $pv }}</td></tr>
         @endif
     @endforeach
 </table>

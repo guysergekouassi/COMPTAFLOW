@@ -18,13 +18,13 @@
     $rh = $mm(20.35);
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => 'BILAN'])
-<table class="lf-t lf-abs" style="left:{{ $mm(34) }}mm; top:{{ $mm(152) }}mm; width:{{ $mm(599) }}mm; font-size:6.2pt;">
+<table class="lf-t lf-abs" style="left:{{ $mm(34) }}mm; top:{{ $mm(152) }}mm; width:{{ $mm(599) }}mm; font-size:7.4pt;">
     <colgroup>@foreach([25, 378, 32, 82, 82] as $w)<col style="width:{{ $mm($w) }}mm">@endforeach</colgroup>
     <tr style="height:{{ $mm(27) }}mm"><th class="h" rowspan="2">REF</th><th class="h" rowspan="2">PASSIF (1)</th><th class="h" rowspan="2">NOTE</th><th class="h">EXERCICE AU<br>31/12/N</th><th class="h">EXERCICE AU<br>31/12/N-1</th></tr>
     <tr style="height:{{ $mm(18) }}mm"><th class="h">NET</th><th class="h">NET</th></tr>
     @foreach($lib as $ref => $l)
         @if($l === null)
-            <tr style="height:{{ $rh }}mm"><td colspan="5" class="hach" style="background:#d0cece"></td></tr>
+            <tr style="height:{{ $rh }}mm"><td colspan="5" class="hach"></td></tr>
             @continue
         @endif
         @php $g = in_array($ref, $gris, true); @endphp

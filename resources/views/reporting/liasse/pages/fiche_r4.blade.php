@@ -8,7 +8,7 @@
     $rows = $d['r4'];
     $top = $smt ? 155 : 111;
     $rh = $smt ? 24.6 : 13.2;
-    $fs = $smt ? 7.2 : 4.9;
+    $fs = $smt ? 7.2 : 5.7;
     $case = fn ($on) => '<span style="font-family:\'DejaVu Sans\',sans-serif;font-size:' . ($fs * 1.25) . 'pt;line-height:1">' . ($on ? '☑' : '☐') . '</span>';
 @endphp
 @include('reporting.liasse.pages._corps', ['titre' => 'FICHE R4 : FICHE RECAPITULATIVE DES NOTES ANNEXES PRESENTEES <sup style="font-size:60%">(1)</sup>'])
