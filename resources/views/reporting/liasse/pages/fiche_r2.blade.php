@@ -28,7 +28,7 @@
     {!! $box($v, 585, $x2, $y, in_array($c, ['ZX', 'ZZ1'], true) ? 'left' : 'right') !!}
 @endforeach
 <div class="lf-abs" style="left:{{ $mm(87) }}mm; width:{{ $mm(1077) }}mm; top:{{ $mm(619) }}mm; text-align:center; font-weight:bold; font-size:8.4pt;">ACTIVITE DE L'ENTITE (2)</div>
-<table class="lf-t lf-abs" style="left:{{ $mm(87) }}mm; top:{{ $mm(652) }}mm; width:{{ $mm(1077) }}mm; font-size:6.8pt;">
+<table class="lf-t lf-abs" style="left:{{ $mm(87) }}mm; top:{{ $mm(652) }}mm; width:{{ $mm(1077) }}mm; font-size:7.6pt;">
     <colgroup><col style="width:{{ $mm(485) }}mm"><col style="width:{{ $mm(210) }}mm"><col style="width:{{ $mm(254) }}mm"><col style="width:{{ $mm(128) }}mm"></colgroup>
     <tr style="height:{{ $mm(83) }}mm"><td class="c" style="font-size:7.4pt">Désignation de l'activité (3) (4)</td><td class="c" style="font-size:7.4pt">Code nomenclature<br>d'activité (5)</td><td></td><td class="c" style="font-size:7.4pt">% activité<br>dans le CA<br>HT ou la VA</td></tr>
     @foreach($lignes as $a)
@@ -40,5 +40,5 @@
 @foreach([[1442, 1, 'Note 36 (TABLE DES CODES)'], [1470, 2, 'Pour la 3e colonne, choisir CA HT ou VA dans l\'en-tête du tableau - En Côte d\'Ivoire, pour les besoins de l\'INS, on préfèrera le chiffre d\'affaires.'],
           [1498, 3, 'Lister de manière précise les activités dans l\'ordre décroissant du C.A.HT ou de la valeur ajoutée (V.A).'], [1525, 4, 'Indiquer dans la note annexe n°21 "Chiffre d\'affaires et autres produits", la liste détaillée des activités classées dans la rubrique "Divers"'],
           [1553, 5, 'Note 36 Suite (Nomenclature)']] as [$y, $n, $t])
-    <div class="lf-abs" style="left:{{ $mm(89) }}mm; top:{{ $mm($y - 10) }}mm; font-size:6.4pt; white-space:nowrap;">(<sup>{{ $n }}</sup>) {{ $t }}</div>
+    <div class="lf-abs" style="left:{{ $mm(89) }}mm; top:{{ $mm($y - 10) }}mm; font-size:7.2pt; white-space:nowrap;">(<sup>{{ $n }}</sup>) {{ $t }}</div>
 @endforeach

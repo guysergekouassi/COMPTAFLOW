@@ -20,7 +20,7 @@
     .lf-titre { text-align: center; font-size: 10.2pt; font-weight: bold; color: #006600; margin: 0 0 2.6mm; white-space: nowrap; }
 
     /* Tableaux */
-    .lf-t { width: 100%; font-size: 6.9pt; table-layout: fixed; }
+    .lf-t { width: 100%; font-size: 6.9pt; }
     .lf-t th, .lf-t td { border: 0.2mm solid #808080; padding: 0.5mm 1mm; vertical-align: middle; overflow: hidden; }
     .lf-t thead th, .lf-t th.h { background: #d9e1f2; font-weight: normal; text-align: center; }
     .lf-t td.c { text-align: center; }
@@ -39,13 +39,13 @@
     .lf-coche { display: inline-block; width: 4mm; height: 3.6mm; border: 0.25mm solid #000; text-align: center; line-height: 3.4mm; font-weight: bold; font-size: 7.5pt; }
 
     /* Couverture */
-    .lf-couv-cadre1 { position: absolute; left: 15.9mm; top: 17.5mm; width: 180mm; height: 262.9mm; border: 0.55mm solid #000; }
-    .lf-couv-cadre2 { position: absolute; left: 17.8mm; top: 19.1mm; width: 176.2mm; height: 259.5mm; border: 0.35mm solid #000; }
+    .lf-couv-cadre1 { position: absolute; left: 15.9mm; top: 17mm; width: 180mm; height: 262.8mm; border: 0.55mm solid #000; }
+    .lf-couv-cadre2 { position: absolute; left: 17.8mm; top: 18.7mm; width: 176.2mm; height: 259.3mm; border: 0.35mm solid #000; }
     .lf-couv-o { position: absolute; left: 18mm; top: 19.3mm; width: 19.6mm; height: 82.3mm; background: #e39c1d; }
     .lf-couv-v { position: absolute; left: 18mm; top: 182mm; width: 19.6mm; height: 96.4mm; background: #548235; }
-    .lf-couv-min { position: absolute; left: 40mm; width: 125.6mm; text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 10.5pt; }
-    .lf-couv-liasse { position: absolute; left: 18mm; top: 161mm; width: 176mm; text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold;
-        font-size: 19.5pt; color: #e39c1d; text-decoration: underline; }
+    .lf-couv-min { position: absolute; left: 40mm; width: 125.6mm; text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 11pt; }
+    .lf-couv-liasse { position: absolute; left: 18mm; top: 162.6mm; width: 176mm; text-align: center; font-family: "Times New Roman", Times, serif; font-weight: bold;
+        font-size: 20.5pt; color: #e39c1d; text-decoration: underline; }
 
     /* Intercalaires */
     .lf-inter-txt { position: absolute; left: 20mm; width: 170mm; text-align: center; font-weight: bold; font-family: 'Times New Roman', Times, serif; }

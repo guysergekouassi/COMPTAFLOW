@@ -112,9 +112,7 @@ class LiasseFiscaleController extends Controller
         $nom = 'liasse_' . $regime . '_' . Str::slug($entreprise->company_name) . '_' . \Carbon\Carbon::parse($exercice->date_fin)->format('Y')
             . ($seule ? '_' . strtolower($seule) : '') . '.pdf';
 
-        $rendre = fn (array $feuilles) => \PDF::loadView('reporting.liasse.pdf', [
-            'd' => $d, 'nf' => self::formateur(), 'feuilles' => $feuilles, 'mono' => $mono, 'pdf' => true,
-        ])->setPaper('a4')->output();
+        $rendre = fn (array $feuilles) => self::rendrePdf($d, $feuilles, $mono);
 
         // Cas simple : pas de fichier à insérer.
         if (count($segments) === 1 && isset($segments[0]['html'])) {
@@ -154,6 +152,14 @@ class LiasseFiscaleController extends Controller
         }
 
         return response($contenu, 200, $this->entetes($nom));
+    }
+
+    /** PDF (dompdf) des feuilles données : même vue qu'à l'écran, adaptée aux limites de dompdf. */
+    public static function rendrePdf(array $d, array $feuilles, bool $mono): string
+    {
+        $html = view('reporting.liasse.pdf', ['d' => $d, 'nf' => self::formateur(), 'feuilles' => $feuilles, 'mono' => $mono, 'pdf' => true])->render();
+
+        return \PDF::loadHTML(\App\Services\Liasse\HtmlPdf::adapter($html))->setPaper('a4')->output();
     }
 
     private function entetes(string $nom): array

@@ -32,12 +32,11 @@
     @if($cadre && $g)
         @php
             $c = $g['cadre'] ?? [$droite - 25, $y0 - 7, $droite - 5, $y0 - 4.5];
-            $cfs = max(3.5, $g['cadre_fs'] ?? 5.3);
-            $tw = $c[2] - $c[0];
-            $bw = max($tw + 6 * $cfs / 5.3, 30.5 * $fs / 7.4);
-            $bl = min(($c[0] + $c[2]) / 2 - $bw / 2, 209 - $bw);
-            $nbl = count($cadre);
-            $bh = $nbl * $cfs * 0.3528 * 1.25 + 2.4 * $cfs / 5.3;
+            $cfs = max(4, ($g['cadre_fs'] ?? 5.3) * 1.22);
+            $centre = ($c[0] + $c[2]) / 2;
+            $bw = max(2 * ($droite - $centre), $c[2] - $c[0] + 6);
+            $bl = $centre - $bw / 2;
+            $bh = ($c[3] - $c[1]) + 3.6 * $fs / 8.2;
             $bt = ($c[1] + $c[3]) / 2 - $bh / 2;
         @endphp
         <div class="lf-cadre" style="left:{{ round($bl, 2) }}mm; right:auto; top:{{ round($bt, 2) }}mm; width:{{ round($bw, 2) }}mm; height:{{ round($bh, 2) }}mm; padding:{{ round(1.2 * $cfs / 5.3, 2) }}mm 0 0; font-size:{{ $cfs }}pt;">@foreach($cadre as $l){{ $l }}@if(!$loop->last)<br>@endif @endforeach</div>
@@ -58,7 +57,7 @@
             {!! $champ($vx, $y0 + 3 * $ls, $droite - $vx, $tiret($id['ntd'])) !!}
         </div>
     @endif
-    @if(in_array($p['vue'], ['bilan', 'bilan_actif', 'bilan_passif', 'resultat', 'tft', 'smt_bilan', 'smt_actif', 'smt_passif', 'smt_resultat', 'smt_note_7'], true))
+    @if(in_array($p['vue'], ['smt_bilan', 'smt_actif', 'smt_passif', 'smt_resultat', 'smt_note_7'], true))
         <div class="lf-abs lf-ancien" style="left:{{ $x - 0.8 }}mm; top:{{ ($g['titre'][0] ?? 40) - 0.5 }}mm; width:{{ $droite - $x + 1.6 }}mm; font-size:{{ $fs * 0.9 }}pt;">
             @include('reporting.liasse.pages.' . $p['vue'], ['g' => $g])
         </div>
