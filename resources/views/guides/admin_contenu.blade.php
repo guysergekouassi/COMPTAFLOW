@@ -22,7 +22,7 @@
     <table>
         <thead><tr><th>Zone</th><th>Rôle</th></tr></thead>
         <tbody>
-            <tr><td>Barre de navigation (en haut)</td><td>Choix du grand domaine : Pilotage, Traitement, Analytique, Configuration Entreprise, Import / Export, Gouvernance, Correction Écriture.</td></tr>
+            <tr><td>Barre de navigation (en haut)</td><td>Choix du grand domaine : Pilotage, Traitement, Immo &amp; Banque, Analytique, Paramétrage comptable, Import / Export, Gouvernance, Correction Écriture. Les paramètres de la société (fiche, identification fiscale, liaison SELFLOW) sont dans le menu utilisateur en haut à droite.</td></tr>
             <tr><td>Barre latérale (à gauche)</td><td>Pages du domaine choisi, sélecteur d'exercice, accès à Mon Espace et déconnexion.</td></tr>
             <tr><td>En-tête de page</td><td>Titre de la page, notifications (cloche) et profil.</td></tr>
             <tr><td>Zone de travail</td><td>Tableaux, formulaires et états. Les tableaux se trient en cliquant sur les titres de colonnes et se filtrent avec la zone de recherche.</td></tr>
@@ -33,7 +33,7 @@
 
 <section class="gd-chap" id="parametrage">
     <h2>2. Paramétrer la société (à faire une seule fois)</h2>
-    <p>Avant la première saisie, suivez ces étapes dans l'ordre. Elles se trouvent dans <span class="gd-chemin">Configuration Entreprise</span>.</p>
+    <p>Avant la première saisie, suivez ces étapes dans l'ordre. Elles se trouvent dans <span class="gd-chemin">Paramétrage comptable</span> (et, pour la fiche de la société, dans <span class="gd-chemin">Menu utilisateur › Paramètres</span>).</p>
     <table>
         <thead><tr><th>Étape</th><th>Page</th><th>Ce qu'il faut faire</th></tr></thead>
         <tbody>
@@ -69,24 +69,23 @@
             <tr><td>Hub des Tiers</td><td>Fiche et mouvements de chaque tiers.</td></tr>
             <tr><td>Liste des écritures</td><td>Recherche multicritère, consultation, modification, impression.</td></tr>
             <tr><td>Lettrage des Tiers</td><td>Rapprocher factures et règlements d'un même tiers.</td></tr>
-            <tr><td>Brouillons</td><td>Pièces enregistrées sans validation, à terminer.</td></tr>
-            <tr><td>Écritures rejetées</td><td>Pièces refusées par l'approbateur, avec le motif, à corriger.</td></tr>
-            <tr><td>Immobilisations</td><td>Registre des immobilisations et dotations aux amortissements.</td></tr>
-            <tr><td>Rapprochement Bancaire</td><td>Pointer le relevé de banque avec le journal de banque.</td></tr>
+            <tr><td>Rejets &amp; brouillons</td><td>Une page à deux onglets : les pièces refusées par l'approbateur (avec le motif, à corriger) et les brouillons enregistrés sans validation, à terminer.</td></tr>
+            <tr><td>Immo &amp; Banque › Immobilisations</td><td>Registre des immobilisations et dotations aux amortissements.</td></tr>
+            <tr><td>Immo &amp; Banque › Rapprochement bancaire</td><td>Choisir le journal de banque, déposer le relevé Excel, faire correspondre les colonnes : le rapprochement est automatique.</td></tr>
         </tbody>
     </table>
 </section>
 
 <section class="gd-chap" id="scan">
     <h2>4. Scan intelligent des pièces</h2>
-    <p>Le <span class="gd-chemin">Traitement › Centre de Scan</span> transforme une facture ou un reçu (photo ou PDF) en écriture proposée.</p>
+    <p>Le le bouton <strong>Scanner</strong> de la <span class="gd-chemin">Nouvelle saisie</span> (une pièce) et <span class="gd-chemin">Traitement › Imputation par lot</span> (plusieurs factures ; le règlement n'est généré que si la facture est payée) transforment une facture ou un reçu (photo ou PDF) en écriture proposée.</p>
     <ol>
         <li>Déposez une ou plusieurs pièces.</li>
         <li>L'outil lit la pièce (fournisseur, date, montants HT / TVA / TTC) et propose les comptes et le journal.</li>
         <li>Contrôlez chaque proposition, corrigez si besoin, puis validez : l'écriture rejoint la liste des écritures (ou le circuit d'approbation).</li>
     </ol>
     <p><strong>Analyse Comptable</strong> et <strong>Assistant Premium</strong> répondent à des questions sur vos comptes et aident à l'imputation.</p>
-    <div class="gd-attention"><strong>Important :</strong> une proposition automatique doit toujours être relue. L'historique des propositions et des corrections est consultable dans <span class="gd-chemin">Gouvernance › Audit de l'IA</span>.</div>
+    <div class="gd-attention"><strong>Important :</strong> une proposition automatique doit toujours être relue. L'historique des propositions et des corrections est consultable dans <span class="gd-chemin">Gouvernance › Contrôle &amp; audit › IA</span>.</div>
 </section>
 
 <section class="gd-chap" id="import-export">
@@ -139,7 +138,7 @@
             <tr><td>Copie d'écritures</td><td>Dupliquer des écritures récurrentes (loyers, abonnements…).</td></tr>
         </tbody>
     </table>
-    <div class="gd-attention">Les écritures d'un exercice clôturé ne peuvent plus être modifiées. Toute modification est tracée dans <span class="gd-chemin">Gouvernance › Traçabilité &amp; Activités</span>.</div>
+    <div class="gd-attention">Les écritures d'un exercice clôturé ne peuvent plus être modifiées. Toute modification est tracée dans <span class="gd-chemin">Gouvernance › Contrôle &amp; audit</span>.</div>
 </section>
 
 <section class="gd-chap" id="etats">
@@ -176,22 +175,18 @@
     <table>
         <thead><tr><th>Page</th><th>Utilité</th></tr></thead>
         <tbody>
-            <tr><td>Équipe &amp; Permissions</td><td>Inviter des collaborateurs et leur attribuer des habilitations page par page.</td></tr>
-            <tr><td>Modification Habilitation</td><td>Ajuster les droits d'un collaborateur existant.</td></tr>
-            <tr><td>Switch Comptabilité</td><td>Passer d'une société à l'autre pour les comptes multi-sociétés.</td></tr>
-            <tr><td>Traçabilité &amp; Activités</td><td>Journal de toutes les actions (qui, quoi, quand).</td></tr>
-            <tr><td>Audit de l'IA</td><td>Historique des propositions du scan et des corrections apportées.</td></tr>
-            <tr><td>Archive des suppressions</td><td>Éléments supprimés, consultables et restaurables.</td></tr>
+            <tr><td>Équipe &amp; accès</td><td>Une page à onglets : Équipe &amp; permissions (les membres et leurs droits), Modification habilitation (ajuster les droits d'un membre) et Créer un administrateur (principal ou secondaire, avec ses habilitations cochées directement).</td></tr>
+            <tr><td>Contrôle &amp; audit</td><td>Journal des actions lisible (qui, quoi, quand), audit de l'IA (coût, durée, taux de réussite et de précision, quota) et éléments supprimés restaurables.</td></tr>
+            <tr><td>Tâches &amp; validations</td><td>Mes tâches, tâches confiées à l'équipe et validation des écritures soumises à approbation.</td></tr>
             <tr><td>Annulation d'imports</td><td>Annuler en bloc un import d'écritures.</td></tr>
-            <tr><td>Contrôle d'Accès</td><td>Sessions et connexions des utilisateurs.</td></tr>
-            <tr><td>Tâches et Approbations</td><td>Assigner des tâches, suivre les tâches quotidiennes et valider les écritures soumises à approbation.</td></tr>
+            <tr><td>Contrôle d'accès</td><td>Activer, désactiver, suspendre ou révoquer l'accès d'un membre.</td></tr>
         </tbody>
     </table>
 </section>
 
 <section class="gd-chap" id="mon-espace">
     <h2>10. Mon Espace</h2>
-    <p><span class="gd-chemin">Mon Espace</span> regroupe ce qui concerne votre compte : vos sociétés et la création d'une nouvelle société, vos collaborateurs, la fusion et le déversement de données entre sociétés, vos informations personnelles (mot de passe) et la messagerie interne.</p>
+    <p><span class="gd-chemin">Mon Espace</span> regroupe ce qui concerne votre compte : vos sociétés et la création d'une nouvelle société, vos collaborateurs, le déversement de données entre sociétés, la corbeille (sociétés supprimées, restaurables pendant 30 jours), vos informations personnelles (mot de passe) et la messagerie interne.</p>
 </section>
 
 <section class="gd-chap" id="cloture">
