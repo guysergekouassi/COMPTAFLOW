@@ -850,8 +850,6 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
             ->name('regime');
         Route::get('/{regime}/pdf', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'pdf'])
             ->where('regime', 'sn|smt')->name('pdf');
-        Route::post('/{regime}/identification', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'identification'])
-            ->where('regime', 'sn|smt')->name('identification');
         Route::post('/{regime}/tft', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'tft'])
             ->where('regime', 'sn|smt')->name('tft');
         Route::post('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'deposer'])

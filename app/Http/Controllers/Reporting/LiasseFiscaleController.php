@@ -75,6 +75,7 @@ class LiasseFiscaleController extends Controller
             'd' => $d,
             'nf' => self::formateur(),
             'regime' => $regime,
+            'ia' => DossierLiasse::iaDisponible($entreprise->id),
         ]);
     }
 
@@ -216,15 +217,6 @@ class LiasseFiscaleController extends Controller
         }
 
         return response()->json(['texte' => $texte]);
-    }
-
-    /** Ancienne saisie d'identification : désormais partagée avec les paramètres de l'entreprise. */
-    public function identification(Request $request, string $regime, IdentificationEntreprise $identite)
-    {
-        [$entreprise] = $this->contexte();
-        $identite->enregistrer($entreprise, $request->only(array_keys(IdentificationEntreprise::CHAMPS + IdentificationEntreprise::LISTES)));
-
-        return redirect()->route('reporting.liasse.regime', $regime)->with('success', 'Identification enregistrée.');
     }
 
     /** Saisie d'une ligne FF…FQ du TFT (vide = retour au calcul). */

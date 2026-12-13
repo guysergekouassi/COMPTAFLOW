@@ -48,13 +48,14 @@
     .lq-sommaire .info { font-size: 11.5px; color: #475569; background: #fff; border-radius: 10px; padding: 10px 12px; margin-top: 12px; line-height: 1.5; }
 
     .lq-feuilles { padding: 22px 22px 60px; display: flex; flex-direction: column; align-items: center; gap: 26px; min-width: 0; }
-    .lq-bloc { width: 100%; max-width: 860px; }
+    .lq-bloc { width: 210mm; max-width: 100%; }
     .lq-bloc-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; color: #334155; font-weight: 700; }
     .lq-bloc-tete .num { background: #00602b; color: #fff; border-radius: 6px; padding: 2px 8px; font-size: 11px; }
     .lq-bloc-tete .num.saute { background: #94a3b8; }
     .lq-bloc-tete a { margin-left: auto; font-size: 12px; color: #00602b; text-decoration: none; }
     [id^=feuille-] { scroll-margin-top: 80px; }
-    .lq-bloc .lf-feuille { box-shadow: 0 10px 30px -12px rgba(15,23,42,.35); padding: 34px 38px 40px; min-height: 1180px; }
+    .lq-bloc .lf-feuille { box-shadow: 0 10px 30px -12px rgba(15,23,42,.35); }
+    .lq-defile { overflow-x: auto; }
     .lq-bloc.saute .lf-feuille { opacity: .45; }
     .lq-depot { background: #fff; border: 2px dashed #94a3b8; border-radius: 14px; padding: 34px 28px; text-align: center; color: #334155; }
     .lq-depot.survol { border-color: #00602b; background: #f0fdf4; }
@@ -64,8 +65,22 @@
     .lq-depot.plein { border-style: solid; border-color: #a7f3d0; background: #f0fdf4; text-align: left; display: flex; gap: 16px; align-items: center; }
     .lq-depot.plein .fic { font-weight: 800; color: #0f172a; }
     .lq-depot.plein .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-    .lq-ident { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
-    .lq-ident label { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; display: block; }
+    .lq-saisies { width: 210mm; max-width: 100%; background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15,23,42,.08); scroll-margin-top: 80px; }
+    .lq-saisies h2 { font-size: 16px !important; font-weight: 800 !important; margin: 0 0 2px !important; color: #0f172a; }
+    .lq-saisies-tete p { font-size: 12px; color: #64748b; margin: 0 0 10px; }
+    .lq-saisies details { border-top: 1px solid #eef2f7; padding: 8px 0; }
+    .lq-saisies summary { font-weight: 800; font-size: 13px; color: #00602b; cursor: pointer; padding: 4px 0; }
+    .lq-saisies label { font-size: 11.5px; font-weight: 700; color: #334155; margin: 6px 0 3px; display: block; }
+    .lq-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; }
+    .lq-tab { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 6px; }
+    .lq-tab th { font-size: 11px; color: #475569; font-weight: 700; padding: 3px 4px; text-align: left; }
+    .lq-tab td { padding: 2px 3px; }
+    .lq-sous { font-size: 12px; font-weight: 800; color: #1e3a8a; margin-top: 8px; }
+    .lq-com { margin: 8px 0; }
+    .lq-com-tete { display: flex; align-items: center; gap: 8px; }
+    .lq-com-tete label { margin: 0; flex: 1; }
+    .lq-com-tete .lq-btn { padding: 4px 10px; font-size: 11.5px; }
+    .lq-saisies-pied { display: flex; justify-content: flex-end; padding-top: 10px; border-top: 1px solid #eef2f7; }
 </style>
 
 <body>
@@ -101,11 +116,12 @@
                 </div>
 
                 @if(session('success'))<div class="alert alert-success m-3 mb-0">{{ session('success') }}</div>@endif
+                @if(session('info'))<div class="alert alert-info m-3 mb-0">{{ session('info') }}</div>@endif
                 @if($errors->any())<div class="alert alert-danger m-3 mb-0">{{ $errors->first() }}</div>@endif
 
                 <div class="lq-corps">
                     <nav class="lq-sommaire">
-                        <h3>Pages téléchargées</h3>
+                        <h3>Pages de la liasse</h3>
                         @foreach($d['pages'] as $p)
                             <a href="#feuille-{{ $p['code'] }}" class="{{ $p['inclus'] ? '' : 'saute' }}" data-cible="feuille-{{ $p['code'] }}">
                                 <span class="n">{{ $p['inclus'] ? ($p['numero_imprime'] ?? '•') : '—' }}</span>
@@ -120,6 +136,7 @@
                     </nav>
 
                     <main class="lq-feuilles lf-zone" id="lqZone">
+                        @include('reporting.liasse.saisies')
                         @foreach($d['pages'] as $p)
                             <section class="lq-bloc {{ $p['inclus'] ? '' : 'saute' }}" id="bloc-{{ $p['code'] }}">
                                 <div class="lq-bloc-tete">
@@ -164,7 +181,7 @@
                                         @endif
                                     </div>
                                 @else
-                                    @include('reporting.liasse.feuille', ['p' => $p])
+                                    <div class="lq-defile">@include('reporting.liasse.feuille', ['p' => $p])</div>
                                 @endif
                             </section>
                         @endforeach
@@ -177,31 +194,19 @@
 </div>
 
 <div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form class="modal-content" method="POST" action="{{ route('reporting.liasse.identification', $regime) }}" style="border:0;border-radius:16px;">
-            @csrf
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content" style="border:0;border-radius:16px;">
             <div class="modal-header border-0">
                 <div>
                     <h5 class="modal-title fw-bold mb-0">Identification de l'entité</h5>
-                    <small class="text-muted">Dénomination, adresse, NCC, RCCM et téléphone viennent de la fiche de l'entreprise. Complétez ici le reste, pour cet exercice.</small>
+                    <small class="text-muted">Mêmes informations que dans les paramètres de l'entreprise : une modification ici s'y retrouve, et inversement.</small>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="lq-ident">
-                    @foreach($champsIdent as $champ => $lib)
-                        <div>
-                            <label for="id_{{ $champ }}">{{ $lib }}</label>
-                            <input class="form-control form-control-sm" id="id_{{ $champ }}" name="{{ $champ }}" value="{{ $d['ident']['saisies'][$champ] ?? '' }}" placeholder="{{ $d['ident'][$champ] ?? '' }}">
-                        </div>
-                    @endforeach
-                </div>
+                @include('parametres.partials.identification_fiscale', ['company' => $d['entreprise']])
             </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
-                <button class="btn btn-success fw-bold" style="background:#00602b;border:0">Enregistrer</button>
-            </div>
-        </form>
+        </div>
     </div>
 </div>
 
@@ -246,6 +251,22 @@
         ['dragleave', 'drop'].forEach(function (ev) { f.addEventListener(ev, function (e) { e.preventDefault(); f.classList.remove('survol'); }); });
         f.addEventListener('drop', function (e) {
             if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; f.submit(); }
+        });
+    });
+
+    // Commentaires des notes : proposition (règles, ou IA si elle est active).
+    document.querySelectorAll('[data-proposer]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var cible = document.getElementById(btn.dataset.cible);
+            var fd = new FormData();
+            fd.append('note', btn.dataset.proposer); fd.append('source', btn.dataset.source);
+            fd.append('_token', '{{ csrf_token() }}');
+            btn.disabled = true;
+            fetch('{{ route('reporting.liasse.proposition', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+                .then(function (r) { if (!r.ok) throw r; return r.json(); })
+                .then(function (j) { cible.value = j.texte || ''; cible.focus(); })
+                .catch(function () { cible.style.outline = '2px solid #b91c1c'; })
+                .finally(function () { btn.disabled = false; });
         });
     });
 
