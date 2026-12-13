@@ -32,7 +32,6 @@ use App\Http\Controllers\FluxTresorerieController;
 use App\Http\Controllers\RapprochementBancaireController;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\TresorerieContro\TresorerieController;
-use App\Http\Controllers\compteController;
 // Contrôleurs Super Admin (l'import était correct, mais la duplication posait problème)
 use App\Http\Controllers\Super\SuperAdminSetupController;
 // use App\Http\Controllers\Super\SuperAdminCompanyController;
@@ -778,9 +777,6 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
 
 
 
-    // Route compte
-    Route::get('/comptes/creer', [compteController::class, 'index'])->name('creer_compte.index');
-    Route::post('/comptes/store', [compteController::class, 'store'])->name('creer_compte.store');
 
     // *****************ROUTE GESTION DU LETTRAGE
     Route::get('/comptabilite/lettrage', [App\Http\Controllers\Comptabilite\LettrageController::class, 'index'])->name('lettrage.index');
