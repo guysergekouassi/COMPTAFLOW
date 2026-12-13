@@ -364,7 +364,11 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
         ->name('ecriture.justificatif');
     Route::get('/ecritures/hub', [EcritureComptableController::class, 'journalHub'])->name('ecriture.hub');
     Route::get('/accounting_entry_list', [EcritureComptableController::class, 'list'])->name('accounting_entry_list');
-    Route::get('/ecritures/rejetees', [EcritureComptableController::class, 'rejectedList'])->name('ecriture.rejected');
+    // Écritures rejetées + brouillons : une seule page « À reprendre ».
+    Route::get('/ecritures/a-reprendre', [App\Http\Controllers\EcrituresAReprendreController::class, 'index'])
+        ->middleware('permission:ecriture.rejected,brouillons.index')
+        ->name('ecriture.a_reprendre');
+    Route::get('/ecritures/rejetees', fn () => redirect()->route('ecriture.a_reprendre', ['section' => 'rejetees']));
     Route::post('/ecritures/update-approval', [EcritureComptableController::class, 'updateFromApproval'])->name('ecriture.update_approval');
     Route::get('/ecritures/check-reference', [EcritureComptableController::class, 'checkReference'])->name('ecriture.check_reference');
     Route::get('/ecritures/soldes-journal', [EcritureComptableController::class, 'soldesJournal'])->name('ecriture.soldes_journal');
@@ -388,7 +392,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     });
 
     // Brouillons
-    Route::get('/brouillons', [App\Http\Controllers\BrouillonController::class, 'index'])->name('brouillons.index');
+    Route::get('/brouillons', fn (\Illuminate\Http\Request $request) => redirect()->route('ecriture.a_reprendre', array_filter(['section' => 'brouillons', 'success' => $request->query('success')])));
     Route::post('/api/brouillons', [App\Http\Controllers\BrouillonController::class, 'store'])->name('api.brouillons.store');
     Route::get('/api/brouillons/{batchId}', [App\Http\Controllers\BrouillonController::class, 'load'])->name('api.brouillons.load');
     Route::delete('/brouillons/{batchId}', [App\Http\Controllers\BrouillonController::class, 'destroy'])->name('brouillons.destroy');
