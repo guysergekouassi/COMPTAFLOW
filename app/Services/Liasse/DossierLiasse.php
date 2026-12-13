@@ -127,7 +127,7 @@ class DossierLiasse
             $l[] = self::p('SMT_BILAN', 'Bilan (page 1/1)', 'smt_bilan', ['BILAN ' . $sys, 'PAGE 1/1']);
             $l[] = self::p('SMT_ACTIF', 'Bilan — Actif (page 1/2)', 'smt_actif', ['BILAN ' . $sys, 'PAGE 1/2']);
             $l[] = self::p('SMT_PASSIF', 'Bilan — Passif (page 2/2)', 'smt_passif', ['BILAN ' . $sys, 'PAGE 2/2']);
-            $l[] = self::p('SMT_RESULTAT', 'Compte de résultat', 'smt_resultat', ['COMPTE DE RESULTAT', $sys]);
+            $l[] = self::p('SMT_RESULTAT', 'Compte de résultat', 'smt_resultat', ['COMPTE DE RESULTAT', $sys, 'PAGE 1/1']);
             $l[] = self::p('FICHE_R4', 'Fiche R4', 'fiche_r4', ['FICHE R4']);
             $l[] = self::p('NOTE_2', 'Note 2 — Informations obligatoires', 'note_2', ['NOTE 2', $sys], ['note' => '2']);
             $l[] = self::p('SMT_NOTE_7', 'Note 7 — Journal de trésorerie', 'smt_note_7', ['NOTE 7', $sys]);

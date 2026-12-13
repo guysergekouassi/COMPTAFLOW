@@ -57,11 +57,5 @@
             {!! $champ($vx, $y0 + 3 * $ls, $droite - $vx, $tiret($id['ntd'])) !!}
         </div>
     @endif
-    @if(in_array($p['vue'], ['smt_bilan', 'smt_actif', 'smt_passif', 'smt_resultat', 'smt_note_7'], true))
-        <div class="lf-abs lf-ancien" style="left:{{ $x - 0.8 }}mm; top:{{ ($g['titre'][0] ?? 40) - 0.5 }}mm; width:{{ $droite - $x + 1.6 }}mm; font-size:{{ $fs * 0.9 }}pt;">
-            @include('reporting.liasse.pages.' . $p['vue'], ['g' => $g])
-        </div>
-    @else
-        @include('reporting.liasse.pages.' . $p['vue'], ['g' => $g])
-    @endif
+    @include('reporting.liasse.pages.' . $p['vue'], ['g' => $g])
 </div>

@@ -484,6 +484,8 @@ class LiasseSyscohada
         $estTreso = fn ($n) => (bool) preg_match('/^5[234578]/', (string) $n);
         $journal = [];
         $totaux = array_fill_keys(['KA', 'KB', 'JA', 'JB', 'JC', 'JD', 'JE', 'JF'], 0.0);
+        // Colonnes de ventilation de la note 7 (journal de trésorerie du modèle DGI).
+        $ventilation = array_fill_keys(['ventes', 'autres_recettes', 'materiel', 'marchandises', 'matieres', 'loyers', 'salaires', 'impots', 'prelevements', 'autres_depenses'], 0.0);
 
         foreach ($lignes->groupBy('n_saisie') as $piece => $ls) {
             $first = $ls->first();
@@ -497,8 +499,16 @@ class LiasseSyscohada
                 $n = (string) $l->numero;
                 if ($montant > 0) {
                     $cat = (str_starts_with($n, '70') || str_starts_with($n, '41')) ? 'KA' : 'KB';
+                    $ventilation[$cat === 'KA' ? 'ventes' : 'autres_recettes'] += $montant;
                     $recette += $montant;
                 } elseif ($montant < 0) {
+                    $depense += -$montant;
+                    // Prélèvements de l'exploitant (compte 108) : sortie de trésorerie qui n'est pas une charge.
+                    if (str_starts_with($n, '108')) {
+                        $ventilation['prelevements'] += -$montant;
+
+                        continue;
+                    }
                     $cat = match (true) {
                         str_starts_with($n, '60') || str_starts_with($n, '40') || str_starts_with($n, '2') => 'JA',
                         str_starts_with($n, '622') => 'JB',
@@ -507,7 +517,12 @@ class LiasseSyscohada
                         str_starts_with($n, '67') => 'JE',
                         default => 'JF',
                     };
-                    $depense += -$montant;
+                    $col = match ($cat) {
+                        'JA' => str_starts_with($n, '2') ? 'materiel' : (str_starts_with($n, '601') ? 'marchandises' : 'matieres'),
+                        'JB' => 'loyers', 'JC' => 'salaires', 'JD' => 'impots',
+                        default => 'autres_depenses',
+                    };
+                    $ventilation[$col] += -$montant;
                 } else {
                     continue;
                 }
@@ -518,7 +533,7 @@ class LiasseSyscohada
             }
         }
 
-        return ['journal' => $journal, 'totaux' => $totaux];
+        return ['journal' => $journal, 'totaux' => $totaux, 'ventilation' => $ventilation];
     }
 
     public function smt(ExerciceComptable $ex, int $companyId, array $bilanN, ?array $bilanN1, ?array $balance = null, ?array $balanceN1 = null): array
@@ -585,6 +600,6 @@ class LiasseSyscohada
         ];
         $passif['HZ'] = ['TOTAL PASSIF', '', $gz];
 
-        return ['resultat' => $r, 'actif' => $actif, 'passif' => $passif, 'journal' => $j['journal'], 'totaux' => $t];
+        return ['resultat' => $r, 'actif' => $actif, 'passif' => $passif, 'journal' => $j['journal'], 'totaux' => $t, 'ventilation' => $j['ventilation']];
     }
 }
