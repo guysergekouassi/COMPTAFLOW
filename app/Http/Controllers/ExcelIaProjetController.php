@@ -15,19 +15,6 @@ class ExcelIaProjetController extends Controller
         $this->middleware('auth');
     }
 
-    public function index()
-    {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-
-        $projets = ExcelIaProjet::where('company_id', $companyId)
-            ->withCount('fichiers', 'analyses')
-            ->orderByDesc('updated_at')
-            ->get();
-
-        return view('excel_ia_projets', compact('projets'));
-    }
-
     public function store(Request $request)
     {
         $request->validate([

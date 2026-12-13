@@ -233,65 +233,23 @@ class EcritureComptableController extends Controller
 
         $comptesTresorerie = CompteTresorerie::with('category')->orderBy('name')->get();
 
-        return view('accounting.scan', compact('plansComptables', 'plansTiers', 'data', 'nextSaisieNumber', 'comptesTresorerie'));
-    }
+        // Journal : celui choisi en saisie, sinon le premier journal d'achats du dossier.
+        $codeJournaux = CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get(['id', 'code_journal', 'intitule', 'type']);
+        $journalParDefaut = $codeJournaux->firstWhere('id', (int) ($data['id_code'] ?? 0))?->id
+            ?? $codeJournaux->first(fn ($j) => stripos((string) $j->type, 'achat') !== false || str_starts_with(strtoupper($j->code_journal), 'AC'))?->id
+            ?? $codeJournaux->first()?->id;
 
-    public function bulkScanIndex(Request $request)
-    {
-        $user = Auth::user();
-        $activeCompanyId = session('current_company_id', $user->company_id);
+        // Analytique du dossier uniquement (le modèle n'a pas de cloisonnement automatique).
+        $sectionsAnalytiques = SectionAnalytique::where('sections_analytiques.company_id', $activeCompanyId)
+            ->join('axes_analytiques as a', 'a.id', '=', 'sections_analytiques.axe_id')
+            ->whereNull('a.deleted_at')
+            ->orderBy('a.code')->orderBy('sections_analytiques.code')
+            ->get(['sections_analytiques.id', 'sections_analytiques.code', 'sections_analytiques.libelle', 'a.libelle as axe']);
+        $comptesAnalytiques = app(\App\Services\Analytique\ComptesAnalytiques::class)->pourSociete((int) $activeCompanyId);
 
-        $plansComptables = PlanComptable::select('id', 'numero_de_compte', 'intitule')
-            ->where('company_id', $activeCompanyId)
-            ->orderBy('numero_de_compte')
-            ->get();
-
-        $plansTiers = PlanTiers::select('id', 'numero_de_tiers', 'intitule', 'compte_general')
-            ->where('company_id', $activeCompanyId)
-            ->with('compte')
-            ->get();
-
-        $codeJournaux = CodeJournal::where('company_id', $activeCompanyId)->get();
-
-        // ─────────────────────────────────────────────
-        // VERROU D'EXERCICE : le Centre de Scan doit lui aussi rester dans l'exercice
-        // sélectionné dans le contexte de session (même règle que scanIndex()).
-        // ─────────────────────────────────────────────
-        $exerciceContextId = session('current_exercice_id');
-        $exerciceActif = null;
-
-        if ($exerciceContextId) {
-            $exerciceActif = ExerciceComptable::where('id', $exerciceContextId)
-                ->where('company_id', $activeCompanyId)
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('is_active', 1)
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
-        }
-
-        $comptesTresorerie = CompteTresorerie::with('category')->orderBy('name')->get();
-        $axes = AxeAnalytique::where('company_id', $activeCompanyId)->with('sections')->get();
-
-        $nextSaisieNumber = NumerotationSaisie::utilisateur($activeCompanyId, $user);
-
-        return view('accounting.bulk_scan', compact(
-            'plansComptables',
-            'plansTiers',
-            'codeJournaux',
-            'exerciceActif',
-            'comptesTresorerie',
-            'nextSaisieNumber',
-            'axes'
+        return view('accounting.scan', compact(
+            'plansComptables', 'plansTiers', 'data', 'nextSaisieNumber', 'comptesTresorerie',
+            'codeJournaux', 'journalParDefaut', 'sectionsAnalytiques', 'comptesAnalytiques'
         ));
     }
 

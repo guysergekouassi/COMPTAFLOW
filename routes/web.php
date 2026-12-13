@@ -194,8 +194,17 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/test-vertex', [IaController::class, 'testVertexAiConnection'])->name('ia.test');
     
     // *** NOUVELLE INTERFACE AGENTS IA PREMIUM ***
-    Route::get('/admin/ia/chat', [App\Http\Controllers\AgentChatController::class, 'index'])->name('admin.ia.chat')->middleware('ia.active');
-    Route::post('/admin/ia/chat/send', [App\Http\Controllers\AgentChatController::class, 'sendMessage'])->name('admin.ia.chat.send')->middleware('ia.active');
+    Route::get('/admin/ia/chat', [App\Http\Controllers\AssistantIaController::class, 'index'])->name('admin.ia.chat')->middleware('ia.active');
+    // Conversations IA (une par expert) et propositions à valider par l'utilisateur
+    Route::prefix('ia')->name('ia.')->middleware('ia.active')->group(function () {
+        Route::get('/conversation', [App\Http\Controllers\AssistantIaController::class, 'conversation'])->name('conversation');
+        Route::get('/conversations', [App\Http\Controllers\AssistantIaController::class, 'liste'])->name('conversations');
+        Route::post('/messages', [App\Http\Controllers\AssistantIaController::class, 'envoyer'])->name('messages');
+        Route::delete('/conversations/{id}', [App\Http\Controllers\AssistantIaController::class, 'vider'])->name('conversations.vider');
+        Route::post('/propositions/{id}/valider', [App\Http\Controllers\AssistantIaController::class, 'valider'])->name('propositions.valider');
+        Route::post('/propositions/{id}/rejeter', [App\Http\Controllers\AssistantIaController::class, 'rejeter'])->name('propositions.rejeter');
+        Route::post('/corrections', [App\Http\Controllers\AssistantIaController::class, 'corrections'])->name('corrections');
+    });
     // Vidage du cache applicatif : réservé au Super Admin (tout utilisateur
     // connecté pouvait auparavant déclencher un config:clear + cache:clear).
     Route::get('/clear-config', function() {
@@ -207,16 +216,13 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     // *** ROUTES MODULE ANALYSE COMPTABLE IA (Multi-fichiers Excel/PDF/CSV + Chat + Projets) ***
     Route::prefix('excel-ia')->name('excel_ia.')->middleware('ia.active')->group(function () {
         Route::get('/', [\App\Http\Controllers\ExcelIaController::class, 'index'])->name('index');
-        Route::post('/analyser', [\App\Http\Controllers\ExcelIaController::class, 'analyser'])->name('analyser');
-        Route::post('/chat', [\App\Http\Controllers\ExcelIaController::class, 'chat'])->name('chat');
+        Route::get('/donnees', [\App\Http\Controllers\ExcelIaController::class, 'donnees'])->name('donnees');
         Route::post('/export-txt', [\App\Http\Controllers\ExcelIaController::class, 'exportTxt'])->name('export_txt');
-        Route::post('/injecter-bdd', [\App\Http\Controllers\ExcelIaController::class, 'injecterBdd'])->name('injecter_bdd');
-        Route::post('/injecter-et-telecharger', [\App\Http\Controllers\ExcelIaController::class, 'injecterEtTelecharger'])->name('injecter_et_telecharger');
-        Route::get('/historique', [\App\Http\Controllers\ExcelIaController::class, 'historique'])->name('historique');
+        Route::get('/historique', fn () => redirect()->route('excel_ia.index', ['onglet' => 'historique']))->name('historique');
         Route::get('/historique/{id}', [\App\Http\Controllers\ExcelIaController::class, 'historiqueShow'])->name('historique.show');
 
         // Projets
-        Route::get('/projets', [\App\Http\Controllers\ExcelIaProjetController::class, 'index'])->name('projets.index');
+        Route::get('/projets', fn () => redirect()->route('excel_ia.index', ['onglet' => 'projets']))->name('projets.index');
         Route::post('/projets', [\App\Http\Controllers\ExcelIaProjetController::class, 'store'])->name('projets.store');
         Route::get('/projets/{id}', [\App\Http\Controllers\ExcelIaProjetController::class, 'show'])->name('projets.show');
         Route::put('/projets/{id}', [\App\Http\Controllers\ExcelIaProjetController::class, 'update'])->name('projets.update');
@@ -406,7 +412,9 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::delete('/ecriture-delete-by-saisie/{n_saisie?}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete-by-saisie');
     Route::post('/ecriture', [EcritureComptableController::class, 'store'])->name('ecriture.store');
     Route::get('/ecriture-scan', [EcritureComptableController::class, 'scanIndex'])->name('ecriture.scan')->middleware('ia.active');
-    Route::get('/bulk-scan', [EcritureComptableController::class, 'bulkScanIndex'])->name('ecriture.bulk-scan')->middleware('ia.active');
+    Route::get('/bulk-scan', [App\Http\Controllers\ImputationLotController::class, 'index'])->name('ecriture.bulk-scan')->middleware('ia.active');
+    Route::post('/bulk-scan/preparer', [App\Http\Controllers\ImputationLotController::class, 'preparer'])->name('ecriture.bulk-scan.preparer')->middleware('ia.active');
+    Route::post('/bulk-scan/enregistrer', [App\Http\Controllers\ImputationLotController::class, 'enregistrer'])->name('ecriture.bulk-scan.enregistrer')->middleware('ia.active');
     // Route::post('/ecriture/store/multiple', [EcritureComptableController::class, 'storeMultiple'])->name('ecriture.store.multiple');
    Route::post('/ecritures-comptables/store', [EcritureComptableController::class, 'storeMultiple'])
      ->name('ecritures-comptables.store-multiple');

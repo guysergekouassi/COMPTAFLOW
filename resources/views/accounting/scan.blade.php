@@ -209,6 +209,11 @@
                                     <button id="btnApplyVAT" class="btn btn-primary btn-sm rounded-pivot px-3 d-none" onclick="window.applyVAT18()">
                                         <i class="bx bx-plus me-1"></i>APPLIQUER TVA 18%
                                     </button>
+                                    <select id="scanJournal" class="form-select form-select-sm" style="width:auto;min-width:170px" title="Journal de saisie">
+                                        @foreach($codeJournaux as $j)
+                                            <option value="{{ $j->id }}" data-code="{{ $j->code_journal }}" @selected($j->id == $journalParDefaut)>{{ $j->code_journal }} — {{ $j->intitule }}</option>
+                                        @endforeach
+                                    </select>
                                     <span class="badge bg-label-secondary px-3 py-2 rounded-pivot">N° Saisie: <span id="displayNSaisie" class="fw-bold text-primary">{{ $nextSaisieNumber }}</span></span>
                                     <button id="btnReset" class="btn btn-icon btn-outline-secondary btn-sm rounded-circle"><i class="bx bx-refresh"></i></button>
                                 </div>
@@ -368,7 +373,39 @@
         const TIERS_LIST = @json($plansTiers);
         const TREASURY_POST_LIST = @json($comptesTresorerie);
         const SAVE_ROUTE = "{{ route('api.ecriture.storeMultiple') }}";
-        const SECTIONS_ANALYTIQUES = @json(\App\Models\SectionAnalytique::with('axe')->get());
+        const SECTIONS_ANALYTIQUES = @json($sectionsAnalytiques);
+        const COMPTES_ANALYTIQUES = @json((object) $comptesAnalytiques);
+        const journalScan = () => document.getElementById('scanJournal')?.value || CONTEXT.id_code || '';
+
+        /** Compte « saisie analytique » : préremplit la ventilation avec sa règle. */
+        /** Mesure de qualité : lignes proposées par l'IA et lignes corrigées avant validation. */
+        window.signalerCorrectionsIa = (rows) => {
+            const proposees = rows.filter(tr => tr.dataset.origine).length;
+            if (!proposees) return;
+            const corrigees = rows.filter(tr => {
+                if (!tr.dataset.origine) return true;
+                const [acc, d, c, lib] = JSON.parse(tr.dataset.origine);
+                return acc !== String(tr.querySelector('.row-acc')?.value || '') || d !== (Number(tr.querySelector('.row-debit')?.value) || 0)
+                    || c !== (Number(tr.querySelector('.row-credit')?.value) || 0) || lib !== String(tr.querySelector('.row-lib')?.value || '');
+            }).length;
+            fetch('{{ route('ia.corrections') }}', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
+                body: JSON.stringify({ usage: 'scan', ia_log_id: window.IA_LOG_ID || null, lignes_proposees: proposees, lignes_corrigees: Math.min(corrigees, proposees) }) }).catch(() => {});
+        };
+
+        window.appliquerRegleAnalytique = (tr) => {
+            const accId = tr.querySelector('.row-acc')?.value;
+            const regle = accId ? COMPTES_ANALYTIQUES[accId] : undefined;
+            const badge = tr.querySelector('.ventilated-badge');
+            if (regle === undefined) return;
+            if (!regle.length) {
+                if (!badge) tr.querySelector('.row-lib')?.insertAdjacentHTML('afterend', '<span class="badge bg-label-warning ms-1 ventilated-badge">À ventiler</span>');
+                return;
+            }
+            const montant = Math.abs((parseFloat(tr.querySelector('.row-debit')?.value) || 0) - (parseFloat(tr.querySelector('.row-credit')?.value) || 0));
+            tr.dataset.ventilations = JSON.stringify(regle.map(r => ({ section_id: r.section_id, pourcentage: r.pourcentage, montant: (montant * r.pourcentage / 100).toFixed(2) })));
+            if (badge) badge.outerHTML = '<span class="badge bg-label-info ms-1 ventilated-badge"><i class="bx bx-pie-chart-alt me-1"></i>Ventilé</span>';
+            else tr.querySelector('.row-lib')?.insertAdjacentHTML('afterend', '<span class="badge bg-label-info ms-1 ventilated-badge"><i class="bx bx-pie-chart-alt me-1"></i>Ventilé</span>');
+        };
         let NEXT_SAISIE = "{{ $nextSaisieNumber }}";
         let currentRowForVentilation = null;
 
@@ -491,7 +528,7 @@
             let options = '<option value="" disabled selected>Sélectionner une section...</option>';
             const grouped = {};
             SECTIONS_ANALYTIQUES.forEach(s => {
-                const axeName = s.axe ? s.axe.nom : 'Autre';
+                const axeName = s.axe || 'Autre';
                 if (!grouped[axeName]) grouped[axeName] = [];
                 grouped[axeName].push(s);
             });
@@ -499,7 +536,7 @@
             for (const [axe, sections] of Object.entries(grouped)) {
                 options += `<optgroup label="${axe}">`;
                 sections.forEach(s => {
-                    options += `<option value="${s.id}" ${s.id == sectionId ? 'selected' : ''}>${s.code} - ${s.intitule}</option>`;
+                    options += `<option value="${s.id}" ${s.id == sectionId ? 'selected' : ''}>${s.code} - ${s.libelle}</option>`;
                 });
                 options += `</optgroup>`;
             }
@@ -702,79 +739,22 @@
                     h6.innerText = `ANALYSE EN COURS...\nPATIENTEZ ENVIRON ${countdown}s`;
 
                     const makeGeminiRequest = async (formData, retryCount = 0) => {
-                        const MAX_RETRIES = 5;
-                        const API_URL = '{{ route("ia.traiter") }}';
-
+                        let response, responseData;
                         try {
-                            const response = await fetch(API_URL, {
-                                method: 'POST',
-                                body: formData
-                            });
-
-                            const responseData = await response.json();
-
-                            // Un quota épuisé n'est pas une simple surcharge : ne pas relancer inutilement.
-                            if (response.status === 429 && responseData.error_type === 'api_quota') {
-                                throw new Error("SERVICE_SUPPORT");
-                            }
-
-                            // Gestion d'une limitation temporaire 429.
-                            if (response.status === 429) {
-                                if (retryCount < MAX_RETRIES) {
-                                    const baseWait = Math.pow(2, retryCount) * 2000;
-                                    const jitter = Math.random() * 1000;
-                                    let waitTime = Math.min(baseWait + jitter, 30000);
-                                    
-                                    for (let i = Math.ceil(waitTime/1000); i > 0; i--) {
-                                        h6.innerText = `QUOTA DÉPASSÉ (${retryCount+1}/${MAX_RETRIES}).\nRE-TENTATIVE DANS ${i}s...`;
-                                        await new Promise(r => setTimeout(r, 1000));
-                                    }
-                                    h6.innerText = "NOUVELLE TENTATIVE...";
-                                    return makeGeminiRequest(formData, retryCount + 1);
-                                } else {
-                                    throw new Error("Serveur Google saturé. Réessayez dans quelques minutes.");
-                                }
-                            }
-
-                            // Une clé invalide ou une configuration absente ne doit pas déclencher de tentatives inutiles.
-                            if (response.status === 503 && ['api_key', 'api_not_configured', 'api_provider'].includes(responseData.error_type)) {
-                                throw new Error("SERVICE_SUPPORT");
-                            }
-
-                            // Gestion de la surcharge 503 (service temporairement indisponible)
-                            if (response.status === 503) {
-                                if (retryCount < MAX_RETRIES) {
-                                    const waitTime = Math.pow(2, retryCount) * 3000;
-                                    for (let i = Math.ceil(waitTime/1000); i > 0; i--) {
-                                        h6.innerText = `SERVICE SURCHARGÉ - Ré-tentative dans ${i}s... (${retryCount+1}/${MAX_RETRIES})`;
-                                        await new Promise(r => setTimeout(r, 1000));
-                                    }
-                                    return makeGeminiRequest(formData, retryCount + 1);
-                                } else {
-                                    throw new Error("L'IA Gemini est temporairement surchargée. Réessayez dans quelques instants.");
-                                }
-                            }
-
-                            if (!response.ok) {
-                                if (['api_quota','api_key','api_not_configured','api_provider','api_transport_security','api_unavailable'].includes(responseData.error_type)) throw new Error("SERVICE_SUPPORT");
-                                const messages = {
-                                    document_unreadable: "Le document n'est pas suffisamment lisible. Importez une image plus nette ou le PDF original.",
-                                    not_invoice: "Le document transmis ne semble pas être une facture. Aucune écriture n'a été créée.",
-                                    exercise_mismatch: responseData.error || "Cette facture ne correspond pas à l'exercice sélectionné. Changez d'exercice puis recommencez.",
-                                    exercise_missing: responseData.error || "Sélectionnez un exercice comptable avant de lancer le scan."
-                                };
-                                throw new Error(messages[responseData.error_type] || "Le document n'a pas pu être analysé. Vérifiez le fichier et réessayez.");
-                            }
-
-                            return responseData;
+                            response = await fetch('{{ route("ia.traiter") }}', { method: 'POST', headers: { 'Accept': 'application/json' }, body: formData });
+                            responseData = await response.json();
                         } catch (e) {
-                            if (e.message === "SERVICE_SUPPORT" || e.message.includes('503') || e.message.includes('429') || e.message.toLowerCase().includes('quota') || e.message === 'Failed to fetch') {
-                                const supportError = new Error("Le service de traitement intelligent rencontre actuellement une difficulté. Nous vous prions de contacter le support technique DC-KNOWING pour obtenir de l'assistance. Nous sommes désolés pour ce désagrément.");
-                                supportError.isSupportError = true;
-                                throw supportError;
-                            }
-                            throw e;
+                            throw new Error("Le serveur est injoignable : vérifiez votre connexion internet puis réessayez.");
                         }
+                        // Saturation passagère du fournisseur : une nouvelle tentative après une courte pause.
+                        if (!response.ok && ['quota_fournisseur', 'fournisseur'].includes(responseData.error_type) && retryCount < 1) {
+                            for (let i = 5; i > 0; i--) { h6.innerText = `FOURNISSEUR OCCUPÉ\nNOUVELLE TENTATIVE DANS ${i}s`; await new Promise(r => setTimeout(r, 1000)); }
+                            return makeGeminiRequest(formData, retryCount + 1);
+                        }
+                        if (!response.ok || !responseData.success) {
+                            throw new Error(responseData.error || "Le document n'a pas pu être analysé. Vérifiez le fichier et réessayez.");
+                        }
+                        return responseData;
                     };
 
                     const formData = new FormData();
@@ -785,7 +765,10 @@
                         formData.append('facture', imageBlob, 'facture.jpg');
                     }
 
-                    const result = await makeGeminiRequest(formData);
+                    formData.append('journal_code', document.getElementById('scanJournal')?.selectedOptions[0]?.dataset.code || '');
+                    const reponseIa = await makeGeminiRequest(formData);
+                    const result = reponseIa.data;
+                    window.IA_LOG_ID = reponseIa.ia_log_id || null;
                     
                     // Une fois la requête terminée, on s'assure que l'intervalle est stoppé
                     clearInterval(countdownInterval);
@@ -814,7 +797,7 @@
 
                     renderTable(result);
                 } catch (e) {
-                    const contactHtml = e.isSupportError ? '<p class="mb-1"><a href="mailto:it.dcknowing@gmail.com">it.dcknowing@gmail.com</a></p><p><a href="https://wa.me/2250767131993" target="_blank" rel="noopener">Support WhatsApp : 07 67 13 19 93</a></p>' : '';
+                    const contactHtml = '';
                     if (window.Swal) await Swal.fire({icon:'warning',title:'Analyse non aboutie',html:'<div class="text-start"><p>'+e.message+'</p>'+contactHtml+'</div>',confirmButtonText:'Compris',confirmButtonColor:'#2456bd'});
                     else alert(e.message);
                     resetUI();
@@ -982,16 +965,20 @@
                         </td>
                         <td class="text-center">
                             <div class="d-flex gap-1 justify-content-center">
-                                ${accCode.startsWith('6') ? `<button class="btn btn-sm btn-icon text-primary" onclick="window.ouvrirVentilation(this)" title="Ventiler"><i class="bx bx-pie-chart-alt"></i></button>` : ''}
+                                ${(SECTIONS_ANALYTIQUES.length && (accCode.startsWith('6') || accCode.startsWith('7') || COMPTES_ANALYTIQUES[matchedAccId] !== undefined)) ? `<button class="btn btn-sm btn-icon text-primary" onclick="window.ouvrirVentilation(this)" title="Ventilation analytique"><i class="bx bx-pie-chart-alt"></i></button>` : ''}
                                 <button class="btn btn-sm btn-icon text-danger" onclick="this.closest('tr').remove(); window.updateTotals();" title="Supprimer"><i class="bx bx-trash"></i></button>
                             </div>
                         </td>
                     `;
+                    tr.dataset.origine = JSON.stringify([String(matchedAccId || ''), Number(debit) || 0, Number(credit) || 0, String(l.intitule || identifiedTierName || '')]);
                     entriesBody.appendChild(tr);
                     $(tr).find('.select2').select2({ theme: 'bootstrap4', width: '100%' }).on('change', window.updateTotals);
                     
                     // Specific logic for row-acc change to toggle row-poste-treso
+                    window.appliquerRegleAnalytique(tr);
                     $(tr).find('.row-acc').on('change', function() {
+                        delete tr.dataset.ventilations;
+                        window.appliquerRegleAnalytique(tr);
                         const code = $(this).find('option:selected').text().split(' ')[0];
                         const posteSelect = $(tr).find('.row-poste-treso');
                         if (code.startsWith('5')) {
@@ -1141,7 +1128,8 @@
                         debit: tr.querySelector('.row-debit').value,
                         credit: tr.querySelector('.row-credit').value,
                         exercices_comptables_id: CONTEXT.id_exercice,
-                        code_journal_id: CONTEXT.id_code,
+                        code_journal_id: journalScan(),
+                        plan_analytique: (tr.dataset.ventilations && JSON.parse(tr.dataset.ventilations).length) ? 1 : 0,
                         ventilations: tr.dataset.ventilations ? JSON.parse(tr.dataset.ventilations) : []
                     };
                 });
@@ -1160,6 +1148,7 @@
                     
                     const json = await res.json();
                     if (json.success) { 
+                        window.signalerCorrectionsIa(rows);
                         window.location.href = "{{ route('accounting_entry_list') }}?success=1"; 
                     } else {
                         throw new Error(json.error || json.message || "Erreur inconnue lors de l'enregistrement");
@@ -1197,7 +1186,7 @@
                         debit: tr.querySelector('.row-debit').value,
                         credit: tr.querySelector('.row-credit').value,
                         exercices_comptables_id: CONTEXT.id_exercice,
-                        code_journal_id: CONTEXT.id_code,
+                        code_journal_id: journalScan(),
                         source: 'scan',
                         ventilations: tr.dataset.ventilations ? JSON.parse(tr.dataset.ventilations) : []
                     };

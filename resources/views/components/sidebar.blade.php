@@ -670,7 +670,7 @@
                 @php $iaOff = empty($iaActive); @endphp
                 <a href="{{ route('ecriture.bulk-scan') }}" class="menu-link-new {{ request()->routeIs('ecriture.bulk-scan') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-copy"></i>
-                    <span>Centre de Scan</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
+                    <span>Imputation par lot</span>@if($iaOff)<i class="fa-solid fa-lock ia-off-cadenas"></i>@endif
                 </a>
                 <a href="{{ route('excel_ia.index') }}" class="menu-link-new {{ request()->routeIs('excel_ia.*') ? 'active' : '' }} {{ $iaOff ? 'ia-off' : '' }}" @if($iaOff) title="Abonnement supérieur requis" @endif>
                     <i class="fa-solid fa-robot text-primary"></i>

@@ -10,16 +10,38 @@ use App\Models\IaLog;
 use App\Models\PlanComptable;
 use App\Models\PlanTiers;
 use App\Models\Company;
-use App\Services\IA\ConfigurationIa;
 
 class IaController extends Controller
 {
-    private \App\Services\PythonAiService $pythonAiService;
 
     public function __construct()
     {
         $this->middleware('auth');
-        $this->pythonAiService = new \App\Services\PythonAiService();
+    }
+
+    public function dashboard(Request $request)
+    {
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+
+        $stats = [
+            'total' => IaLog::where('company_id', $companyId)->count(),
+            'success' => IaLog::where('company_id', $companyId)->where('status', 'success')->count(),
+            'error' => IaLog::where('company_id', $companyId)->where('status', 'error')->count(),
+            'corrected' => IaLog::where('company_id', $companyId)->where('status', 'corrected')->count(),
+            'avg_tokens' => IaLog::where('company_id', $companyId)
+                ->where('status', 'success')
+                ->selectRaw('AVG(prompt_tokens + response_tokens) as avg')
+                ->first()->avg ?? 0,
+        ];
+
+        $recentLogs = IaLog::where('company_id', $companyId)
+            ->with('user')
+            ->orderBy('created_at', 'desc')
+            ->limit(50)
+            ->get();
+
+        return view('admin.ia.dashboard', compact('stats', 'recentLogs'));
     }
 
     /**
@@ -77,75 +99,28 @@ class IaController extends Controller
             ]);
 
 
-            // 2. Récupération du contexte métier
+            // 2. Contexte métier et consignes (plateforme + entreprise) pour l'usage demandé
+            $usage = $request->input('usage') === 'scan_lot' ? 'scan_lot' : 'scan';
             $planComptableContext = $this->buildPlanComptableContext($companyId);
             $tiersContext = $this->buildTiersContext($companyId);
             $mappingsContext = $this->buildMappingsContext($companyId);
-            $companyName = Company::whereKey($companyId)->value('raison_sociale') ?: 'Mon Entreprise';
+            $journauxContext = $this->buildJournauxContext($companyId);
+            $companyName = Company::whereKey($companyId)->value('company_name') ?: 'Mon Entreprise';
+            $journalCode = (string) $request->input('journal_code', '');
+            $prompt = $this->buildPrompt($planComptableContext, $tiersContext, $mappingsContext, $journauxContext, $companyName, $journalCode, $usage);
+            $consignes = trim(app(\App\Services\IA\ConfigurationIa::class)->instructions($companyId, $usage));
 
-            \Illuminate\Support\Facades\Log::info("Contexte métier récupéré");
-
-
-            // 3. Construction du prompt enrichi (Master Prompt preservé)
-            $journalCode = $request->input('journal_code', 'AC'); // Défaut à AC si non fourni
-            $usage = $this->usageScan($request);
-            $consignes = ConfigurationIa::instructions((int) $companyId, $usage);
-            $prompt = $this->buildPrompt($planComptableContext, $tiersContext, $mappingsContext, $companyName, $journalCode, $consignes);
-
-            // 4. Appel de l'API Python via le Service
-            \Illuminate\Support\Facades\Log::info("Appel Python AI Service...");
-            $result = $this->pythonAiService->analyzeInvoice($image, $prompt);
-            
-            // Mesure de l'appel (durée, jetons, lignes proposées) pour l'audit et le quota.
-            $donnees = $result['data'] ?? [];
-            $lisible = $result['success'] && isset($result['data'])
-                && ($donnees['statut_lecture'] ?? null) !== 'illisible' && ($donnees['est_facture'] ?? true) !== false;
-            ConfigurationIa::consigner((int) $companyId, $user->id, $usage, ($result['mesure'] ?? []) + [
-                'succes' => $lisible,
-                'lignes_proposees' => $lisible && is_array($donnees['ecriture'] ?? null) ? count($donnees['ecriture']) : 0,
-                'erreur' => $lisible ? null : ($result['error'] ?? ($donnees['explication_rejet'] ?? $donnees['analyse'] ?? 'Document non exploitable')),
-                'image_hash' => $image_hash,
-                'image_nom' => $image->getClientOriginalName(),
-                'json_brut' => $result['success'] ? json_encode($donnees) : json_encode(['error_type' => $result['error_type'] ?? 'api_unavailable', 'message' => $result['error'] ?? null]),
-            ]);
-            $iaUsageId = ConfigurationIa::dernierIdConsigne();
-
-            if (!$result['success']) {
-                $errorMsg = $result['error'] ?? 'Le service IA n’a pas pu traiter le document.';
-                $errorType = $result['error_type'] ?? 'api_unavailable';
-
-                $httpStatus = (int) ($result['http_code'] ?? 502);
-                $httpStatus = in_array($httpStatus, [422, 429, 503], true) ? $httpStatus : 502;
-
-                $apiFailureTypes = ['api_quota', 'api_key', 'api_not_configured', 'api_provider', 'api_transport_security', 'api_unavailable'];
-                $publicError = in_array($errorType, $apiFailureTypes, true)
-                    ? "Le service de traitement intelligent rencontre actuellement une difficulté. Nous vous prions de contacter le support technique DC-KNOWING pour obtenir de l'assistance. Nous sommes désolés pour ce désagrément."
-                    : $errorMsg;
-
-                return response()->json([
-                    'success' => false,
-                    'error_type' => $errorType,
-                    'error' => $publicError,
-                    'support' => in_array($errorType, $apiFailureTypes, true) ? [
-                        'email' => 'it.dcknowing@gmail.com',
-                        'whatsapp' => 'https://wa.me/2250767131993',
-                        'phone_display' => '07 67 13 19 93',
-                    ] : null,
-                    'http_code' => $httpStatus,
-                ], $httpStatus);
+            // 3. Appel au modèle configuré pour l'entreprise (lecture directe du document)
+            try {
+                $extraction = app(\App\Services\IA\AgentComptable::class)->extraireJson(
+                    $companyId, $user, $usage, $consignes, $prompt,
+                    [['mime' => $mime_type, 'base64' => $image_data, 'nom' => $image->getClientOriginalName()]]
+                );
+            } catch (\App\Services\IA\ErreurIa $e) {
+                return response()->json($e->versTableau(), $e->statutHttp());
             }
-
-
-
-            if (!isset($result['data'])) {
-                \Illuminate\Support\Facades\Log::error('IA Result missing data key', ['result' => $result]);
-                return response()->json([
-                    'success' => false,
-                    'error' => "Données IA manquantes dans la réponse"
-                ], 500);
-            }
-
-            $data = $result['data'];
+            $data = $extraction['donnees'];
+            $iaLogId = $extraction['ia_log_id'] ?? null;
 
             if (($data['statut_lecture'] ?? null) === 'illisible') {
                 return response()->json([
@@ -211,8 +186,7 @@ class IaController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $data,
-                // À renvoyer à ia.usage.corrections lors de la validation (lignes modifiées).
-                'ia_usage_id' => $iaUsageId,
+                'ia_log_id' => $iaLogId,
             ]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -301,36 +275,6 @@ class IaController extends Controller
     }
 
     /**
-     * Lignes proposées par l'IA puis modifiées par le comptable avant validation
-     * (mesure du taux de précision). L'appel doit appartenir à l'entreprise courante.
-     */
-    public function enregistrerLignesCorrigees(Request $request, int $usage)
-    {
-        $data = $request->validate([
-            'lignes_corrigees' => 'required|integer|min:0|max:10000',
-            'lignes_proposees' => 'nullable|integer|min:0|max:10000',
-        ]);
-        $companyId = (int) ConfigurationIa::entrepriseCourante();
-
-        if (!ConfigurationIa::enregistrerCorrections($companyId, $usage, (int) $data['lignes_corrigees'], isset($data['lignes_proposees']) ? (int) $data['lignes_proposees'] : null)) {
-            return response()->json(['success' => false, 'error' => 'Analyse IA introuvable.'], 404);
-        }
-
-        return response()->json(['success' => true]);
-    }
-
-    /** scan_lot depuis le Centre de Scan (champ « usage » ou page d'origine), sinon scan. */
-    private function usageScan(Request $request): string
-    {
-        $usage = $request->input('usage');
-        if (in_array($usage, ['scan', 'scan_lot'], true)) {
-            return $usage;
-        }
-
-        return str_contains((string) $request->headers->get('referer'), '/bulk-scan') ? 'scan_lot' : 'scan';
-    }
-
-    /**
      * Construit le contexte du Plan Comptable pour le prompt.
      * Limite aux comptes de niveau 4+ pour éviter la surcharge.
      */
@@ -397,38 +341,58 @@ class IaController extends Controller
         return "ASSOCIATIONS APPRISES (priorité haute) :\n{$lines}";
     }
 
-    private function buildPrompt(string $planComptable, string $tiers, string $mappings, string $companyName, string $journalCode = 'AC', string $consignes = ''): string
+    private function buildJournauxContext(int $companyId): string
     {
-        // Consignes : défaut du code + globales + entreprise (ConfigurationIa).
-        $consignes = $consignes !== '' ? $consignes : ConfigurationIa::CONSIGNES_PAR_DEFAUT['scan'];
+        $journaux = \App\Models\CodeJournal::where('company_id', $companyId)->orderBy('code_journal')->get(['code_journal', 'intitule', 'type']);
+
+        return $journaux->isEmpty() ? '' : "JOURNAUX DU DOSSIER :\n" . $journaux->map(fn ($j) => "- {$j->code_journal} : {$j->intitule}" . ($j->type ? " ({$j->type})" : ''))->join("\n");
+    }
+
+    private function buildPrompt(string $planComptable, string $tiers, string $mappings, string $journaux, string $companyName, string $journalCode, string $usage): string
+    {
+        $journal = $journalCode !== ''
+            ? "Le journal de saisie choisi est \"{$journalCode}\" : ne le change pas."
+            : "Choisis le journal d'achats ou de ventes adapté parmi les journaux du dossier.";
 
         return <<<PROMPT
-Tu es un expert-comptable SYSCOHADA pour "$companyName".
-Analyse ce document (PDF/Image) avec une précision chirurgicale.
+Tu es un expert-comptable SYSCOHADA pour "{$companyName}". Analyse le document joint (facture, PDF ou image).
 
-$consignes
+RÈGLES :
+- Une ligne d'écriture par opération réelle du document, libellés littéraux.
+- Comptes : uniquement ceux du plan comptable du dossier ci-dessous ; la ligne fournisseur/client utilise le compte collectif (401…/411…) et le nom exact du tiers.
+- L'écriture doit être équilibrée (débit = crédit), TVA récupérable sur 445… le cas échéant.
+- {$journal}
+- PAIEMENT : regarde si la facture montre qu'elle est déjà payée (mention « payé », « acquitté », « réglé », ticket de caisse, cachet de paiement, mode de règlement espèces / chèque / virement / mobile money avec montant versé, reste à payer nul). Si oui, renseigne "paiement" avec "paye": true, le mode, la date et le montant ; sinon "paye": false. N'invente jamais un paiement.
+- Réponds UNIQUEMENT par un objet JSON, sans Markdown.
 
-CONSIGNES TECHNIQUES :
-5. JOURNAL À UTILISER : le journal de saisie sélectionné est "$journalCode". Ne change pas ce code.
-6. RÉPONDS UNIQUEMENT EN JSON PUR (PAS DE MARKDOWN).
+{$planComptable}
 
-Schema JSON attendu :
+{$tiers}
+
+{$journaux}
+
+{$mappings}
+
+SCHÉMA JSON ATTENDU :
 {
   "est_facture": true,
   "statut_lecture": "lisible",
-  "tiers": "Nom Exact",
+  "tiers": "Nom exact",
+  "type_tiers": "FOURNISSEUR",
   "date": "AAAA-MM-JJ",
   "reference": "FACT N° 000",
   "montant_ht": 0,
   "montant_tva": 0,
   "montant_ttc": 0,
   "devise": "XOF",
+  "journal": "code du journal",
   "ecriture": [
-    {"compte": "601100", "intitule": "Fact N°/libellé exact", "debit": 100, "credit": 0},
-    {"compte": "401100", "intitule": "Fact N°/nom du tiers", "debit": 0, "credit": 100}
+    {"compte": "601100", "intitule": "FACT N° 000/Libellé exact", "debit": 100, "credit": 0},
+    {"compte": "401100", "intitule": "FACT N° 000/Nom du tiers", "debit": 0, "credit": 100}
   ],
+  "paiement": {"paye": false, "mode": null, "date": null, "montant": 0, "preuve": "élément du document qui montre le paiement"},
   "confiance": 0.95,
-  "analyse": "..."
+  "analyse": "explication courte"
 }
 PROMPT;
     }
