@@ -212,7 +212,7 @@
                         </div>
                         <div class="col-md-4">
                             <label for="ofCible">Souscrite par</label>
-                            <select name="cible" id="ofCible" class="form-select">
+                            <select name="cible" id="ofCible" class="form-select no-search">
                                 @foreach(OffreAbonnement::CIBLES as $cle => $libelle)
                                     <option value="{{ $cle }}">{{ $libelle }}</option>
                                 @endforeach
@@ -276,7 +276,7 @@
                 <div class="modal-body">
                     <p class="text-muted mb-3" style="font-size:13px;" id="ofTypeTexte"></p>
                     <label for="ofTypePack">Nouveau type</label>
-                    <select name="pack" id="ofTypePack" class="form-select mb-3">
+                    <select name="pack" id="ofTypePack" class="form-select no-search mb-3">
                         <option value="cabinet">Multi-dossiers (Pack Cabinet) : création de sociétés et fusion</option>
                         <option value="entreprise">Mono-dossier (Pack Entreprise) : une seule comptabilité</option>
                     </select>

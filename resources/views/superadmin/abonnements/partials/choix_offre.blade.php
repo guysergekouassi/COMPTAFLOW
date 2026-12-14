@@ -13,7 +13,7 @@
     @param  Collection   $offres      facultatif : sinon, les offres actives sont chargées
 --}}
 @php
-    $cible = $cible ?? 'entreprise';
+    $cible = array_key_exists('cible', get_defined_vars()) ? $cible : 'entreprise';
     $prefixe = $prefixe ?? 'abo';
     $avecDate = $avecDate ?? true;
     $requis = $requis ?? true;
@@ -38,7 +38,7 @@
 <div class="ab-choix" id="{{ $prefixe }}-choix">
     <div class="mb-3">
         <label for="{{ $prefixe }}-offre" class="form-label">Offre d'abonnement @if($requis)<span class="text-danger">*</span>@endif</label>
-        <select name="offre_id" id="{{ $prefixe }}-offre" class="form-select" @if($requis) required @endif>
+        <select name="offre_id" id="{{ $prefixe }}-offre" class="form-select no-search" @if($requis) required @endif>
             @foreach($offres->groupBy('cible') as $groupe => $liste)
                 @if(!$cible)<optgroup label="{{ \App\Models\OffreAbonnement::CIBLES[$groupe] ?? $groupe }}">@endif
                 @foreach($liste as $offre)
