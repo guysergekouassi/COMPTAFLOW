@@ -110,7 +110,7 @@ class LiasseSyscohadaTest extends TestCase
         Storage::fake('local');
         $this->jeuDeDonnees();
 
-        foreach (['sn' => 'Actif = Passif', 'smt' => 'Système minimal de trésorerie'] as $regime => $texte) {
+        foreach (['sn' => 'Contrôles de cohérence', 'smt' => 'Système minimal de trésorerie'] as $regime => $texte) {
             $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse/' . $regime)
                 ->assertOk()->assertSee($texte, false)->assertSee('Navigation', false)->assertSee('id="lqCherche"', false);
         }

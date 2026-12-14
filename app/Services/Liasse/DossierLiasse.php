@@ -449,6 +449,7 @@ class DossierLiasse
         ];
         $d['r4'] = $this->ficheR4($regime, $imprimees, $dgiRetenus);
         $d['dgi'] = $this->notesDgi($regime, $dgiRetenus);
+        $d['controles'] = (new ControlesLiasse())->controler($d + ['mvt' => $mvt]);
 
         return $d;
     }

@@ -6,11 +6,9 @@
 
 @php
     $smt = $regime === 'smt';
-    $bz = $d['bilan']['actif']['BZ']['net'];
-    $dz = $d['bilan']['passif']['DZ']['net'];
     $resultat = $smt ? $d['smt']['resultat']['KZC'] : $d['cr']['XI']['montant'];
-    $totalBilan = $smt ? $d['smt']['actif']['GZ'][2] : $bz;
-    $equilibre = $smt ? true : round($bz - $dz) == 0;
+    $totalBilan = $smt ? $d['smt']['actif']['GZ'][2] : $d['bilan']['actif']['BZ']['net'];
+    $synthese = \App\Services\Liasse\ControlesLiasse::synthese($d['controles']);
     $inclus = collect($d['pages'])->where('inclus', true);
 @endphp
 
@@ -136,6 +134,27 @@
     .lf-case { cursor: pointer; }
     .lf-case:hover { background: #dbeafe !important; }
     .lf-choix { position: absolute; z-index: 20; font-size: 12px; }
+    .lq-chip-ctl { cursor: pointer; }
+    .lq-chip.av { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .lq-ctl { --bs-offcanvas-width: 560px; }
+    .lq-ctl-groupe { margin-bottom: 12px; }
+    .lq-ctl-groupe summary { font-weight: 800; font-size: 13px; padding: 6px 2px; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+    .lq-ctl-groupe summary span { margin-left: auto; background: #f1f5f9; border-radius: 10px; padding: 0 8px; font-size: 12px; }
+    .lq-ctl-groupe.ecart summary { color: #b91c1c; }
+    .lq-ctl-groupe.alerte summary { color: #b45309; }
+    .lq-ctl-groupe.info summary { color: #1d4ed8; }
+    .lq-ctl-groupe.ok summary { color: #047857; }
+    .lq-ctl-item { border: 1px solid #e2e8f0; border-left-width: 4px; border-radius: 8px; padding: 8px 10px; margin: 6px 0; font-size: 12.5px; color: #334155; }
+    .lq-ctl-item.ecart { border-left-color: #dc2626; }
+    .lq-ctl-item.alerte { border-left-color: #f59e0b; }
+    .lq-ctl-item.info { border-left-color: #3b82f6; }
+    .lq-ctl-item.ok { border-left-color: #10b981; padding: 5px 10px; }
+    .lq-ctl-item .t { font-weight: 700; color: #0f172a; }
+    .lq-ctl-item .chiffres { font-variant-numeric: tabular-nums; color: #475569; margin-top: 2px; }
+    .lq-ctl-item .ou, .lq-ctl-item .corr { margin-top: 3px; }
+    .lq-ctl-item .lq-btn { margin-top: 6px; padding: 3px 10px; font-size: 12px; display: inline-flex; }
+    .lf-ed.repere { animation: lqRepere 1.6s ease 2; }
+    @keyframes lqRepere { 50% { background: #fde047; box-shadow: inset 0 0 0 0.4mm #ca8a04; } }
     .lq-temoin { position: fixed; right: 24px; bottom: 22px; z-index: 1080; background: #065f46; color: #fff; font-size: 12.5px; font-weight: 700; padding: 7px 14px; border-radius: 10px; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
     .lq-temoin.visible { opacity: 1; transform: none; }
     .lq-temoin.erreur { background: #b91c1c; max-width: 420px; }
@@ -160,9 +179,14 @@
                     </div>
                     <span class="lq-chip">Total bilan : {{ $nf($totalBilan) ?: '0' }}</span>
                     <span class="lq-chip {{ $resultat >= 0 ? 'ok' : 'ko' }}">Résultat : {{ $nf($resultat) ?: '0' }}</span>
-                    @unless($smt)
-                        <span class="lq-chip {{ $equilibre ? 'ok' : 'ko' }}">{{ $equilibre ? 'Actif = Passif' : 'Écart actif/passif : ' . $nf($bz - $dz) }}</span>
-                    @endunless
+                    <button type="button" class="lq-chip lq-chip-ctl {{ $synthese['ecart'] ? 'ko' : ($synthese['alerte'] ? 'av' : 'ok') }}" data-bs-toggle="offcanvas" data-bs-target="#lqControles" id="lqChipControles">
+                        <i class="fas fa-list-check"></i> Contrôles :
+                        @if($synthese['ecart'] || $synthese['alerte'])
+                            {{ $synthese['ecart'] ? $synthese['ecart'] . ' écart' . ($synthese['ecart'] > 1 ? 's' : '') : '' }}{{ $synthese['ecart'] && $synthese['alerte'] ? ', ' : '' }}{{ $synthese['alerte'] ? $synthese['alerte'] . ' à vérifier' : '' }}
+                        @else
+                            tout est cohérent
+                        @endif
+                    </button>
                     <div class="lq-droite">
                         <div class="lq-seg" id="lqMode">
                             <button type="button" data-mode="couleur" class="on">Couleur</button>
@@ -274,6 +298,7 @@
 </div>
 
 @include('reporting.liasse.saisies')
+@include('reporting.liasse.controles')
 <div class="lq-temoin" id="lqTemoin" role="status" aria-live="polite"></div>
 
 <div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
@@ -336,6 +361,24 @@
         if (memo !== null) { zone.scrollTop = parseInt(memo, 10); sessionStorage.removeItem('lq_defile_{{ $regime }}'); }
         else if (location.hash.indexOf('#feuille-') === 0) { montrer(document.getElementById(location.hash.slice(1).replace('feuille-', 'bloc-'))); }
     } catch (e) {}
+    // Contrôles de cohérence : après la page, la zone à renseigner reçoit le curseur.
+    var champVise = null;
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-focus-champ]');
+        champVise = a ? { champ: a.getAttribute('data-focus-champ'), bloc: a.getAttribute('href').replace('#feuille-', 'bloc-') } : null;
+    }, true);
+    var voletCtl = document.getElementById('lqControles');
+    if (voletCtl) voletCtl.addEventListener('hidden.bs.offcanvas', function () {
+        if (!champVise) return;
+        var sel = '.lf-ed[data-champ="' + champVise.champ + '"]', bloc = document.getElementById(champVise.bloc);
+        var el = (bloc && bloc.querySelector(sel)) || document.querySelector(sel);
+        champVise = null;
+        if (!el) return;
+        montrer(el, true);
+        el.classList.add('repere');
+        setTimeout(function () { el.classList.remove('repere'); }, 3400);
+        setTimeout(function () { el.focus(); }, 60);
+    });
     function recharger() { try { sessionStorage.setItem('lq_defile_{{ $regime }}', zone.scrollTop); } catch (e) {} location.reload(); }
 
     // Volet de navigation : page en cours de lecture.
