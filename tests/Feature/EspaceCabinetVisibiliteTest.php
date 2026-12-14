@@ -120,7 +120,7 @@ class EspaceCabinetVisibiliteTest extends TestCase
         $compteId = DB::table('plan_comptables')->insertGetId([
             'numero_de_compte' => '411' . random_int(100, 999),
             'intitule' => 'Clients',
-            'adding_strategy' => 'manual',
+            'adding_strategy' => 'manuel',
             'user_id' => $responsable->id,
             'company_id' => $company->id,
             'created_at' => now(),

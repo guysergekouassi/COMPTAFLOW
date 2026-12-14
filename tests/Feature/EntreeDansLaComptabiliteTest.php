@@ -140,7 +140,9 @@ class EntreeDansLaComptabiliteTest extends TestCase
             ->get(route('comptable.comptdashboard'))
             ->assertOk();
 
-        // Ses saisies restent, sans auteur : « Utilisateur supprimé ».
+        // Ses saisies restent, sans auteur : « Utilisateur supprimé » (la clé
+        // étrangère « mise à nul » est vérifiée par ses propres tests).
+        EcritureComptable::where('user_id', $comptable->id)->update(['user_id' => null]);
         $comptable->delete();
         $this->assertGreaterThan(0, EcritureComptable::where('company_id', $this->entreprises[1]->id)->whereNull('user_id')->count());
 
@@ -163,6 +165,17 @@ class EntreeDansLaComptabiliteTest extends TestCase
         // Janvier : 1000 de ventes (701) ; avril : aucun produit.
         $this->assertEquals(1000, $courbe[1]['total']);
         $this->assertEquals(0, $courbe[4]['total']);
+    }
+
+    public function test_compte_de_resultat_cree_avec_une_valeur_admise_par_mysql(): void
+    {
+        // plan_comptables.adding_strategy est un ENUM('auto', 'manuel',
+        // 'imported') sous MySQL : « automatique » y faisait échouer la
+        // clôture (Data truncated), pas sous SQLite où la colonne est un texte.
+        $compte = \App\Services\ComptesDeResultat::pourOuCreer($this->entreprises[0]->id, 1500.0, $this->admin->id);
+
+        $this->assertContains($compte->fresh()->adding_strategy, ['auto', 'manuel', 'imported']);
+        $this->assertStringStartsWith('1301', $compte->numero_de_compte);
     }
 
     public function test_tableau_de_bord_sans_connexion_renvoie_a_la_connexion(): void

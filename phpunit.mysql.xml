@@ -25,6 +25,22 @@
         </testsuite>
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
+            <!-- Écartés ici : ils montent leur propre schéma (base SQLite
+                 en mémoire vide) ou suppriment tables et colonnes pour
+                 simuler une base non migrée ; sous MySQL ces ordres valident
+                 d'office la transaction du test. Ils tournent avec phpunit.xml. -->
+            <exclude>tests/Feature/AffectationCabinetSelflowTest.php</exclude>
+            <exclude>tests/Feature/BaseNonMigreeTest.php</exclude>
+            <exclude>tests/Feature/DeversementReferentielTest.php</exclude>
+            <exclude>tests/Feature/DossierMultiApplicationsTest.php</exclude>
+            <exclude>tests/Feature/ErreursServeurTest.php</exclude>
+            <exclude>tests/Feature/ExerciceALOuvertureTest.php</exclude>
+            <exclude>tests/Feature/IntegrationBearerSecurityTest.php</exclude>
+            <exclude>tests/Feature/IntegrationRegistryMigrationTest.php</exclude>
+            <exclude>tests/Feature/LiaisonCleParEntrepriseTest.php</exclude>
+            <exclude>tests/Feature/MigrationCleDeLiaisonTest.php</exclude>
+            <exclude>tests/Feature/NumerotationSaisieTest.php</exclude>
+            <exclude>tests/Feature/SuppressionTraceeTest.php</exclude>
         </testsuite>
     </testsuites>
     <source>
