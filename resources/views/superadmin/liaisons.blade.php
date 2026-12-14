@@ -2,14 +2,29 @@
 <html lang="fr" class="layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
 
 @include('components.head')
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
 <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif !important; background-color: #f8fafc; color: #1e293b; }
-    .glass-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); }
-    .stat-badge { padding: 4px 12px; border-radius: 20px; font-weight: 700; font-size: 11px; }
-    .badge-active { background: #dcfce7; color: #166534; }
-    .badge-inactive { background: #f1f5f9; color: #64748b; }
+    .lsf { --b:#1e40af; --b2:#2563eb; --bl:#eff4ff; --line:#e5eaf2; --mut:#64748b; --ink:#0f172a; }
+    .glass-card { background:#fff; border:1px solid var(--line, #e5eaf2); border-radius:16px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .stat-badge { display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; font-weight:700; font-size:11px; white-space:nowrap; }
+    .badge-active { background:#ecfdf5; color:#047857; }
+    .badge-inactive { background:#f1f5f9; color:#64748b; }
+    .lsf-top { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:18px; }
+    .content-wrapper .lsf-top > * { width:auto !important; max-width:none !important; }
+    .lsf-top p { flex:1 1 320px; margin:0; color:#64748b; font-size:13.5px; }
+    .lsf-btn { border:0; border-radius:10px; padding:8px 14px; font-weight:700; font-size:12.5px; display:inline-flex; align-items:center; gap:7px; text-decoration:none; white-space:nowrap; cursor:pointer; }
+    .lsf-btn.pri { background:#2563eb; color:#fff; } .lsf-btn.pri:hover { background:#1e40af; color:#fff; }
+    .lsf-btn.sec { background:#fff; color:#1e293b; border:1px solid #e5eaf2; } .lsf-btn.sec:hover { background:#f8fafc; color:#1e293b; }
+    .lsf-btn.dan { background:#fff; color:#b91c1c; border:1px solid #fecaca; } .lsf-btn.dan:hover { background:#fef2f2; }
+    .lsf-btn.sm { padding:6px 11px; font-size:12px; border-radius:8px; }
+    .lsf-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+    @media (max-width:1000px) { .lsf-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .lsf-kpi { background:#fff; border:1px solid #e5eaf2; border-radius:16px; padding:16px 18px; display:flex; align-items:center; gap:14px; }
+    .content-wrapper .lsf-kpi > * { width:auto !important; }
+    .lsf-kpi .ic { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:#eff4ff; color:#1e40af; font-size:17px; flex:0 0 42px; }
+    .lsf-kpi .v { font-size:22px; font-weight:800; color:#0f172a; line-height:1.1; }
+    .lsf-kpi .l { font-size:11.5px; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:.05em; }
+    .lsf-id { display:inline-block; font:700 11.5px ui-monospace,monospace; border-radius:7px; padding:2px 8px; background:#eff4ff; color:#1e40af; }
+    #corpsLiaisons td { font-size:13px; }
 </style>
 
 <body>
@@ -21,7 +36,7 @@
                 @include('components.header', ['page_title' => 'Liaisons COMPTAFLOW ↔ SELFLOW'])
 
                 <div class="content-wrapper">
-                    <div class="container-xxl flex-grow-1 container-p-y">
+                    <div class="container-xxl flex-grow-1 container-p-y lsf">
 
                     {{-- Alertes --}}
                     @if(session('success'))
@@ -37,23 +52,11 @@
                         </div>
                     @endif
 
-                    {{-- Header Banner --}}
-                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
-                        <div>
-                            <h3 class="fw-bold mb-1"><i class="fa-solid fa-link text-primary me-2"></i> Tableau croisé des liaisons</h3>
-                            <p class="text-muted mb-0">Supervision des connexions et création d'entreprises bidirectionnelle.</p>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-primary rounded-xl px-4 py-2 font-semibold" data-bs-toggle="modal" data-bs-target="#modalLierManuellement">
-                                <i class="fa-solid fa-plug me-2"></i> Lier manuellement
-                            </button>
-                            <button type="button" class="btn btn-primary rounded-xl px-4 py-2 font-semibold" data-bs-toggle="modal" data-bs-target="#modalCreerSurSelflow">
-                                <i class="fa-solid fa-paper-plane me-2"></i> Créer sur SELFLOW
-                            </button>
-                            <button type="button" class="btn btn-success rounded-xl px-4 py-2 font-semibold text-white" data-bs-toggle="modal" data-bs-target="#modalCreerDepuisSelflow">
-                                <i class="fa-solid fa-plus-circle me-2"></i> Créer depuis SELFLOW
-                            </button>
-                        </div>
+                    <div class="lsf-top">
+                        <p>Liaisons historiques entre les dossiers COMPTAFLOW et les entreprises SELFLOW, par clé de dossier générée par COMPTAFLOW. Les autres applications se relient dans « Applications &amp; liaisons ».</p>
+                        <button type="button" class="lsf-btn sec" data-bs-toggle="modal" data-bs-target="#modalLierManuellement"><i class="fa-solid fa-plug"></i> Lier manuellement</button>
+                        <button type="button" class="lsf-btn sec" data-bs-toggle="modal" data-bs-target="#modalCreerDepuisSelflow"><i class="fa-solid fa-plus"></i> Créer depuis SELFLOW</button>
+                        <button type="button" class="lsf-btn pri" data-bs-toggle="modal" data-bs-target="#modalCreerSurSelflow"><i class="fa-solid fa-paper-plane"></i> Créer sur SELFLOW</button>
                     </div>
 
                     @php
@@ -62,59 +65,11 @@
                         $unlinkedComps = $totalComps - $linkedComps;
                     @endphp
 
-                    <!-- KPIs Grid (4 Colonnes) -->
-                    <div class="kpi-grid mb-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
-                        <div class="glass-card p-4 border-l-4 border-l-primary">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Entreprises</p>
-                                    <h3 class="text-2xl font-black text-slate-800 mb-0">{{ $totalComps }}</h3>
-                                </div>
-                                <div class="p-3 bg-blue-50 text-primary rounded-2xl">
-                                    <i class="fa-solid fa-building text-lg"></i>
-                                </div>
-                            </div>
-                            <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">COMPTAFLOW</p>
-                        </div>
-
-                        <div class="glass-card p-4 border-l-4 border-l-success">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Liaisons Actives</p>
-                                    <h3 class="text-2xl font-black text-slate-800 mb-0">{{ $linkedComps }}</h3>
-                                </div>
-                                <div class="p-3 bg-green-50 text-success rounded-2xl">
-                                    <i class="fa-solid fa-link text-lg"></i>
-                                </div>
-                            </div>
-                            <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">Connectées à SELFLOW</p>
-                        </div>
-
-                        <div class="glass-card p-4 border-l-4 border-l-warning">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Non Liées</p>
-                                    <h3 class="text-2xl font-black text-slate-800 mb-0">{{ $unlinkedComps }}</h3>
-                                </div>
-                                <div class="p-3 bg-amber-50 text-amber-600 rounded-2xl">
-                                    <i class="fa-solid fa-unlink text-lg"></i>
-                                </div>
-                            </div>
-                            <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">En attente de synchro</p>
-                        </div>
-
-                        <div class="glass-card p-4 border-l-4 border-l-indigo">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Taux de Liaison</p>
-                                    <h3 class="text-2xl font-black text-slate-800 mb-0">{{ $totalComps > 0 ? round(($linkedComps / $totalComps) * 100) : 0 }}%</h3>
-                                </div>
-                                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-2xl">
-                                    <i class="fa-solid fa-chart-line text-lg"></i>
-                                </div>
-                            </div>
-                            <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">Synchro globale</p>
-                        </div>
+                    <div class="lsf-kpis">
+                        <div class="lsf-kpi"><span class="ic"><i class="fa-solid fa-building"></i></span><div><div class="v">{{ $totalComps }}</div><div class="l">Dossiers COMPTAFLOW</div></div></div>
+                        <div class="lsf-kpi"><span class="ic" style="background:#ecfdf5;color:#047857"><i class="fa-solid fa-link"></i></span><div><div class="v">{{ $linkedComps }}</div><div class="l">Liés à SELFLOW</div></div></div>
+                        <div class="lsf-kpi"><span class="ic" style="background:#fff7ed;color:#c2410c"><i class="fa-solid fa-link-slash"></i></span><div><div class="v">{{ $unlinkedComps }}</div><div class="l">Non liés</div></div></div>
+                        <div class="lsf-kpi"><span class="ic"><i class="fa-solid fa-chart-line"></i></span><div><div class="v">{{ $totalComps > 0 ? round(($linkedComps / $totalComps) * 100) : 0 }}%</div><div class="l">Taux de liaison</div></div></div>
                     </div>
 
                     {{-- Table Card avec Filtres Colonnes --}}
@@ -155,10 +110,10 @@
                                                 <div class="text-xs text-muted">{{ $comp->juridique_form ?? 'SARL' }} · {{ $comp->email_adresse }}</div>
                                                 @if($comp->rccm) <div class="text-[10px] text-slate-400 font-mono">RCCM: {{ $comp->rccm }}</div> @endif
                                             </td>
-                                            <td><span class="badge bg-blue-100 text-blue-700 font-mono font-bold">#{{ $comp->id }}</span></td>
+                                            <td><span class="lsf-id">#{{ $comp->id }}</span></td>
                                             <td>
                                                 @if($isLinked)
-                                                    <span class="badge bg-indigo-100 text-indigo-700 font-mono font-bold">#{{ $comp->selflow_company_id }}</span>
+                                                    <span class="lsf-id">#{{ $comp->selflow_company_id }}</span>
                                                 @else
                                                     <span class="text-muted">—</span>
                                                 @endif
@@ -175,14 +130,14 @@
                                             </td>
                                             <td class="pe-6 text-end">
                                                 @if($isLinked)
-                                                    <form method="POST" action="{{ route('superadmin.liaisons.destroy', $comp->id) }}" class="d-inline" onsubmit="return confirm('Délier cette entreprise ?')">
+                                                    <form method="POST" action="{{ route('superadmin.liaisons.destroy', $comp->id) }}" class="d-inline" data-confirmer="Délier {{ $comp->company_name }} de SELFLOW ? La clé de dossier sera révoquée.">
                                                         @csrf @method('DELETE')
-                                                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-lg" title="Supprimer la liaison">
+                                                        <button type="submit" class="lsf-btn dan sm" title="Supprimer la liaison">
                                                             <i class="fa-solid fa-unlink"></i> Délier
                                                         </button>
                                                     </form>
                                                 @else
-                                                    <button type="button" class="btn btn-primary btn-sm rounded-lg" onclick="ouvrirCreerSurSelflow({{ $comp->id }})">
+                                                    <button type="button" class="lsf-btn sec sm" onclick="ouvrirCreerSurSelflow({{ $comp->id }})">
                                                         <i class="fa-solid fa-paper-plane me-1"></i> Créer sur Selflow
                                                     </button>
                                                 @endif
@@ -352,7 +307,7 @@
                     </div>
                     <div class="modal-footer border-t border-slate-100 px-6 py-3">
                         <button type="button" class="btn btn-light rounded-xl" data-bs-dismiss="modal">Annuler</button>
-                        <button type="submit" class="btn btn-success text-white rounded-xl px-4"><i class="fa-solid fa-rocket me-2"></i> Créer et Lier sur COMPTAFLOW</button>
+                        <button type="submit" class="btn btn-primary rounded-xl px-4"><i class="fa-solid fa-rocket me-2"></i> Créer et Lier sur COMPTAFLOW</button>
                     </div>
                 </form>
             </div>
@@ -402,7 +357,34 @@
         </div>
     </div>
 
+    {{-- Confirmation centrée --}}
+    <div class="modal fade" id="lsfConfirmer" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-2xl border-0">
+            <div class="modal-body text-center p-4">
+                <div class="mx-auto mb-3 d-grid" style="width:44px;height:44px;border-radius:12px;place-items:center;background:#fef2f2;color:#b91c1c"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <h5 class="fw-bold mb-2">Confirmer</h5>
+                <p class="text-muted mb-4" id="lsfConfirmerTexte"></p>
+                <div class="d-flex gap-2 justify-content-center"><button type="button" class="lsf-btn sec" data-bs-dismiss="modal">Annuler</button><button type="button" class="lsf-btn pri" id="lsfConfirmerOk">Confirmer</button></div>
+            </div>
+        </div></div>
+    </div>
+
     <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        let aEnvoyer = null;
+        document.querySelectorAll('form[data-confirmer]').forEach(function (f) {
+            f.addEventListener('submit', function (e) {
+                if (f.dataset.confirme === '1' || !window.bootstrap) return;
+                e.preventDefault(); aEnvoyer = f;
+                document.getElementById('lsfConfirmerTexte').textContent = f.dataset.confirmer;
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('lsfConfirmer')).show();
+            });
+        });
+        document.getElementById('lsfConfirmerOk').addEventListener('click', function () {
+            if (aEnvoyer) { aEnvoyer.dataset.confirme = '1'; aEnvoyer.requestSubmit ? aEnvoyer.requestSubmit() : aEnvoyer.submit(); }
+        });
+    });
+
     function ouvrirCreerSurSelflow(cptfId) {
         const sel = document.getElementById('select-cptf-sur-sf');
         sel.value = cptfId;
