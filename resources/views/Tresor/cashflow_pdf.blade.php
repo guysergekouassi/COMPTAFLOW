@@ -123,6 +123,9 @@
         .detail-amount {
             width: 80px; /* Largeur fixe pour Débit/Crédit */
         }
+        .non-affecte-line { background-color: #fef3c7; color: #92400e; font-weight: bold; }
+        .non-affecte-note { text-align: left !important; font-size: 0.85em; color: #92400e; font-style: italic; }
+        .non-affecte-note a { color: #1d4ed8; }
         .company-name {
             font-size: 16px;
             font-weight: bold;
@@ -136,7 +139,7 @@
 </head>
 <body>
     <div class="header">
-        <!-- <div class="company-name">{{ $companyName ?? 'Compagnie non spécifiée' }}</div> -->
+        @if(!empty($companyName))<div class="company-name">{{ $companyName }}</div>@endif
         <h1>PLAN DE TRÉSORERIE - FLUX MENSUELS</h1>
         <div class="period">Période du {{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} au {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</div>
     </div>
@@ -373,13 +376,51 @@
                 <td>{{ $financingTotals['grandNet'] ?? '—' }}</td>
             </tr>
 
+            {{-- Mouvements de trésorerie (classe 5) sans poste : ligne « Non affecté ». --}}
+            @isset($nonAffecte)
+            <tr class="group-header">
+                <td colspan="{{ $totalColumns }}">Mouvements de trésorerie sans poste</td>
+            </tr>
+            <tr class="flow-line">
+                <td class="description-column" style="padding-left: 20px;">Encaissements non affectés</td>
+                @foreach($nonAffecte['encaissements'] as $value)
+                    <td>{{ $value }}</td>
+                @endforeach
+                <td>{{ $nonAffecte['total_encaissements'] }}</td>
+            </tr>
+            <tr class="flow-line">
+                <td class="description-column" style="padding-left: 20px;">Décaissements non affectés</td>
+                @foreach($nonAffecte['decaissements'] as $value)
+                    <td>{{ $value }}</td>
+                @endforeach
+                <td>{{ $nonAffecte['total_decaissements'] }}</td>
+            </tr>
+            <tr class="non-affecte-line">
+                <td class="description-column">Non affecté</td>
+                @foreach($nonAffecte['net'] as $value)
+                    <td>{{ $value }}</td>
+                @endforeach
+                <td>{{ $nonAffecte['total_net'] }}</td>
+            </tr>
+            <tr>
+                <td class="non-affecte-note" colspan="{{ $totalColumns }}">
+                    @if($nonAffecte['nombre'] > 0)
+                        {{ $nonAffecte['nombre'] }} ligne(s) de trésorerie sans poste sur la période.
+                        Pour leur affecter un poste : <a href="{{ $nonAffecte['url'] }}">{{ $nonAffecte['url'] }}</a>
+                    @else
+                        Toutes les lignes de trésorerie de la période ont un poste.
+                    @endif
+                </td>
+            </tr>
+            @endisset
+
 
         </tbody>
     </table>
     <table class="table-flux">
     <tbody>
         <tr class="grand-total-line" style="background-color: #0d6efd; color: white;">
-            <td class="description-column">VARIATION NETTE DE TRÉSORERIE (1+2+3)</td>
+            <td class="description-column">VARIATION NETTE DE TRÉSORERIE (1+2+3{{ isset($nonAffecte) ? ' + non affecté' : '' }})</td>
             @foreach($periods as $key => $period)
                 <td>{{ $formattedVariationGlobale[$key] }}</td>
             @endforeach
