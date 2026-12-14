@@ -545,6 +545,9 @@
     </div>
 </div>
 
+{{-- Abonnement : essai gratuit ou échéance proche (côté entreprise et cabinet) --}}
+@include('abonnements.partials.bandeau')
+
 @if(auth()->check() && auth()->user()->isSuperAdmin() && !session('switched_company_id') && !session('is_super_admin_bypassing'))
 {{-- Espace Super Admin : le titre n'est montré qu'une fois. Beaucoup de pages
      répètent dans leur contenu le titre déjà affiché ici (« Gouvernance / Switch

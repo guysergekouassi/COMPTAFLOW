@@ -6,7 +6,8 @@ use App\Services\Abonnements\GestionAbonnements;
 use Illuminate\Console\Command;
 
 /**
- * Passe à « échu » les abonnements dont l'échéance est dépassée.
+ * Passe à « échu » les abonnements dont l'échéance est dépassée, et prévient
+ * les clients dont l'échéance approche (notification interne et courriel).
  *
  * Le blocage lui-même est immédiat (le middleware lit la date à chaque
  * requête) ; cette tâche tient le statut à jour pour les listes et les
@@ -28,6 +29,9 @@ class VerifierEcheancesAbonnements extends Command
 
         $nombre = $abonnements->marquerLesEchus();
         $this->info($nombre . ' abonnement(s) passé(s) à échu.');
+
+        $avis = $abonnements->avertirEcheancesProches();
+        $this->info($avis . ' client(s) prévenu(s) d\'une échéance proche (J-15, J-7, J-3, J-1).');
 
         return self::SUCCESS;
     }

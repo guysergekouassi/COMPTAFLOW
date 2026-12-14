@@ -53,10 +53,29 @@ class GestionAbonnements
         return self::$disponible;
     }
 
+    private static ?bool $essaiEnPlace = null;
+
+    /** La colonne `essai` (migration 2026_12_14) est-elle en place ? */
+    public static function essaiEnPlace(): bool
+    {
+        return self::$essaiEnPlace ??= self::disponible() && Schema::hasColumn('abonnements', 'essai');
+    }
+
     /** Pour les tests, qui jouent les migrations après le premier appel. */
     public static function oublierLeSchema(): void
     {
         self::$disponible = null;
+        self::$essaiEnPlace = null;
+    }
+
+    private function avis(): AvisAbonnement
+    {
+        return app(AvisAbonnement::class);
+    }
+
+    private static function fcfa($montant): string
+    {
+        return number_format((float) $montant, 0, ',', ' ') . ' F';
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -122,7 +141,7 @@ class GestionAbonnements
         $periodicite = $this->periodicite($data['periodicite'] ?? null);
         $debut = $this->dateDebut($data['date_debut'] ?? $data['date_debut_abonnement'] ?? null);
 
-        return DB::transaction(function () use ($type, $titulaireId, $offre, $periodicite, $debut, $data) {
+        $abonnement = DB::transaction(function () use ($type, $titulaireId, $offre, $periodicite, $debut, $data) {
             $colonne = $type === Abonnement::TITULAIRE_CABINET ? 'cabinet_id' : 'company_id';
 
             $abonnement = Abonnement::where('titulaire_type', $type)->where($colonne, $titulaireId)->lockForUpdate()->first();
@@ -148,13 +167,109 @@ class GestionAbonnements
                 'bloque_le' => null,
                 'bloque_par' => null,
                 'notes' => $data['notes'] ?? $abonnement->notes,
-            ])->save();
+            ] + (self::essaiEnPlace() ? ['essai' => null] : []))->save();
 
             $this->enregistrerPeriode($abonnement, $offre, 'abonnement', $periodicite, $mois, $debut, $echeance, $data['reference'] ?? null);
             $this->alignerLePack($abonnement);
 
             return $abonnement->fresh(['offre']);
         });
+
+        $this->avis()->informer($abonnement, 'Abonnement activé : offre ' . $offre->nom,
+            'Votre abonnement ComptaFlow est actif : offre « ' . $offre->nom . ' », paiement '
+            . mb_strtolower(Abonnement::PERIODICITES[$periodicite]) . ' (' . self::fcfa($offre->montantPour($periodicite)) . '), du '
+            . $debut->format('d/m/Y') . ' au ' . $abonnement->date_echeance->format('d/m/Y') . '.', 'success');
+
+        return $abonnement;
+    }
+
+    /**
+     * Basculer un titulaire vers une offre (bascule groupée de la page
+     * Abonnements) : un compte en essai ou sans abonnement est activé ; un
+     * abonné change d'offre, avec une nouvelle période à partir de la date
+     * de début choisie.
+     */
+    public function basculer(string $type, int $titulaireId, OffreAbonnement $offre, array $data): Abonnement
+    {
+        $this->verifierCible($type, $offre);
+        $colonne = $type === Abonnement::TITULAIRE_CABINET ? 'cabinet_id' : 'company_id';
+        $existant = Abonnement::where('titulaire_type', $type)->where($colonne, $titulaireId)->first();
+
+        if (!$existant || $existant->periodes()->doesntExist()) {
+            return $this->activer($type, $titulaireId, $offre, $data);
+        }
+
+        $periodicite = $this->periodicite($data['periodicite'] ?? $existant->periodicite);
+        $debut = $this->dateDebut($data['date_debut'] ?? null);
+        $mois = $offre->moisPour($periodicite);
+        $echeance = $debut->copy()->addMonthsNoOverflow($mois)->subDay();
+        $ancienne = $existant->libelleOffre();
+
+        $abonnement = DB::transaction(function () use ($existant, $offre, $periodicite, $debut, $mois, $echeance, $data) {
+            $existant->fill([
+                'offre_id' => $offre->id,
+                'periodicite' => $periodicite,
+                'prix_mensuel' => $offre->prix_mensuel,
+                'date_echeance' => $echeance->toDateString(),
+                'statut' => 'actif',
+                'bloque_manuellement' => false,
+                'motif_blocage' => null,
+                'bloque_le' => null,
+                'bloque_par' => null,
+            ] + (self::essaiEnPlace() ? ['essai' => null] : []))->save();
+
+            $this->enregistrerPeriode($existant, $offre, 'reabonnement', $periodicite, $mois, $debut, $echeance, $data['reference'] ?? null);
+            $this->alignerLePack($existant);
+
+            return $existant->fresh(['offre']);
+        });
+
+        $this->avis()->informer($abonnement, 'Changement d\'offre : ' . $offre->nom,
+            'Votre abonnement passe de « ' . $ancienne . ' » à « ' . $offre->nom . ' », paiement '
+            . mb_strtolower(Abonnement::PERIODICITES[$periodicite]) . ' (' . self::fcfa($offre->montantPour($periodicite)) . '), du '
+            . $debut->format('d/m/Y') . ' au ' . $echeance->format('d/m/Y') . '.', 'info');
+
+        return $abonnement;
+    }
+
+    /** Essai gratuit de 7 jours (inscription depuis la page publique). */
+    public function demarrerEssai(string $type, int $titulaireId, int $jours = Abonnement::DUREE_ESSAI_JOURS): ?Abonnement
+    {
+        if (!self::essaiEnPlace()) {
+            return null;
+        }
+        $colonne = $type === Abonnement::TITULAIRE_CABINET ? 'cabinet_id' : 'company_id';
+        if (Abonnement::where('titulaire_type', $type)->where($colonne, $titulaireId)->exists()) {
+            return null;
+        }
+
+        return Abonnement::create([
+            'titulaire_type' => $type,
+            $colonne => $titulaireId,
+            'offre_id' => null,
+            'periodicite' => Abonnement::MENSUEL,
+            'essai' => Abonnement::ESSAI_7_JOURS,
+            'prix_mensuel' => 0,
+            'date_debut' => now()->toDateString(),
+            'date_echeance' => now()->addDays($jours - 1)->toDateString(),
+            'statut' => 'actif',
+            'notes' => 'Essai gratuit de ' . $jours . ' jours ouvert à l\'inscription.',
+        ]);
+    }
+
+    /** Essai gratuit à durée indéterminée (comptes existants sans abonnement). */
+    public function mettreEnEssaiIndetermine(string $type, int $titulaireId): ?Abonnement
+    {
+        if (!self::essaiEnPlace()) {
+            return null;
+        }
+        $colonne = $type === Abonnement::TITULAIRE_CABINET ? 'cabinet_id' : 'company_id';
+
+        return Abonnement::firstOrCreate(
+            ['titulaire_type' => $type, $colonne => $titulaireId],
+            ['offre_id' => null, 'periodicite' => Abonnement::MENSUEL, 'essai' => Abonnement::ESSAI_INDETERMINE,
+             'prix_mensuel' => 0, 'date_debut' => now()->toDateString(), 'date_echeance' => null, 'statut' => 'actif']
+        );
     }
 
     /**
@@ -163,12 +278,20 @@ class GestionAbonnements
      */
     public function renouveler(Abonnement $abonnement, array $data): Abonnement
     {
+        // Un essai (sans période réglée) se convertit : c'est une activation.
+        if ($abonnement->periodes()->doesntExist()) {
+            $type = $abonnement->titulaire_type;
+            $offre = $this->offreValide($data['offre_id'] ?? null, $type);
+
+            return $this->activer($type, (int) ($abonnement->cabinet_id ?: $abonnement->company_id), $offre, $data);
+        }
+
         $offre = isset($data['offre_id']) && $data['offre_id']
             ? $this->offreValide($data['offre_id'], $abonnement->titulaire_type)
             : ($abonnement->offre ?? throw ValidationException::withMessages(['offre_id' => "Choisissez l'offre."]));
         $periodicite = $this->periodicite($data['periodicite'] ?? $abonnement->periodicite);
 
-        return DB::transaction(function () use ($abonnement, $offre, $periodicite, $data) {
+        $resultat = DB::transaction(function () use ($abonnement, $offre, $periodicite, $data) {
             $abonnement = Abonnement::whereKey($abonnement->id)->lockForUpdate()->firstOrFail();
 
             // En cours et non bloqué : réabonnement, la période suit l'échéance.
@@ -197,8 +320,18 @@ class GestionAbonnements
             $this->enregistrerPeriode($abonnement, $offre, $nature, $periodicite, $mois, $debut, $echeance, $data['reference'] ?? null);
             $this->alignerLePack($abonnement);
 
-            return $abonnement->fresh(['offre']);
+            return [$abonnement->fresh(['offre']), $nature, $debut];
         });
+        [$abonnement, $nature, $debut] = $resultat;
+
+        $this->avis()->informer($abonnement,
+            ($nature === 'reactivation' ? 'Abonnement réactivé' : 'Réabonnement enregistré') . ' : offre ' . $offre->nom,
+            ($nature === 'reactivation' ? 'Votre accès est rouvert. ' : 'Votre abonnement est prolongé. ')
+            . 'Offre « ' . $offre->nom . ' », paiement ' . mb_strtolower(Abonnement::PERIODICITES[$periodicite])
+            . ' (' . self::fcfa($offre->montantPour($periodicite)) . '), du ' . $debut->format('d/m/Y')
+            . ' au ' . $abonnement->date_echeance->format('d/m/Y') . '.', 'success');
+
+        return $abonnement;
     }
 
     public function bloquer(Abonnement $abonnement, string $motif): Abonnement
@@ -209,6 +342,10 @@ class GestionAbonnements
             'bloque_le' => now(),
             'bloque_par' => Auth::id(),
         ])->save();
+
+        $this->avis()->informer($abonnement, 'Accès suspendu',
+            'L\'accès à ComptaFlow ' . ($abonnement->estCabinet() ? 'de votre cabinet et de tous ses dossiers ' : '')
+            . 'est suspendu. Motif : ' . $abonnement->motif_blocage . '. Contactez DC-KNOWING pour le rétablir.', 'error');
 
         return $abonnement;
     }
@@ -224,7 +361,64 @@ class GestionAbonnements
             'statut' => $abonnement->estEchu() ? 'echu' : 'actif',
         ])->save();
 
+        $this->avis()->informer($abonnement, 'Blocage levé',
+            $abonnement->estEchu()
+                ? 'Le blocage manuel est levé, mais votre abonnement est arrivé à échéance : renouvelez-le pour rouvrir l\'accès.'
+                : 'Le blocage de votre abonnement est levé : l\'accès à ComptaFlow est rouvert.', $abonnement->estEchu() ? 'warning' : 'success');
+
         return $abonnement;
+    }
+
+    /** Seuils de l'avertissement d'échéance (jours restants). */
+    public const SEUILS_AVIS = [15, 7, 3, 1];
+
+    /**
+     * Tâche planifiée : prévenir les clients dont l'échéance tombe dans 15,
+     * 7, 3 ou 1 jour(s). Un seul avis par seuil (la tâche passe chaque jour).
+     */
+    public function avertirEcheancesProches(): int
+    {
+        if (!self::disponible()) {
+            return 0;
+        }
+
+        $n = 0;
+        $aujourdhui = now()->startOfDay();
+        foreach (Abonnement::with('offre')->where('bloque_manuellement', false)->whereNotNull('date_echeance')->get() as $a) {
+            $jours = (int) $aujourdhui->diffInDays($a->date_echeance->copy()->startOfDay(), false);
+            if (!in_array($jours, self::SEUILS_AVIS, true)) {
+                continue;
+            }
+            $essai = $a->essai === Abonnement::ESSAI_7_JOURS;
+            $this->avis()->informer($a,
+                ($essai ? 'Fin de l\'essai gratuit' : 'Échéance proche') . ' : ' . $jours . ' jour' . ($jours > 1 ? 's' : '') . ' restant' . ($jours > 1 ? 's' : ''),
+                ($essai
+                    ? 'Votre essai gratuit se termine le ' . $a->date_echeance->format('d/m/Y') . '. Choisissez une offre pour continuer à travailler sans interruption.'
+                    : 'Votre abonnement (' . $a->libelleOffre() . ') arrive à échéance le ' . $a->date_echeance->format('d/m/Y')
+                        . '. Renouvelez-le auprès de DC-KNOWING pour éviter la coupure de l\'accès.'),
+                $jours <= 3 ? 'error' : 'warning');
+            $n++;
+        }
+
+        return $n;
+    }
+
+    /** Prévenir les abonnés d'une offre dont le prix vient de changer. */
+    public function avertirChangementDePrix(OffreAbonnement $offre, float $ancienPrix): int
+    {
+        if (!self::disponible() || round($ancienPrix, 2) === round((float) $offre->prix_mensuel, 2)) {
+            return 0;
+        }
+        $n = 0;
+        foreach (Abonnement::where('offre_id', $offre->id)->get() as $a) {
+            $this->avis()->informer($a, 'Nouveau tarif de l\'offre ' . $offre->nom,
+                'Le prix de l\'offre « ' . $offre->nom . ' » passe de ' . self::fcfa($ancienPrix) . ' à '
+                . self::fcfa($offre->prix_mensuel) . ' par mois (' . self::fcfa($offre->prix_annuel) . ' par an). '
+                . 'Il s\'appliquera à votre prochain réabonnement ; la période en cours ne change pas.', 'info');
+            $n++;
+        }
+
+        return $n;
     }
 
     /** Tâche planifiée : passer à « échu » les abonnements dont l'échéance est dépassée. */
@@ -329,6 +523,23 @@ class GestionAbonnements
             ? trim($gerant->name . ' ' . $gerant->last_name) . ($gerant->email_adresse ? ' · ' . $gerant->email_adresse : '')
             : null;
 
+        // Essai gratuit de 7 jours terminé : on invite à choisir une offre.
+        if ($abonnement->essai === Abonnement::ESSAI_7_JOURS && !$manuel) {
+            return [
+                'titre' => 'Essai gratuit terminé — choisissez une offre',
+                'message' => 'Votre essai gratuit de ' . Abonnement::DUREE_ESSAI_JOURS . ' jours'
+                    . ($echeance ? ' s\'est terminé le ' . $echeance : ' est terminé') . '. Vos données sont conservées : '
+                    . 'choisissez une offre ComptaFlow et contactez DC-KNOWING pour l\'activer.'
+                    . ($cas === 'cabinet_client' ? ' Votre cabinet ' . $nomCabinet . ' s\'en charge pour votre dossier.' : ''),
+                'contact_titre' => $cas === 'cabinet_client' ? 'Votre interlocuteur' : 'Contactez DC-KNOWING',
+                'contact' => $cas === 'cabinet_client' ? $nomCabinet . ($contactCabinet ? ' — ' . $contactCabinet : '') : self::CONTACT_DC_KNOWING,
+                'echeance' => $echeance,
+                'motif' => null,
+                'autres_dossiers' => $cas !== 'cabinet_membre',
+                'voir_offres' => true,
+            ];
+        }
+
         return match ($cas) {
             'cabinet_client' => [
                 'titre' => 'Abonnement échu — contactez votre cabinet',
@@ -368,6 +579,69 @@ class GestionAbonnements
         };
     }
 
+    /** À partir de combien de jours restants le bandeau d'échéance s'affiche. */
+    public const JOURS_BANDEAU = 15;
+
+    /**
+     * Bandeau d'information affiché en haut des pages du client : essai
+     * gratuit, ou échéance proche (15 jours ; plus visible à 7 et à 3 jours).
+     * null : rien à afficher.
+     *
+     * @return array{niveau: string, texte: string, jours: ?int, fermable: bool}|null
+     */
+    public function bandeau(?User $user, ?Company $company, bool $espaceCabinet = false): ?array
+    {
+        if (!$user || $user->isSuperAdmin() || session()->has('original_super_admin_id') || !self::disponible()) {
+            return null;
+        }
+
+        $abonnement = null;
+        $cabinet = null;
+        if ($espaceCabinet || !$company) {
+            $cabinet = $user->cabinetGere ?? $user->cabinets()->orderBy('cabinets.id')->first();
+            $abonnement = $cabinet
+                ? Abonnement::with('offre')->where('titulaire_type', Abonnement::TITULAIRE_CABINET)->where('cabinet_id', $cabinet->id)->first()
+                : null;
+        } else {
+            $abonnement = $this->abonnementDe($company);
+            $cabinet = $company->cabinet_id ? Cabinet::find($company->cabinet_id) : null;
+        }
+        if (!$abonnement || $this->estCoupe($abonnement)) {
+            return null;
+        }
+
+        $qui = $abonnement->estCabinet() ? 'Le cabinet ' . ($cabinet->nom ?? '') . ' est' : 'Vous êtes';
+
+        if ($abonnement->estEssaiIndetermine()) {
+            return [
+                'niveau' => 'essai',
+                'texte' => $abonnement->estCabinet()
+                    ? $qui . ' actuellement sur un plan gratuit à durée indéterminée (essai gratuit).'
+                    : 'Vous êtes actuellement sur un plan gratuit à durée indéterminée (essai gratuit).',
+                'jours' => null,
+                'fermable' => true,
+            ];
+        }
+
+        $jours = $abonnement->joursRestants();
+        if ($jours === null || $jours > self::JOURS_BANDEAU) {
+            return null;
+        }
+        $niveau = $jours <= 3 ? 'urgent' : ($jours <= 7 ? 'alerte' : 'info');
+        $quand = $jours === 0 ? 'aujourd\'hui' : 'dans ' . $jours . ' jour' . ($jours > 1 ? 's' : '') . ' (le ' . $abonnement->date_echeance->format('d/m/Y') . ')';
+        $contact = $abonnement->estCabinet() && $company && !$espaceCabinet && !($cabinet && ($cabinet->estGerant($user)
+                || DB::table('cabinet_user')->where('cabinet_id', $cabinet->id)->where('user_id', $user->id)->exists()))
+            ? 'contactez votre cabinet'
+            : 'contactez DC-KNOWING';
+
+        $texte = $abonnement->essai === Abonnement::ESSAI_7_JOURS
+            ? 'Essai gratuit : il se termine ' . $quand . '. Choisissez une offre pour continuer sans interruption (' . $contact . ').'
+            : 'Votre abonnement' . ($abonnement->estCabinet() ? ' du cabinet' : '') . ' (' . $abonnement->libelleOffre() . ') arrive à échéance '
+                . $quand . '. Pour éviter la coupure de l\'accès, ' . $contact . '.';
+
+        return ['niveau' => $niveau, 'texte' => $texte, 'jours' => $jours, 'fermable' => $niveau === 'info'];
+    }
+
     public const CONTACT_DC_KNOWING = 'Support DC-KNOWING · it.dcknowing@gmail.com';
 
     // ─────────────────────────────────────────────────────────────────────
@@ -381,6 +655,7 @@ class GestionAbonnements
             'sous_30_jours' => 0, 'echus_bloques' => 0,
             'attendu_reabonnements' => 0.0, 'attendu_abonnements' => 0.0, 'attendu_reactivations' => 0.0,
             'encaisse_abonnements' => 0.0, 'encaisse_reabonnements' => 0.0,
+            'essais_indetermines' => 0, 'essais_7_jours' => 0,
         ];
         if (!self::disponible()) {
             return $vide;
@@ -402,6 +677,11 @@ class GestionAbonnements
                 if ($a->date_echeance && $a->date_echeance->gte($aujourdhui->copy()->subMonths(3))) {
                     $k['attendu_reactivations'] += $a->montantRenouvellement();
                 }
+                continue;
+            }
+
+            if ($a->estEssai()) {
+                $k[$a->estEssaiIndetermine() ? 'essais_indetermines' : 'essais_7_jours']++;
                 continue;
             }
 

@@ -32,6 +32,9 @@ p{color:#60718d;line-height:1.7;margin:0 auto 14px;max-width:500px}
     <span>{{ $blocage['contact'] }}</span>
 </div>
 <div class="abe-actions">
+    @if(!empty($blocage['voir_offres']) && Route::has('landing.pricing'))
+        <a href="{{ route('landing.pricing') }}">Voir les offres</a>
+    @endif
     @auth
         @if(($blocage['autres_dossiers'] ?? false) && Route::has('accountant.space') && auth()->user()->aAccesMonEspace() && !request()->routeIs('accountant.space*'))
             <a href="{{ route('accountant.space') }}" class="sec">Mes autres dossiers</a>

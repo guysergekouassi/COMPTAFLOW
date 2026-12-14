@@ -27,7 +27,11 @@ class LandingController extends Controller
      */
     public function pricing()
     {
-        return view('landing.pricing');
+        $offres = \App\Services\Abonnements\GestionAbonnements::disponible()
+            ? \App\Models\OffreAbonnement::actives()->orderBy('niveau')->orderBy('prix_mensuel')->get()->groupBy('cible')
+            : collect();
+
+        return view('landing.pricing', ['offres' => $offres]);
     }
 
     /**
@@ -189,6 +193,15 @@ class LandingController extends Controller
                 ]);
             }
 
+            // Essai gratuit de 7 jours : le cabinet (pour tous ses dossiers) ou
+            // l'entreprise. À la fin, l'accès est coupé jusqu'au choix d'une offre.
+            $essais = app(\App\Services\Abonnements\GestionAbonnements::class);
+            if ($cabinet) {
+                $essais->demarrerEssai(\App\Models\Abonnement::TITULAIRE_CABINET, (int) $cabinet->id);
+            } elseif ($company) {
+                $essais->demarrerEssai(\App\Models\Abonnement::TITULAIRE_ENTREPRISE, (int) $company->id);
+            }
+
             DB::commit();
 
             // 6. Connecter l'utilisateur automatiquement
@@ -215,7 +228,7 @@ class LandingController extends Controller
                 }
             })->afterResponse();
 
-            return redirect()->route('app.dashboard')->with('success', 'Votre compte a été créé avec succès.');
+            return redirect()->route('app.dashboard')->with('success', 'Votre compte a été créé avec succès : votre essai gratuit de 7 jours commence aujourd\'hui.');
 
         } catch (\Exception $e) {
             DB::rollBack();
