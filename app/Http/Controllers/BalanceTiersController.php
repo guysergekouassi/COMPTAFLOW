@@ -29,12 +29,8 @@ class BalanceTiersController extends Controller
 
         // Tous les journaux de la compagnie du user
         $PlanTiers = PlanTiers::where('company_id', $companyId)
-            ->orderByRaw('LEFT(numero_de_tiers, 1) ASC')
+            ->orderByRaw('SUBSTR(numero_de_tiers, 1, 1) ASC')
             ->orderBy('numero_de_tiers')
-            ->get();
-
-        $Balance = BalanceTiers::where('company_id', $companyId)
-            ->orderByDesc('created_at')
             ->get();
 
         // Récupérer l'exercice en cours (Priorité au CONTEXTE, puis ACTIF)
@@ -59,6 +55,13 @@ class BalanceTiersController extends Controller
                 ->orderBy('date_debut', 'desc')
                 ->first();
         }
+
+        // Comme les trois autres états : les documents de l'exercice en cours.
+        $Balance = BalanceTiers::where('company_id', $companyId)
+            ->when($exerciceEnCours, fn ($q) => $q->where('date_debut', '>=', $exerciceEnCours->date_debut)
+                ->where('date_fin', '<=', $exerciceEnCours->date_fin))
+            ->orderByDesc('created_at')
+            ->get();
 
         return view('accounting_balance_tiers', compact('PlanTiers', 'Balance', 'exerciceEnCours'));
     }

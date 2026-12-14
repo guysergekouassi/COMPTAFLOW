@@ -23,7 +23,7 @@ class GrandLivreTiersController extends Controller
 
         $PlanTiers = PlanTiers::withoutGlobalScopes()
             ->where('company_id', $companyId)
-            ->orderByRaw('LEFT(numero_de_tiers, 1) ASC')
+            ->orderByRaw('SUBSTR(numero_de_tiers, 1, 1) ASC')
             ->orderBy('numero_de_tiers')
             ->get();
 
