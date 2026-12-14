@@ -51,7 +51,9 @@ class SuperAdminCompanyController extends Controller
             'admin_password'      => 'required|string|min:8|confirmed',
             // Il n'y a plus de mot de passe Selflow à saisir : le compte Selflow
             // est le compte Comptaflow, et c'est son empreinte qui part là-bas.
-        ]);
+        ] + (\App\Services\Abonnements\GestionAbonnements::disponible()
+            ? \App\Services\Abonnements\GestionAbonnements::reglesDeChoix()
+            : []), \App\Services\Abonnements\GestionAbonnements::messagesDeChoix());
         
         DB::beginTransaction();
         try {
@@ -99,7 +101,14 @@ class SuperAdminCompanyController extends Controller
             foreach ($tftCategories as $catName) {
                 TreasuryCategory::create(['name' => $catName, 'company_id' => $company->id]);
             }
-             
+
+            // 5. Abonnement choisi à la création : offre + mensuel / annuel,
+            // qui fixent l'échéance (entreprise indépendante).
+            app(\App\Services\Abonnements\GestionAbonnements::class)->souscrire(
+                $company,
+                $request->only(['offre_id', 'periodicite', 'date_debut_abonnement'])
+            );
+
             DB::commit();
 
             // ── Liaison SELFLOW (si case cochée) ──
@@ -155,6 +164,9 @@ class SuperAdminCompanyController extends Controller
 
             return redirect()->route('superadmin.entities')->with('success', 'Entreprise créée avec succès.' . $messageSupplement);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             return back()->with('error', 'Erreur lors de la création : ' . $e->getMessage())->withInput();

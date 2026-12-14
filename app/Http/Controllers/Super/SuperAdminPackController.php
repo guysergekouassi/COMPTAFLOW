@@ -3,15 +3,23 @@
 namespace App\Http\Controllers\Super;
 
 use App\Http\Controllers\Controller;
+use App\Models\Abonnement;
 use App\Models\AuditLog;
 use App\Models\Company;
+use App\Models\OffreAbonnement;
 use App\Models\User;
+use App\Services\Abonnements\GestionAbonnements;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Gestion des offres souscrites (montées et descentes en gamme).
+ * Page « Offres » : le catalogue des offres d'abonnement (cabinet /
+ * entreprise indépendante), modifiable, et le type de compte des titulaires.
+ *
+ * Type de compte (montées et descentes en gamme) :
  *
  *  - Pack Entreprise : une seule comptabilité, celle du titulaire. Son espace
  *    existe, mais il n'y ouvre pas d'autres sociétés et ne fusionne pas.
@@ -89,7 +97,105 @@ class SuperAdminPackController extends Controller
             'comptas'    => Company::count(),
         ];
 
-        return view('superadmin.packs', compact('comptes', 'stats', 'recherche', 'packFiltre', 'portee', 'parPage'));
+        $catalogue = $this->catalogue();
+
+        return view('superadmin.packs', compact('comptes', 'stats', 'recherche', 'packFiltre', 'portee', 'parPage') + $catalogue);
+    }
+
+    /** Les offres par cible, avec le nombre d'abonnés de chacune. */
+    private function catalogue(): array
+    {
+        if (!GestionAbonnements::disponible()) {
+            return ['offres' => collect(), 'abonnes' => collect(), 'resumeAbonnements' => null];
+        }
+
+        $abonnes = Abonnement::selectRaw('offre_id, count(*) as total')->groupBy('offre_id')->pluck('total', 'offre_id');
+
+        return [
+            'offres' => OffreAbonnement::orderBy('cible')->orderBy('niveau')->orderBy('prix_mensuel')->get()->groupBy('cible'),
+            'abonnes' => $abonnes,
+            'resumeAbonnements' => [
+                'cabinets' => Abonnement::where('titulaire_type', 'cabinet')->count(),
+                'entreprises' => Abonnement::where('titulaire_type', 'entreprise')->count(),
+                'dossiers_couverts' => Company::whereIn('cabinet_id', Abonnement::where('titulaire_type', 'cabinet')->pluck('cabinet_id'))->count(),
+            ],
+        ];
+    }
+
+    public function storeOffre(Request $request)
+    {
+        abort_unless(GestionAbonnements::disponible(), 503, 'Tables des abonnements absentes.');
+        $donnees = $this->validerOffre($request, true);
+
+        $base = strtoupper(($donnees['cible'] === 'cabinet' ? 'CAB_' : 'ENT_') . Str::slug($donnees['nom'], '_'));
+        $code = $base;
+        for ($i = 2; OffreAbonnement::where('code', $code)->exists(); $i++) {
+            $code = $base . '_' . $i;
+        }
+
+        $offre = OffreAbonnement::create($donnees + ['code' => Str::limit($code, 40, '')]);
+        $this->tracerOffre($offre, 'Création de l\'offre ' . $offre->nom);
+
+        return redirect()->route('superadmin.packs')->with('success', 'Offre « ' . $offre->nom . ' » créée : '
+            . number_format($offre->prix_mensuel, 0, ',', ' ') . ' F/mois, ' . number_format($offre->prix_annuel, 0, ',', ' ') . ' F/an.');
+    }
+
+    public function updateOffre(Request $request, OffreAbonnement $offre)
+    {
+        $donnees = $this->validerOffre($request, false);
+        $offre->update($donnees);
+        $this->tracerOffre($offre, 'Modification de l\'offre ' . $offre->nom);
+
+        return redirect()->route('superadmin.packs')->with('success', 'Offre « ' . $offre->nom . ' » mise à jour : '
+            . number_format($offre->prix_mensuel, 0, ',', ' ') . ' F/mois, soit ' . number_format($offre->prix_annuel, 0, ',', ' ')
+            . ' F/an. Les abonnements en cours gardent leur période ; le nouveau tarif s\'applique au prochain réabonnement.');
+    }
+
+    private function validerOffre(Request $request, bool $creation): array
+    {
+        $regles = [
+            'nom' => ['required', 'string', 'max:120'],
+            'prix_mensuel' => ['required', 'numeric', 'min:0', 'max:999999999'],
+            'duree_mois' => ['required', 'integer', 'min:1', 'max:12'],
+            'niveau' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'max_dossiers' => ['nullable', 'integer', 'min:1'],
+            'max_utilisateurs' => ['nullable', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ];
+        if ($creation) {
+            $regles['cible'] = ['required', Rule::in(array_keys(OffreAbonnement::CIBLES))];
+        }
+
+        $donnees = $request->validate($regles, [
+            'nom.required' => 'Le nom de l\'offre est obligatoire.',
+            'prix_mensuel.required' => 'Le prix mensuel est obligatoire.',
+            'prix_mensuel.numeric' => 'Le prix mensuel doit être un nombre.',
+            'duree_mois.required' => 'La durée est obligatoire.',
+            'duree_mois.max' => 'Une période mensuelle dure au plus 12 mois (l\'annuel est proposé à part).',
+            'cible.required' => 'Indiquez à qui s\'adresse l\'offre.',
+        ]);
+
+        $donnees['niveau'] = $donnees['niveau'] ?? 1;
+        $donnees['actif'] = $request->boolean('actif');
+        if (($donnees['cible'] ?? null) === 'entreprise') {
+            $donnees['max_dossiers'] = null;
+        }
+
+        return $donnees;
+    }
+
+    private function tracerOffre(OffreAbonnement $offre, string $description): void
+    {
+        try {
+            AuditLog::create([
+                'user_id' => Auth::id(), 'company_id' => null, 'action' => 'UPDATE',
+                'model_type' => OffreAbonnement::class, 'model_id' => $offre->id,
+                'description' => $description,
+                'payload' => ['new' => $offre->only(['nom', 'cible', 'prix_mensuel', 'duree_mois', 'actif'])],
+                'ip_address' => request()->ip(), 'user_agent' => request()->userAgent(),
+            ]);
+        } catch (\Throwable $e) {
+        }
     }
 
     public function update(Request $request, $id)
