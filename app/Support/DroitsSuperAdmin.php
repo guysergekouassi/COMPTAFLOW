@@ -51,7 +51,7 @@ class DroitsSuperAdmin
             'Visibilité des pages, intelligence artificielle et réglages avancés.',
             'fa-sliders',
             ['superadmin.configuration*', 'superadmin.pages.*', 'superadmin.ia.*', 'superadmin.ai-credentials.*',
-             'ia.clear-config', 'settings'],
+             'ia.clear-config'],
         ],
         'gouvernance.entreprises' => [
             'Entreprises & exercices',

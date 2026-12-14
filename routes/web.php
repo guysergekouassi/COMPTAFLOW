@@ -33,7 +33,6 @@ use App\Http\Controllers\RapprochementBancaireController;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\TresorerieContro\TresorerieController;
 // Contrôleurs Super Admin (l'import était correct, mais la duplication posait problème)
-use App\Http\Controllers\Super\SuperAdminSetupController;
 // use App\Http\Controllers\Super\SuperAdminCompanyController;
 use App\Http\Controllers\Super\SuperAdminDashboardController;
  use App\Http\Controllers\Super\SuperAdminCompanyController;
@@ -674,12 +673,6 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             Route::put('/update-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateTresoreriePost'])->name('update_tresorerie_post');
             Route::delete('/delete-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteTresoreriePost'])->name('delete_tresorerie_post');
 
-            // Catégories de Trésorerie (Admin) - SUPPRIMÉ car désormais prédefinies
-            // Route::get('/treasury-categories', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'index'])->name('treasury_categories');
-            // Route::post('/store-treasury-category', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'store'])->name('store_treasury_category');
-            // Route::put('/update-treasury-category/{id}', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'update'])->name('update_treasury_category');
-            // Route::delete('/delete-treasury-category/{id}', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'destroy'])->name('delete_treasury_category');
-            // Route::post('/load-standard-treasury-categories', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'loadStandardCategories'])->name('load_standard_treasury_categories');
 
         });
 
@@ -1112,11 +1105,6 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // Gestion des Packs/Abonnements
     Route::get('/activation', [SubscriptionController::class, 'showPricing'])->name('pricing.show');
 
-    // Route::resource('companies', SuperAdminCompanyController::class)->except(['index', 'show']);
-    // Route::resource('companies', SuperAdminCompanyController::class);
-    // Page de configuration avancée*
-
-    Route::get('/advanced-settings', [SuperAdminSetupController::class, 'index'])->name('settings');
 
 });
 

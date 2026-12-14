@@ -146,27 +146,40 @@ class GouvernanceSuperAdminTest extends TestCase
 
     // ── Aperçus de suppression : la vraie chaîne, chiffrée ─────────────
 
-    public function test_lapercu_de_suppression_dun_utilisateur_compte_ce_que_la_base_emporte(): void
+    public function test_lapercu_de_suppression_dun_utilisateur_annonce_les_saisies_conservees(): void
     {
         [$user] = $this->comptable($this->entreprise(), 4);
+        DB::table('company_user')->insert(['company_id' => $user->company_id, 'user_id' => $user->id, 'role' => 'collaborateur', 'created_at' => now(), 'updated_at' => now()]);
 
         $c = $this->getJson(route('superadmin.users.apercu_suppression', $user->id))->assertOk()->json('cascade');
 
-        $this->assertSame(4, $this->noeud($c['arbre'], 'ecriture_comptables')['nombre'] ?? null);
-        $this->assertSame(1, $this->noeud($c['arbre'], 'exercices_comptables')['nombre'] ?? null);
-        $this->assertSame($user->email_adresse, $c['saisie'], 'Des écritures partiraient : la saisie de l\'adresse est exigée.');
+        // Les saisies ne partent plus : elles sont conservées, sans auteur.
+        $this->assertNull($this->noeud($c['arbre'], 'ecriture_comptables'));
+        $this->assertSame(4, $this->noeud($c['conserves'], 'ecriture_comptables')['nombre'] ?? null);
+        $this->assertSame(1, $this->noeud($c['conserves'], 'exercices_comptables')['nombre'] ?? null);
+        $this->assertStringContainsString('Utilisateur supprimé', collect($c['etapes'])->pluck('texte')->implode(' '));
+        // Ce qui n'a pas de sens sans lui part toujours.
+        $this->assertSame(1, $this->noeud($c['arbre'], 'company_user')['nombre'] ?? null);
+        $this->assertSame($user->email_adresse, $c['saisie']);
         $this->assertFalse($c['reversible']);
     }
 
-    public function test_la_suppression_dun_utilisateur_exige_la_saisie_annoncee(): void
+    public function test_la_suppression_dun_utilisateur_conserve_ses_saisies_sans_auteur(): void
     {
-        [$user] = $this->comptable($this->entreprise(), 1);
+        [$user, $exercice] = $this->comptable($this->entreprise(), 3);
 
         $this->delete(route('superadmin.users.destroy', $user->id), ['confirmation' => 'non'])->assertSessionHas('error');
         $this->assertNotNull(User::find($user->id));
 
         $this->delete(route('superadmin.users.destroy', $user->id), ['confirmation' => strtoupper($user->email_adresse)])->assertSessionHas('success');
         $this->assertNull(User::find($user->id));
+
+        $ecritures = EcritureComptable::withoutGlobalScopes()->where('exercices_comptables_id', $exercice->id)->get();
+        $this->assertCount(3, $ecritures, 'Les écritures sont conservées.');
+        $this->assertNull($ecritures->first()->user_id);
+        $this->assertSame('Utilisateur supprimé', $ecritures->first()->user->name);
+        $this->assertNotNull(ExerciceComptable::withoutGlobalScopes()->find($exercice->id), "L'exercice est conservé.");
+        $this->assertSame('Utilisateur supprimé', ExerciceComptable::withoutGlobalScopes()->find($exercice->id)->user->name);
     }
 
     public function test_lapercu_de_suppression_dun_exercice_compte_ses_ecritures(): void

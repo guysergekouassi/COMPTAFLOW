@@ -37,7 +37,9 @@ class PlanTiers extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(User::class, 'user_id')
+            // Auteur supprimé : la saisie reste, sans auteur (clé mise à nul).
+            ->withDefault(['name' => 'Utilisateur supprimé', 'last_name' => '']);
     }
 
     public function company()

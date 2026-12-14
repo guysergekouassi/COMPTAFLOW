@@ -230,21 +230,30 @@ class CascadeSuppression
             ];
         }
 
-        $comptable = self::total($arbre, self::TABLES_COMPTABLES);
-        if ($arbre !== []) {
-            $etapes[] = ['niveau' => 'danger', 'texte' => 'Puis la base de données supprime en cascade ce que ce compte a saisi ou créé :'];
+        // Les saisies sont conservées : leurs clés vers users sont « mises à nul ».
+        $conserves = array_values(array_filter($arbre, fn ($n) => $n['mode'] === 'detache'));
+        $supprimes = array_values(array_filter($arbre, fn ($n) => $n['mode'] === 'supprime'));
+
+        if ($conserves !== []) {
+            $etapes[] = [
+                'niveau' => 'info',
+                'texte' => 'Ses saisies sont conservées et ne sont plus attribuées à personne (auteur affiché « Utilisateur supprimé ») : '
+                    . implode(', ', array_map(fn ($n) => number_format($n['nombre'], 0, ',', ' ') . ' ' . $n['libelle'], $conserves)) . '.',
+            ];
+        }
+        if ($supprimes !== []) {
+            $etapes[] = ['niveau' => 'danger', 'texte' => "Puis la base de données supprime ce qui n'a pas de sens sans lui :"];
         }
 
         return [
             'titre' => "Supprimer l'utilisateur « {$nom} »",
             'objet' => $nom,
             'etapes' => $etapes,
-            'arbre' => self::elaguer($arbre),
+            'arbre' => self::elaguer($supprimes),
+            'conserves' => $conserves,
             'reversible' => false,
-            'note' => $comptable > 0
-                ? "Les clés de la base suppriment en cascade tout ce que ce compte a saisi. Pour lui retirer l'accès sans rien perdre, préférez « Révoquer » dans le contrôle d'accès."
-                : null,
-            'saisie' => $comptable > 0 ? $user->email_adresse : null,
+            'note' => "La suppression du compte est définitive. Pour lui retirer seulement l'accès, préférez « Révoquer » dans le contrôle d'accès.",
+            'saisie' => $user->email_adresse,
         ];
     }
 
