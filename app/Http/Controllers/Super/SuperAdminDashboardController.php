@@ -94,18 +94,6 @@ class SuperAdminDashboardController extends Controller
                 'expires' => $subs->filter(fn ($s) => $s->bloque || ($s->date_fin && $s->date_fin < $jour))->sortByDesc('date_fin')->values(),
                 'impayes' => 0,
             ];
-        } elseif (Schema::hasTable('app_subscriptions')) {
-            $subs = DB::table('app_subscriptions')->get(['company_id', 'app_name', 'pack_name', 'date_fin', 'statut_paiement']);
-            $dans30 = $maintenant->copy()->addDays(30)->toDateString();
-            $aujourdhui = $maintenant->toDateString();
-            $abonnements = [
-                'total' => $subs->count(),
-                'actifs' => $subs->filter(fn ($s) => !$s->date_fin || $s->date_fin >= $aujourdhui)->count(),
-                'expirent' => $subs->filter(fn ($s) => $s->date_fin && $s->date_fin >= $aujourdhui && $s->date_fin <= $dans30)
-                    ->sortBy('date_fin')->values(),
-                'expires' => $subs->filter(fn ($s) => $s->date_fin && $s->date_fin < $aujourdhui)->sortByDesc('date_fin')->values(),
-                'impayes' => $subs->whereIn('statut_paiement', ['pending', 'overdue'])->count(),
-            ];
         }
 
         // ── Utilisateurs ──

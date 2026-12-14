@@ -41,7 +41,6 @@ use App\Http\Controllers\ComptaAccountController;
 use App\Http\Controllers\CompanyAccessController;
 use App\Http\Controllers\ComptaDashboardController;
 use App\Http\Controllers\AccountingSwitchController;
-use App\Http\Controllers\Souscrire\SubscriptionController;
 use App\Http\Controllers\Compte\PosteTresorController;
 use App\Http\Controllers\ReportingController;
 use App\Http\Controllers\ImmobilisationController;
@@ -1107,8 +1106,8 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/ia/entreprises/{company}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'saveEntreprise'])->name('superadmin.ia.entreprises.save')->whereNumber('company');
     Route::post('/superadmin/ia/consignes', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'saveConsignes'])->name('superadmin.ia.consignes.save');
 
-    // Gestion des Packs/Abonnements
-    Route::get('/activation', [SubscriptionController::class, 'showPricing'])->name('pricing.show');
+    // Ancienne page de packs fictifs : les offres se gèrent désormais dans « Offres ».
+    Route::redirect('/activation', '/superadmin/offres')->name('pricing.show');
 
     // Route::resource('companies', SuperAdminCompanyController::class)->except(['index', 'show']);
     // Route::resource('companies', SuperAdminCompanyController::class);
