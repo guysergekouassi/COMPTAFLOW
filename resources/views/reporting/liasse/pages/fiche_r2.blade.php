@@ -19,10 +19,10 @@
 <div class="lf-abs" style="left:{{ $mm(717) }}mm; top:{{ $mm(324) }}mm; width:{{ $mm(447) }}mm; border-top:0.25mm solid #808080;"></div>
 <div class="lf-abs" style="left:{{ $mm(717) }}mm; top:{{ $mm(298) }}mm; width:{{ $mm(447) }}mm; text-align:center; font-size:7.6pt;">Contrôle de l'Entité</div>
 <div class="lf-abs lf-cal" style="left:{{ $mm(717) }}mm; top:{{ $mm(334) }}mm; width:{{ $mm(447) }}mm; text-align:center; font-size:7pt;">Veuillez sélectionner le type de contrôle dans la liste :</div>
-<div class="lf-abs lf-cal" style="left:{{ $mm(743) }}mm; top:{{ $mm(367) }}mm; width:{{ $mm(398) }}mm; height:{{ $mm(30) }}mm; border:0.3mm solid #000; text-align:center; font-size:9pt; line-height:{{ $mm(28) }}mm">{{ $ctrl }}</div>
-@foreach([['ZX', 340, 'Forme juridique (<sup>1</sup>) :', $id['forme_juridique'], 637], ['ZY', 380, 'Régime fiscal (<sup>1</sup>) :', $id['regime_fiscal'], 611], ['ZZ1', 422, 'Pays du siège social (<sup>1</sup>) :', $id['pays_siege'], 637],
-          ['ZZ2', 464, 'Nombre d\'établissements dans le pays :', $id['nb_etab_pays'] ?? '1', 637], ['ZZ3', 506, 'Nombre d\'établissements hors du pays pour<br>lesquels une comptabilité distincte est tenue :', $id['nb_etab_hors'] ?? '0', 637],
-          ['ZZ4', 571, 'Première année d\'exercice dans le pays :', $id['premiere_annee'] ?? '', 690]] as [$c, $y, $l, $v, $x2])
+<div class="lf-abs lf-cal" style="left:{{ $mm(743) }}mm; top:{{ $mm(367) }}mm; width:{{ $mm(398) }}mm; height:{{ $mm(30) }}mm; border:0.3mm solid #000; text-align:center; font-size:9pt; line-height:{{ $mm(28) }}mm">{{ $ed('ident.type_controle', $ctrl, '', ['type' => 'choix:' . implode('|', \App\Services\Liasse\IdentificationEntreprise::CONTROLES)]) }}</div>
+@foreach([['ZX', 340, 'Forme juridique (<sup>1</sup>) :', $ed('ident.forme_juridique', $id['forme_juridique']), 637], ['ZY', 380, 'Régime fiscal (<sup>1</sup>) :', $ed('ident.regime_fiscal', $id['regime_fiscal']), 611], ['ZZ1', 422, 'Pays du siège social (<sup>1</sup>) :', $ed('ident.pays_siege', $id['pays_siege']), 637],
+          ['ZZ2', 464, 'Nombre d\'établissements dans le pays :', $ed('ident.nb_etab_pays', $id['nb_etab_pays'] ?? '', '1', ['type' => 'nombre']), 637], ['ZZ3', 506, 'Nombre d\'établissements hors du pays pour<br>lesquels une comptabilité distincte est tenue :', $ed('ident.nb_etab_hors', $id['nb_etab_hors'] ?? '', '0', ['type' => 'nombre']), 637],
+          ['ZZ4', 571, 'Première année d\'exercice dans le pays :', $ed('ident.premiere_annee', $id['premiere_annee'] ?? '', '', ['type' => 'nombre']), 690]] as [$c, $y, $l, $v, $x2])
     {!! $code($c, $y) !!}
     {!! $txt($l, 149, $y + 2, str_contains($l, '<br>') ? 'line-height:' . $mm(23) . 'mm' : '') !!}
     {!! $box($v, 585, $x2, $y, in_array($c, ['ZX', 'ZZ1'], true) ? 'left' : 'right') !!}
@@ -31,8 +31,8 @@
 <table class="lf-t lf-abs" style="left:{{ $mm(87) }}mm; top:{{ $mm(652) }}mm; width:{{ $mm(1077) }}mm; font-size:7.6pt;">
     <colgroup><col style="width:{{ $mm(485) }}mm"><col style="width:{{ $mm(210) }}mm"><col style="width:{{ $mm(254) }}mm"><col style="width:{{ $mm(128) }}mm"></colgroup>
     <tr style="height:{{ $mm(83) }}mm"><td class="c" style="font-size:7.4pt">Désignation de l'activité (3) (4)</td><td class="c" style="font-size:7.4pt">Code nomenclature<br>d'activité (5)</td><td></td><td class="c" style="font-size:7.4pt">% activité<br>dans le CA<br>HT ou la VA</td></tr>
-    @foreach($lignes as $a)
-        <tr style="height:{{ $mm(53.2) }}mm"><td>{{ $a['designation'] ?? '' }}</td><td class="b">{{ $a['code'] ?? '' }}</td><td class="c b">{{ isset($a['montant']) && $a['montant'] !== '' ? $n0(str_replace([' ', ','], ['', '.'], $a['montant'])) : '' }}</td><td class="c b">{{ $pc(str_replace([' ', ','], ['', '.'], (string) ($a['montant'] ?? 0))) }}</td></tr>
+    @foreach($lignes as $i => $a)
+        <tr style="height:{{ $mm(53.2) }}mm"><td>{{ $ed('saisie.activites.' . $i . '.designation', $a['designation'] ?? '') }}</td><td class="b">{{ $ed('saisie.activites.' . $i . '.code', $a['code'] ?? '') }}</td><td class="c b">{{ $ed('saisie.activites.' . $i . '.montant', $a['montant'] ?? '', '', ['type' => 'montant', 'affiche' => isset($a['montant']) && $a['montant'] !== '' ? $n0(str_replace([' ', ','], ['', '.'], $a['montant'])) : '']) }}</td><td class="c b">{{ $pc(str_replace([' ', ','], ['', '.'], (string) ($a['montant'] ?? 0))) }}</td></tr>
     @endforeach
     <tr style="height:{{ $mm(53.2) }}mm"><td>Divers</td><td style="background:#d9d9d9"></td><td></td><td class="c b">0,00%</td></tr>
     <tr style="height:{{ $mm(55) }}mm"><td style="border-bottom:0; border-left:0.2mm solid #808080"></td><td style="text-align:right; font-weight:bold; font-size:8.4pt; padding-right:2.4mm">TOTAL</td><td class="c b">{{ $n0($tot) }}</td><td class="c b">{{ $tot ? '100,00%' : '0,00%' }}</td></tr>

@@ -124,6 +124,21 @@
     .lq-menu { position: relative; }
     .lq-menu .dropdown-menu { font-size: 13px; }
     .lf-m { table-layout: fixed; }
+
+    /* Zones à renseigner sur les feuilles (écran seulement : le PDF n'a que le texte). */
+    .lf-ed { display: inline-block; min-width: 100%; min-height: 1.1em; outline: none; cursor: text; border-radius: 1px; vertical-align: top; white-space: pre-wrap; }
+    .lf-ed:empty { background: #fff4c2; box-shadow: inset 0 0 0 0.15mm #f2c94c; }
+    .lf-ed:empty::before { content: attr(data-vide); color: #9ca3af; font-weight: normal; }
+    .lf-ed:hover { background: #e8f0fe; box-shadow: inset 0 0 0 0.2mm #2563eb88; }
+    .lf-ed:focus { background: #fff; box-shadow: inset 0 0 0 0.3mm #2563eb; }
+    .lf-ed.err { background: #fee2e2; box-shadow: inset 0 0 0 0.3mm #dc2626; }
+    .lf-ident .lf-ed, .lf-m .lf-ed { white-space: nowrap; }
+    .lf-case { cursor: pointer; }
+    .lf-case:hover { background: #dbeafe !important; }
+    .lf-choix { position: absolute; z-index: 20; font-size: 12px; }
+    .lq-temoin { position: fixed; right: 24px; bottom: 22px; z-index: 1080; background: #065f46; color: #fff; font-size: 12.5px; font-weight: 700; padding: 7px 14px; border-radius: 10px; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .2s; pointer-events: none; }
+    .lq-temoin.visible { opacity: 1; transform: none; }
+    .lq-temoin.erreur { background: #b91c1c; max-width: 420px; }
 </style>
 
 <body>
@@ -259,6 +274,7 @@
 </div>
 
 @include('reporting.liasse.saisies')
+<div class="lq-temoin" id="lqTemoin" role="status" aria-live="polite"></div>
 
 <div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
@@ -301,6 +317,7 @@
         var r = corps.getBoundingClientRect(), k = (r.height / corps.offsetHeight) || 1;
         corps.style.height = Math.max(420, Math.floor((window.innerHeight - (r.top + window.scrollY)) / k)) + 'px';
     }
+    if (location.hash) window.scrollTo(0, 0);
     hauteur(); window.addEventListener('resize', hauteur);
     function montrer(el, centre) {
         if (!el) return;
@@ -412,17 +429,65 @@
         perso();
     });
 
-    // Cellules de saisie des feuilles du classeur modèle : enregistrées à la sortie du champ, puis recalcul.
-    document.querySelectorAll('.lf-msaisie').forEach(function (t) {
-        var initial = t.value;
-        t.addEventListener('change', function () {
-            if (t.value === initial) return;
-            var fd = new FormData();
-            fd.append('champs[' + t.dataset.cle + ']', t.value);
-            fd.append('_token', '{{ csrf_token() }}');
-            fetch('{{ route('reporting.liasse.donnees', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
-                .then(function (r) { if (!r.ok) throw r; recharger(); })
-                .catch(function () { t.style.outline = '2px solid #b91c1c'; });
+    // Saisie directe sur les feuilles : cliquer, taper ; enregistré à la sortie du champ ou après une pause.
+    var temoin = document.getElementById('lqTemoin');
+    var minuteurTemoin = null;
+    function signaler(texte, erreur) {
+        temoin.textContent = texte;
+        temoin.className = 'lq-temoin visible' + (erreur ? ' erreur' : '');
+        clearTimeout(minuteurTemoin);
+        minuteurTemoin = setTimeout(function () { temoin.className = 'lq-temoin'; }, erreur ? 6000 : 1800);
+    }
+    function envoyer(champ, valeur) {
+        var fd = new FormData();
+        fd.append('champ', champ); fd.append('valeur', valeur);
+        fd.append('_token', '{{ csrf_token() }}');
+        signaler('Enregistrement…');
+        return fetch('{{ route('reporting.liasse.champ', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+    }
+    function enregistrer(el) {
+        var valeur = el.innerText.replace(/\u00a0/g, ' ').trim();
+        if (valeur === el.dataset.brut) return;
+        el.dataset.brut = valeur;
+        envoyer(el.dataset.champ, valeur).then(function (j) {
+            el.classList.remove('err');
+            el.dataset.brut = j.valeur == null ? '' : String(j.valeur);
+            if (document.activeElement !== el && j.valeur !== valeur) el.innerText = j.affiche || '';
+            signaler(valeur === '' ? 'Effacé ✓' : 'Enregistré ✓');
+            if (j.recharger) recharger();
+        }).catch(function (j) {
+            el.classList.add('err');
+            el.dataset.brut = '\u0000';
+            signaler((j && j.errors && j.errors.valeur && j.errors.valeur[0]) || (j && j.message) || 'Enregistrement impossible.', true);
+        });
+    }
+    document.querySelectorAll('.lf-ed').forEach(function (el) {
+        var pause = null;
+        var choix = (el.dataset.type || '').indexOf('choix:') === 0 ? el.dataset.type.slice(6).split('|') : null;
+        el.addEventListener('focus', function () {
+            if (el.innerText.trim() !== el.dataset.brut) el.innerText = el.dataset.brut;
+            if (choix) {
+                var sel = document.createElement('select');
+                sel.className = 'lf-choix';
+                ['— choisir —'].concat(choix).forEach(function (o, i) { var op = new Option(o, i ? o : ''); op.selected = (i ? o : '') === el.dataset.brut; sel.add(op); });
+                sel.addEventListener('change', function () { el.innerText = sel.value; sel.remove(); enregistrer(el); });
+                sel.addEventListener('blur', function () { sel.remove(); });
+                el.parentNode.insertBefore(sel, el.nextSibling);
+                sel.focus();
+            }
+        });
+        el.addEventListener('input', function () { clearTimeout(pause); pause = setTimeout(function () { enregistrer(el); }, 1200); });
+        el.addEventListener('blur', function () { clearTimeout(pause); enregistrer(el); });
+        el.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && el.dataset.type !== 'multi') { e.preventDefault(); el.blur(); }
+            if (e.key === 'Escape') { el.innerText = el.dataset.brut; el.blur(); }
+        });
+    });
+    document.querySelectorAll('.lf-case[data-champ]').forEach(function (c) {
+        c.addEventListener('click', function () {
+            envoyer(c.dataset.champ, c.dataset.valeur).then(function () { signaler('Enregistré ✓'); recharger(); })
+                .catch(function (j) { signaler((j && j.errors && j.errors.valeur && j.errors.valeur[0]) || 'Enregistrement impossible.', true); });
         });
     });
 

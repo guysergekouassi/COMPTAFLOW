@@ -380,7 +380,8 @@ class NotesLiasse
         ];
         $t = [];
         foreach ($defaut as $k => $v) {
-            $t[$k] = trim((string) ($saisies['n2_' . $k] ?? '')) ?: $v;
+            // Sans saisie, le texte proposé ; un texte effacé sur la feuille reste vide.
+            $t[$k] = ($saisies['n2_' . $k] ?? null) === null ? $v : trim((string) $saisies['n2_' . $k]);
         }
 
         return ['code' => '2', 'type' => 'n2', 'titre' => 'INFORMATIONS OBLIGATOIRES', 'textes' => $t, 'donnees' => true];

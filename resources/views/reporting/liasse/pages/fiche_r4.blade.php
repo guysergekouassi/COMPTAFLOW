@@ -17,7 +17,8 @@
     <thead><tr style="height:{{ $mm($rh * 0.95) }}mm"><th>NOTES</th><th>INTITULES</th><th>A</th><th>N/A</th></tr></thead>
     @foreach($rows as [$n, $lib, $a])
         <tr style="height:{{ $mm($rh) }}mm"><td class="b" style="font-weight:bold">{{ $n === 'DGI' ? 'NOTES DGI & INS' : 'NOTE ' . $n }}</td><td style="font-weight:bold">{{ $lib }}</td>
-            <td class="c">{!! $case($a) !!}</td><td class="c">{!! $case(!$a) !!}</td></tr>
+            @php $clic = empty($pdf) && in_array((string) $n, $d['choixNotes'], true); @endphp
+            <td class="c {{ $clic ? 'lf-case' : '' }}" @if($clic) data-champ="choix.note.{{ $n }}" data-valeur="A" title="Imprimer la note {{ $n }}" @endif>{!! $case($a) !!}</td><td class="c {{ $clic ? 'lf-case' : '' }}" @if($clic) data-champ="choix.note.{{ $n }}" data-valeur="NA" title="Ne pas imprimer la note {{ $n }}" @endif>{!! $case(!$a) !!}</td></tr>
     @endforeach
 </table>
 <div class="lf-abs lf-pied" style="left:{{ $mm($x0) }}mm; width:{{ $mm($w) }}mm; top:{{ $mm($top + $rh * (count($rows) + 1) + 3) }}mm; font-size:{{ $smt ? 6.4 : 4.5 }}pt;">

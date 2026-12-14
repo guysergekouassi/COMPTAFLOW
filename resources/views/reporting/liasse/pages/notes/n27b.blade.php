@@ -19,18 +19,18 @@
     </thead>
     @foreach($q4 as $q => [$lib])
         <tr style="height:{{ $rh * 1.4 }}mm"><td class="c b">{{ $codes[$q] }}</td><td>{{ $lib }}</td>
-            @foreach($c6 as $c)<td class="m s">{{ $v('eff', $q, $c) ?: '' }}</td>@endforeach<td class="m">{{ $sum('eff', $q) }}</td>
-            @foreach($c6 as $c)<td class="m s">{{ $v('mas', $q, $c) ? $n0($v('mas', $q, $c)) : '' }}</td>@endforeach<td class="m">{{ $n0($sum('mas', $q)) }}</td></tr>
+            @foreach($c6 as $c)<td class="m s">{{ $ed("saisie.effectifs.eff.$q.$c", $v('eff', $q, $c) ?: '', '', ['type' => 'nombre']) }}</td>@endforeach<td class="m">{{ $sum('eff', $q) }}</td>
+            @foreach($c6 as $c)<td class="m s">{{ $ed("saisie.effectifs.mas.$q.$c", $v('mas', $q, $c) ?: '', '', ['type' => 'montant', 'affiche' => $v('mas', $q, $c) ? $n0($v('mas', $q, $c)) : '']) }}</td>@endforeach<td class="m">{{ $n0($sum('mas', $q)) }}</td></tr>
     @endforeach
     <tr class="t" style="height:{{ $rh }}mm"><td class="c">YE</td><td>TOTAL (1) (A)</td>
         @foreach($c6 as $c)<td class="m">{{ $note['totEff'][$c] }}</td>@endforeach<td class="m">{{ array_sum($note['totEff']) }}</td>
         @foreach($c6 as $c)<td class="m">{{ $n0($note['totMas'][$c]) }}</td>@endforeach<td class="m">{{ $n0(array_sum($note['totMas'])) }}</td></tr>
-    <tr style="height:{{ $rh }}mm"><td class="c b">YF</td><td>Permanents</td><td colspan="6" class="s"></td><td class="m">{{ $s['permanents'] ?? 0 }}</td><td colspan="7" class="vide"></td></tr>
-    <tr style="height:{{ $rh }}mm"><td class="c b">YG</td><td>Saisonniers</td><td colspan="6" class="s"></td><td class="m">{{ $s['saisonniers'] ?? 0 }}</td><td colspan="7" class="vide"></td></tr>
+    <tr style="height:{{ $rh }}mm"><td class="c b">YF</td><td>Permanents</td><td colspan="6" class="s"></td><td class="m">{{ $ed('saisie.effectifs.permanents', $s['permanents'] ?? '', '0', ['type' => 'nombre']) }}</td><td colspan="7" class="vide"></td></tr>
+    <tr style="height:{{ $rh }}mm"><td class="c b">YG</td><td>Saisonniers</td><td colspan="6" class="s"></td><td class="m">{{ $ed('saisie.effectifs.saisonniers', $s['saisonniers'] ?? '', '0', ['type' => 'nombre']) }}</td><td colspan="7" class="vide"></td></tr>
     <tr><th colspan="2">2. Personnel extérieur</th><th colspan="7">Facturation à l'entité</th><th colspan="5">Note n°/référence aux autres parties des états financiers</th><th colspan="2"></th></tr>
     @foreach($q4 as $q => [$lib])
         <tr style="height:{{ $rh * 1.4 }}mm"><td class="c b">{{ $codesExt[$q] }}</td><td>{{ $lib }}</td>
-            @foreach($c6 as $c)<td class="m s">{{ $v('ext', $q, $c) ?: '' }}</td>@endforeach<td class="m">{{ $sum('ext', $q) }}</td>
+            @foreach($c6 as $c)<td class="m s">{{ $ed("saisie.effectifs.ext.$q.$c", $v('ext', $q, $c) ?: '', '', ['type' => 'nombre']) }}</td>@endforeach<td class="m">{{ $sum('ext', $q) }}</td>
             @if($loop->first)<td colspan="5" rowspan="4" style="vertical-align:top; font-size:{{ $gfs * 0.75 }}pt">B - Montants comptabilisés non rapportés dans l'état 301 (2)<br><br>C - Montants des avantages en nature et en espèces comptabilisés en comptes de charges de personnel<br><br>Total frais de personnel ligne RK ( A + B + C)</td>
                 <td colspan="2" rowspan="4" class="m" style="vertical-align:bottom"><b>{{ $n0($note['rk']) }}</b></td>@endif</tr>
     @endforeach
