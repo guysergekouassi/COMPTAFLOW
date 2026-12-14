@@ -75,7 +75,26 @@ class SuperAdminDashboardController extends Controller
 
         // ── Abonnements ──
         $abonnements = null;
-        if (Schema::hasTable('app_subscriptions')) {
+        if (Schema::hasTable('abonnements')) {
+            // Abonnements des cabinets et des entreprises indépendantes (page Abonnements).
+            $aujourdhui = $maintenant->copy()->startOfDay();
+            $subs = \App\Models\Abonnement::with(['offre', 'cabinet', 'company'])->get()
+                ->map(fn ($a) => (object) [
+                    'nom' => $a->nomTitulaire(),
+                    'offre' => $a->offre->nom ?? ($a->estCabinet() ? 'Cabinet' : 'Entreprise'),
+                    'date_fin' => $a->date_echeance ? \Carbon\Carbon::parse($a->date_echeance)->toDateString() : null,
+                    'bloque' => $a->estBloque(),
+                ]);
+            $dans30 = $aujourdhui->copy()->addDays(30)->toDateString();
+            $jour = $aujourdhui->toDateString();
+            $abonnements = [
+                'total' => $subs->count(),
+                'actifs' => $subs->filter(fn ($s) => !$s->bloque && (!$s->date_fin || $s->date_fin >= $jour))->count(),
+                'expirent' => $subs->filter(fn ($s) => $s->date_fin && $s->date_fin >= $jour && $s->date_fin <= $dans30)->sortBy('date_fin')->values(),
+                'expires' => $subs->filter(fn ($s) => $s->bloque || ($s->date_fin && $s->date_fin < $jour))->sortByDesc('date_fin')->values(),
+                'impayes' => 0,
+            ];
+        } elseif (Schema::hasTable('app_subscriptions')) {
             $subs = DB::table('app_subscriptions')->get(['company_id', 'app_name', 'pack_name', 'date_fin', 'statut_paiement']);
             $dans30 = $maintenant->copy()->addDays(30)->toDateString();
             $aujourdhui = $maintenant->toDateString();

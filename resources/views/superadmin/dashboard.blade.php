@@ -160,10 +160,10 @@
         @else
             <ul class="db-liste">
                 @foreach($abonnements['expirent']->take(5) as $s)
-                    <li><span>{{ $nomsEntreprises[$s->company_id] ?? 'Entreprise supprimée' }} · {{ $s->app_name }}</span><em><span class="sa-badge orange">{{ \Carbon\Carbon::parse($s->date_fin)->format('d/m/Y') }}</span></em></li>
+                    <li><span>{{ $s->nom ?? ($nomsEntreprises[$s->company_id] ?? 'Entreprise supprimée') }} · {{ $s->offre ?? $s->app_name }}</span><em><span class="sa-badge orange">{{ \Carbon\Carbon::parse($s->date_fin)->format('d/m/Y') }}</span></em></li>
                 @endforeach
                 @foreach($abonnements['expires']->take(5) as $s)
-                    <li><span>{{ $nomsEntreprises[$s->company_id] ?? 'Entreprise supprimée' }} · {{ $s->app_name }}</span><em><span class="sa-badge rouge">Expiré le {{ \Carbon\Carbon::parse($s->date_fin)->format('d/m/Y') }}</span></em></li>
+                    <li><span>{{ $s->nom ?? ($nomsEntreprises[$s->company_id] ?? 'Entreprise supprimée') }} · {{ $s->offre ?? $s->app_name }}</span><em><span class="sa-badge rouge">{{ $s->date_fin ? 'Expiré le ' . \Carbon\Carbon::parse($s->date_fin)->format('d/m/Y') : 'Bloqué' }}</span></em></li>
                 @endforeach
             </ul>
         @endif

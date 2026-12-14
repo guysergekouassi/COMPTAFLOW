@@ -58,7 +58,8 @@
 
             {{-- Abonnements (chantier S2) ; en attendant : honoraires et offres. --}}
             @if($has('superadmin.abonnements.index'))
-                {!! $lien('superadmin.abonnements.index', 'fa-file-signature', 'Abonnements', ['superadmin.abonnements.*', 'superadmin.honoraires*', 'superadmin.packs*']) !!}
+                {!! $lien('superadmin.abonnements.index', 'fa-calendar-check', 'Abonnements', ['superadmin.abonnements.*', 'superadmin.honoraires*']) !!}
+                {!! $lien('superadmin.packs', 'fa-gem', 'Offres', ['superadmin.packs*', 'superadmin.offres.*']) !!}
             @else
                 {!! $lien('superadmin.honoraires', 'fa-file-signature', 'Abonnements & honoraires', ['superadmin.honoraires*']) !!}
                 {!! $lien('superadmin.packs', 'fa-gem', 'Offres', ['superadmin.packs*']) !!}
