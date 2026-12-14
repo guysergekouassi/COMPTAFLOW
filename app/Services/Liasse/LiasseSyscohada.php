@@ -497,10 +497,16 @@ class LiasseSyscohada
                 }
                 $montant = (float) $l->credit - (float) $l->debit;
                 $n = (string) $l->numero;
+                // Apports, emprunts et leurs remboursements, investissements : flux de trésorerie du journal
+                // qui ne sont ni des recettes ni des dépenses du compte de résultat.
+                $horsResultat = (bool) preg_match('/^(10|16|17|2)/', $n);
                 if ($montant > 0) {
                     $cat = (str_starts_with($n, '70') || str_starts_with($n, '41')) ? 'KA' : 'KB';
                     $ventilation[$cat === 'KA' ? 'ventes' : 'autres_recettes'] += $montant;
                     $recette += $montant;
+                    if ($horsResultat) {
+                        continue;
+                    }
                 } elseif ($montant < 0) {
                     $depense += -$montant;
                     // Prélèvements de l'exploitant (compte 108) : sortie de trésorerie qui n'est pas une charge.
@@ -509,8 +515,13 @@ class LiasseSyscohada
 
                         continue;
                     }
+                    if ($horsResultat) {
+                        $ventilation[str_starts_with($n, '2') ? 'materiel' : 'autres_depenses'] += -$montant;
+
+                        continue;
+                    }
                     $cat = match (true) {
-                        str_starts_with($n, '60') || str_starts_with($n, '40') || str_starts_with($n, '2') => 'JA',
+                        str_starts_with($n, '60') || str_starts_with($n, '40') => 'JA',
                         str_starts_with($n, '622') => 'JB',
                         str_starts_with($n, '66') || str_starts_with($n, '42') || str_starts_with($n, '43') => 'JC',
                         str_starts_with($n, '64') || str_starts_with($n, '44') => 'JD',
@@ -518,7 +529,7 @@ class LiasseSyscohada
                         default => 'JF',
                     };
                     $col = match ($cat) {
-                        'JA' => str_starts_with($n, '2') ? 'materiel' : (str_starts_with($n, '601') ? 'marchandises' : 'matieres'),
+                        'JA' => str_starts_with($n, '601') ? 'marchandises' : 'matieres',
                         'JB' => 'loyers', 'JC' => 'salaires', 'JD' => 'impots',
                         default => 'autres_depenses',
                     };

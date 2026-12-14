@@ -41,7 +41,6 @@
     /* Feuilles reprises du classeur modèle */
     .lf-m { border-collapse: collapse; }
     .lf-m td { padding: 0 0.4mm; overflow: hidden; line-height: 1.12; border: 0; }
-    .lf-msaisie { display: block; width: 100%; height: 100%; min-height: 2.6mm; resize: none; overflow: hidden; background: #fff8db; text-align: inherit; line-height: 1.1; }
 
     /* Couverture */
     .lf-couv-cadre1 { position: absolute; left: 15.9mm; top: 17mm; width: 180mm; height: 262.8mm; border: 0.55mm solid #000; }

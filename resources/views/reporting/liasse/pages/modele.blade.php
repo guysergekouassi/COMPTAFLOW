@@ -109,7 +109,7 @@
                         $txt = $format($v, (string) $st['nf']);
                     }
                 @endphp
-                <td @if($cs > 1) colspan="{{ $cs }}" @endif @if($rs > 1) rowspan="{{ $rs }}" @endif @if($css) style="{{ $css }}" @endif>@if($saisie && !$pdfMode)<textarea class="lf-input lf-msaisie" rows="1" data-cle="{{ $saisie }}" title="Saisie : {{ $co }}">{{ $d['saisies'][$saisie] ?? '' }}</textarea>@else{!! nl2br(e($txt)) !!}@endif</td>
+                <td @if($cs > 1) colspan="{{ $cs }}" @endif @if($rs > 1) rowspan="{{ $rs }}" @endif @if($css) style="{{ $css }}" @endif>@if($saisie){{ $ed('saisie.' . $saisie, $d['saisies'][$saisie] ?? '', '', ['type' => 'multi', 'affiche' => $txt]) }}@else{!! nl2br(e($txt)) !!}@endif</td>
             @endfor
         </tr>
     @endfor

@@ -210,6 +210,16 @@ class LiasseFiscaleController extends Controller
             ->with('success', 'Saisies enregistrées.');
     }
 
+    /** Saisie directe sur une feuille : un champ, enregistré à la sortie de la zone. */
+    public function champ(Request $request, string $regime, \App\Services\Liasse\ChampsLiasse $champs)
+    {
+        [$entreprise, $exercice] = $this->contexte();
+        abort_unless($exercice, 404);
+        $data = $request->validate(['champ' => 'required|string|max:120', 'valeur' => 'nullable|string|max:5000']);
+
+        return response()->json(['ok' => true] + $champs->enregistrer($entreprise, $exercice, $regime, $data['champ'], $data['valeur'] ?? null));
+    }
+
     /** Commentaire proposé pour une note (règles, ou IA si elle est active pour l'entreprise). */
     public function proposition(Request $request, string $regime)
     {

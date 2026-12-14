@@ -9,6 +9,6 @@
 <table class="lf-t" style="font-size:inherit">
     @foreach($blocs as $k => [$tit, $h])
         <tr style="height:{{ $k === 'd' ? 10.8 : 6.2 }}mm"><th class="h" style="font-weight:bold; padding:0 1mm; font-size:{{ $gfs * 1.0 }}pt">{!! $tit !!}</th></tr>
-        <tr style="height:{{ $h }}mm"><td style="vertical-align:top; font-family:'Times New Roman',Times,serif; font-style:italic; font-size:{{ $gfs * 1.12 }}pt; line-height:1.3; padding:0.6mm 3mm; {{ $loop->last ? 'border-bottom:0;' : '' }}">{!! nl2br(e($note['textes'][$k])) !!}</td></tr>
+        <tr style="height:{{ $h }}mm"><td style="vertical-align:top; font-family:'Times New Roman',Times,serif; font-style:italic; font-size:{{ $gfs * 1.12 }}pt; line-height:1.3; padding:0.6mm 3mm; {{ $loop->last ? 'border-bottom:0;' : '' }}">{{ $ed('saisie.n2_' . $k, $note['textes'][$k], '', ['type' => 'multi']) }}</td></tr>
     @endforeach
 </table>

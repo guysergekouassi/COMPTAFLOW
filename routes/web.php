@@ -869,6 +869,8 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
             ->where('regime', 'sn|smt')->name('donnees');
         Route::post('/{regime}/proposition', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'proposition'])
             ->where('regime', 'sn|smt')->name('proposition');
+        Route::post('/{regime}/champ', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'champ'])
+            ->where('regime', 'sn|smt')->name('champ');
     });
     // Identification fiscale de l'entreprise (partagée liasse / paramètres)
     Route::post('/parametres/identification-fiscale', [App\Http\Controllers\Parametres\IdentificationFiscaleController::class, 'enregistrer'])

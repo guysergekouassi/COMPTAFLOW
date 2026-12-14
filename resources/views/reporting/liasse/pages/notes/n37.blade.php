@@ -19,13 +19,13 @@
             {!! $vide() !!}
         @endif
         {!! $ligne($sup($t), $n0($b[$k]['total'])) !!}
-        @foreach($b[$k]['lignes'] as $l)
-            <tr style="height:{{ $k === 'a_differer' ? round($rh * 1.7, 2) : $rh }}mm"><td style="padding-left:7mm">{{ trim($l['lib'] ?? '') !== '' ? $l['lib'] : '……………..' }}</td><td class="m s">{{ ($l['montant'] ?? '') !== '' ? $n0($num($l['montant'])) : '' }}</td></tr>
+        @foreach($b[$k]['lignes'] as $i => $l)
+            <tr style="height:{{ $k === 'a_differer' ? round($rh * 1.7, 2) : $rh }}mm"><td style="padding-left:7mm">{{ $ed("saisie.n37_$k.$i.lib", $l['lib'] ?? '', '……………..') }}</td><td class="m s">{{ $ed("saisie.n37_$k.$i.montant", $l['montant'] ?? '', '', ['type' => 'montant', 'affiche' => ($l['montant'] ?? '') !== '' ? $n0($num($l['montant'])) : '']) }}</td></tr>
         @endforeach
     @endforeach
     {!! $ligne('8 : RESULTAT FISCAL DE L\'EXERCICE (8= 4-5-6+7)', $n0($note['fiscal']), 1.7) !!}
-    <tr style="height:{{ $rh }}mm"><td style="padding-left:3mm">{{ $imf !== '' ? 'IMPOT MINIMUM FORFAITAIRE' : '' }}</td><td class="m">{{ $imf }}</td></tr>
-    <tr style="height:{{ $rh }}mm"><td style="{{ $gris }}padding:0 0 0 3mm"><table style="border-collapse:collapse; width:100%"><tr><td style="border:0; width:36%">9: IMPOTS SUR LE RESULTAT AU TAUX DE :</td><td style="border:0.2mm solid #808080; width:7%; text-align:center; font-weight:bold; background:#fff">{{ number_format($note['taux'], 2, ',', ' ') }}%</td><td style="border:0"></td></tr></table></td><td style="{{ $gris }}"></td></tr>
+    <tr style="height:{{ $rh }}mm"><td style="padding-left:3mm">{{ $imf !== '' ? 'IMPOT MINIMUM FORFAITAIRE' : '' }}</td><td class="m">{{ $ed('saisie.n37_imf', $note['imf'] ?? '', '', ['type' => 'montant', 'affiche' => $imf]) }}</td></tr>
+    <tr style="height:{{ $rh }}mm"><td style="{{ $gris }}padding:0 0 0 3mm"><table style="border-collapse:collapse; width:100%"><tr><td style="border:0; width:36%">9: IMPOTS SUR LE RESULTAT AU TAUX DE :</td><td style="border:0.2mm solid #808080; width:7%; text-align:center; font-weight:bold; background:#fff">{{ $ed('saisie.n37_taux', $d['saisies']['n37_taux'] ?? '', '', ['type' => 'nombre', 'affiche' => number_format($note['taux'], 2, ',', ' ')]) }}%</td><td style="border:0"></td></tr></table></td><td style="{{ $gris }}"></td></tr>
     {!! $vide(1) !!}
 </table>
 <div class="lf-pied">(1) A détailler<br>(2) insérer ici la déclaration de l'impôt sur le résultat</div>

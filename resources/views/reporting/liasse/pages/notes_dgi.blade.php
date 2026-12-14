@@ -12,7 +12,7 @@
     <colgroup><col style="width:{{ $mm(76) }}mm"><col style="width:{{ $mm(425) }}mm"><col style="width:{{ $mm(38) }}mm"><col style="width:{{ $mm(37) }}mm"></colgroup>
     <thead><tr style="height:{{ $mm(19) }}mm"><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">NOTES</th><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">INTITULES</th><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">A</th><th style="font-family:Helvetica,Arial,sans-serif; font-size:7.4pt">N/A</th></tr></thead>
     @foreach($rows as [$n, $lib, $a])
-        <tr style="height:{{ $mm(19.7) }}mm"><td style="font-weight:bold">{{ $n }}</td><td style="font-weight:bold; white-space:nowrap">{{ $lib }}</td><td class="c s">{!! $case($a) !!}</td><td class="c s">{!! $case(!$a) !!}</td></tr>
+        <tr style="height:{{ $mm(19.7) }}mm"><td style="font-weight:bold">{{ $n }}</td><td style="font-weight:bold; white-space:nowrap">{{ $lib }}</td>@php $clic = empty($pdf) && in_array((string) $n, $d['choixDgi'], true); @endphp<td class="c s {{ $clic ? 'lf-case' : '' }}" @if($clic) data-champ="choix.dgi.{{ $n }}" data-valeur="A" title="Joindre cet état" @endif>{!! $case($a) !!}</td><td class="c s {{ $clic ? 'lf-case' : '' }}" @if($clic) data-champ="choix.dgi.{{ $n }}" data-valeur="NA" title="Ne pas joindre cet état" @endif>{!! $case(!$a) !!}</td></tr>
     @endforeach
     @for($i = 0; $i < $vides; $i++)
         <tr style="height:{{ $mm(13.4) }}mm"><td></td><td></td><td class="s"></td><td class="s"></td></tr>

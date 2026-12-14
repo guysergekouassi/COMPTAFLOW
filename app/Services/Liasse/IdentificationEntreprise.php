@@ -94,7 +94,7 @@ class IdentificationEntreprise
     ];
 
     /** Lignes au-delà d'une page (11 dirigeants, 10 associés…) : imprimées sur des pages de suite de la liasse. */
-    public const MAX_LIGNES = ['banques' => 10, 'dirigeants' => 60, 'conseil' => 60, 'associes' => 100];
+    public const MAX_LIGNES = ['banques' => 11, 'dirigeants' => 60, 'conseil' => 60, 'associes' => 100];
 
     public static function disponible(): bool
     {

@@ -5,6 +5,8 @@
     $g = $p['geo'] ?? [];
     $cadre = $p['cadre'] ?? null;
     $tiret = fn ($v) => ($v === null || trim((string) $v) === '') ? '-' : $v;
+    // Zone à renseigner : modifiable sur la feuille à l'écran, texte simple dans le PDF.
+    $ed = \App\Services\Liasse\ChampsLiasse::editeur(!empty($pdf));
     $nccLib = str_starts_with($p['code'], 'NOTE_') && !in_array($p['code'], ['NOTE_1', 'NOTE_2', 'NOTE_11', 'NOTE_21', 'NOTE_22', 'NOTE_31', 'NOTE_34', 'NOTE_37'], true) && $d['regime'] !== 'smt' ? 'N° d\'identification fiscale :' : 'N° de compte contribuable (NCC) :';
     if (!empty($p['modele']) && $p['modele'] !== 'COMP_TVA_2') {
         $nccLib = trim((string) (\App\Services\Liasse\ClasseurModele::modele($p['modele'])['cells']['A5'][0] ?? $nccLib));
@@ -45,19 +47,19 @@
         <div class="lf-cadre" style="left:{{ round($bl, 2) }}mm; right:auto; top:{{ round($bt, 2) }}mm; width:{{ round($bw, 2) }}mm; height:{{ round($bh, 2) }}mm; padding:{{ round(1.2 * $cfs / 5.3, 2) }}mm 0 0; font-size:{{ $cfs }}pt;">@foreach($cadre as $l){{ $l }}@if(!$loop->last)<br>@endif @endforeach</div>
         <div class="lf-ident" style="left:0; top:0; width:210mm; height:{{ $y0 + 4 * $ls }}mm; font-size:{{ $fs }}pt;">
             {!! $lib($x, $y0, 'Dénomination sociale de l\'entité :') !!}
-            {!! $champ($vx, $y0, $droite - $vx, $id['denomination']) !!}
+            {!! $champ($vx, $y0, $droite - $vx, $ed('ident.denomination', $id['denomination'])) !!}
             {!! $lib($x, $y0 + $ls, 'Adresse :') !!}
-            {!! $champ($ax, $y0 + $ls, $sx - 1 - $ax, $tiret($id['adresse'])) !!}
+            {!! $champ($ax, $y0 + $ls, $sx - 1 - $ax, $ed('ident.adresse', $id['adresse'], '-')) !!}
             {!! $lib($sx, $y0 + $ls, 'Sigle usuel :') !!}
-            {!! $champ($svx, $y0 + $ls, $droite - $svx, $tiret($id['sigle']), 'center') !!}
+            {!! $champ($svx, $y0 + $ls, $droite - $svx, $ed('ident.sigle', $id['sigle'], '-'), 'center') !!}
             {!! $lib($x, $y0 + 2 * $ls, $nccLib) !!}
-            {!! $champ($vx, $y0 + 2 * $ls, $ex - 1 - $vx, $tiret($id['ncc'])) !!}
+            {!! $champ($vx, $y0 + 2 * $ls, $ex - 1 - $vx, $ed('ident.ncc', $id['ncc'], '-', ['type' => 'ncc'])) !!}
             {!! $lib($ex, $y0 + 2 * $ls, 'Exercice clos le :') !!}
             {!! $champ($evx, $y0 + 2 * $ls, $dx - 1 - $evx, $id['fin']->format('d/m/Y'), 'center') !!}
             {!! $lib($dx, $y0 + 2 * $ls, 'Durée (en mois) :') !!}
             {!! $champ($dvx, $y0 + 2 * $ls, $droite - $dvx, $id['duree'], 'center') !!}
             {!! $lib($x, $y0 + 3 * $ls, 'N° de télédéclarant (NTD) :') !!}
-            {!! $champ($vx, $y0 + 3 * $ls, $droite - $vx, $tiret($id['ntd'])) !!}
+            {!! $champ($vx, $y0 + 3 * $ls, $droite - $vx, $ed('ident.ntd', $id['ntd'], '-')) !!}
         </div>
     @endif
     @include('reporting.liasse.pages.' . $p['vue'], ['g' => $g])

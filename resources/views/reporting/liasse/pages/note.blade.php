@@ -17,5 +17,5 @@
     @if(!empty($note['pied']))
         <div class="lf-pied" style="font-size:{{ $gfs * 0.86 }}pt">{!! nl2br(e($note['pied'])) !!}</div>
     @endif
-    <div class="lf-com" style="font-size:{{ $gfs * 0.86 }}pt"><b>Commentaire :</b> {{ $note['commentaire'] }}</div>
+    <div class="lf-com" style="font-size:{{ $gfs * 0.86 }}pt"><b>Commentaire :</b> {{ $ed('saisie.commentaire_' . \App\Services\Liasse\DossierLiasse::cle($p['note']), $note['commentaire'], '', ['type' => 'multi']) }}</div>
 </div>

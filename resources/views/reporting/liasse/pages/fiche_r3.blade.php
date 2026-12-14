@@ -14,10 +14,11 @@
 <table class="lf-t lf-abs" style="left:{{ $mm(82) }}mm; top:{{ $mm(309) }}mm; width:{{ $mm(1075) }}mm; font-size:6.4pt;">
     <colgroup>@for($i = 0; $i < 6; $i++)<col style="width:{{ $mm($cols[$i + 1] - $cols[$i]) }}mm">@endfor</colgroup>
     <tr style="height:{{ $mm(67) }}mm"><th class="h">Nom et Prénoms</th><th class="h"></th><th class="h">Autres<br>nationalités<br>(à préciser) (<sup>2</sup>)</th><th class="h">Qualité</th><th class="h">N°<br>d'identification<br>fiscale</th><th class="h">Adresse (BP, ville, pays, adresse<br>géographique et adresse email)</th></tr>
-    @foreach($dir as $l)
+    @foreach($dir as $i => $l)
+        @php $c = fn ($col) => $ed('ident.dirigeants.' . ($i0 + $i) . '.' . $col, $l[$col] ?? ''); @endphp
         <tr style="height:{{ $mm(44) }}mm; font-size:7pt">
-            <td class="{{ $l ? '' : 's' }}" style="font-weight:bold; padding-left:3.2mm">{{ $l['nom'] ?? '' }}</td><td class="{{ $l ? '' : 's' }}">{{ $l['nationalite'] ?? '' }}</td><td class="s">{{ $l['autre_nationalite'] ?? '' }}</td>
-            <td class="{{ $l ? '' : 's' }}">{{ $l['qualite'] ?? '' }}</td><td class="{{ $l ? '' : 's' }}">{{ $l['nif'] ?? '' }}</td><td class="{{ $l ? '' : 's' }}">{{ $l['adresse'] ?? '' }}</td></tr>
+            <td class="{{ $l ? '' : 's' }}" style="font-weight:bold; padding-left:3.2mm">{{ $c('nom') }}</td><td class="{{ $l ? '' : 's' }}">{{ $c('nationalite') }}</td><td class="s">{{ $c('autre_nationalite') }}</td>
+            <td class="{{ $l ? '' : 's' }}">{{ $c('qualite') }}</td><td class="{{ $l ? '' : 's' }}">{{ $c('nif') }}</td><td class="{{ $l ? '' : 's' }}">{{ $c('adresse') }}</td></tr>
     @endforeach
 </table>
 <div class="lf-abs lf-pied" style="left:{{ $mm(84) }}mm; top:{{ $mm(866) }}mm; font-size:6pt;">(1) Dirigeants = Président Directeur Général, Directeur Général, Administrateur Général, Gérant, Autres.</div>
@@ -26,7 +27,8 @@
 <table class="lf-t lf-abs" style="left:{{ $mm(82) }}mm; top:{{ $mm(948) }}mm; width:{{ $mm(1075) }}mm; font-size:7.4pt;">
     <colgroup>@for($i = 0; $i < 6; $i++)<col style="width:{{ $mm($cols[$i + 1] - $cols[$i]) }}mm">@endfor</colgroup>
     <tr style="height:{{ $mm(47) }}mm"><th class="h">Nom et Prénoms</th><th class="h" colspan="2">Structure représentée</th><th class="h">Qualité</th><th class="h" colspan="2">Adresse (BP, ville, pays, adresse<br>géographique et adresse email)</th></tr>
-    @foreach($cons as $l)
-        <tr style="height:{{ $mm(44) }}mm; font-size:7pt"><td class="s">{{ $l['nom'] ?? '' }}</td><td class="s" colspan="2">{{ $l['structure'] ?? '' }}</td><td class="s">{{ $l['qualite'] ?? '' }}</td><td class="s" colspan="2">{{ $l['adresse'] ?? '' }}</td></tr>
+    @foreach($cons as $i => $l)
+        @php $c = fn ($col) => $ed('ident.conseil.' . ($i0 + $i) . '.' . $col, $l[$col] ?? ''); @endphp
+        <tr style="height:{{ $mm(44) }}mm; font-size:7pt"><td class="s">{{ $c('nom') }}</td><td class="s" colspan="2">{{ $c('structure') }}</td><td class="s">{{ $c('qualite') }}</td><td class="s" colspan="2">{{ $c('adresse') }}</td></tr>
     @endforeach
 </table>
