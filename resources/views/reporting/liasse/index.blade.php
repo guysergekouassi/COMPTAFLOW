@@ -194,6 +194,7 @@
                         </div>
                         <button type="button" class="lq-btn clair" data-bs-toggle="modal" data-bs-target="#lqIdent"><i class="fas fa-id-card"></i> Identification</button>
                         <button type="button" class="lq-btn clair" data-bs-toggle="offcanvas" data-bs-target="#lqSaisies"><i class="fas fa-pen-to-square"></i> Saisies et notes</button>
+                        <a class="lq-btn clair" href="{{ route('reporting.liasse.xml', $regime) }}" title="Fichier XML de télédéclaration (e-impots)"><i class="fas fa-file-code"></i> Fichier XML DGI</a>
                         <div class="btn-group lq-menu">
                             <a class="lq-btn vert" id="lqTelecharger" href="{{ route('reporting.liasse.pdf', $regime) }}" data-pdf-page><i class="fas fa-file-pdf"></i> Télécharger la liasse</a>
                             <button type="button" class="lq-btn vert dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" style="margin-left:2px" aria-label="Autres téléchargements"></button>
@@ -393,6 +394,18 @@
         setTimeout(function () { el.classList.remove('repere'); }, 3400);
         setTimeout(function () { el.focus(); }, 60);
     });
+    // Lien de correction venu d'une autre page (?champ=…#feuille-…) : la zone à renseigner reçoit le curseur.
+    try {
+        var champUrl = new URLSearchParams(location.search).get('champ');
+        if (champUrl) {
+            var blocUrl = document.getElementById(location.hash.slice(1).replace('feuille-', 'bloc-'));
+            var cibleUrl = (blocUrl && blocUrl.querySelector('.lf-ed[data-champ="' + champUrl + '"]')) || document.querySelector('.lf-ed[data-champ="' + champUrl + '"]');
+            if (cibleUrl) {
+                setTimeout(function () { montrer(cibleUrl, true); cibleUrl.classList.add('repere'); cibleUrl.focus(); }, 120);
+                setTimeout(function () { cibleUrl.classList.remove('repere'); }, 3500);
+            }
+        }
+    } catch (e) {}
     function recharger() { try { sessionStorage.setItem('lq_defile_{{ $regime }}', zone.scrollTop); } catch (e) {} location.reload(); }
 
     // Volet de navigation : page en cours de lecture.

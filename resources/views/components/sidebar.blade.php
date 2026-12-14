@@ -910,10 +910,17 @@
                 <div class="menu-section-header">DOCUMENT COMPTABLE</div>
                 {{-- Liasse fiscale : SN ou SMT selon le régime fiscal de l'entreprise --}}
                 <a href="{{ route('reporting.liasse.index') }}"
-                   class="menu-link-new {{ request()->is('reporting/liasse*') ? 'active' : '' }}"
+                   class="menu-link-new {{ request()->is('reporting/liasse*') && !request()->routeIs('reporting.liasse.xml*') ? 'active' : '' }}"
                    title="Liasse fiscale DGI : système normal ou minimal de trésorerie selon le régime fiscal">
-                    <i class="fa-solid fa-file-invoice" style="{{ request()->is('reporting/liasse*') ? '' : 'color:#2563eb' }}"></i>
+                    <i class="fa-solid fa-file-invoice" style="{{ request()->is('reporting/liasse*') && !request()->routeIs('reporting.liasse.xml*') ? '' : 'color:#2563eb' }}"></i>
                     <span>Liasse Fiscale</span>
+                </a>
+                {{-- Fichier XML de télédéclaration de la liasse (EDI e-impots) --}}
+                <a href="{{ route('reporting.liasse.xml.accueil') }}"
+                   class="menu-link-new {{ request()->routeIs('reporting.liasse.xml*') ? 'active' : '' }}"
+                   title="Fichier XML de la liasse à déposer sur e-impots">
+                    <i class="fa-solid fa-file-code" style="{{ request()->routeIs('reporting.liasse.xml*') ? '' : 'color:#2563eb' }}"></i>
+                    <span>Fichier XML DGI</span>
                 </a>
             </div>
             @endif
