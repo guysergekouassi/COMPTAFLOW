@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -89,7 +90,7 @@ return new class extends Migration
         $nonSigne = str_contains(strtolower((string) ($definition['type'] ?? '')), 'unsigned')
             || Schema::getConnection()->getDriverName() === 'sqlite';
 
-        Schema::table($table, function (Blueprint $t) use ($cle, $colonne, $type, $nonSigne, $regle) {
+        Schema::table($table, function (Blueprint $t) use ($cle, $colonne, $type, $nonSigne) {
             if ($cle) {
                 // MySQL a besoin du nom ; SQLite ne connaît que les colonnes.
                 $cle['name'] && Schema::getConnection()->getDriverName() !== 'sqlite'
@@ -102,7 +103,16 @@ return new class extends Migration
                 default => $t->bigInteger($colonne, false, $nonSigne),
             };
             $col->nullable()->change();
+        });
 
+        // Lignes dont l'auteur n'existe plus (base importée contraintes
+        // coupées) : détachées comme les autres. La clé est posée contraintes
+        // coupées et ne les vérifierait pas : elles resteraient orphelines.
+        DB::table($table)->whereNotNull($colonne)
+            ->whereNotIn($colonne, DB::table('users')->select('id'))
+            ->update([$colonne => null]);
+
+        Schema::table($table, function (Blueprint $t) use ($colonne, $regle) {
             $etrangere = $t->foreign($colonne)->references('id')->on('users');
             $regle === 'null' ? $etrangere->nullOnDelete() : $etrangere->cascadeOnDelete();
         });

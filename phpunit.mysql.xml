@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Les mêmes tests que phpunit.xml, sur MySQL 8 / MariaDB en mode strict
+    (ONLY_FULL_GROUP_BY…, imposé par 'strict' => true dans config/database.php),
+    comme en production.
+
+    1. Une base de test vide, propre à cet usage (elle est remise à zéro) :
+         CREATE DATABASE comptaflow_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    2. Son schéma, une fois (les tests rejouent `migrate`, sans effet ensuite ;
+       sous MySQL une migration valide d'office la transaction du test) :
+         DB_CONNECTION=mysql DB_DATABASE=comptaflow_test php artisan migrate:fresh (option force)
+    3. Les tests :
+         DB_CONNECTION=mysql DB_DATABASE=comptaflow_test vendor/bin/phpunit (option c : phpunit.mysql.xml)
+    Hôte, port, utilisateur et mot de passe : DB_HOST, DB_PORT, DB_USERNAME,
+    DB_PASSWORD de l'environnement (ou du .env), sinon les valeurs ci-dessous.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+            <!-- Écartés ici : ils montent leur propre schéma (base SQLite
+                 en mémoire vide) ou suppriment tables et colonnes pour
+                 simuler une base non migrée ; sous MySQL ces ordres valident
+                 d'office la transaction du test. Ils tournent avec phpunit.xml. -->
+            <exclude>tests/Feature/AffectationCabinetSelflowTest.php</exclude>
+            <exclude>tests/Feature/BaseNonMigreeTest.php</exclude>
+            <exclude>tests/Feature/DeversementReferentielTest.php</exclude>
+            <exclude>tests/Feature/DossierMultiApplicationsTest.php</exclude>
+            <exclude>tests/Feature/ErreursServeurTest.php</exclude>
+            <exclude>tests/Feature/ExerciceALOuvertureTest.php</exclude>
+            <exclude>tests/Feature/IntegrationBearerSecurityTest.php</exclude>
+            <exclude>tests/Feature/IntegrationRegistryMigrationTest.php</exclude>
+            <exclude>tests/Feature/LiaisonCleParEntrepriseTest.php</exclude>
+            <exclude>tests/Feature/MigrationCleDeLiaisonTest.php</exclude>
+            <exclude>tests/Feature/NumerotationSaisieTest.php</exclude>
+            <exclude>tests/Feature/SuppressionTraceeTest.php</exclude>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="mysql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="3306"/>
+        <env name="DB_DATABASE" value="comptaflow_test"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+    </php>
+</phpunit>
