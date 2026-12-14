@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visite guidée · ComptaFlow</title>
+<!--
+  PROPOSITION — Visite guidée interactive de la première connexion, sur une reproduction simplifiée du tableau de bord.
+
+  BIBLIOTHÈQUE : Driver.js 1.3.1 (licence MIT), par CDN :
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+  (Alternative : Shepherd.js 11.2.0 — https://cdn.jsdelivr.net/npm/shepherd.js@11.2.0/dist/js/shepherd.min.js —
+   plus lourd, utile seulement si l'on veut des étapes qui attendent une action de l'utilisateur.)
+
+  COMMENT L'INTÉGRER DANS COMPTAFLOW
+   1. Ajouter les deux balises CDN ci-dessus dans le layout principal (après le CSS de l'application),
+      et un fichier public/js/visites.js qui contient la fonction lancerVisite(nom) et les scénarios (objet VISITES ci-dessous).
+   2. Poser des ancres stables dans les vues, par exemple data-tour="exercice" sur le sélecteur EXERCICE
+      de components/sidebar.blade.php, data-tour="mon-espace" sur le bouton Mon espace, etc.
+      Les étapes ciblent '[data-tour="…"]' : elles ne dépendent pas des classes CSS.
+   3. Mémoriser les visites vues PAR UTILISATEUR côté serveur (pas seulement en localStorage) :
+      colonne JSON users.visites_vues + route POST /visites/{nom}/vue (middleware auth, CSRF).
+      Dans le layout : @if(! in_array('premiere-connexion', auth()->user()->visites_vues ?? [])) lancerVisite('premiere-connexion') @endif
+   4. Ajouter dans le menu utilisateur une entrée « Revoir la visite guidée » qui appelle lancerVisite(nom de la page).
+   5. Une étape dont l'ancre est absente (page non autorisée par les habilitations, écran mobile) est
+      affichée sans surbrillance : voir la fonction etapesVisibles().
+
+  ÉCRANS QUI EN BÉNÉFICIENT (une visite courte par écran, lancée à la première ouverture)
+   - Tableau de bord, première connexion (cette démo) ;
+   - Paramètres › Identification fiscale (NCC, régime : impact SN / SMT) ;
+   - Traitement › Nouvelle saisie (journal, lignes, équilibre, Brouillon, bouton Scanner) ;
+   - Imputation par lot (cartes par facture, règlement si payée, contrôle avant validation) ;
+   - Import / Export › Importation de données (4 étapes, annulation) ;
+   - Rapprochement Bancaire (3 étapes, lignes non rapprochées) ;
+   - Liasse Fiscale (SN/SMT, saisie sur la feuille, bouton Contrôles, fiche R4, téléchargement) ;
+   - Fichier XML DGI (contrôles bloquants, liens Corriger, historique) ;
+   - Gouvernance › Équipe & accès (3 onglets) ; Mon Espace pour les cabinets.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5.0.19/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.18/index.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css">
+<style>
+:root{--navy:#081a42;--nav:#0d2a66;--blue:#1f5ae0;--blue-600:#1747c2;--blue-50:#f1f6ff;--ink:#1b2a48;--muted:#5a6a86;--line:#e2e9f5;--soft:#f4f7fc;--ok:#11875a;--warn:#c27c00;--liasse:#00602b;
+--font-t:'Manrope Variable',Manrope,system-ui,sans-serif;--font-b:'Inter Variable',Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:400 14px/1.5 var(--font-b);color:var(--ink);background:var(--soft)}
+button{font:inherit}
+:focus-visible{outline:3px solid #4c86ff;outline-offset:2px;border-radius:6px}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+/* Barre latérale */
+.side{background:var(--nav);color:#c7d6f6;padding:16px 12px;display:flex;flex-direction:column;gap:6px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font:800 17px var(--font-t);padding:4px 6px 12px}
+.brand svg{width:32px;height:32px}
+.myspace{display:flex;align-items:center;gap:8px;justify-content:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#fff;font-weight:700;cursor:pointer}
+.company{padding:10px;border-radius:10px;background:rgba(0,0,0,.15);font-size:12.5px}
+.company b{display:block;color:#fff;font-size:13px}
+.exo{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;background:#fff;color:var(--navy)}
+.exo label{font:800 10px var(--font-b);letter-spacing:.1em;color:var(--muted)}
+.exo select{border:1px solid var(--line);border-radius:8px;padding:6px;font-weight:700;color:var(--navy);background:#fff}
+.side .grp{font:800 10px var(--font-b);letter-spacing:.12em;text-transform:uppercase;color:#7f9bd6;margin:12px 8px 2px}
+.side a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:#c7d6f6;text-decoration:none;font-size:13.5px}
+.side a:hover{background:rgba(255,255,255,.07)}
+.side a.on{background:var(--blue);color:#fff;font-weight:700}
+.side a i{width:16px;text-align:center;opacity:.85}
+.side .spacer{flex:1}
+/* Haut */
+.main{min-width:0;display:flex;flex-direction:column}
+.domains{display:flex;gap:4px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.domains::-webkit-scrollbar{display:none}
+.domains a{flex:none;padding:7px 12px;border-radius:9px;color:#4a5b7c;text-decoration:none;font-weight:600;font-size:13px}
+.domains a.on{background:var(--blue-50);color:var(--blue)}
+.head{display:flex;align-items:center;gap:14px;padding:18px 24px 6px}
+.head h1{font:800 24px var(--font-t);color:var(--navy);margin:0;letter-spacing:-.02em}
+.head .sp{flex:1}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:#fff;color:#34456a;cursor:pointer}
+.icon-btn .badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:99px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.user{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 4px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.user span.av{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#4c86ff,#1747c2);color:#fff;display:grid;place-items:center;font:800 12px var(--font-t)}
+.user b{font-size:13px;color:var(--navy)}
+.user small{display:block;color:var(--muted);font-size:11px}
+.content{padding:12px 24px 40px;display:grid;gap:16px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+.qbtn{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:11px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;cursor:pointer}
+.qbtn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.qbtn.ia{background:linear-gradient(90deg,#efe9ff,#e3edff);border-color:#d8d0ff;color:#4b32c3}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpi label{font:800 10.5px var(--font-b);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi strong{display:block;font:800 22px var(--font-t);color:var(--navy);margin:6px 0 2px}
+.kpi small{font-size:12px;color:var(--ok);font-weight:600}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}
+.card h3{margin:0 0 12px;font:800 15px var(--font-t);color:var(--navy);display:flex;justify-content:space-between}
+.card h3 small{font:600 12px var(--font-b);color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:8px;height:160px;padding-top:8px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(#4c86ff,#1f5ae0)}
+.chart i.c{background:#c9d7f3}
+.chart span{font-size:10.5px;color:var(--muted)}
+.todo{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.todo li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:11px;background:var(--soft);font-size:13px}
+.todo li i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#fff;color:var(--blue);flex:none}
+.todo li b{display:block;color:var(--navy)}
+.todo li small{color:var(--muted)}
+.todo li .go{margin-left:auto;color:var(--blue);font-weight:700;font-size:12px;white-space:nowrap}
+/* Panneau de démonstration */
+.launcher{position:fixed;right:18px;bottom:18px;z-index:5;background:var(--navy);color:#dbe6ff;border-radius:16px;padding:14px;width:280px;box-shadow:0 20px 40px -16px rgba(8,26,66,.6);font-size:12.5px}
+.launcher b{display:block;color:#fff;font:800 14px var(--font-t);margin-bottom:4px}
+.launcher .row{display:flex;gap:6px;margin-top:10px}
+.launcher button{flex:1;border:0;border-radius:9px;padding:9px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+.launcher button.g{background:rgba(255,255,255,.12)}
+.launcher label{display:flex;gap:8px;align-items:center;margin-top:10px;color:#b6c6e8}
+/* Habillage des bulles Driver.js aux couleurs ComptaFlow */
+.driver-popover.cf-tour{font-family:var(--font-b);border-radius:16px;padding:18px 18px 14px;max-width:340px;box-shadow:0 24px 60px -18px rgba(8,26,66,.55);border:1px solid var(--line);color:var(--ink)}
+.driver-popover.cf-tour .driver-popover-title{font:800 17px/1.3 var(--font-t);color:var(--navy);letter-spacing:-.01em}
+.driver-popover.cf-tour .driver-popover-description{font-size:14px;line-height:1.55;color:#3b4b6b;margin-top:6px}
+.driver-popover.cf-tour .driver-popover-description .path{display:inline-block;margin-top:8px;padding:4px 8px;border-radius:7px;background:var(--blue-50);color:var(--blue-600);font-weight:600;font-size:12.5px}
+.driver-popover.cf-tour .driver-popover-progress-text{font-size:12px;color:var(--muted);font-weight:600}
+.driver-popover.cf-tour .driver-popover-footer{margin-top:14px;gap:6px;flex-wrap:wrap}
+.driver-popover.cf-tour .driver-popover-footer button{font:700 13px var(--font-b);border-radius:9px;padding:7px 12px;text-shadow:none;border:1px solid var(--line);background:#fff;color:#34456a}
+.driver-popover.cf-tour .driver-popover-footer .driver-popover-next-btn{background:var(--blue);border-color:var(--blue);color:#fff}
+.driver-popover.cf-tour .driver-popover-footer .driver-popover-next-btn:hover{background:var(--blue-600)}
+.driver-popover.cf-tour .cf-skip{border:0!important;background:transparent!important;color:var(--muted)!important;padding-left:0!important;margin-right:auto}
+.driver-popover.cf-tour .driver-popover-close-btn{color:#8a99b5}
+.cf-dots{display:flex;gap:4px;margin-top:10px}
+.cf-dots i{width:6px;height:6px;border-radius:99px;background:#dbe3f0;transition:width .3s}
+.cf-dots i.on{width:18px;background:var(--blue)}
+@media (max-width:1000px){.kpis{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .head{padding:14px 16px 4px}.head h1{font-size:20px}
+  .user div{display:none}
+  .content{padding:10px 16px 200px}
+  .launcher{left:16px;right:16px;width:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4c91ff"/><stop offset=".5" stop-color="#1760d8"/><stop offset="1" stop-color="#07317e"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 386 386"><rect width="386" height="386" rx="86" fill="url(#lg-logo)"/><g transform="translate(46 76)" fill="none" stroke="#fff" stroke-linecap="round"><path d="M182 23a119 119 0 1 0 0 210" stroke-width="31"/><path d="M126 82v103m52-103v103" stroke-width="29"/><path d="M235 81q35 44 0 88M259 57q55 67 0 136" stroke-width="16"/></g></symbol>
+</defs></svg>
+
+<div class="app">
+  <aside class="side" aria-label="Menu latéral (reproduction)">
+    <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>ComptaFlow</div>
+    <button class="myspace" data-tour="mon-espace"><i class="fa-solid fa-grip"></i> Mon espace</button>
+    <div class="company" data-tour="entreprise"><small>Entreprise ouverte</small><b>KADJO DISTRIBUTION SARL</b></div>
+    <div class="exo" data-tour="exercice"><label for="exo">EXERCICE</label><select id="exo"><option>2026 · Activé</option><option>2025 · Clôturé</option></select></div>
+    <div class="grp">Pilotage</div>
+    <a href="#" class="on"><i class="fa-solid fa-gauge"></i> Tableau de bord Admin</a>
+    <a href="#"><i class="fa-solid fa-user"></i> Tableau de bord personnel</a>
+    <a href="#"><i class="fa-regular fa-bell"></i> Notifications</a>
+    <div class="grp" data-tour="parametrage">Paramétrage comptable</div>
+    <a href="#"><i class="fa-solid fa-list-ol"></i> Modèle de Plan</a>
+    <a href="#"><i class="fa-solid fa-address-book"></i> Modèle de Tiers</a>
+    <a href="#"><i class="fa-solid fa-book"></i> Modèle des Journaux</a>
+    <a href="#"><i class="fa-solid fa-coins"></i> Postes de Trésorerie</a>
+    <div class="spacer"></div>
+    <a href="#" data-tour="guide"><i class="fa-solid fa-circle-question"></i> Guide d'utilisation</a>
+  </aside>
+
+  <div class="main">
+    <nav class="domains" data-tour="domaines" aria-label="Domaines">
+      <a href="#" class="on">Pilotage</a><a href="#">Traitement</a><a href="#">Immo &amp; Banque</a><a href="#">Analytique</a><a href="#">Paramétrage comptable</a><a href="#">Import / Export</a><a href="#">Gouvernance</a><a href="#">Correction Écriture</a>
+    </nav>
+    <div class="head">
+      <h1>Tableau de bord</h1><span class="sp"></span>
+      <button class="icon-btn" data-tour="notifications" aria-label="Notifications, 3 non lues"><i class="fa-regular fa-bell"></i><span class="badge">3</span></button>
+      <button class="user" data-tour="profil" aria-label="Menu utilisateur"><span class="av">AK</span><div><b>Awa Koné</b><small>Administratrice</small></div></button>
+    </div>
+    <div class="content">
+      <div class="quick">
+        <button class="qbtn p" data-tour="saisie"><i class="fa-solid fa-plus"></i> Nouvelle saisie</button>
+        <button class="qbtn ia" data-tour="scan"><i class="fa-solid fa-wand-magic-sparkles"></i> Scanner une facture</button>
+        <button class="qbtn" data-tour="import"><i class="fa-solid fa-file-import"></i> Importer la balance d'ouverture</button>
+      </div>
+      <div class="kpis" data-tour="kpis">
+        <div class="kpi"><label>Chiffre d'affaires</label><strong>212,4 M</strong><small>+12 % sur N-1</small></div>
+        <div class="kpi"><label>Trésorerie</label><strong>18,9 M</strong><small>Banques et caisse</small></div>
+        <div class="kpi"><label>Résultat net</label><strong>18,6 M</strong><small>XI provisoire</small></div>
+        <div class="kpi"><label>Écritures</label><strong>12 480</strong><small style="color:var(--warn)">14 à valider</small></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Produits et charges par mois <small>2026, en millions F CFA</small></h3>
+          <div class="chart" aria-hidden="true">
+            <div><i style="height:45%"></i><span>J</span></div><div><i style="height:52%"></i><span>F</span></div><div><i style="height:48%"></i><span>M</span></div><div><i style="height:61%"></i><span>A</span></div><div><i style="height:58%"></i><span>M</span></div><div><i style="height:66%"></i><span>J</span></div><div><i style="height:63%"></i><span>J</span></div><div><i style="height:55%"></i><span>A</span></div><div><i style="height:70%"></i><span>S</span></div><div><i style="height:74%"></i><span>O</span></div><div><i style="height:82%"></i><span>N</span></div><div><i class="c" style="height:30%"></i><span>D</span></div>
+          </div></div>
+        <div class="card" data-tour="taches"><h3>À faire <small>premiers pas</small></h3>
+          <ul class="todo">
+            <li><i class="fa-solid fa-id-card"></i><div><b>Identification fiscale</b><small>NCC et régime manquants</small></div><span class="go">Compléter</span></li>
+            <li><i class="fa-solid fa-scale-balanced"></i><div><b>Balance d'ouverture</b><small>Aucun à-nouveau en 2026</small></div><span class="go">Importer</span></li>
+            <li><i class="fa-solid fa-users"></i><div><b>Équipe</b><small>Invitez vos collaborateurs</small></div><span class="go">Inviter</span></li>
+          </ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="launcher" role="region" aria-label="Commandes de la démonstration">
+  <b><i class="fa-solid fa-route"></i> Démo : visite de la première connexion</b>
+  11 étapes. Flèches du clavier pour naviguer, Échap pour quitter.
+  <div class="row"><button type="button" id="start">Lancer la visite</button><button type="button" class="g" id="restart">Recommencer</button></div>
+  <label><input type="checkbox" id="auto" checked> Lancer automatiquement à l'ouverture</label>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
+<script>
+(function(){
+'use strict';
+/* Scénarios. Dans l'application : public/js/visites.js, une entrée par écran. */
+var VISITES={
+  'premiere-connexion':[
+    {popover:{title:'Bienvenue sur ComptaFlow',description:"En deux minutes, voyons où se trouve l'essentiel. Vous pourrez revoir cette visite à tout moment depuis le menu utilisateur."}},
+    {element:'[data-tour="mon-espace"]',popover:{title:'Mon espace',description:"Vos sociétés, vos collaborateurs, la corbeille et la messagerie. Si vous gérez plusieurs entreprises, c'est ici que vous choisissez celle sur laquelle travailler.",side:'right',align:'start'}},
+    {element:'[data-tour="exercice"]',popover:{title:"L'exercice de travail",description:"Toutes les saisies et tous les états portent sur l'exercice affiché ici. Vérifiez-le avant de commencer.<br><span class=\"path\">Traitement › Suivi › Exercice comptable</span>",side:'right',align:'start'}},
+    {element:'[data-tour="domaines"]',popover:{title:'Les grands domaines',description:"Choisissez un domaine : la barre latérale affiche alors ses pages. Traitement pour saisir, Immo & Banque pour rapprocher, Analytique, Gouvernance pour l'équipe…",side:'bottom',align:'start'}},
+    {element:'[data-tour="parametrage"]',popover:{title:'À faire une seule fois',description:"Le plan comptable SYSCOHADA est livré. Ajoutez vos sous-comptes, vos tiers et vos journaux (dont un journal RAN pour les à-nouveaux).",side:'right',align:'start'}},
+    {element:'[data-tour="profil"]',popover:{title:"Identifier l'entreprise",description:"Menu utilisateur › Paramètres : NCC, régime fiscal, dirigeants. Ces informations alimentent les en-têtes et la liasse SN ou SMT.<br><span class=\"path\">Paramètres › Identification fiscale</span>",side:'bottom',align:'end'}},
+    {element:'[data-tour="import"]',popover:{title:"Reprendre l'existant",description:"Importez la balance d'ouverture ou les à-nouveaux (Excel, Texte, XML, HTML) en 4 étapes. Un import validé peut être annulé.",side:'bottom',align:'start'}},
+    {element:'[data-tour="saisie"]',popover:{title:'Votre première écriture',description:"Journal, date, lignes au débit et au crédit : la pièce s'enregistre quand elle est équilibrée. Pas finie ? Gardez-la en brouillon.",side:'bottom',align:'start'}},
+    {element:'[data-tour="scan"]',popover:{title:'Le scan IA',description:"Déposez la photo ou le PDF d'une facture : l'écriture est proposée. Vous la relisez et vous validez, rien n'est enregistré avant.",side:'bottom',align:'start'}},
+    {element:'[data-tour="kpis"]',popover:{title:"L'essentiel en un coup d'œil",description:"Chiffre d'affaires, trésorerie, résultat et écritures à valider, calculés sur l'exercice ouvert.",side:'top',align:'center'}},
+    {element:'[data-tour="notifications"]',popover:{title:"Rien ne vous échappe",description:"Les validations en attente, les messages de l'équipe et les annonces de DC-KNOWING arrivent ici. Le guide complet est dans la barre latérale. Bonne comptabilité !",side:'bottom',align:'end'}}
+  ]
+};
+/* Une étape dont la cible est absente ou cachée (habilitations, mobile) s'affiche sans surbrillance. */
+function etapesVisibles(steps){
+  return steps.map(function(s){
+    if(!s.element) return s;
+    var el=document.querySelector(s.element);
+    if(el && el.getClientRects().length) return s;
+    return {popover:s.popover};
+  });
+}
+var STORE='cf-visites-vues';
+function vues(){ try{ return JSON.parse(localStorage.getItem(STORE))||[]; }catch(e){ return []; } }
+function marquerVue(nom){ try{ var v=vues(); if(v.indexOf(nom)<0) v.push(nom); localStorage.setItem(STORE,JSON.stringify(v)); }catch(e){} /* Dans l'application : fetch('/visites/'+nom+'/vue',{method:'POST',headers:{'X-CSRF-TOKEN':…}}) */ }
+
+function lancerVisite(nom){
+  var steps=etapesVisibles(VISITES[nom]);
+  var d=window.driver.js.driver({
+    steps:steps, animate:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    showProgress:true, progressText:'Étape {{current}} sur {{total}}',
+    nextBtnText:'Suivant', prevBtnText:'Précédent', doneBtnText:'Terminer',
+    popoverClass:'cf-tour', overlayColor:'#081a42', overlayOpacity:.55, stagePadding:6, stageRadius:12,
+    allowClose:true, smoothScroll:true,
+    onPopoverRender:function(popover,opts){
+      var i=opts.state.activeIndex||0, n=steps.length;
+      var dots=document.createElement('div'); dots.className='cf-dots'; dots.setAttribute('aria-hidden','true');
+      for(var k=0;k<n;k++){ var dot=document.createElement('i'); if(k===i) dot.className='on'; dots.appendChild(dot); }
+      popover.description.appendChild(dots);
+      if(i<n-1){ var skip=document.createElement('button'); skip.className='cf-skip'; skip.type='button'; skip.textContent='Passer la visite'; skip.addEventListener('click',function(){ d.destroy(); }); popover.footerButtons.prepend(skip); }
+    },
+    onDestroyed:function(){ marquerVue(nom); }
+  });
+  d.drive();
+  return d;
+}
+window.lancerVisite=lancerVisite;
+
+document.getElementById('start').addEventListener('click',function(){ lancerVisite('premiere-connexion'); });
+document.getElementById('restart').addEventListener('click',function(){ try{localStorage.removeItem(STORE);}catch(e){} lancerVisite('premiere-connexion'); });
+var auto=document.getElementById('auto');
+try{ auto.checked=localStorage.getItem('cf-visite-auto')!=='0'; }catch(e){}
+auto.addEventListener('change',function(){ try{localStorage.setItem('cf-visite-auto',auto.checked?'1':'0');}catch(e){} });
+/* Démo : lancement automatique ; dans l'application, seulement si la visite n'a pas encore été vue. */
+if(auto.checked) setTimeout(function(){ var d=lancerVisite('premiere-connexion'); var m=location.hash.match(/etape=(\d+)/); if(m) d.moveTo(+m[1]-1); },500);
+})();
+</script>
+</body>
+</html>
