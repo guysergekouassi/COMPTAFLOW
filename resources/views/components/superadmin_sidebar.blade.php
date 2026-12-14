@@ -64,14 +64,8 @@
                 {!! $lien('superadmin.packs', 'fa-gem', 'Offres', ['superadmin.packs*']) !!}
             @endif
 
-            {{-- Applications & liaisons (chantier S3) ; en attendant : application maison / externe. --}}
-            @if($has('superadmin.applications.index'))
-                {!! $lien('superadmin.applications.index', 'fa-diagram-project', 'Applications & liaisons', ['superadmin.applications.*', 'superadmin.liaison_compta.*']) !!}
-            @else
-                {!! $lien('superadmin.liaison_compta.maison', 'fa-diagram-project', 'Application maison', ['superadmin.liaison_compta.maison']) !!}
-                {!! $lien('superadmin.liaison_compta.externe', 'fa-plug', 'Applications externes', ['superadmin.liaison_compta.externe']) !!}
-            @endif
-
+            {{-- Applications & liaisons (maison + externes, chantier S3). --}}
+            {!! $lien('superadmin.applications.index', 'fa-diagram-project', 'Applications & liaisons', ['superadmin.applications.*']) !!}
             {!! $lien('superadmin.integration-docs.index', 'fa-book-open', 'Documentation des intégrations', ['superadmin.integration-docs.*', 'superadmin.payloads.*']) !!}
             {!! $lien('superadmin.liaisons.index', 'fa-link', 'Liaisons SELFLOW', ['superadmin.liaisons.*']) !!}
             {!! $lien('superadmin.configuration', 'fa-sliders', 'Configuration', ['superadmin.pages.*', 'superadmin.ia.*', 'superadmin.ai-credentials.*']) !!}
