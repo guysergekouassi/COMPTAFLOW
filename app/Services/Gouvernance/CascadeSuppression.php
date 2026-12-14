@@ -148,6 +148,33 @@ class CascadeSuppression
         return $noeuds;
     }
 
+    /**
+     * Retire des sous-niveaux ce qui figure déjà au premier niveau : la base
+     * supprime une écriture une seule fois, qu'on y arrive par l'exercice ou
+     * par le journal. On ne garde en second niveau que ce qui n'est dit nulle part ailleurs.
+     */
+    public static function elaguer(array $arbre): array
+    {
+        $dits = array_column($arbre, 'table');
+        foreach ($arbre as &$n) {
+            $n['enfants'] = array_values(array_filter($n['enfants'], function ($e) use (&$dits) {
+                if (in_array($e['table'], $dits, true)) {
+                    return false;
+                }
+                $dits[] = $e['table'];
+
+                return true;
+            }));
+            foreach ($n['enfants'] as &$e) {
+                $e['enfants'] = [];
+            }
+            unset($e);
+        }
+        unset($n);
+
+        return $arbre;
+    }
+
     /** Somme des lignes supprimées dans un arbre, toutes profondeurs. */
     public static function total(array $arbre, ?array $tables = null): int
     {
@@ -209,7 +236,7 @@ class CascadeSuppression
             'titre' => "Supprimer l'utilisateur « {$nom} »",
             'objet' => $nom,
             'etapes' => $etapes,
-            'arbre' => $arbre,
+            'arbre' => self::elaguer($arbre),
             'reversible' => false,
             'note' => $comptable > 0
                 ? "Les clés de la base suppriment en cascade tout ce que ce compte a saisi. Pour lui retirer l'accès sans rien perdre, préférez « Révoquer » dans le contrôle d'accès."
@@ -260,7 +287,7 @@ class CascadeSuppression
             'titre' => "Supprimer l'entreprise « {$company->company_name} »",
             'objet' => $company->company_name,
             'etapes' => $etapes,
-            'arbre' => $arbre,
+            'arbre' => self::elaguer($arbre),
             'reversible' => true,
             'note' => null,
             'saisie' => null,
@@ -287,7 +314,7 @@ class CascadeSuppression
                 'texte' => "L'exercice « {$nom} » de « {$entreprise} » est supprimé définitivement"
                     . ($ecritures ? " ; ses {$ecritures} écriture(s) sont copiées dans l'archive des suppressions (récupérables 30 jours)." : '.'),
             ]],
-            'arbre' => $arbre,
+            'arbre' => self::elaguer($arbre),
             'reversible' => false,
             'note' => $exercice->cloturer ? 'Cet exercice est clôturé : sa suppression change les à-nouveaux de l\'exercice suivant.' : null,
             'saisie' => $ecritures > 0 ? $nom : null,

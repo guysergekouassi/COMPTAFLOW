@@ -966,8 +966,8 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/honoraires-parametrage', [\App\Http\Controllers\Super\HonorairesController::class, 'getPrixCatalogue'])->name('superadmin.honoraires.parametrage');
     Route::post('/superadmin/honoraires-parametrage', [\App\Http\Controllers\Super\HonorairesController::class, 'updatePrix'])->name('superadmin.honoraires.update_prix');
 
-    // Gestion des Entités (Ancien Dashboard)
-    Route::get('/entities', [SuperAdminDashboardController::class, 'entities'])->name('superadmin.entities');
+    // Gouvernance › Entreprises : entreprises et exercices comptables (onglets)
+    Route::get('/entities', [\App\Http\Controllers\Super\SuperAdminEntrepriseController::class, 'index'])->name('superadmin.entities');
 
     // Archive des suppressions, tous dossiers confondus.
     //
@@ -983,9 +983,9 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/archives/{id}', [\App\Http\Controllers\Super\SuperAdminArchiveController::class, 'show'])->name('superadmin.archives.show');
 
     // Gestion des Entreprises
-    Route::get('/superadmin/companies/create', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'create'])->name('superadmin.companies.create');
-    Route::post('/superadmin/companies', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'store'])->name('superadmin.companies.store');
-    Route::get('/superadmin/companies/{id}/edit', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'edit'])->name('superadmin.companies.edit');
+    // Anciennes URL : la création passe par « Nouvelle entreprise », la modification par la fenêtre de la page Entreprises.
+    Route::get('/superadmin/companies/create', fn () => redirect()->route('superadmin.creation.entreprise'))->name('superadmin.companies.create');
+    Route::get('/superadmin/companies/{id}/edit', fn ($id) => redirect()->route('superadmin.entities', ['modifier' => (int) $id]))->name('superadmin.companies.edit');
     Route::put('/{company}/toggle', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'toggleStatus'])->name('toggle');
     Route::put('/companies/{company}/update', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'update'])->name('superadmin.companies.update');
     // Ce que la suppression va emporter, pour l'annoncer avant de la faire.
@@ -1018,11 +1018,12 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/habilitations', [\App\Http\Controllers\Super\SuperAdminHabilitationController::class, 'index'])->name('superadmin.habilitations.index');
     Route::post('/superadmin/habilitations/update/{user}', [\App\Http\Controllers\Super\SuperAdminHabilitationController::class, 'update'])->name('superadmin.habilitations.update');
 
-    // Gestion des Comptabilités
+    // Exercices comptables (onglet de la page Entreprises)
     Route::get('/superadmin/accounting', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'index'])->name('superadmin.accounting.index');
     Route::get('/superadmin/accounting/create', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'create'])->name('superadmin.accounting.create');
     Route::post('/superadmin/accounting', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'store'])->name('superadmin.accounting.store');
     Route::get('/superadmin/accounting/{id}/edit', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'edit'])->name('superadmin.accounting.edit');
+    Route::get('/superadmin/accounting/{id}/apercu-suppression', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'apercuSuppression'])->name('superadmin.accounting.apercu_suppression');
     Route::put('/superadmin/accounting/{id}', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'update'])->name('superadmin.accounting.update');
     Route::delete('/superadmin/accounting/{id}', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'destroy'])->name('superadmin.accounting.destroy');
 
