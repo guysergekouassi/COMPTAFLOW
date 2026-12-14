@@ -23,7 +23,7 @@
                 <ul class="lqo-chiffres">
                     <li><span>Écritures lues</span><b>{{ $rec['nb_ecritures'] }}</b>@if($rec['journaux'])<em>journal {{ implode(', ', $rec['journaux']) }}</em>@endif</li>
                     <li><span>Total du bilan N-1</span><b>{{ $fmtO($rec['total_bilan']) }}</b></li>
-                    <li><span>Trésorerie d'ouverture (ZA)</span><b>{{ $fmtO($rec['tresorerie']) }}</b></li>
+                    <li><span>Trésorerie d'ouverture{{ $regime === 'smt' ? '' : ' (ZA)' }}</span><b>{{ $fmtO($rec['tresorerie']) }}</b></li>
                 </ul>
                 <p class="lqo-limite"><i class="fas fa-circle-info"></i> Les à-nouveaux reprennent le bilan de clôture N-1 <b>après affectation du résultat</b> : le résultat N-1 figure dans les réserves ou le report à nouveau, et le compte de résultat N-1 reste vide.</p>
             @endif

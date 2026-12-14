@@ -44,7 +44,7 @@
             <td class="c" style="{{ $st }}">{{ $l[0] === 'CTRL' ? '' : $l[0] }}</td>
             @if($t === 'bf')
                 <td style="padding-left:2.6mm; border-right:0">{!! $l[1] !!}</td><td style="border-left:0"></td><td></td>
-                <td colspan="2" class="m" style="vertical-align:bottom">{{ $nfmt($bfN) }}</td><td colspan="2" class="m" style="vertical-align:bottom">{{ $nfmt($bfN1) }}</td>
+                <td colspan="2" class="m" style="vertical-align:bottom">{{ $nfmt($bfN) }}</td><td colspan="2" class="m" style="vertical-align:bottom">{{ $T1 ? $nfmt($bfN1) : '' }}</td>
             @else
                 <td style="padding-left:2.6mm; {{ $st }}">{!! $l[1] !!}</td><td class="c" style="font-weight:bold; {{ $st }}">{{ $l[2] ?? '' }}</td><td style="{{ $st }}"></td>
                 @if($l[0] === 'CTRL')

@@ -195,7 +195,7 @@ class ControlesLiasse
             $rec = $n1['reconstruction'];
             $an = $n1['an'];
             $l = self::ligne('a_nouveaux', 'À-nouveaux : trésorerie d\'ouverture N = trésorerie du N-1 reconstruit le ' . $rec['le']->format('d/m/Y'), $rec['tresorerie'], (float) $an['tresorerie'], $page,
-                'Comptes 50 à 58 des à-nouveaux ; TFT ligne ZA', 'Les à-nouveaux ont changé depuis la reconstruction : relancez-la (encadré « N-1 reconstruit » en tête de la liasse).');
+                'Comptes 50 à 58 des à-nouveaux ; ' . ($d['regime'] === 'smt' ? 'note 7 (trésorerie d\'ouverture)' : 'TFT ligne ZA'), 'Les à-nouveaux ont changé depuis la reconstruction : relancez-la (encadré « N-1 reconstruit » en tête de la liasse).');
             if ($l['statut'] === 'ok' && !$n1['a_jour']) {
                 $l['statut'] = 'alerte';
                 $l['correction'] = 'La trésorerie est inchangée mais d\'autres à-nouveaux ont été modifiés depuis le ' . $rec['le']->format('d/m/Y') . ' : relancez la reconstruction pour mettre à jour la colonne N-1 du bilan.';
