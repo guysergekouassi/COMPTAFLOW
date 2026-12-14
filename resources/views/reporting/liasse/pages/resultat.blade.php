@@ -37,7 +37,7 @@
         <tr style="height:{{ $rh }}mm">
             <td class="c" style="{{ $st }}">{{ $l[0] }}</td><td style="padding-left:2.6mm; {{ $st }} {{ $x ? '' : 'border-right:0;' }}">{{ $l[1] }}</td><td class="c" style="font-weight:bold; {{ $st }} {{ $x ? '' : 'border-left:0;' }}">{{ $l[2] ?? '' }}</td>
             <td class="c" style="font-weight:bold; {{ $st }}">{{ $l[3] ?? '' }}</td><td class="c" style="{{ $st }}">{{ $l[4] ?? '' }}</td>
-            {!! $cell($C[$l[0]]['montant'] ?? 0, $st) !!}{!! $cell($C1 ? ($C1[$l[0]]['montant'] ?? 0) : 0, $st) !!}
+            {!! $cell($C[$l[0]]['montant'] ?? 0, $st) !!}{!! $C1 ? $cell($C1[$l[0]]['montant'] ?? 0, $st) : '<td style="border-right:0;' . $st . '"></td><td class="m" style="border-left:0;' . $st . '"></td>' !!}
         </tr>
     @endforeach
 </table>
