@@ -15,7 +15,7 @@
     $date = fn ($v) => $v ? \Illuminate\Support\Carbon::parse($v)->format('d/m/Y H:i') : '—';
 @endphp
 <style>
-    .apl { --b:#1e40af; --b2:#2563eb; --bl:#eff4ff; --line:#e5eaf2; --mut:#64748b; --ink:#0f172a; color:var(--ink); }
+    .apl, .apl-modal { --b:#1e40af; --b2:#2563eb; --bl:#eff4ff; --line:#e5eaf2; --mut:#64748b; --ink:#0f172a; color:var(--ink); }
     .apl-top { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:18px; }
     .content-wrapper .apl-top > * { width:auto !important; max-width:none !important; }
     .apl-top .apl-intro { flex:1 1 320px; margin:0; color:var(--mut); font-size:13.5px; }
