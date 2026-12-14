@@ -76,11 +76,11 @@ class MesuresPerformance
         try {
             if ($increment() === 0) {
                 try {
-                    DB::table(self::TABLE)->insert($cle + [
+                    DB::table(self::TABLE)->insert(array_merge($cle, [
                         'nb' => 1, 'total_ms' => $ms, 'max_ms' => $ms,
                         't100' => 0, 't300' => 0, 't1000' => 0, 't3000' => 0, 'tplus' => 0,
                         'erreurs' => $erreur ? 1 : 0, 'updated_at' => now(),
-                    ] + [$tranche => 1]);
+                    ], [$tranche => 1]));
                 } catch (\Illuminate\Database\QueryException $e) {
                     // Une autre requête a créé la ligne entre-temps.
                     $increment();

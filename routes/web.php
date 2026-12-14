@@ -1038,11 +1038,10 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/admins/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'createAdmin'])->name('superadmin.admins.create');
     Route::post('/superadmin/admins', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'storeAdmin'])->name('superadmin.admins.store');
 
-    // Suivi des Activités
-    Route::get('/superadmin/activities', [\App\Http\Controllers\Super\SuperAdminActivityController::class, 'index'])->name('superadmin.activities');
-
-    // Rapports de Performance
-    Route::get('/superadmin/reports', [\App\Http\Controllers\Super\SuperAdminReportController::class, 'index'])->name('superadmin.reports');
+    // Activité & performance (remplace « Suivi des activités » et « Rapports performance »)
+    Route::get('/superadmin/activite-performance', [\App\Http\Controllers\Super\SuperAdminActivitePerformanceController::class, 'index'])->name('superadmin.activite');
+    Route::get('/superadmin/activities', fn () => redirect()->route('superadmin.activite', ['onglet' => 'activite']))->name('superadmin.activities');
+    Route::get('/superadmin/reports', fn () => redirect()->route('superadmin.activite', ['onglet' => 'performance']))->name('superadmin.reports');
 
     // Switch Entreprise/Utilisateur
     Route::get('/superadmin/switch', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'index'])->name('superadmin.switch');
