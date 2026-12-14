@@ -22,14 +22,7 @@ class RoutesDesVuesTest extends TestCase
      * des routes retirées. À supprimer ou à rebrancher ; la liste doit rester
      * exacte (un appel qui redevient valide fait échouer le test).
      */
-    private const VUES_SANS_ROUTE = [
-        // Routes de TreasuryCategoryController commentées dans routes/web.php.
-        'admin/config/treasury_categories.blade.php' => [
-            'admin.config.delete_treasury_category', 'admin.config.load_standard_treasury_categories', 'admin.config.store_treasury_category',
-        ],
-        // Rendue par UniversalImportController, qui n'a aucune route.
-        'admin/import/mapping_step.blade.php' => ['admin.import.process'],
-    ];
+    private const VUES_SANS_ROUTE = [];
 
     public function test_chaque_route_nommee_dans_les_vues_existe(): void
     {

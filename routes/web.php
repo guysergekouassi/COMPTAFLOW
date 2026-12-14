@@ -673,12 +673,6 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             Route::put('/update-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateTresoreriePost'])->name('update_tresorerie_post');
             Route::delete('/delete-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteTresoreriePost'])->name('delete_tresorerie_post');
 
-            // Catégories de Trésorerie (Admin) - SUPPRIMÉ car désormais prédefinies
-            // Route::get('/treasury-categories', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'index'])->name('treasury_categories');
-            // Route::post('/store-treasury-category', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'store'])->name('store_treasury_category');
-            // Route::put('/update-treasury-category/{id}', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'update'])->name('update_treasury_category');
-            // Route::delete('/delete-treasury-category/{id}', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'destroy'])->name('delete_treasury_category');
-            // Route::post('/load-standard-treasury-categories', [App\Http\Controllers\Admin\TreasuryCategoryController::class, 'loadStandardCategories'])->name('load_standard_treasury_categories');
 
         });
 
