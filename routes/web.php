@@ -845,6 +845,14 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
         Route::get('/{regime}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'index'])
             ->where('regime', 'sn|smt')
             ->name('regime');
+        // Fichier XML de télédéclaration (EDI e-impots).
+        Route::get('/xml', [App\Http\Controllers\Reporting\LiasseXmlController::class, 'accueil'])->name('xml.accueil');
+        Route::get('/xml/historique/{id}', [App\Http\Controllers\Reporting\LiasseXmlController::class, 'telecharger'])
+            ->whereNumber('id')->name('xml.telecharger');
+        Route::get('/{regime}/xml', [App\Http\Controllers\Reporting\LiasseXmlController::class, 'index'])
+            ->where('regime', 'sn|smt')->name('xml');
+        Route::post('/{regime}/xml', [App\Http\Controllers\Reporting\LiasseXmlController::class, 'generer'])
+            ->where('regime', 'sn|smt')->name('xml.generer');
         Route::get('/{regime}/pdf', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'pdf'])
             ->where('regime', 'sn|smt')->name('pdf');
         Route::post('/{regime}/tft', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'tft'])

@@ -122,7 +122,7 @@ return [
         'analytique.resultat' => ['analytique.resultat' => 'Résultat analytique'],
         'accounting_ledger' => ['accounting_ledger' => 'Grand livre', 'accounting_ledger_tiers' => 'Grand livre des tiers'],
         'accounting_balance' => ['accounting_balance' => 'Balance', 'accounting_balance_tiers' => 'Balance des tiers'],
-        'bilan' => ['reporting.bilan' => 'Bilan', 'reporting.tft' => 'TFT', 'reporting.tft_personalized' => 'TFT personnalisé', 'reporting.liasse.regime' => 'Liasse fiscale'],
+        'bilan' => ['reporting.bilan' => 'Bilan', 'reporting.tft' => 'TFT', 'reporting.tft_personalized' => 'TFT personnalisé', 'reporting.liasse.regime' => 'Liasse fiscale', 'reporting.liasse.xml' => 'Fichier XML DGI'],
         'compte_resultat' => ['reporting.resultat' => 'Compte de résultat', 'reporting.monthly_resultat' => 'Résultat mensuel'],
         'liasse.ouverture.reconstruire' => ['reporting.liasse.regime' => 'Liasse fiscale : reconstruction de la colonne N-1'],
         'compagny_information' => ['compagny_information' => 'Fiche entreprise'],
