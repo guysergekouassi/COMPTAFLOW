@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .ent-filiale td:first-child { padding-left:38px; }
     .ent-filiale .ent-ico { width:28px; height:28px; font-size:12px; }
@@ -13,7 +13,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 @php
     $exercicesParEntreprise = $exercices->groupBy('company_id');
     $racines = $entreprises->whereNull('parent_company_id');
@@ -56,8 +56,8 @@
 </div>
 
 <div class="gv-onglets" role="tablist">
-    <a href="{{ route('superadmin.entities') }}" class="{{ $onglet === 'entreprises' ? 'on' : '' }}" data-onglet="entreprises"><i class="fa-solid fa-building"></i> Entreprises <span class="compte">{{ $kpi['entreprises'] }}</span></a>
-    <a href="{{ route('superadmin.entities', ['onglet' => 'exercices']) }}" class="{{ $onglet === 'exercices' ? 'on' : '' }}" data-onglet="exercices"><i class="fa-solid fa-calendar-days"></i> Exercices comptables <span class="compte">{{ $kpi['exercices'] }}</span></a>
+    <a href="{{ route('superadmin.entreprises.index') }}" class="{{ $onglet === 'entreprises' ? 'on' : '' }}" data-onglet="entreprises"><i class="fa-solid fa-building"></i> Entreprises <span class="compte">{{ $kpi['entreprises'] }}</span></a>
+    <a href="{{ route('superadmin.entreprises.index', ['onglet' => 'exercices']) }}" class="{{ $onglet === 'exercices' ? 'on' : '' }}" data-onglet="exercices"><i class="fa-solid fa-calendar-days"></i> Exercices comptables <span class="compte">{{ $kpi['exercices'] }}</span></a>
 </div>
 
 {{-- ============ Onglet Entreprises ============ --}}
@@ -285,7 +285,7 @@
 </div>
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     // Onglets sans rechargement (l'URL suit, pour le retour arrière).

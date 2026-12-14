@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .usr-dossiers { display:flex; flex-wrap:wrap; gap:4px; max-width:300px; }
     .usr-dossiers span { background:#f1f5f9; border-radius:6px; padding:2px 7px; font-size:11.5px; font-weight:600; color:#334155; }
@@ -16,7 +16,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 <div class="gv-bar">
     <p>Tous les comptes de la plateforme. Modifiez l'identité, l'accès et les habilitations dans la fenêtre ; la suppression annonce d'abord tout ce qu'elle emporte.</p>
     <div class="gv-actions">
@@ -166,7 +166,7 @@
 </div>
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     const fiches = @json($fiches);

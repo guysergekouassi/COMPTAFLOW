@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .acc-legende { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:#475569; margin-bottom:14px; }
     .acc-legende span { display:flex; gap:6px; align-items:center; }
@@ -9,7 +9,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 @php
     $badges = ['actif' => ['Actif', 'gv-b-vert'], 'desactive' => ['Désactivé', 'gv-b-gris'], 'suspendu' => ['Suspendu', 'gv-b-orange'], 'revoque' => ['Révoqué', 'gv-b-rouge']];
 @endphp
@@ -117,7 +117,7 @@
 </div>
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     const filtrer = () => {

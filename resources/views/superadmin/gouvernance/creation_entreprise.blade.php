@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .cre { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:18px; align-items:start; }
     @media (max-width:1100px) { .cre { grid-template-columns:minmax(0,1fr); } .cre-resume { position:static !important; } }
@@ -19,7 +19,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 @php $ex = old('exercices', $exercicesParDefaut); $mode = old('admin_mode', 'nouveau'); @endphp
 
 <div class="gv-bar">
@@ -167,7 +167,7 @@
 </template>
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     const liste = document.getElementById('listeExercices');

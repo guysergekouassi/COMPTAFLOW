@@ -240,7 +240,7 @@ class SuperAdminCreationController extends Controller
             $complement .= $this->creerSurSelflow($company, $admin);
         }
 
-        return redirect()->route('superadmin.entities')->with('success', sprintf(
+        return redirect()->route('superadmin.entreprises.index')->with('success', sprintf(
             "« %s » est créée avec %d exercice(s) comptable(s). Administrateur : %s (%s).%s",
             $company->company_name, $nbExercices, trim($admin->name . ' ' . $admin->last_name), $admin->email_adresse, $complement
         ));

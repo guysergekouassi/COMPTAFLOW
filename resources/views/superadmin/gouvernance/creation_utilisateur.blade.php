@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .nu-types { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
     @media (max-width:900px) { .nu-types { grid-template-columns:minmax(0,1fr); } }
@@ -18,7 +18,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 <div class="gv-bar">
     <p>Un administrateur, un administrateur secondaire ou un comptable d'une entreprise ; et la modification des habilitations d'un compte existant.</p>
     <div class="gv-actions">
@@ -128,7 +128,7 @@
 @endif
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     @if($onglet === 'creer')

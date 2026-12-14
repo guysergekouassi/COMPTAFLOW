@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .sup-grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:16px; }
     .sup-carte { background:#fff; border:1px solid #e5eaf2; border-radius:16px; padding:16px; box-shadow:0 10px 30px -24px rgba(15,23,42,.45); display:flex; flex-direction:column; gap:12px; }
@@ -20,7 +20,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 <div class="gv-bar">
     <p>Les super admins secondaires sont des super admins aux droits limités : ils ne supervisent pas une entreprise, ils reçoivent des espaces de la console. Tout le reste leur est refusé, y compris cette page.</p>
     <div class="gv-actions"><button type="button" class="gv-btn gv-btn-primaire" onclick="ouvrirSecondaire(null)"><i class="fa-solid fa-user-shield"></i> Nouveau super admin secondaire</button></div>
@@ -102,7 +102,7 @@
 </div>
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     const f = document.getElementById('formSecondaire');

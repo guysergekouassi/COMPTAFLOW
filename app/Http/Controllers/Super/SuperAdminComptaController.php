@@ -24,12 +24,12 @@ class SuperAdminComptaController extends Controller
     /** Ancienne page « Comptabilités » : c'est désormais un onglet. */
     public function index()
     {
-        return redirect()->route('superadmin.entities', ['onglet' => 'exercices']);
+        return redirect()->route('superadmin.entreprises.index', ['onglet' => 'exercices']);
     }
 
     public function create()
     {
-        return redirect()->route('superadmin.entities', ['onglet' => 'exercices', 'nouvel_exercice' => 1]);
+        return redirect()->route('superadmin.entreprises.index', ['onglet' => 'exercices', 'nouvel_exercice' => 1]);
     }
 
     /** La modification s'ouvre directement dans la fenêtre de l'onglet. */
@@ -37,7 +37,7 @@ class SuperAdminComptaController extends Controller
     {
         $exercice = ExerciceComptable::withoutGlobalScopes()->findOrFail($id);
 
-        return redirect()->route('superadmin.entities', ['onglet' => 'exercices', 'modifier_exercice' => $exercice->id]);
+        return redirect()->route('superadmin.entreprises.index', ['onglet' => 'exercices', 'modifier_exercice' => $exercice->id]);
     }
 
     private function regles(): array
@@ -82,10 +82,10 @@ class SuperAdminComptaController extends Controller
             session()->flash('success', $message);
 
             return response()->json(['ok' => true, 'message' => $message,
-                'redirection' => route('superadmin.entities', ['onglet' => 'exercices'])]);
+                'redirection' => route('superadmin.entreprises.index', ['onglet' => 'exercices'])]);
         }
 
-        return redirect()->route('superadmin.entities', ['onglet' => 'exercices'])->with('success', $message);
+        return redirect()->route('superadmin.entreprises.index', ['onglet' => 'exercices'])->with('success', $message);
     }
 
     public function store(Request $request)
@@ -180,7 +180,7 @@ class SuperAdminComptaController extends Controller
             $exercice->delete();
         });
 
-        return redirect()->route('superadmin.entities', ['onglet' => 'exercices'])->with('success',
+        return redirect()->route('superadmin.entreprises.index', ['onglet' => 'exercices'])->with('success',
             "L'exercice « {$nom} » a été supprimé" . ($ecritures ? " ; {$ecritures} écriture(s) sont dans l'archive des suppressions." : '.'));
     }
 }

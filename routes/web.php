@@ -978,7 +978,9 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::redirect('/superadmin/honoraires/{companyId}', '/superadmin/abonnements');
 
     // Gouvernance › Entreprises : entreprises et exercices comptables (onglets)
-    Route::get('/entities', [\App\Http\Controllers\Super\SuperAdminEntrepriseController::class, 'index'])->name('superadmin.entities');
+    // Entreprises + Exercices comptables : une page, deux onglets. /entities reste une ancienne adresse.
+    Route::get('/superadmin/entreprises', [\App\Http\Controllers\Super\SuperAdminEntrepriseController::class, 'index'])->name('superadmin.entreprises.index');
+    Route::get('/entities', fn (\Illuminate\Http\Request $r) => redirect()->route('superadmin.entreprises.index', $r->query()))->name('superadmin.entities');
 
     // Archive des suppressions, tous dossiers confondus.
     //

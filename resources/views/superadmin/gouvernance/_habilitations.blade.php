@@ -27,7 +27,7 @@
     </div>
 </div>
 @once
-@push('gv-styles')
+@push('styles')
 <style>
     .gvh-outils { display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
     .gvh-compte { margin-left:auto; font-size:12.5px; color:#64748b; }
@@ -40,7 +40,7 @@
     .gvh-cle input, .gvh-section legend input { margin-top:3px; accent-color:#1e40af; }
 </style>
 @endpush
-@push('gv-scripts')
+@push('scripts')
 <script>
 window.GVH = (function () {
     function maj(g) {

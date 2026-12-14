@@ -1,7 +1,7 @@
-<!doctype html>
-<html lang="fr" class="layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
+@extends('superadmin.layout', ['titre' => $titre ?? 'Super Admin'])
 {{--
-    Gabarit commun des pages « Gouvernance » du super admin.
+    Pages « Gouvernance » du super admin, posées sur le gabarit commun superadmin.layout
+    (menu, en-tête, messages flash). Ce fichier n'ajoute que les composants gv-.
 
     Un seul titre : celui de l'en-tête (page_title). La page ne le répète pas,
     elle commence par sa barre d'actions. Composants partagés (préfixe gv-) :
@@ -9,8 +9,8 @@
     (GV.ouvrir), carte de confirmation centrée (GV.confirmer, GV.supprimer)
     — jamais le confirm() du navigateur.
 --}}
-@include('components.head')
 
+@prepend('styles')
 <style>
     body, .layout-page { background:#f5f7fb !important; }
     .gv { --bleu:#1e40af; --bleu2:#2563eb; --bord:#e5eaf2; --gris:#64748b; --encre:#0f172a; color:var(--encre); }
@@ -72,7 +72,7 @@
     .gv-section-titre::after { content:""; flex:1; height:1px; background:var(--bord); }
 
     .gv-table-zone { overflow-x:auto; }
-    .gv-table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; }
+    .gv-table, .content-wrapper .gv .gv-table { width:100% !important; border-collapse:separate; border-spacing:0; font-size:13px; }
     .gv-table th { background:#f8fafc; color:#64748b; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; padding:10px 14px; text-align:left; border-bottom:1px solid var(--bord); white-space:nowrap; }
     .gv-table td { padding:11px 14px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
     .gv-table tr:last-child td { border-bottom:0; }
@@ -137,34 +137,15 @@
     .gv-confirm-pied { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px 18px; }
     .gv-charge { text-align:center; padding:30px; color:var(--gris); }
 </style>
-@stack('gv-styles')
+@endprepend
 
-<body>
-<div class="layout-wrapper layout-content-navbar">
-    <div class="layout-container">
-        @include('components.sidebar')
-
-        <div class="layout-page">
-            @include('components.header', ['page_title' => $titre ?? ''])
-
-            <div class="content-wrapper">
-                <div class="container-xxl flex-grow-1 container-p-y gv">
-                    @if(session('success'))
-                        <div class="gv-alerte ok"><i class="fa-solid fa-circle-check mt-1"></i><div>{!! nl2br(e(session('success'))) !!}</div></div>
-                    @endif
-                    @if(session('error'))
-                        <div class="gv-alerte ko"><i class="fa-solid fa-triangle-exclamation mt-1"></i><div>{{ session('error') }}</div></div>
-                    @endif
-
-                    @yield('contenu')
-                </div>
-
-                @include('components.footer')
-            </div>
-        </div>
-    </div>
-    <div class="layout-overlay layout-menu-toggle"></div>
+@section('contenu')
+<div class="gv">
+    @yield('gv-contenu')
 </div>
+@endsection
+
+@prepend('scripts')
 
 {{-- Carte de confirmation unique, remplie par GV.confirmer / GV.supprimer --}}
 <div class="gv-confirm" id="gvConfirm" role="dialog" aria-modal="true">
@@ -295,6 +276,4 @@ window.GV = (function () {
     return { ouvrir, fermer, envoyer, confirmer, supprimer, echapper };
 })();
 </script>
-@stack('gv-scripts')
-</body>
-</html>
+@endprepend

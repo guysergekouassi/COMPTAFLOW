@@ -272,6 +272,6 @@ class SuperAdminCompanyController extends Controller
             return response()->json(['ok' => true, 'message' => $message]);
         }
 
-        return redirect()->route('superadmin.entities')->with('success', $message);
+        return redirect()->route('superadmin.entreprises.index')->with('success', $message);
     }
 }

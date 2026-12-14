@@ -57,7 +57,7 @@ class DroitsSuperAdmin
             'Entreprises & exercices',
             'Consulter, modifier, activer ou supprimer les entreprises et leurs exercices comptables.',
             'fa-building',
-            ['superadmin.entities', 'superadmin.companies.*', 'superadmin.accounting.*', 'toggle'],
+            ['superadmin.entreprises.*', 'superadmin.entities', 'superadmin.companies.*', 'superadmin.accounting.*', 'toggle'],
         ],
         'gouvernance.utilisateurs' => [
             'Utilisateurs',

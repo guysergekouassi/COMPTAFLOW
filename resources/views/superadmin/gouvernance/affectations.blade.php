@@ -1,6 +1,6 @@
 @extends('superadmin.gouvernance.layout')
 
-@push('gv-styles')
+@push('styles')
 <style>
     .aff { display:grid; grid-template-columns:320px minmax(0,1fr); gap:18px; align-items:start; }
     @media (max-width:1000px) { .aff { grid-template-columns:minmax(0,1fr); } }
@@ -25,7 +25,7 @@
 </style>
 @endpush
 
-@section('contenu')
+@section('gv-contenu')
 @php
     $roleDossier = fn ($r) => match ($r) { 'createur' => ['Créateur · administrateur', 'gv-b-bleu'], 'admin' => ['Administrateur', 'gv-b-violet'], 'rattache' => ['Compte de l\'entreprise', 'gv-b-gris'], default => ['Accès limité', 'gv-b-gris'] };
     $roleCabinet = fn ($r) => match ($r) { 'gerant' => ['gérant', 'gv-b-vert'], 'admin' => ['admin du cabinet', 'gv-b-violet'], default => ['collaborateur', 'gv-b-gris'] };
@@ -220,7 +220,7 @@
 </div>
 @endsection
 
-@push('gv-scripts')
+@push('scripts')
 <script>
 (function () {
     const personnes = @json($personnes);
