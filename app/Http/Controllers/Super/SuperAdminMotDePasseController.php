@@ -19,7 +19,7 @@ class SuperAdminMotDePasseController extends Controller
 {
     public function formulaire()
     {
-        return view('superadmin.mot_de_passe');
+        return redirect()->route('superadmin.mon_compte', ['section' => 'mot_de_passe']);
     }
 
     public function enregistrer(Request $request)

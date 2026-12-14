@@ -977,14 +977,18 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::redirect('/superadmin/honoraires-parametrage', '/superadmin/offres');
     Route::redirect('/superadmin/honoraires/{companyId}', '/superadmin/abonnements');
 
-    // Gestion des Entités (Ancien Dashboard)
-    Route::get('/entities', [SuperAdminDashboardController::class, 'entities'])->name('superadmin.entities');
+    // Gouvernance › Entreprises : entreprises et exercices comptables (onglets)
+    // Entreprises + Exercices comptables : une page, deux onglets. /entities reste une ancienne adresse.
+    Route::get('/superadmin/entreprises', [\App\Http\Controllers\Super\SuperAdminEntrepriseController::class, 'index'])->name('superadmin.entreprises.index');
+    Route::get('/entities', fn (\Illuminate\Http\Request $r) => redirect()->route('superadmin.entreprises.index', $r->query()))->name('superadmin.entities');
 
     // Archive des suppressions, tous dossiers confondus.
     //
     // L'ecran d'entreprise ne montre que le dossier ouvert : les archives d'un
     // dossier SUPPRIME n'etaient donc joignables par personne, alors qu'on les
     // annonce recuperables trente jours.
+    // Mon compte : archives des suppressions + corbeille + mot de passe, une page à trois sections.
+    Route::get('/superadmin/mon-compte', [\App\Http\Controllers\Super\SuperAdminMonCompteController::class, 'index'])->name('superadmin.mon_compte');
     Route::get('/superadmin/archives', [\App\Http\Controllers\Super\SuperAdminArchiveController::class, 'index'])->name('superadmin.archives');
     // Remettre en place : on annoncait la donnee recuperable, il faut donc
     // pouvoir la recuperer. L'apercu dit d'abord si c'est possible, et pourquoi.
@@ -994,9 +998,9 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/archives/{id}', [\App\Http\Controllers\Super\SuperAdminArchiveController::class, 'show'])->name('superadmin.archives.show');
 
     // Gestion des Entreprises
-    Route::get('/superadmin/companies/create', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'create'])->name('superadmin.companies.create');
-    Route::post('/superadmin/companies', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'store'])->name('superadmin.companies.store');
-    Route::get('/superadmin/companies/{id}/edit', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'edit'])->name('superadmin.companies.edit');
+    // Anciennes URL : la création passe par « Nouvelle entreprise », la modification par la fenêtre de la page Entreprises.
+    Route::get('/superadmin/companies/create', fn () => redirect()->route('superadmin.creation.entreprise'))->name('superadmin.companies.create');
+    Route::get('/superadmin/companies/{id}/edit', fn ($id) => redirect()->route('superadmin.entities', ['modifier' => (int) $id]))->name('superadmin.companies.edit');
     Route::put('/{company}/toggle', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'toggleStatus'])->name('toggle');
     Route::put('/companies/{company}/update', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'update'])->name('superadmin.companies.update');
     // Ce que la suppression va emporter, pour l'annoncer avant de la faire.
@@ -1025,29 +1029,35 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/corbeille/{id}/restaurer', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'restaurer'])->name('superadmin.corbeille.restaurer');
     Route::delete('/superadmin/corbeille/{id}', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'supprimerDefinitivement'])->name('superadmin.corbeille.definitif');
 
-    // Modification Habilitations (Super Admin)
-    Route::get('/superadmin/habilitations', [\App\Http\Controllers\Super\SuperAdminHabilitationController::class, 'index'])->name('superadmin.habilitations.index');
-    Route::post('/superadmin/habilitations/update/{user}', [\App\Http\Controllers\Super\SuperAdminHabilitationController::class, 'update'])->name('superadmin.habilitations.update');
+    // Modification des habilitations : onglet de « Nouvel utilisateur »
+    Route::get('/superadmin/habilitations', fn () => redirect()->route('superadmin.creation.utilisateur', ['onglet' => 'habilitations']))->name('superadmin.habilitations.index');
+    Route::post('/superadmin/habilitations/update/{user}', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'enregistrerHabilitations'])->name('superadmin.habilitations.update');
 
-    // Gestion des Comptabilités
+    // Gouvernance › Création : deux pages seulement
+    Route::get('/superadmin/creation/entreprise', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'entreprise'])->name('superadmin.creation.entreprise');
+    Route::post('/superadmin/creation/entreprise', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'enregistrerEntreprise'])->name('superadmin.creation.entreprise.enregistrer');
+    Route::get('/superadmin/creation/utilisateur', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'utilisateur'])->name('superadmin.creation.utilisateur');
+    Route::post('/superadmin/creation/utilisateur', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'enregistrerUtilisateur'])->name('superadmin.creation.utilisateur.enregistrer');
+
+    // Exercices comptables (onglet de la page Entreprises)
     Route::get('/superadmin/accounting', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'index'])->name('superadmin.accounting.index');
     Route::get('/superadmin/accounting/create', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'create'])->name('superadmin.accounting.create');
     Route::post('/superadmin/accounting', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'store'])->name('superadmin.accounting.store');
     Route::get('/superadmin/accounting/{id}/edit', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'edit'])->name('superadmin.accounting.edit');
+    Route::get('/superadmin/accounting/{id}/apercu-suppression', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'apercuSuppression'])->name('superadmin.accounting.apercu_suppression');
     Route::put('/superadmin/accounting/{id}', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'update'])->name('superadmin.accounting.update');
     Route::delete('/superadmin/accounting/{id}', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'destroy'])->name('superadmin.accounting.destroy');
 
     // Administration des Utilisateurs
     Route::get('/superadmin/users', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'index'])->name('superadmin.users');
     Route::get('/superadmin/users/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'create'])->name('superadmin.users.create');
-    Route::post('/superadmin/users', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'store'])->name('superadmin.users.store');
     Route::get('/superadmin/users/{id}/edit', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'edit'])->name('superadmin.users.edit');
+    Route::get('/superadmin/users/{id}/apercu-suppression', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'apercuSuppression'])->name('superadmin.users.apercu_suppression');
     Route::put('/superadmin/users/{id}', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'update'])->name('superadmin.users.update');
     Route::delete('/superadmin/users/{id}', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'destroy'])->name('superadmin.users.destroy');
 
-    // Administration des Administrateurs (Dédié)
+    // Ancienne URL « Créer administrateur » : redirige vers « Nouvel utilisateur »
     Route::get('/superadmin/admins/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'createAdmin'])->name('superadmin.admins.create');
-    Route::post('/superadmin/admins', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'storeAdmin'])->name('superadmin.admins.store');
 
     // Activité & performance (remplace « Suivi des activités » et « Rapports performance »)
     Route::get('/superadmin/activite-performance', [\App\Http\Controllers\Super\SuperAdminActivitePerformanceController::class, 'index'])->name('superadmin.activite');
@@ -1066,14 +1076,10 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::put('/superadmin/offres/catalogue/{offre}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'updateOffre'])->whereNumber('offre')->name('superadmin.offres.update');
     Route::post('/superadmin/offres/{id}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'update'])->whereNumber('id')->name('superadmin.packs.update');
 
-    // Contrôle d'Accès (Blocage/Déblocage)
+    // Contrôle d'accès : activer, désactiver, suspendre, révoquer
     Route::get('/superadmin/access-control', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'index'])->name('superadmin.access');
-    Route::post('/superadmin/access/block-company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'blockCompany'])->name('superadmin.access.block.company');
-    Route::post('/superadmin/access/unblock-company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'unblockCompany'])->name('superadmin.access.unblock.company');
-    Route::post('/superadmin/access/block-user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'blockUser'])->name('superadmin.access.block.user');
-    Route::post('/superadmin/access/unblock-user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'unblockUser'])->name('superadmin.access.unblock.user');
-    Route::delete('/superadmin/access/company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyCompany'])->name('superadmin.access.destroy.company');
-    Route::delete('/superadmin/access/user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyUser'])->name('superadmin.access.destroy.user');
+    Route::post('/superadmin/access/compte/{id}/{action}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'compte'])->whereIn('action', ['activer', 'desactiver', 'suspendre', 'revoquer'])->name('superadmin.access.compte');
+    Route::post('/superadmin/access/entreprise/{id}/{action}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'entreprise'])->whereIn('action', ['activer', 'desactiver', 'suspendre'])->name('superadmin.access.entreprise');
 
     // Gestion des Super Admins Secondaires (Réservé au SA Primaire)
     Route::get('/superadmin/secondary-admins', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'index'])->name('superadmin.secondary.index');
@@ -1081,6 +1087,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/secondary-admins', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'store'])->name('superadmin.secondary.store');
     Route::put('/superadmin/secondary-admins/{id}', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'update'])->name('superadmin.secondary.update');
     Route::delete('/superadmin/secondary-admins/{id}', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'destroy'])->name('superadmin.secondary.destroy');
+    Route::get('/superadmin/secondary-admins/{id}/apercu-suppression', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'apercuSuppression'])->name('superadmin.secondary.apercu_suppression');
 
 
     // Centre Super Admin : visibilité des pages
