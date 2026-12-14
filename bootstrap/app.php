@@ -4,7 +4,12 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 
-return Application::configure(basePath: dirname(__DIR__))
+// Serveur mis à jour par `git pull` sans `php artisan optimize:clear` : les
+// caches de routes et de configuration de la version précédente sont écartés
+// (sinon : « Route [...] not defined » sur toute page d'une comptabilité).
+$cachesEcartes = \App\Support\CachesPerimes::ecarter(dirname(__DIR__));
+
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -104,3 +109,13 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })->create();
 
+if ($cachesEcartes) {
+    $app->booted(function () use ($cachesEcartes) {
+        try {
+            \Illuminate\Support\Facades\Log::warning('Cache plus ancien que le code écarté (php artisan optimize à relancer après la mise à jour).', $cachesEcartes);
+        } catch (\Throwable $e) {
+        }
+    });
+}
+
+return $app;
