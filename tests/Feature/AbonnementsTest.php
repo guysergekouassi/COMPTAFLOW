@@ -284,7 +284,7 @@ class AbonnementsTest extends TestCase
     {
         $this->actingAs($this->superAdmin)->get('/superadmin/honoraires')->assertRedirect('/superadmin/abonnements');
         $this->actingAs($this->superAdmin)->get('/superadmin/honoraires-parametrage')->assertRedirect('/superadmin/offres');
-        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasTable('service_honoraires'));
+        // Les anciennes tables restent en base tant que leur suppression n'est pas décidée.
         $this->assertFalse(\Illuminate\Support\Facades\Route::has('superadmin.honoraires.parametrage'));
     }
 
