@@ -969,6 +969,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // blocage manuel ; échéances et revenus attendus.
     Route::get('/superadmin/abonnements', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'index'])->name('superadmin.abonnements.index');
     Route::post('/superadmin/abonnements/activer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'activer'])->name('superadmin.abonnements.activer');
+    Route::post('/superadmin/abonnements/basculer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'basculer'])->name('superadmin.abonnements.basculer');
     Route::post('/superadmin/abonnements/{abonnement}/renouveler', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'renouveler'])->whereNumber('abonnement')->name('superadmin.abonnements.renouveler');
     Route::post('/superadmin/abonnements/{abonnement}/bloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'bloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.bloquer');
     Route::post('/superadmin/abonnements/{abonnement}/debloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'debloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.debloquer');

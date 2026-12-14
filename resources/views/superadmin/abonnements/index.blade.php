@@ -8,7 +8,7 @@
     $moisProchain = \Illuminate\Support\Str::ucfirst(now()->addMonthNoOverflow()->locale('fr')->translatedFormat('F Y'));
     $filtres = [
         'tous' => 'Tous', 'cabinets' => 'Cabinets', 'entreprises' => 'Entreprises indépendantes',
-        'proches' => 'Échéance sous 30 j', 'echus' => 'Échus / bloqués', 'sans' => 'Sans abonnement',
+        'essais' => 'Essais gratuits', 'proches' => 'Échéance sous 30 j', 'echus' => 'Échus / bloqués', 'sans' => 'Sans abonnement',
     ];
 @endphp
 <body>
@@ -38,14 +38,30 @@
                                 À l'échéance, l'accès est coupé automatiquement (le cabinet et tous ses dossiers) jusqu'au réabonnement.</p>
                         </div>
                         <a href="{{ route('superadmin.packs') }}" class="ab-btn clair"><i class="fa-solid fa-gem"></i> Offres et tarifs</a>
+                        @unless($indisponible)
+                            <button type="button" class="ab-btn bleu" data-ab-basculer><i class="fa-solid fa-right-left"></i> Basculer vers une offre</button>
+                        @endunless
                     </div>
 
                     @if($indisponible)
                         <div class="alert alert-warning" style="border-radius:12px;">Les tables des abonnements ne sont pas encore en place : lancez <code>php artisan migrate</code>.</div>
                     @endif
 
+                    @if(!$indisponible && $kpi['essais_indetermines'] > 0)
+                        <div class="ab-essais">
+                            <i class="fa-solid fa-gift ico"></i>
+                            <div class="txt">
+                                <strong>{{ $kpi['essais_indetermines'] }} compte(s) en essai gratuit à durée indéterminée.</strong>
+                                Ces cabinets et entreprises existaient avant les abonnements : leur accès reste ouvert jusqu'à leur bascule vers une offre payante.
+                            </div>
+                            <button type="button" class="ab-btn violet" data-ab-basculer data-preselection="essai_indetermine">
+                                <i class="fa-solid fa-right-left"></i> Préparer leur bascule
+                            </button>
+                        </div>
+                    @endif
+
                     {{-- Indicateurs --}}
-                    <div class="ab-kpis">
+                    <div class="ab-kpis cinq">
                         <div class="ab-kpi ok">
                             <div class="lib"><i class="fa-solid fa-circle-check"></i> Abonnements actifs</div>
                             <div class="val">{{ $kpi['actifs'] }}</div>
@@ -66,6 +82,13 @@
                             <div class="val">{{ $kpi['echus_bloques'] }}</div>
                             <div class="sous">Accès coupé (dossiers du cabinet compris).</div>
                         </div>
+                        <div class="ab-kpi essai">
+                            <div class="lib"><i class="fa-solid fa-gift"></i> Essais gratuits</div>
+                            <div class="val">{{ $kpi['essais_indetermines'] + $kpi['essais_7_jours'] }}</div>
+                            <div class="sous"><b>{{ $kpi['essais_indetermines'] }}</b> à durée indéterminée · <b>{{ $kpi['essais_7_jours'] }}</b> de 7 jours</div>
+                        </div>
+                    </div>
+                    <div class="ab-kpis deux">
                         <div class="ab-kpi large">
                             <div class="lib"><i class="fa-solid fa-coins"></i> Revenus attendus · {{ $moisProchain }}</div>
                             <div class="val">{{ $fcfa($kpi['attendu_abonnements'] + $kpi['attendu_reabonnements']) }} <small>F</small></div>
@@ -138,13 +161,15 @@
                                         </td>
                                         <td>
                                             @if($a)
-                                                <div class="nom" style="font-weight:600">{{ $a->offre->nom ?? 'Offre supprimée' }}</div>
-                                                <span class="ab-jours">{{ Abonnement::PERIODICITES[$a->periodicite] ?? $a->periodicite }}</span>
+                                                <div class="nom" style="font-weight:600">{{ $a->estEssai() ? $a->libelleOffre() : ($a->offre->nom ?? 'Offre supprimée') }}</div>
+                                                @unless($a->estEssai())
+                                                    <span class="ab-jours">{{ Abonnement::PERIODICITES[$a->periodicite] ?? $a->periodicite }}</span>
+                                                @endunless
                                             @else
                                                 <span class="text-muted">—</span>
                                             @endif
                                         </td>
-                                        <td class="num">{{ $a ? $fcfa($a->montantRenouvellement()) . ' F' : '—' }}</td>
+                                        <td class="num">{{ $a ? ($a->estEssai() && !$a->offre_id ? 'Gratuit' : $fcfa($a->montantRenouvellement()) . ' F') : '—' }}</td>
                                         <td>
                                             @if($a && $a->date_echeance)
                                                 {{ $a->date_echeance->format('d/m/Y') }}
@@ -152,6 +177,8 @@
                                                 <span class="ab-jours {{ $j < 0 ? 'retard' : '' }}">
                                                     {{ $j < 0 ? 'échu depuis ' . abs($j) . ' j' : ($j === 0 ? 'dernier jour' : 'dans ' . $j . ' j') }}
                                                 </span>
+                                            @elseif($a && $a->estEssaiIndetermine())
+                                                Durée indéterminée
                                             @elseif($a)
                                                 Sans échéance
                                             @else
@@ -170,7 +197,7 @@
                                                         data-url="{{ route('superadmin.abonnements.activer') }}"
                                                         data-titulaire="{{ $l['type'] }}:{{ $l['id'] }}" data-cible="{{ $l['type'] }}"
                                                         data-nom="{{ $l['nom'] }}">
-                                                    <i class="fa-solid fa-play"></i> Activer
+                                                    <i class="fa-solid {{ $a && $a->estEssai() ? 'fa-right-left' : 'fa-play' }}"></i> {{ $a && $a->estEssai() ? 'Basculer' : 'Activer' }}
                                                 </button>
                                             @else
                                                 @php
@@ -379,6 +406,136 @@
             modal('abModalHistorique').show();
         });
     });
+})();
+</script>
+{{-- Modale : bascule groupée vers une offre --}}
+<div class="modal fade ab-modal" id="abModalBasculer" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('superadmin.abonnements.basculer') }}" id="abFormBasculer">
+                @csrf
+                <input type="hidden" name="filtre" value="{{ $filtre }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa-solid fa-right-left me-1"></i> Basculer vers une offre</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="ab-encart mb-3">
+                        Cochez les cabinets et entreprises indépendantes à faire passer sur une offre payante. Chaque compte démarre une
+                        nouvelle période à la date choisie et reçoit une notification (et un e-mail si l'envoi est configuré).
+                    </div>
+                    <div class="ab-bas-outils">
+                        <input type="search" id="abBasRecherche" placeholder="Rechercher un cabinet ou une entreprise…" aria-label="Rechercher">
+                        <button type="button" class="ab-btn clair petit" data-ab-sel="visibles"><i class="fa-solid fa-check-double"></i> Tout sélectionner</button>
+                        <button type="button" class="ab-btn clair petit" data-ab-sel="essai_indetermine"><i class="fa-solid fa-gift"></i> Essais indéterminés</button>
+                        <button type="button" class="ab-btn clair petit" data-ab-sel="cabinet"><i class="fa-solid fa-briefcase"></i> Cabinets</button>
+                        <button type="button" class="ab-btn clair petit" data-ab-sel="entreprise"><i class="fa-solid fa-building"></i> Entreprises</button>
+                        <button type="button" class="ab-btn clair petit" data-ab-sel="aucun"><i class="fa-solid fa-xmark"></i> Tout désélectionner</button>
+                        <span class="ab-bas-compte" id="abBasCompte">0 sélectionné(s)</span>
+                    </div>
+                    <div class="ab-bas-liste" id="abBasListe">
+                        @foreach($tousTitulaires as $t)
+                            <label class="ab-bas-ligne" data-type="{{ $t['type'] }}" data-etat="{{ $t['etat'] }}" data-texte="{{ mb_strtolower($t['nom'] . ' ' . $t['detail']) }}">
+                                <input type="checkbox" name="titulaires[]" value="{{ $t['cle'] }}" @checked(in_array($t['cle'], old('titulaires', []), true))>
+                                <span class="ab-badge {{ $t['type'] }}"><i class="fa-solid {{ $t['type'] === 'cabinet' ? 'fa-briefcase' : 'fa-building' }}"></i> {{ $t['type'] === 'cabinet' ? 'Cabinet' : 'Entreprise' }}</span>
+                                <span class="n" title="{{ $t['detail'] }}">{{ $t['nom'] }}</span>
+                                @unless(in_array($t['etat'], ['essai_indetermine', 'essai', 'aucun'], true))<span class="o">{{ $t['offre'] }}</span>@endunless
+                                <span class="ab-badge {{ $t['etat'] }}">{{ $t['libelle_etat'] }}</span>
+                            </label>
+                        @endforeach
+                        <div class="ab-vide" id="abBasVide" style="display:none">Aucun compte ne correspond à la recherche.</div>
+                    </div>
+                    <div class="ab-bas-grille">
+                        <div>
+                            <label for="abBasOffreCab">Offre des cabinets</label>
+                            <select name="offre_cabinet_id" id="abBasOffreCab" class="form-select no-search">
+                                @foreach($offres->where('cible', 'cabinet') as $o)
+                                    <option value="{{ $o->id }}" @selected(old('offre_cabinet_id') == $o->id)>{{ $o->nom }} — {{ $fcfa($o->prix_mensuel) }} F/mois · {{ $fcfa($o->prix_annuel) }} F/an</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="abBasOffreEnt">Offre des entreprises indépendantes</label>
+                            <select name="offre_entreprise_id" id="abBasOffreEnt" class="form-select no-search">
+                                @foreach($offres->where('cible', 'entreprise') as $o)
+                                    <option value="{{ $o->id }}" @selected(old('offre_entreprise_id') == $o->id)>{{ $o->nom }} — {{ $fcfa($o->prix_mensuel) }} F/mois · {{ $fcfa($o->prix_annuel) }} F/an</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label>Paiement</label>
+                            <div class="d-flex gap-3 pt-1">
+                                <label class="ab-option" style="display:flex;gap:6px;align-items:center;font-weight:600;"><input type="radio" name="periodicite" value="mensuel" @checked(old('periodicite', 'mensuel') === 'mensuel')> Mensuel</label>
+                                <label class="ab-option" style="display:flex;gap:6px;align-items:center;font-weight:600;"><input type="radio" name="periodicite" value="annuel" @checked(old('periodicite') === 'annuel')> Annuel (12 mois)</label>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="abBasDebut">Date de début</label>
+                            <input type="date" name="date_debut" id="abBasDebut" class="form-control" required value="{{ old('date_debut', now()->toDateString()) }}">
+                        </div>
+                        <div style="grid-column: 1 / -1;">
+                            <label for="abBasReference">Référence du règlement (facultatif)</label>
+                            <input type="text" name="reference" id="abBasReference" class="form-control" maxlength="120" value="{{ old('reference') }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ab-btn clair" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="ab-btn bleu" id="abBasValider" disabled><i class="fa-solid fa-right-left"></i> Basculer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var el = document.getElementById('abModalBasculer');
+    if (!el) return;
+    var lignes = Array.prototype.slice.call(el.querySelectorAll('.ab-bas-ligne'));
+    var recherche = document.getElementById('abBasRecherche');
+    var maj = function () {
+        var choisis = lignes.filter(function (l) { return l.querySelector('input').checked; });
+        var n = choisis.length;
+        var cab = choisis.some(function (l) { return l.dataset.type === 'cabinet'; });
+        var ent = choisis.some(function (l) { return l.dataset.type === 'entreprise'; });
+        document.getElementById('abBasCompte').textContent = n + ' sélectionné(s)';
+        document.getElementById('abBasValider').disabled = n === 0;
+        document.getElementById('abBasValider').innerHTML = '<i class="fa-solid fa-right-left"></i> Basculer' + (n ? ' ' + n + ' compte(s)' : '');
+        document.getElementById('abBasOffreCab').disabled = !cab;
+        document.getElementById('abBasOffreEnt').disabled = !ent;
+    };
+    var filtrer = function () {
+        var q = recherche.value.trim().toLowerCase(), vus = 0;
+        lignes.forEach(function (l) { var ok = !q || l.dataset.texte.indexOf(q) !== -1; l.style.display = ok ? '' : 'none'; if (ok) vus++; });
+        document.getElementById('abBasVide').style.display = vus ? 'none' : '';
+    };
+    var selection = function (mode) {
+        lignes.forEach(function (l) {
+            var c = l.querySelector('input');
+            if (mode === 'aucun') { c.checked = false; return; }
+            if (l.style.display === 'none') return;
+            if (mode === 'visibles') c.checked = true;
+            else if (mode === 'cabinet' || mode === 'entreprise') { if (l.dataset.type === mode) c.checked = true; }
+            else if (l.dataset.etat === mode) c.checked = true;
+        });
+        maj();
+    };
+    recherche.addEventListener('input', filtrer);
+    el.querySelectorAll('[data-ab-sel]').forEach(function (b) { b.addEventListener('click', function () { selection(b.dataset.abSel); }); });
+    lignes.forEach(function (l) { l.querySelector('input').addEventListener('change', maj); });
+    document.querySelectorAll('[data-ab-basculer]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            recherche.value = ''; filtrer();
+            if (btn.dataset.preselection) { selection('aucun'); selection(btn.dataset.preselection); }
+            maj();
+            bootstrap.Modal.getOrCreateInstance(el).show();
+        });
+    });
+    maj();
+    @if($errors->has('titulaires') || $errors->has('offre_cabinet_id') || $errors->has('offre_entreprise_id') || $errors->has('date_debut'))
+        bootstrap.Modal.getOrCreateInstance(el).show();
+    @endif
 })();
 </script>
 </body>

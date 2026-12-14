@@ -69,6 +69,40 @@
     .ab-badge.proche { background: #fff7ed; color: #c2410c; }
     .ab-badge.echu, .ab-badge.bloque { background: #fef2f2; color: #b91c1c; }
     .ab-badge.aucun { background: #f1f5f9; color: #64748b; }
+    .ab-badge.essai_indetermine { background: #f5f3ff; color: #6d28d9; }
+    .ab-badge.essai { background: #ecfeff; color: #0e7490; }
+    .ab-kpi.essai .lib i { background: #f5f3ff; color: #6d28d9; }
+    .ab-kpis.cinq { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .ab-kpis.deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ab-kpis.deux .ab-kpi.large { grid-column: auto; }
+    @media (max-width: 1200px) { .ab-kpis.cinq { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .ab-kpis.cinq, .ab-kpis.deux { grid-template-columns: minmax(0, 1fr); } }
+
+    /* Bandeau « essais indéterminés » et modale de bascule */
+    .ab-essais { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #f5f3ff; border: 1px solid #ddd6fe; color: #4c1d95; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; font-size: 13px; }
+    .content-wrapper .ab-essais > * { width: auto !important; max-width: none !important; }
+    .ab-essais .txt { flex: 1 1 300px; min-width: 0; }
+    .ab-essais i.ico { font-size: 18px; color: #6d28d9; }
+    .ab-btn.violet { background: #6d28d9; color: #fff; }
+    .ab-btn.violet:hover { background: #5b21b6; color: #fff; }
+    .ab-bas-outils { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .content-wrapper .ab-bas-outils > * { width: auto !important; }
+    .ab-bas-outils input[type=search] { flex: 1 1 220px; border: 1px solid #dfe5ee; border-radius: 10px; padding: 8px 12px; font-size: 13px; min-width: 0; }
+    .ab-bas-liste { border: 1px solid #e6ebf3; border-radius: 12px; max-height: 300px; overflow-y: auto; }
+    #abModalBasculer .modal-dialog { max-width: min(980px, calc(100vw - 32px)) !important; width: 100% !important; }
+    #abModalBasculer .modal-content { max-width: none !important; width: 100% !important; }
+    .ab-modal label.ab-bas-ligne { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; color: #0f172a; display: flex; margin: 0; }
+    .ab-modal label.ab-option { text-transform: none; letter-spacing: 0; font-size: 13px; color: #0f172a; margin: 0; }
+    .ab-bas-ligne { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer; margin: 0; font-size: 13px; }
+    .ab-bas-ligne:last-child { border-bottom: 0; }
+    .ab-bas-ligne:hover { background: #fafcff; }
+    .ab-bas-ligne input { width: 16px; height: 16px; flex: 0 0 auto; }
+    .ab-bas-ligne .n { font-weight: 700; color: #0f172a; flex: 1 1 auto; min-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ab-bas-ligne .o { font-size: 11.5px; color: #64748b; white-space: nowrap; }
+    .ab-bas-compte { font-size: 12.5px; color: #475569; font-weight: 700; margin-left: auto; }
+    .ab-bas-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+    @media (max-width: 640px) { .ab-bas-grille { grid-template-columns: minmax(0, 1fr); } }
+    .ab-bas-grille label { font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 4px; display: block; }
     .ab-jours { font-size: 11.5px; color: #64748b; display: block; }
     .ab-jours.retard { color: #b91c1c; font-weight: 700; }
 
