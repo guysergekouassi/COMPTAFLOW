@@ -33,6 +33,12 @@ class DroitsSuperAdmin
             'fa-chart-line',
             ['superadmin.activities*', 'superadmin.reports*', 'superadmin.activite*', 'superadmin.performance*'],
         ],
+        'pilotage.erreurs' => [
+            'Erreurs & maintenance',
+            "Journal des erreurs serveur (détail, résolution, purge) et mode maintenance du site.",
+            'fa-bug',
+            ['superadmin.erreurs*', 'superadmin.maintenance*'],
+        ],
         'pilotage.abonnements' => [
             'Abonnements & offres',
             'Abonnements, offres souscrites et honoraires.',

@@ -12,6 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Mode maintenance (Super Admin › Erreurs & maintenance, ou php artisan
+        // down) : la page de connexion et l'interrupteur restent accessibles,
+        // pour qu'un super admin qui a perdu son lien de contournement puisse
+        // toujours remettre le site en ligne (ces pages exigent d'être super admin).
+        $middleware->preventRequestsDuringMaintenance(except: [
+            'login', 'logout', 'superadmin/erreurs', 'superadmin/erreurs/*', 'superadmin/maintenance/*',
+        ]);
+
         $middleware->alias([
             'check.blocked'     => \App\Http\Middleware\CheckBlockedStatus::class,
             'company.session'   => \App\Http\Middleware\CompanySession::class,
@@ -38,6 +46,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Chaque erreur serveur : journal du Super Admin (Pilotage › Erreurs &
+        // maintenance) et courriel à l'équipe (config/alertes.php). Les 404,
+        // 403, 419, validations et connexions requises sont ignorées. Le
+        // signalement ne lève jamais d'exception ; la journalisation habituelle
+        // (storage/logs) continue.
+        $exceptions->report(function (\Throwable $exception) {
+            \App\Services\Erreurs\SignalementErreurs::signaler($exception);
+        });
+
         $exceptions->render(function (\Throwable $exception, \Illuminate\Http\Request $request) {
             // Jeton expiré lors d'un appel AJAX : un message clair, en français,
             // que la couche « connexion instable » affiche et sait traiter.
@@ -63,15 +80,24 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
-                && $exception->getStatusCode() < 500) {
+                && ($exception->getStatusCode() < 500 || $exception->getStatusCode() === 503)) {
+                // 503 : mode maintenance (php artisan down) → errors/503, pas la page 500.
                 return null;
+            }
+
+            // Erreur serveur levée par abort(500…) : Laravel ne la « rapporte »
+            // pas, on la signale ici pour qu'elle arrive aussi au journal.
+            if ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                \App\Services\Erreurs\SignalementErreurs::signaler($exception, $request);
             }
 
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Le service est momentanément indisponible. Veuillez réessayer plus tard ou contacter le support DC-KNOWING.'], 500);
             }
 
-            return response()->view('errors.500', [], 500);
+            return response()->view('errors.500', [
+                'reference' => \App\Support\Erreurs\ErreurServeur::reference($exception),
+            ], 500);
         });
     })->create();
 

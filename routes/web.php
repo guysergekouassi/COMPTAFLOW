@@ -1050,6 +1050,15 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/activities', fn () => redirect()->route('superadmin.activite', ['onglet' => 'activite']))->name('superadmin.activities');
     Route::get('/superadmin/reports', fn () => redirect()->route('superadmin.activite', ['onglet' => 'performance']))->name('superadmin.reports');
 
+    // Erreurs serveur & mode maintenance (Pilotage)
+    Route::get('/superadmin/erreurs', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'index'])->name('superadmin.erreurs.index');
+    Route::get('/superadmin/erreurs/{erreur}', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'show'])->whereNumber('erreur')->name('superadmin.erreurs.show');
+    Route::post('/superadmin/erreurs/{erreur}/resoudre', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'resoudre'])->whereNumber('erreur')->name('superadmin.erreurs.resoudre');
+    Route::post('/superadmin/erreurs/{erreur}/rouvrir', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'rouvrir'])->whereNumber('erreur')->name('superadmin.erreurs.rouvrir');
+    Route::post('/superadmin/erreurs/purger', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'purger'])->name('superadmin.erreurs.purger');
+    Route::post('/superadmin/maintenance/activer', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'activerMaintenance'])->name('superadmin.maintenance.activer');
+    Route::post('/superadmin/maintenance/desactiver', [\App\Http\Controllers\Super\SuperAdminErreurController::class, 'desactiverMaintenance'])->name('superadmin.maintenance.desactiver');
+
     // Switch Entreprise/Utilisateur
     Route::get('/superadmin/switch', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'index'])->name('superadmin.switch');
     Route::post('/superadmin/switch/company/{id}', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'switchToCompany'])->name('superadmin.switch.company');

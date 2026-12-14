@@ -52,6 +52,17 @@
                 {!! $lien('superadmin.activite', 'fa-wave-square', 'Activité & performance', ['superadmin.activities', 'superadmin.reports']) !!}
             @endif
 
+            {{-- Erreurs serveur (journal + alertes) et mode maintenance. --}}
+            @if($has('superadmin.erreurs.index') && $peut('superadmin.erreurs.index'))
+                @php
+                    $erreursATraiter = \App\Models\ErreurConsignee::nombreATraiter();
+                    $enMaintenance = \App\Support\ModeMaintenance::active();
+                    $pastilleErreurs = ($enMaintenance ? '<span class="badge rounded-pill ms-auto" style="background:#d97706" title="Site en maintenance"><i class="fa-solid fa-person-digging" style="font-size:10px;margin:0;width:auto"></i></span>' : '')
+                        . ($erreursATraiter ? '<span class="badge bg-danger rounded-pill ' . ($enMaintenance ? 'ms-1' : 'ms-auto') . '" title="Erreurs à traiter">' . ($erreursATraiter > 99 ? '99+' : $erreursATraiter) . '</span>' : '');
+                @endphp
+                {!! $lien('superadmin.erreurs.index', 'fa-bug', 'Erreurs & maintenance', ['superadmin.erreurs.*'], [], $pastilleErreurs) !!}
+            @endif
+
             <a href="{{ route('notifications.index') }}" class="menu-link-new {{ request()->routeIs('notifications.*') ? 'active' : '' }}">
                 <i class="fa-solid fa-bell"></i><span>Notifications</span>{!! $pastille !!}
             </a>
