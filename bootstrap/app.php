@@ -19,6 +19,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->preventRequestsDuringMaintenance(except: [
             'login', 'logout', 'superadmin/erreurs', 'superadmin/erreurs/*', 'superadmin/maintenance/*',
         ]);
+        // Le cookie de contournement de la maintenance est lu avant le
+        // déchiffrement des cookies : il doit partir en clair.
+        $middleware->encryptCookies(except: ['laravel_maintenance']);
 
         $middleware->alias([
             'check.blocked'     => \App\Http\Middleware\CheckBlockedStatus::class,

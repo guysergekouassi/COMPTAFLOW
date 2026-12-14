@@ -96,7 +96,9 @@ class ModeMaintenanceTest extends TestCase
 
         // Avec le cookie, l'équipe passe.
         $this->withUnencryptedCookie('laravel_maintenance', $cookie->getValue())
-            ->get('/login')->assertStatus(200);
+            ->actingAs($this->super)->get('/dashboard')->assertStatus(302); // passe la maintenance
+        $this->assertNotSame(503, $this->withUnencryptedCookie('laravel_maintenance', $cookie->getValue())->get(route('superadmin.dashboard'))->status());
+        $this->sansCookies();
         $this->withUnencryptedCookie('laravel_maintenance', MaintenanceModeBypassCookie::create($secret)->getValue())
             ->actingAs($this->super)->get(route('superadmin.dashboard'))->assertOk();
 
