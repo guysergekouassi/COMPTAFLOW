@@ -136,3 +136,6 @@ PLAN/
 !modele_ecritures.xlsx
 # Cache de polices généré par dompdf (régénéré automatiquement)
 /storage/fonts/carlito_*
+
+# Contrats de payload publiés par le Super Admin
+!/docs/integrations/*.txt
