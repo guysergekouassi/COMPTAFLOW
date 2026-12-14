@@ -163,7 +163,9 @@ class LiasseSaisieEtControlesTest extends TestCase
             $this->assertArrayHasKey($code, $c, $code);
             $this->assertSame('ok', $c[$code]['statut'], $code . ' : ' . json_encode($c[$code]));
         }
-        $this->assertArrayNotHasKey('a_nouveaux', $c); // pas d'exercice précédent
+        // Pas d'exercice précédent : signalé (ZA et bilan N-1 à zéro), sans être un écart.
+        $this->assertSame('alerte', $c['a_nouveaux']['statut']);
+        $this->assertStringContainsString('Exercice N-1 absent', $c['a_nouveaux']['titre']);
 
         $s = $this->controles('smt');
         foreach (['pieces', 'equilibre', 'resultat', 'resultat_comptable', 'note7'] as $code) {
