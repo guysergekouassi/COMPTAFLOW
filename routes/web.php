@@ -33,7 +33,6 @@ use App\Http\Controllers\RapprochementBancaireController;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Controllers\TresorerieContro\TresorerieController;
 // Contrôleurs Super Admin (l'import était correct, mais la duplication posait problème)
-use App\Http\Controllers\Super\SuperAdminSetupController;
 // use App\Http\Controllers\Super\SuperAdminCompanyController;
 use App\Http\Controllers\Super\SuperAdminDashboardController;
  use App\Http\Controllers\Super\SuperAdminCompanyController;
@@ -1110,11 +1109,6 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // Gestion des Packs/Abonnements
     Route::get('/activation', [SubscriptionController::class, 'showPricing'])->name('pricing.show');
 
-    // Route::resource('companies', SuperAdminCompanyController::class)->except(['index', 'show']);
-    // Route::resource('companies', SuperAdminCompanyController::class);
-    // Page de configuration avancée*
-
-    Route::get('/advanced-settings', [SuperAdminSetupController::class, 'index'])->name('settings');
 
 });
 
