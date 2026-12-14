@@ -58,8 +58,8 @@ class BalanceTiersController extends Controller
 
         // Comme les trois autres états : les documents de l'exercice en cours.
         $Balance = BalanceTiers::where('company_id', $companyId)
-            ->when($exerciceEnCours, fn ($q) => $q->where('date_debut', '>=', $exerciceEnCours->date_debut)
-                ->where('date_fin', '<=', $exerciceEnCours->date_fin))
+            ->when($exerciceEnCours, fn ($q) => $q->whereDate('date_debut', '>=', \Carbon\Carbon::parse($exerciceEnCours->date_debut)->toDateString())
+                ->whereDate('date_fin', '<=', \Carbon\Carbon::parse($exerciceEnCours->date_fin)->toDateString()))
             ->orderByDesc('created_at')
             ->get();
 

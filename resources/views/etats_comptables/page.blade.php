@@ -89,7 +89,7 @@
     .ec-card { background: #fff; border: 1px solid var(--bord); border-radius: 14px; box-shadow: 0 10px 30px -24px rgba(15, 23, 42, .45); min-width: 0; }
     .ec-card-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #eef2f7; }
     .ec-card-h .ico { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #1e40af, #3b82f6); color: #fff; display: grid; place-items: center; font-size: 18px; flex: 0 0 34px; }
-    .ec-card-h h3 { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--encre); }
+    .ec-page .ec-card-h h3 { margin: 0 !important; font-size: 15px !important; font-weight: 800 !important; color: var(--encre) !important; line-height: 1.3 !important; letter-spacing: 0 !important; }
     .ec-card-h p { margin: 0; font-size: 11.5px; color: var(--gris); }
 
     /* ── Panneau des critères ── */
@@ -135,7 +135,7 @@
     .ec-page .select2-container--bootstrap4 .select2-selection { min-height: 38px; border-radius: 10px !important; border-color: #e2e8f0 !important; background: #f8fafc; font-size: 13px; }
     .ec-page .select2-container--bootstrap4.select2-container--disabled .select2-selection { background: #f1f5f9; opacity: .75; }
     .ec-page .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered { line-height: 36px; padding-left: 10px; color: var(--encre); }
-    .ec-page .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow { height: 36px; }
+    .ec-page .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow { height: 36px; top: 0; right: 6px; position: absolute; }
     .select2-container--bootstrap4 .select2-dropdown { border-radius: 10px; border-color: #e2e8f0; box-shadow: 0 12px 24px -10px rgba(15, 23, 42, .25); font-size: 12.5px; }
 
     /* ── Documents générés ── */
@@ -147,7 +147,7 @@
     .ec-filt button { border: 0; background: transparent; padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #475569; white-space: nowrap; }
     .ec-filt button small { color: #94a3b8; font-weight: 700; margin-left: 2px; }
     .ec-filt button.on { background: #fff; color: var(--bleu); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
-    .ec-scroll { overflow: auto; max-height: calc(100vh - 300px); min-height: 260px; }
+    .ec-scroll { overflow: auto; max-height: calc(100vh - 300px); min-height: 200px; }
     .ec-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
     .ec-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; border: 2px solid #fff; }
     table.ec-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; }
@@ -321,6 +321,9 @@
                                         @endforeach
                                     </select>
                                 </div>
+                                @if ($options->isEmpty())
+                                    <div class="ec-hint" style="color:#c2410c">Aucun {{ $objetSing }} dans le {{ $ec['objet'] === 'tiers' ? 'plan des tiers' : 'plan comptable' }} de cette entreprise : créez-en ou importez-en avant de générer cet état.</div>
+                                @endif
                                 <div class="ec-hint">Saisissez un numéro pour filtrer par début de numéro, ou un mot de l'intitulé. L'ordre des bornes est rétabli automatiquement.</div>
                             </div>
 
