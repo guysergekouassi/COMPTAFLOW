@@ -173,6 +173,14 @@ d'à-nouveaux de l'entreprise (code RAN, AN, REP, REPORT, OUVERTURE, BILAN_OUV
 ou type « REPORT A NOUVEAU » / « A NOUVEAU »). L'encadré annonce leur nombre,
 le journal, s'ils sont équilibrés et la trésorerie qu'ils ouvrent.
 
+**Qui peut reconstruire.** Lancer, relancer et annuler exigent l'habilitation
+« Liasse fiscale : reconstruire la colonne N-1 à partir des à-nouveaux »
+(`liasse.ouverture.reconstruire`, rubrique États financiers). L'administrateur
+l'a d'office (accès total) ; elle s'accorde à un collaborateur, ou se retire à
+un administrateur passé en accès personnalisé, depuis **Équipe & accès ›
+Habilitations**. Sans elle, l'encadré reste visible en lecture seule
+(« Demandez à votre administrateur ») et le serveur refuse l'action (403).
+
 **Oui.** Une fenêtre « Reconstruction en cours… » suit quatre étapes, chacune
 exécutée par le serveur sur les données du moment (une étape refusée arrête le
 processus, rien n'est enregistré avant la dernière) :
