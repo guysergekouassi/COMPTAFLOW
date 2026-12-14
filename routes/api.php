@@ -125,10 +125,6 @@ Route::prefix('v1')->group(function () {
         // Suppression générique
         Route::delete('/accounting/{type}/{id}', [AccountingController::class, 'destroy']);
 
-        // ── Honoraires & Abonnements (Super Admin Mobile) ──────────────────────
-        Route::get('/honoraires', [\App\Http\Controllers\Super\HonorairesController::class, 'apiIndex']);
-        Route::get('/honoraires/{companyId}', [\App\Http\Controllers\Super\HonorairesController::class, 'apiShow']);
-
         Route::post('/logout', [AuthController::class, 'logout']);
     });
 });
@@ -158,6 +154,10 @@ Route::post('/integration/external/company-requests', [\App\Http\Controllers\Api
 Route::post('/integration/pairing/redeem', [\App\Http\Controllers\Api\IntegrationPairingController::class, 'redeem'])
     ->middleware('throttle:5,1')
     ->name('api.integration.pairing.redeem');
+// Dossiers associés à l'application qui présente son code de liaison (les siens seulement).
+Route::get('/integration/dossiers', [\App\Http\Controllers\Api\IntegrationPairingController::class, 'dossiers'])
+    ->middleware('throttle:30,1')
+    ->name('api.integration.folders');
 
 // Authentification centralisée des applications COMPTA-APK.
 Route::post('/integration/token', [\App\Http\Controllers\Api\IntegrationTokenController::class, 'issue'])

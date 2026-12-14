@@ -29,8 +29,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             \App\Http\Middleware\CheckBlockedStatus::class,
+            // Abonnement échu : dossier (ou cabinet et tous ses dossiers) coupé.
+            \App\Http\Middleware\VerifierAbonnement::class,
             \App\Http\Middleware\EnforcePageVisibility::class,
             \App\Http\Middleware\BoutonRetourCga::class,
+            // Temps d'exécution agrégés par jour (Super Admin › Activité & performance).
+            \App\Http\Middleware\MesurerPerformance::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

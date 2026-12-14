@@ -132,8 +132,11 @@
         <div class="gv-card">
             <div class="gv-card-tete"><div class="cre-etape"><span class="num">4</span><h3>Son offre</h3></div></div>
             <div class="gv-card-corps">
-                @includeIf('superadmin.abonnements.partials.choix_offre')
-                @if(!view()->exists('superadmin.abonnements.partials.choix_offre'))
+                @if(view()->exists('superadmin.abonnements.partials.choix_offre') && \App\Services\Abonnements\GestionAbonnements::disponible())
+                    <p class="gv-sous mb-3">L'entreprise créée ici est indépendante : elle souscrit sa propre offre. L'offre et la périodicité fixent l'échéance ; passé ce jour, l'accès est coupé jusqu'au réabonnement.</p>
+                    @includeIf('superadmin.abonnements.partials.styles')
+                    @includeIf('superadmin.abonnements.partials.choix_offre', ['cible' => 'entreprise', 'prefixe' => 'creation'])
+                @else
                     <div class="gv-alerte info mb-0"><i class="fa-solid fa-circle-info mt-1"></i><div>Le choix de l'offre apparaîtra ici avec le module Abonnements. En attendant, l'entreprise est créée sans abonnement.</div></div>
                 @endif
             </div>

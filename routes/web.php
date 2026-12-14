@@ -748,7 +748,7 @@ Route::put('/postetresorerie/{id}', [PosteTresorController::class, 'update'])->n
 // La route pour générer le plan doit être maintenue car elle gère l'affichage initial du tableau HTML
 
 // Garder la route d'export existante
-Route::get('/tresorerie/plan/export-csv', [TresorerieController::class, 'exportCashFlowCsv'])->name('export_cash_flow_csv');
+Route::get('/tresorerie/plan/export-csv', [PosteTresorController::class, 'exportCashFlowCsv'])->name('export_cash_flow_csv');
 
 
 
@@ -772,6 +772,9 @@ Route::get('/poste',[PosteTresorController::class, 'index'])->name('postetresore
 
 // Affiche le formulaire de création d'un NOUVEAU POSTE de trésorerie
 Route::get('/poste/create', [PosteTresorController::class, 'create'])->name('postetresorerie.create');
+
+// Lignes de trésorerie sans poste (ligne « Non affecté » du plan mensuel), avant /poste/{compte}
+Route::get('/poste/non-affectes', [PosteTresorController::class, 'nonAffectes'])->name('postetresorerie.non_affectes');
 
 // Affiche le détail des mouvements pour un compte spécifique (Journal)
 Route::get('/poste/{compte}', [PosteTresorController::class, 'show'])->name('postetresorerie.show');
@@ -937,34 +940,42 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/liaisons/lier', [\App\Http\Controllers\Super\SuperAdminLiaisonController::class, 'lierManuellement'])->name('superadmin.liaisons.lier');
     Route::delete('/superadmin/liaisons/{id}', [\App\Http\Controllers\Super\SuperAdminLiaisonController::class, 'destroy'])->name('superadmin.liaisons.destroy');
 
-    // Console centralisée des intégrations COMPTA-APK (distincte de l'ancien écran SELFLOW).
-    Route::get('/superadmin/liaison-compta-apk', fn () => redirect()->route('superadmin.liaison_compta.maison'))->name('superadmin.liaison_compta.index');
-    Route::get('/superadmin/liaison-compta-apk/maison', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'maison'])->name('superadmin.liaison_compta.maison');
-    Route::get('/superadmin/liaison-compta-apk/externe', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'externe'])->name('superadmin.liaison_compta.externe');
-    Route::post('/superadmin/liaison-compta-apk/applications', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'store'])->name('superadmin.liaison_compta.applications.store');
-    Route::put('/superadmin/liaison-compta-apk/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'update'])->name('superadmin.liaison_compta.applications.update');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/pairing-code', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'genererCodeLiaison'])->name('superadmin.liaison_compta.pairing.generate');
-    Route::get('/superadmin/liaison-compta-apk/applications/{id}/partner-companies', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'entreprisesPartenaire'])->name('superadmin.liaison_compta.partner.companies');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/liaisons', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'lier'])->name('superadmin.liaison_compta.link');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/entreprise', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'creerEntrepriseEtLier'])->name('superadmin.liaison_compta.company.create');
-    Route::post('/superadmin/liaison-compta-apk/company-requests/{requestId}/approve', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'validerDemandeEntreprise'])->name('superadmin.liaison_compta.requests.approve');
-    Route::post('/superadmin/liaison-compta-apk/company-requests/{requestId}/reject', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'rejeterDemandeEntreprise'])->name('superadmin.liaison_compta.requests.reject');
-
-    Route::delete('/superadmin/liaison-compta-apk/applications/{id}/liaisons/{companyId}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'delier'])->name('superadmin.liaison_compta.unlink');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/secret/rotate', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'renouvelerSecret'])->name('superadmin.liaison_compta.secret.rotate');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/revoke', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'revoquer'])->name('superadmin.liaison_compta.application.revoke');
-    Route::delete('/superadmin/liaison-compta-apk/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'supprimerApplication'])->name('superadmin.liaison_compta.application.delete');
+    // Applications & liaisons : apps maison (Suite FLOW) et apps externes sur une seule page.
+    Route::get('/superadmin/applications', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'index'])->name('superadmin.applications.index');
+    Route::post('/superadmin/applications', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'store'])->name('superadmin.applications.store');
+    Route::put('/superadmin/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'update'])->name('superadmin.applications.update');
+    Route::delete('/superadmin/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'supprimerApplication'])->name('superadmin.applications.delete');
+    Route::post('/superadmin/applications/{id}/code', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'genererCodeLiaison'])->name('superadmin.applications.code');
+    Route::post('/superadmin/applications/{id}/code-partenaire', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'enregistrerCodePartenaire'])->name('superadmin.applications.partner_code');
+    Route::get('/superadmin/applications/{id}/dossiers-partenaire', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'entreprisesPartenaire'])->name('superadmin.applications.partner_companies');
+    Route::post('/superadmin/applications/{id}/dossiers', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'lier'])->name('superadmin.applications.link');
+    Route::delete('/superadmin/applications/{id}/dossiers/{companyId}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'delier'])->name('superadmin.applications.unlink');
+    Route::post('/superadmin/applications/{id}/dossier-dedie', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'creerEntrepriseEtLier'])->name('superadmin.applications.company_create');
+    Route::post('/superadmin/applications/{id}/secret', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'renouvelerSecret'])->name('superadmin.applications.secret');
+    Route::post('/superadmin/applications/{id}/revoquer', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'revoquer'])->name('superadmin.applications.revoke');
+    Route::post('/superadmin/applications/demandes/{requestId}/accepter', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'validerDemandeEntreprise'])->name('superadmin.applications.requests.approve');
+    Route::post('/superadmin/applications/demandes/{requestId}/rejeter', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'rejeterDemandeEntreprise'])->name('superadmin.applications.requests.reject');
+    // Anciennes adresses de la console COMPTA-APK : redirigées vers la page unique.
+    Route::get('/superadmin/liaison-compta-apk', fn () => redirect()->route('superadmin.applications.index'))->name('superadmin.liaison_compta.index');
+    Route::get('/superadmin/liaison-compta-apk/maison', fn (\Illuminate\Http\Request $r) => redirect()->route('superadmin.applications.index', array_filter(['application' => $r->integer('application') ?: null])))->name('superadmin.liaison_compta.maison');
+    Route::get('/superadmin/liaison-compta-apk/externe', fn () => redirect()->route('superadmin.applications.index', ['onglet' => 'externes']))->name('superadmin.liaison_compta.externe');
 
     // Bibliothèque documentaire des intégrations — accessible uniquement au Super Admin.
     Route::get('/superadmin/documentation-integrations', [\App\Http\Controllers\Super\SuperAdminIntegrationDocumentationController::class, 'index'])->name('superadmin.integration-docs.index');
     Route::get('/superadmin/documentation-integrations/{slug}', [\App\Http\Controllers\Super\SuperAdminIntegrationDocumentationController::class, 'show'])->name('superadmin.integration-docs.show');
     Route::get('/superadmin/documentation-integrations/{slug}/telecharger', [\App\Http\Controllers\Super\SuperAdminIntegrationDocumentationController::class, 'download'])->name('superadmin.integration-docs.download');
 
-    // Honoraires & Abonnements
-    Route::get('/superadmin/honoraires', [\App\Http\Controllers\Super\HonorairesController::class, 'index'])->name('superadmin.honoraires');
-    Route::get('/superadmin/honoraires/{companyId}', [\App\Http\Controllers\Super\HonorairesController::class, 'show'])->name('superadmin.honoraires.show');
-    Route::get('/superadmin/honoraires-parametrage', [\App\Http\Controllers\Super\HonorairesController::class, 'getPrixCatalogue'])->name('superadmin.honoraires.parametrage');
-    Route::post('/superadmin/honoraires-parametrage', [\App\Http\Controllers\Super\HonorairesController::class, 'updatePrix'])->name('superadmin.honoraires.update_prix');
+    // Abonnements (remplace « Honoraires & abonnements », supprimée : ses
+    // anciennes adresses mènent ici). Activation, réabonnement, réactivation,
+    // blocage manuel ; échéances et revenus attendus.
+    Route::get('/superadmin/abonnements', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'index'])->name('superadmin.abonnements.index');
+    Route::post('/superadmin/abonnements/activer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'activer'])->name('superadmin.abonnements.activer');
+    Route::post('/superadmin/abonnements/{abonnement}/renouveler', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'renouveler'])->whereNumber('abonnement')->name('superadmin.abonnements.renouveler');
+    Route::post('/superadmin/abonnements/{abonnement}/bloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'bloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.bloquer');
+    Route::post('/superadmin/abonnements/{abonnement}/debloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'debloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.debloquer');
+    Route::redirect('/superadmin/honoraires', '/superadmin/abonnements')->name('superadmin.honoraires');
+    Route::redirect('/superadmin/honoraires-parametrage', '/superadmin/offres');
+    Route::redirect('/superadmin/honoraires/{companyId}', '/superadmin/abonnements');
 
     // Gouvernance › Entreprises : entreprises et exercices comptables (onglets)
     Route::get('/entities', [\App\Http\Controllers\Super\SuperAdminEntrepriseController::class, 'index'])->name('superadmin.entities');
@@ -1044,11 +1055,11 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // Ancienne URL « Créer administrateur » : redirige vers « Nouvel utilisateur »
     Route::get('/superadmin/admins/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'createAdmin'])->name('superadmin.admins.create');
 
-    // Suivi des Activités
-    Route::get('/superadmin/activities', [\App\Http\Controllers\Super\SuperAdminActivityController::class, 'index'])->name('superadmin.activities');
-
-    // Rapports de Performance
-    Route::get('/superadmin/reports', [\App\Http\Controllers\Super\SuperAdminReportController::class, 'index'])->name('superadmin.reports');
+    // Activité & performance (remplace « Suivi des activités » et « Rapports performance »)
+    Route::get('/superadmin/activite-performance', [\App\Http\Controllers\Super\SuperAdminActivitePerformanceController::class, 'index'])->name('superadmin.activite');
+    Route::post('/superadmin/notifications/annonce', [\App\Http\Controllers\Super\SuperAdminNotificationController::class, 'annoncer'])->name('superadmin.notifications.annonce');
+    Route::get('/superadmin/activities', fn () => redirect()->route('superadmin.activite', ['onglet' => 'activite']))->name('superadmin.activities');
+    Route::get('/superadmin/reports', fn () => redirect()->route('superadmin.activite', ['onglet' => 'performance']))->name('superadmin.reports');
 
     // Switch Entreprise/Utilisateur
     Route::get('/superadmin/switch', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'index'])->name('superadmin.switch');
@@ -1057,25 +1068,14 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
     // Offres souscrites (Pack Entreprise / Pack Cabinet)
     Route::get('/superadmin/offres', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'index'])->name('superadmin.packs');
-    Route::post('/superadmin/offres/{id}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'update'])->name('superadmin.packs.update');
+    Route::post('/superadmin/offres/catalogue', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'storeOffre'])->name('superadmin.offres.store');
+    Route::put('/superadmin/offres/catalogue/{offre}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'updateOffre'])->whereNumber('offre')->name('superadmin.offres.update');
+    Route::post('/superadmin/offres/{id}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'update'])->whereNumber('id')->name('superadmin.packs.update');
 
     // Contrôle d'accès : activer, désactiver, suspendre, révoquer
     Route::get('/superadmin/access-control', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'index'])->name('superadmin.access');
     Route::post('/superadmin/access/compte/{id}/{action}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'compte'])->whereIn('action', ['activer', 'desactiver', 'suspendre', 'revoquer'])->name('superadmin.access.compte');
     Route::post('/superadmin/access/entreprise/{id}/{action}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'entreprise'])->whereIn('action', ['activer', 'desactiver', 'suspendre'])->name('superadmin.access.entreprise');
-
-    // Gestion des Tâches Administratives
-    Route::resource('superadmin/tasks', \App\Http\Controllers\Super\SuperAdminTaskController::class)->names([
-        'index' => 'superadmin.tasks.index',
-        'create' => 'superadmin.tasks.create',
-        'store' => 'superadmin.tasks.store',
-        'show' => 'superadmin.tasks.show',
-        'edit' => 'superadmin.tasks.edit',
-        'update' => 'superadmin.tasks.update',
-        'destroy' => 'superadmin.tasks.destroy',
-    ]);
-    Route::post('/superadmin/tasks/{id}/assign', [\App\Http\Controllers\Super\SuperAdminTaskController::class, 'assign'])->name('superadmin.tasks.assign');
-    Route::post('/superadmin/tasks/{id}/status', [\App\Http\Controllers\Super\SuperAdminTaskController::class, 'updateStatus'])->name('superadmin.tasks.status');
 
     // Gestion des Super Admins Secondaires (Réservé au SA Primaire)
     Route::get('/superadmin/secondary-admins', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'index'])->name('superadmin.secondary.index');
@@ -1087,12 +1087,14 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
 
     // Centre Super Admin : visibilité des pages
-    Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'index'])->name('superadmin.pages.index');
+    // Configuration : visibilité des pages + intelligence artificielle, une page à deux sections.
+    Route::get('/superadmin/configuration', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->name('superadmin.configuration');
+    Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->defaults('onglet', 'pages')->name('superadmin.pages.index');
     Route::post('/superadmin/controle-pages/regles', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'savePageRules'])->name('superadmin.pages.rules.store');
     Route::delete('/superadmin/controle-pages/regles/{rule}', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'deletePageRule'])->name('superadmin.pages.rules.delete');
 
     // Centre Super Admin : intelligence artificielle (modèles & clés, entreprises, consignes)
-    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'index'])->name('superadmin.ia.index');
+    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->defaults('onglet', 'ia')->name('superadmin.ia.index');
     Route::post('/superadmin/cles-ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'storeCredential'])->name('superadmin.ai-credentials.store');
     Route::put('/superadmin/cles-ia/{credential}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'updateCredential'])->name('superadmin.ai-credentials.update');
     Route::post('/superadmin/cles-ia/{credential}/activer', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'toggleCredential'])->name('superadmin.ai-credentials.toggle');

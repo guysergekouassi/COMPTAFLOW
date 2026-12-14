@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\CodeLiaison;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -24,25 +27,32 @@ class IntegrationPairingController extends Controller
     private const DELAI_REPRISE_MINUTES = 15;
 
     /**
-     * L'application maison colle le code généré dans COMPTAFLOW.
-     * Le code ne donne aucun accès à un dossier : il ne fait qu'activer
-     * l'identité applicative. Les jetons de dépôt restent liés à un dossier
-     * explicite et autorisé.
+     * La poignée de main : l'application cible a reçu le code `NOMAPP:CODE`
+     * généré dans COMPTAFLOW, elle le renvoie avec sa propre URL, et la
+     * liaison entre les deux applications est établie sur-le-champ.
+     *
+     * Le code ne donne accès à aucun dossier : il active l'identité de
+     * l'application. Les dossiers sont associés ensuite, un par un, par le
+     * Super Admin ; chaque jeton de dépôt reste limité à un dossier lié.
      */
     public function redeem(Request $request)
     {
         $data = $request->validate([
-            'pairing_code' => 'required|string|max:200',
+            'pairing_code' => 'required|string|max:300',
             'application_code' => 'nullable|string|max:80',
+            'app_url' => 'nullable|string|max:500',
+            'partner_code' => 'nullable|string|max:300',
         ]);
 
-        $code = self::normaliserCode($data['pairing_code']);
+        [$etiquette, $code] = CodeLiaison::decomposer($data['pairing_code']);
+        $applicationCode = $data['application_code'] ?? $etiquette;
 
-        $app = DB::table('integration_applications')
-            ->where('pairing_code_hash', hash('sha256', $code))
+        $app = $code === '' ? null : DB::table('integration_applications')
+            ->where('pairing_code_hash', CodeLiaison::empreinte($code))
             ->first();
 
-        $raison = $this->raisonDuRefus($app, $data['application_code'] ?? null);
+        $raison = $this->raisonDuRefus($app, $applicationCode)
+            ?? $this->urlDifferente($app, $data['app_url'] ?? null);
 
         if ($raison !== null) {
             $this->journaliser($request, $app->id ?? null, 'pairing.rejected', 401, ['reason' => $raison]);
@@ -58,7 +68,7 @@ class IntegrationPairingController extends Controller
         $secret = 'cf_secret_' . Str::random(64);
         $now = now();
 
-        DB::table('integration_applications')->where('id', $app->id)->update([
+        $miseAJour = [
             'client_id' => $clientId,
             'client_secret_hash' => Hash::make($secret),
             'client_secret_expires_at' => $now->copy()->addYear(),
@@ -67,36 +77,103 @@ class IntegrationPairingController extends Controller
             // dernier : rejouer le code ne le prolonge pas.
             'pairing_code_used_at' => $app->pairing_code_used_at ?: $now,
             'auth_mode' => 'bearer',
+            'last_connected_at' => $now,
             'updated_at' => $now,
-        ]);
+        ];
+
+        // Le code que l'application cible donne à COMPTAFLOW pour l'appeler à
+        // son tour (lister ses dossiers). Chiffré, car il faut le présenter.
+        [, $codePartenaire] = CodeLiaison::decomposer((string) ($data['partner_code'] ?? ''));
+        if ($codePartenaire !== '' && Schema::hasColumn('integration_applications', 'partner_code_hash')) {
+            $miseAJour += [
+                'partner_code_encrypted' => Crypt::encryptString($codePartenaire),
+                'partner_code_hash' => CodeLiaison::empreinte($codePartenaire),
+                'partner_code_received_at' => $now,
+            ];
+        }
+
+        DB::table('integration_applications')->where('id', $app->id)->update($miseAJour);
 
         $this->journaliser($request, $app->id, $reprise ? 'pairing.replayed' : 'pairing.accepted', 200, [
             'client_id' => $clientId,
+            'partner_code_received' => isset($miseAJour['partner_code_hash']),
             'secret_expires_at' => $now->copy()->addYear()->toIso8601String(),
         ]);
 
         return response()->json([
             'success' => true,
+            'linked' => true,
             'application' => ['code' => $app->code, 'name' => $app->name],
+            'comptaflow' => ['name' => 'COMPTAFLOW', 'url' => rtrim(config('app.url'), '/')],
             'api_base_url' => rtrim(config('app.url'), '/'),
             'client_id' => $clientId,
             'client_secret' => $secret,
             'secret_expires_at' => $now->copy()->addYear()->toIso8601String(),
-            'next_step' => 'Associez au moins un dossier autorisé avant de demander un jeton Bearer.',
+            'next_step' => 'Liaison établie. Le Super Admin COMPTAFLOW associe maintenant vos dossiers aux siens ; demandez ensuite un jeton Bearer par dossier lié.',
         ]);
     }
 
     /**
-     * Un code copié depuis l'écran ou un message arrive souvent avec un retour
-     * à la ligne, une espace insécable ou des guillemets : le code lui-même ne
-     * contient que des lettres, des chiffres et « _ », on retire tout le reste
-     * de ce qui l'entoure ou s'y glisse.
+     * Les dossiers déjà associés entre COMPTAFLOW et l'application qui appelle.
+     *
+     * Le code de liaison sert d'identifiant (en-tête X-Integration-Pairing-Code,
+     * vérifié par son empreinte). La réponse ne contient QUE les paires de
+     * cette application : jamais la liste des dossiers COMPTAFLOW, jamais les
+     * liaisons d'une autre application.
      */
-    public static function normaliserCode(string $brut): string
+    public function dossiers(Request $request)
     {
-        $code = preg_replace('/[\s\x{00A0}\x{200B}-\x{200D}\x{2060}\x{FEFF}]+/u', '', $brut) ?? '';
+        [$etiquette, $code] = CodeLiaison::decomposer((string) $request->header('X-Integration-Pairing-Code', ''));
+        $app = $code === '' ? null : DB::table('integration_applications')
+            ->where('pairing_code_hash', CodeLiaison::empreinte($code))
+            ->first();
 
-        return trim($code, "\"'`«»“”‘’");
+        $valide = $app
+            && $app->type === 'maison'
+            && $app->status === 'active'
+            && $app->pairing_code_used_at
+            && $app->pairing_code_expires_at && now()->lessThanOrEqualTo($app->pairing_code_expires_at)
+            && (!$etiquette || self::memeApplication((string) $app->code, $etiquette));
+
+        if (!$valide) {
+            $this->journaliser($request, $app->id ?? null, 'folders.rejected', 401, ['reason' => 'invalid_pairing_code']);
+
+            return response()->json(['message' => 'Code de liaison invalide, expiré ou liaison non établie.'], 401);
+        }
+
+        $dossiers = DB::table('integration_application_companies as l')
+            ->join('companies as c', 'c.id', '=', 'l.company_id')
+            ->where('l.integration_application_id', $app->id)
+            ->where('l.status', 'active')
+            ->orderBy('c.company_name')
+            ->get(['l.company_id', 'c.company_name', 'l.partner_company_id', 'l.partner_company_name', 'l.permissions', 'l.linked_at'])
+            ->map(fn ($l) => [
+                'comptaflow_company_id' => (int) $l->company_id,
+                'comptaflow_company_name' => $l->company_name,
+                'partner_company_id' => $l->partner_company_id,
+                'partner_company_name' => $l->partner_company_name,
+                'permissions' => json_decode($l->permissions, true) ?: [],
+                'linked_at' => $l->linked_at,
+            ])->values();
+
+        $this->journaliser($request, $app->id, 'folders.listed', 200, ['count' => $dossiers->count()]);
+
+        return response()->json(['application' => ['code' => $app->code, 'name' => $app->name], 'data' => $dossiers]);
+    }
+
+    /**
+     * L'URL annoncée par l'application doit désigner le même hôte que celle
+     * saisie par le Super Admin : un code volé ne lie pas une autre adresse.
+     */
+    private function urlDifferente(?object $app, ?string $url): ?string
+    {
+        if (!$app || !filled($url) || !filled($app->app_url ?? null)) {
+            return null;
+        }
+        $recu = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $attendu = strtolower((string) parse_url((string) $app->app_url, PHP_URL_HOST));
+
+        return $recu !== '' && $attendu !== '' && !hash_equals($attendu, $recu) ? 'url_mismatch' : null;
     }
 
     /**
@@ -153,6 +230,7 @@ class IntegrationPairingController extends Controller
             'application_mismatch' => 'Ce code de liaison a été généré pour une autre application dans COMPTAFLOW.',
             'application_inactive' => 'Cette application est désactivée ou révoquée dans COMPTAFLOW.',
             'not_house_application' => 'Ce code ne concerne pas une application de la Suite FLOW.',
+            'url_mismatch' => 'L’adresse de votre application ne correspond pas à celle enregistrée dans COMPTAFLOW pour ce code.',
             default => 'Code de liaison invalide, expiré ou déjà utilisé.',
         };
     }

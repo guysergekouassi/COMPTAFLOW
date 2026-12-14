@@ -1,0 +1,27 @@
+COMPTAFLOW — CONTRAT 4 / 4 : PIÈCES JUSTIFICATIVES (PDF)
+Version du 14/12/2026 — conforme à ExternalJustificatifController.
+
+POST /api/external/pieces-justificatives/deverser   (20 / minute, permission « pieces_justificatives »)
+En-têtes : voir contrat 1. À envoyer APRÈS l'acceptation des écritures.
+
+{
+  "operation_source": "FA42",
+  "nom_fichier": "FA-2026-0042.pdf",
+  "sha256": "<empreinte SHA-256 hexadécimale du PDF>",
+  "contenu_base64": "<PDF encodé en base64>"
+}
+
+- operation_source : la même clé que dans les écritures (contrat 3).
+- PDF uniquement (signature %PDF-), 10 Mo au plus ; l'empreinte est recalculée.
+- La pièce est rattachée à toutes les lignes de l'opération, dans le dossier du jeton.
+
+RÉPONSES
+201 pièce enregistrée et rattachée.
+200 même pièce déjà rattachée (même empreinte) : rien n'est dupliqué.
+404 aucune écriture de ce dossier pour operation_source.
+409 une autre pièce est déjà rattachée (pas de remplacement silencieux).
+413 plus de 10 Mo.  422 base64, PDF ou empreinte invalide.
+
+RELIRE UNE PIÈCE
+GET /api/external/pieces-justificatives/{ecritureId}   (60 / minute)
+L'écriture doit appartenir au dossier du jeton ; réponse application/pdf.

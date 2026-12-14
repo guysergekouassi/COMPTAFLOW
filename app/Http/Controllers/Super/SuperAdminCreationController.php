@@ -57,6 +57,21 @@ class SuperAdminCreationController extends Controller
     }
 
     /** Règle commune : au moins 8 caractères, des lettres et des chiffres. */
+    /** Règles du choix d'offre (module Abonnements), si le module est installé. */
+    private function reglesOffre(): array
+    {
+        $classe = \App\Services\Abonnements\GestionAbonnements::class;
+
+        return class_exists($classe) && $classe::disponible() ? $classe::reglesDeChoix() : [];
+    }
+
+    private function messagesOffre(): array
+    {
+        $classe = \App\Services\Abonnements\GestionAbonnements::class;
+
+        return class_exists($classe) ? $classe::messagesDeChoix() : [];
+    }
+
     private function regleMotDePasse(): \Closure
     {
         return function ($attribut, $valeur, $echec) {
@@ -98,7 +113,7 @@ class SuperAdminCreationController extends Controller
             'admin_nom' => 'nullable|string|max:150',
             'admin_courriel' => [Rule::requiredIf(!$existant), 'nullable', 'email', 'max:191', Rule::unique('users', 'email_adresse')],
             'admin_secret' => [Rule::requiredIf(!$existant), 'nullable', 'string', 'min:8', 'max:191', 'confirmed', $this->regleMotDePasse()],
-        ], [
+        ] + $this->reglesOffre(), $this->messagesOffre() + [
             'company_name.required' => "La raison sociale est obligatoire.",
             'company_name.unique' => 'Une entreprise porte déjà le nom « :input ». Choisissez un autre nom.',
             'juridique_form.required' => 'La forme juridique est obligatoire.',
@@ -208,10 +223,13 @@ class SuperAdminCreationController extends Controller
 
         $complement = '';
 
-        // L'offre souscrite (module Abonnements).
+        // L'offre souscrite (module Abonnements) : offre + périodicité fixent l'échéance.
         if (class_exists(\App\Services\Abonnements\GestionAbonnements::class)) {
             try {
-                \App\Services\Abonnements\GestionAbonnements::souscrire($company, $request->except('admin_secret', 'admin_secret_confirmation', '_token'));
+                app(\App\Services\Abonnements\GestionAbonnements::class)->souscrire(
+                    $company,
+                    $request->only(['offre_id', 'periodicite', 'date_debut_abonnement'])
+                );
             } catch (\Throwable $e) {
                 Log::warning('Souscription à la création', ['erreur' => $e->getMessage()]);
                 $complement .= " L'offre n'a pas pu être enregistrée : " . $e->getMessage();
