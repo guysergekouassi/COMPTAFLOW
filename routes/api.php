@@ -26,7 +26,7 @@ Route::prefix('v1')->group(function () {
     // Route spéciale pour l'Agent IA (Python)
     Route::post('/agent/execute', [\App\Http\Controllers\AiAgentController::class, 'executeAction']);
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', \App\Http\Middleware\VerifierEntrepriseApi::class])->group(function () {
         Route::get('/user', function (Request $request) {
             return $request->user();
         });
