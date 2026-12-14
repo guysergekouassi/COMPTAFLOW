@@ -4,23 +4,15 @@
     $mm = fn ($px) => round($px / $k, 2);
     $n0 = fn ($v) => (round($v) < 0 ? '-' : '') . number_format(abs(round($v)), 0, ',', ' ');
     $x = [30, 80, 200, 225, 260, 305, 350, 395, 445, 495, 540, 585, 630];
-    $rows = [];
-    $compte = null;
-    foreach ($d['immobilisations'] as $i) {
-        if ($i['compte'] !== $compte) {
-            $compte = $i['compte'];
-            $libC = $compte ? (string) \Illuminate\Support\Facades\DB::table('plan_comptables')->where('company_id', $d['entreprise']->id)->where('numero_de_compte', $compte)->value('intitule') : '';
-            $rows[] = ['g' => true, 'compte' => $compte, 'lib' => mb_strtoupper($libC), 'taux' => $i['taux']];
-        }
-        $rows[] = $i;
-    }
-    $nb = 106;
-    $rows = array_pad(array_slice($rows, 0, $nb), $nb, null);
+    $nb = \App\Services\Liasse\DossierLiasse::LIGNES_SUPPL4;
+    $i0 = (($p['suite'] ?? 1) - 1) * $nb;
+    $dernier = ($p['suite'] ?? 1) >= ($p['suites'] ?? 1);
+    $rows = array_pad(array_slice($d['suppl4'], $i0, $nb), $nb, null);
     $tot = ['valeur' => 0, 'anterieurs' => 0, 'dotation' => 0, 'cumul' => 0, 'vnc' => 0];
-    foreach ($d['immobilisations'] as $i) { foreach ($tot as $c => $v) { $tot[$c] += $i[$c]; } }
+    foreach ($d['suppl4'] as $i) { if (empty($i['g'])) { foreach ($tot as $c => $v) { $tot[$c] += $i[$c]; } } }
     $rh = round((853 - 128) / ($nb + 1) / $k, 3);
 @endphp
-@include('reporting.liasse.pages._corps', ['titre' => 'TABLEAU DES AMORTISSEMENTS ET INVENTAIRE DES IMMOBILISATIONS'])
+@include('reporting.liasse.pages._corps', ['titre' => 'TABLEAU DES AMORTISSEMENTS ET INVENTAIRE DES IMMOBILISATIONS' . (($p['suite'] ?? 1) > 1 ? ' (suite)' : '')])
 <table class="lf-t lf-abs" style="left:{{ $mm(30) }}mm; top:{{ $mm(105) }}mm; width:{{ $mm(600) }}mm; font-size:3.7pt;">
     <colgroup>@for($c = 0; $c < 12; $c++)<col style="width:{{ $mm($x[$c + 1] - $x[$c]) }}mm">@endfor</colgroup>
     <tr style="height:{{ $mm(9) }}mm"><th class="h" rowspan="2">NUMERO DE<br>COMPTE</th><th class="h" rowspan="2">DESIGNATION DES IMMOBILISATIONS</th><th class="h" rowspan="2">TAUX<br>AMORT. %</th><th class="h" rowspan="2">DATE MISE<br>SERVICE<br>(jj/mm/aaaa)</th><th class="h" rowspan="2">VALEUR<br>D'ACQUISITION</th>
@@ -38,5 +30,7 @@
             @endif
         </tr>
     @endforeach
+    @if($dernier)
     <tr style="height:{{ $rh }}mm; font-weight:bold"><td colspan="4" class="m">Mode :</td><td class="m">{{ $n0($tot['valeur']) }}</td><td class="m">{{ $n0($tot['anterieurs']) }}</td><td class="m">{{ $n0($tot['dotation']) }}</td><td class="m">{{ $n0($tot['cumul']) }}</td><td class="m">{{ $n0($tot['vnc']) }}</td><td class="m">0</td><td class="m">0</td><td class="m">0</td></tr>
+    @endif
 </table>

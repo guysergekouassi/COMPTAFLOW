@@ -486,6 +486,85 @@ class ClasseurModele
         return $out;
     }
 
+    /**
+     * Feuille calculée : valeurs des cellules du corps (ligne de titre comprise)
+     * et présence de données (montant calculé non nul ou cellule saisie).
+     */
+    public function feuille(string $cle): array
+    {
+        $m = self::modele($cle);
+        $nom = self::FEUILLES[$cle];
+        $valeurs = [];
+        $saisies = [];
+        $donnees = false;
+        foreach ($m['cells'] as $coord => [$v, $s]) {
+            [, $ligne] = self::decouper($coord);
+            if ($ligne < self::LIGNES_ENTETE) {
+                continue;
+            }
+            $saisie = self::estSaisie($m, $coord, $v, $m['styles'][$s]);
+            $formule = is_string($v) && str_starts_with($v, '=');
+            $x = ($saisie || $formule) ? $this->valeur($nom, $coord) : $v;
+            $valeurs[$coord] = $x;
+            if ($saisie) {
+                $saisies[$coord] = self::cleSaisie($cle, $coord);
+            }
+            if (($saisie && $x !== null && trim((string) $x) !== '') || ($formule && is_numeric($x) && abs((float) $x) >= 0.5)) {
+                $donnees = true;
+            }
+        }
+
+        return ['cle' => $cle, 'valeurs' => $valeurs, 'saisies' => $saisies, 'donnees' => $donnees];
+    }
+
+    /** Facteur d'échelle de la feuille pour une largeur utile (mm), comme l'ajustement à la page d'Excel. */
+    public static function echelle(array $m, float $largeur): float
+    {
+        return min(1.0, 0.985 * $largeur / max(1.0, array_sum(array_map(fn ($w) => self::largeurColonne($w), $m['cols']))));
+    }
+
+    /** Largeur (mm) d'une colonne Excel exprimée en caractères. */
+    public static function largeurColonne(float $w): float
+    {
+        return floor($w * 7 + 5) * 25.4 / 96;
+    }
+
+    /**
+     * Découpage du corps (lignes 8 et suivantes) en pages : [première, dernière ligne]
+     * par page, sans couper une cellule fusionnée sur plusieurs lignes.
+     */
+    public static function tranches(array $m, float $s, float $hauteur): array
+    {
+        [, $fin] = self::decouper($m['zone'][1]);
+        $lie = [];
+        foreach ($m['merges'] as [$c, , $rs]) {
+            [, $l] = self::decouper($c);
+            for ($r = $l + 1; $r < $l + $rs; $r++) {
+                $lie[$r] = true;
+            }
+        }
+        $out = [];
+        $debut = self::LIGNES_ENTETE + 1;
+        $h = 0.0;
+        for ($r = $debut; $r <= $fin; $r++) {
+            $hr = ($m['rows'][$r - 1] ?? 15) * 0.3528 * $s;
+            if ($h + $hr > $hauteur && $r > $debut && empty($lie[$r])) {
+                $out[] = [$debut, $r - 1];
+                $debut = $r;
+                $h = 0.0;
+            }
+            $h += $hr;
+        }
+        // Un reste de quelques lignes tient dans la marge du bas de la page précédente.
+        if ($out && $h < $hauteur * 0.06) {
+            $out[count($out) - 1][1] = $fin;
+        } else {
+            $out[] = [$debut, $fin];
+        }
+
+        return $out;
+    }
+
     // ─── Outils ────────────────────────────────────────────────────────────
 
     public static function decouper(string $coord): array

@@ -8,7 +8,8 @@ namespace App\Services\Liasse;
  *  - dompdf ignore la largeur des <col> : chaque <colgroup> devient une
  *    ligne de calage invisible dont les cellules portent les largeurs ;
  *  - dompdf ignore la hauteur des <tr> : elle est reportée sur chaque
- *    cellule de la ligne (marges verticales retirées pour garder la cote).
+ *    cellule de la ligne (marges verticales retirées pour garder la cote),
+ *    sauf aux cellules fusionnées sur plusieurs lignes.
  */
 class HtmlPdf
 {
@@ -25,6 +26,9 @@ class HtmlPdf
             $h = max(0.5, (float) $m[2] - 0.25);
             $ajout = 'height:' . round($h, 3) . 'mm;padding-top:0;padding-bottom:0;';
             $cellules = preg_replace_callback('#<(td|th)\b([^>]*)>#', function ($c) use ($ajout) {
+                if (preg_match('#rowspan="([2-9]|\d\d)#', $c[2])) {
+                    return $c[0]; // cellule fusionnée sur plusieurs lignes : sa hauteur vient des lignes
+                }
                 if (preg_match('#style="#', $c[2])) {
                     return '<' . $c[1] . preg_replace('#style="#', 'style="' . $ajout, $c[2], 1) . '>';
                 }

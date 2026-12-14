@@ -38,6 +38,11 @@
     .lf-com b { font-family: 'Times New Roman', Times, serif; }
     .lf-coche { display: inline-block; width: 4mm; height: 3.6mm; border: 0.25mm solid #000; text-align: center; line-height: 3.4mm; font-weight: bold; font-size: 7.5pt; }
 
+    /* Feuilles reprises du classeur modèle */
+    .lf-m { border-collapse: collapse; }
+    .lf-m td { padding: 0 0.4mm; overflow: hidden; line-height: 1.12; border: 0; }
+    .lf-msaisie { display: block; width: 100%; height: 100%; min-height: 2.6mm; resize: none; overflow: hidden; background: #fff8db; text-align: inherit; line-height: 1.1; }
+
     /* Couverture */
     .lf-couv-cadre1 { position: absolute; left: 15.9mm; top: 17mm; width: 180mm; height: 262.8mm; border: 0.55mm solid #000; }
     .lf-couv-cadre2 { position: absolute; left: 17.8mm; top: 18.7mm; width: 176.2mm; height: 259.3mm; border: 0.35mm solid #000; }

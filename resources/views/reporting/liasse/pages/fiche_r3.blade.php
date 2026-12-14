@@ -4,10 +4,12 @@
     $k = 5.906;
     $mm = fn ($px) => round($px / $k, 2);
     $cols = [82, 364, 504, 644, 784, 919, 1157];
-    $dir = array_pad(array_slice($id['dirigeants'] ?? [], 0, 11), 11, null);
-    $cons = array_pad(array_slice($id['conseil'] ?? [], 0, 11), 11, null);
+    $nb = \App\Services\Liasse\DossierLiasse::LIGNES_R3;
+    $i0 = (($p['suite'] ?? 1) - 1) * $nb;
+    $dir = array_pad(array_slice($id['dirigeants'] ?? [], $i0, $nb), $nb, null);
+    $cons = array_pad(array_slice($id['conseil'] ?? [], $i0, $nb), $nb, null);
 @endphp
-@include('reporting.liasse.pages._corps', ['titre' => 'FICHE&nbsp; R3 : FICHE D\'IDENTIFICATION ET RENSEIGNEMENTS DIVERS 3'])
+@include('reporting.liasse.pages._corps', ['titre' => 'FICHE&nbsp; R3 : FICHE D\'IDENTIFICATION ET RENSEIGNEMENTS DIVERS 3' . (($p['suite'] ?? 1) > 1 ? ' (suite)' : '')])
 <div class="lf-abs" style="left:0; width:210mm; top:{{ $mm(266) }}mm; text-align:center; font-weight:bold; font-size:7.6pt;">DIRIGEANTS (<sup>1</sup>)</div>
 <table class="lf-t lf-abs" style="left:{{ $mm(82) }}mm; top:{{ $mm(309) }}mm; width:{{ $mm(1075) }}mm; font-size:6.4pt;">
     <colgroup>@for($i = 0; $i < 6; $i++)<col style="width:{{ $mm($cols[$i + 1] - $cols[$i]) }}mm">@endfor</colgroup>

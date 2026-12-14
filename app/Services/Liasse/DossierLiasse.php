@@ -98,19 +98,66 @@ class DossierLiasse
         'DGI' => 'ETATS SUPPLEMENTAIRES  DGI et INS',
     ];
 
+    /** Notes SMT dont la liasse a la feuille (les autres restent N/A dans la fiche R4). */
+    public const NOTES_SMT_IMPRIMABLES = ['2', '7'];
+
+    /** États supplémentaires DGI & INS (fiche récapitulative) : code => [intitulé, régimes]. */
+    public const ETATS_DGI = [
+        'COMP - CHARGES' => ['ETAT COMPLEMENTAIRE : DETAIL DES CHARGES', 'sn,smt'],
+        'COMP - TVA (1)' => ['ETAT COMPLEMENTAIRE : TVA', 'sn'],
+        'COMP - TVA (2)' => ['ETAT COMPLEMENTAIRE POUR l\'INS: TVA SUPPORTEE NON DEDUCTIBLE', 'sn'],
+        'SUPPL 1' => ['ELEMENTS STATISTIQUES UEMOA', 'sn,smt'],
+        'SUPPL 2' => ['REPARTITION DU RESULTAT FISCAL DES SOCIETES DE PERSONNES', 'sn,smt'],
+        'SUPPL 3' => ['COMPLEMENT INFORMATIONS ENTITES INDIVIDUELLES', 'sn,smt'],
+        'SUPPL 4' => ['TABLEAU DES AMORTISSEMENTS ET INVENTAIRE DES IMMOBILISATIONS', 'sn,smt'],
+        'SUPPL 5' => ['DETAIL DES FRAIS ACCESSOIRES SUR ACHATS', 'sn,smt'],
+        'SUPPL 6' => ['DETAIL DES AVANTAGES EN NATURE ET EN ESPECES IMPOSES ALLOUES  AU PERSONNEL', 'sn,smt'],
+        'SUPPL 7' => ['CREANCES ET DETTES ECHUES DE L\'EXERCICE', 'sn,smt'],
+        'BIC' => ['DETERMINATION DU BENEFICE INDUSTRIEL OU COMMERCIAL', 'sn,smt'],
+        'BNC' => ['DETERMINATION DU BENEFICE NON COMMERCIAL', 'sn,smt'],
+        'BA' => ['DETERMINATION DU BENEFICE AGRICOLE', 'sn,smt'],
+        '301' => ['DECLARATION DES REMUNERATIONS VERSEES AUX SALARIES DE L\'ENTREPRISE', 'sn,smt'],
+        '302' => ['DECLARATION DES REMUNERATIONS VERSEES A DES CONTRIBUABLES N\'AYANT PAS LA QUALITE DE SALARIES DE L\'ENTREPRISE.', 'sn,smt'],
+    ];
+
+    /** Feuilles du classeur modèle propres aux états DGI : code => [clé du modèle, intitulé de page, cadre]. */
+    private const DGI_MODELES = [
+        'COMP - TVA (2)' => ['COMP_TVA_2', 'État complémentaire n°3 — TVA non déductible (INS)', 'ETAT COMPLEMENTAIRE N°3 PAGE 1/1'],
+        'SUPPL 1' => ['SUPPL1', 'État supplémentaire n°1 — Éléments statistiques UEMOA', 'ETAT SUPPLEMENTAIRE N°1'],
+        'SUPPL 2' => ['SUPPL2', 'État supplémentaire n°2 — Résultat fiscal des sociétés de personnes', 'ETAT SUPPLEMENTAIRE N°2'],
+        'SUPPL 3' => ['SUPPL3', 'État supplémentaire n°3 — Entités individuelles', 'ETAT SUPPLEMENTAIRE N°3'],
+        'SUPPL 5' => ['SUPPL5', 'État supplémentaire n°5 — Frais accessoires sur achats', 'ETAT SUPPLEMENTAIRE N°5'],
+        'SUPPL 6' => ['SUPPL6', 'État supplémentaire n°6 — Avantages en nature et en espèces', 'ETAT SUPPLEMENTAIRE N°6'],
+        'SUPPL 7' => ['SUPPL7', 'État supplémentaire n°7 — Créances et dettes échues', 'ETAT SUPPLEMENTAIRE N°7'],
+    ];
+
+    /** Intercalaires des déclarations de bénéfice (feuilles Garde_Bic, Garde_BNC, Garde_ BA du classeur). */
+    public const INTERCALAIRES_BENEFICE = [
+        'BIC' => 'DETERMINATION DES BENEFICES INDUSTRIELS ET COMMERCIAUX',
+        'BNC' => 'DETERMINATION DES BENEFICES NON COMMERCIAUX',
+        'BA' => 'DETERMINATION DES BENEFICES AGRICOLES',
+    ];
+
+    /** Lignes par page des tableaux qui débordent sur des pages de suite. */
+    public const LIGNES_SUPPL4 = 106;
+    public const LIGNES_R3 = 11;
+    public const LIGNES_ASSOCIES = 10;
+
     public function __construct(private LiasseSyscohada $liasse, private NotesLiasse $notes, private IdentificationEntreprise $identite) {}
 
     private static function p(string $code, string $titre, ?string $vue, ?array $cadre, array $plus = []): array
     {
-        return array_merge(['code' => $code, 'titre' => $titre, 'vue' => $vue, 'cadre' => $cadre, 'numero' => true, 'annexe' => null, 'fichier' => false, 'note' => null, 'page' => null], $plus);
+        return array_merge(['code' => $code, 'titre' => $titre, 'vue' => $vue, 'cadre' => $cadre, 'numero' => true, 'annexe' => null, 'fichier' => false, 'note' => null, 'page' => null,
+            'modele' => null, 'texte' => null, 'intercalaire' => false, 'retenu' => true], $plus);
     }
 
     /**
      * Pages du régime dans l'ordre des liasses de référence. $notes = codes
      * des notes chiffrées à imprimer (SN), dans l'ordre.
      */
-    public static function pages(string $regime, array $notes = ['2']): array
+    public static function pages(string $regime, array $notes = ['2'], ?array $dgi = null): array
     {
+        $dgi ??= ['COMP - CHARGES', 'COMP - TVA (1)', 'SUPPL 4', '301', '302'];
         $smt = $regime === 'smt';
         $sys = $smt ? 'SYSTEME MINIMAL DE TRESORERIE' : 'SYSTEME NORMAL';
         $l = [
@@ -129,9 +176,13 @@ class DossierLiasse
             $l[] = self::p('SMT_PASSIF', 'Bilan — Passif (page 2/2)', 'smt_passif', ['BILAN ' . $sys, 'PAGE 2/2']);
             $l[] = self::p('SMT_RESULTAT', 'Compte de résultat', 'smt_resultat', ['COMPTE DE RESULTAT', $sys, 'PAGE 1/1']);
             $l[] = self::p('FICHE_R4', 'Fiche R4', 'fiche_r4', ['FICHE R4']);
-            $l[] = self::p('NOTE_2', 'Note 2 — Informations obligatoires', 'note_2', ['NOTE 2', $sys], ['note' => '2']);
-            $l[] = self::p('SMT_NOTE_7', 'Note 7 — Journal de trésorerie', 'smt_note_7', ['NOTE 7', $sys]);
-            $l[] = self::p('INTERCALAIRE_DGI', 'Intercalaire — États supplémentaires', 'intercalaire_dgi', null, ['numero' => false]);
+            if (in_array('2', $notes, true)) {
+                $l[] = self::p('NOTE_2', 'Note 2 — Informations obligatoires', 'note_2', ['NOTE 2', $sys], ['note' => '2']);
+            }
+            if (in_array('7', $notes, true)) {
+                $l[] = self::p('SMT_NOTE_7', 'Note 7 — Journal de trésorerie', 'smt_note_7', ['NOTE 7', $sys]);
+            }
+            $l[] = self::p('INTERCALAIRE_DGI', 'Intercalaire — États supplémentaires', 'intercalaire_dgi', null, ['numero' => false, 'intercalaire' => true]);
         } else {
             $l[] = self::p('BILAN', 'Bilan (page 1/1)', 'bilan', ['BILAN ' . $sys, 'PAGE 1/1']);
             $l[] = self::p('BILAN_ACTIF', 'Bilan — Actif (page 1/2)', 'bilan_actif', ['BILAN ' . $sys, 'PAGE 1/2']);
@@ -140,20 +191,41 @@ class DossierLiasse
             $l[] = self::p('FICHE_R4', 'Fiche R4', 'fiche_r4', ['FICHE R4']);
             $l[] = self::p('TFT', 'Tableau des flux de trésorerie', 'tft', ['FLUX DE TRESORERIE ' . $sys, 'PAGE 1/1']);
             foreach ($notes as $n) {
-                $l[] = self::p('NOTE_' . str_replace(' ', '_', $n), 'Note ' . $n, 'note', ['NOTE ' . $n, $sys], ['note' => $n]);
+                $cle = strtoupper(str_replace(' ', '_', (string) $n));
+                $modele = isset(ClasseurModele::FEUILLES[$cle]) ? ['modele' => $cle] : [];
+                $l[] = self::p('NOTE_' . str_replace(' ', '_', $n), 'Note ' . $n . ' — ' . ucfirst(mb_strtolower(self::NOTES_SN[$n] ?? '')), $modele ? 'modele' : 'note', ['NOTE ' . strtoupper((string) $n), $sys], ['note' => $n] + $modele);
             }
         }
         $l[] = self::p('NOTES_DGI', 'Notes DGI — Récapitulatif', 'notes_dgi', ['NOTES DGI']);
-        for ($i = 1; $i <= 4; $i++) {
-            $l[] = self::p('ETAT_COMP_1_' . $i, 'État complémentaire n°1 — page ' . $i . '/4', 'etat_comp_1', ['ETAT COMPLEMENTAIRE N°1 PAGE ' . $i . '/4'], ['page' => $i]);
+        $avec = fn (string $c) => in_array($c, $dgi, true);
+        if ($avec('COMP - CHARGES')) {
+            for ($i = 1; $i <= 4; $i++) {
+                $l[] = self::p('ETAT_COMP_1_' . $i, 'État complémentaire n°1 — page ' . $i . '/4', 'etat_comp_1', ['ETAT COMPLEMENTAIRE N°1 PAGE ' . $i . '/4'], ['page' => $i]);
+            }
         }
-        if (!$smt) {
+        if (!$smt && $avec('COMP - TVA (1)')) {
             $l[] = self::p('ETAT_COMP_2', 'État complémentaire n°2 — TVA', 'etat_comp_2', ['ETAT COMPLEMENTAIRE N°2 PAGE 1/1']);
         }
-        $l[] = self::p('SUPPL_4', 'État supplémentaire n°4 — Immobilisations', 'suppl_4', ['ETAT SUPPLEMENTAIRE N°4']);
+        foreach (['COMP - TVA (2)', 'SUPPL 1', 'SUPPL 2', 'SUPPL 3', 'SUPPL 4', 'SUPPL 5', 'SUPPL 6', 'SUPPL 7'] as $c) {
+            if (!$avec($c) || ($smt && !str_contains(self::ETATS_DGI[$c][1], 'smt'))) {
+                continue;
+            }
+            if ($c === 'SUPPL 4') {
+                $l[] = self::p('SUPPL_4', 'État supplémentaire n°4 — Immobilisations', 'suppl_4', ['ETAT SUPPLEMENTAIRE N°4']);
+            } else {
+                [$cle, $titre, $cadre] = self::DGI_MODELES[$c];
+                $l[] = self::p($cle === 'COMP_TVA_2' ? 'ETAT_COMP_3' : 'SUPPL_' . substr($cle, -1), $titre, 'modele', [$cadre], ['modele' => $cle, 'dgi' => $c]);
+            }
+        }
+        foreach (self::INTERCALAIRES_BENEFICE as $c => $texte) {
+            if ($avec($c)) {
+                $l[] = self::p('GARDE_' . $c, 'Intercalaire ' . $c, 'intercalaire', null, ['texte' => $texte, 'intercalaire' => true]);
+            }
+        }
         foreach (['301', '302'] as $t) {
-            $l[] = self::p('GARDE_' . $t, 'Intercalaire État ' . $t, 'intercalaire', null, ['annexe' => $t]);
-            $l[] = self::p('ETAT_' . $t, 'État ' . $t . ' (fichier déposé)', null, null, ['annexe' => $t, 'fichier' => true]);
+            // Toujours listés à l'écran (zone de dépôt) ; imprimés seulement s'ils sont retenus.
+            $l[] = self::p('GARDE_' . $t, 'Intercalaire État ' . $t, 'intercalaire', null, ['annexe' => $t, 'intercalaire' => true, 'retenu' => $avec($t)]);
+            $l[] = self::p('ETAT_' . $t, 'État ' . $t . ' (fichier déposé)', null, null, ['annexe' => $t, 'fichier' => true, 'retenu' => $avec($t)]);
         }
 
         return $l;
@@ -285,26 +357,56 @@ class DossierLiasse
         $notes['31'] = $this->notes->cinqExercices($bilan, $bilanN1, $cr, $crN1, $balance, $balanceN1, $notes['27B'], $saisies);
         $notes['34'] = $this->notes->indicateurs($bilan, $bilanN1, $cr, $crN1, $tft, $tftN1, $balance, $balanceN1);
         $notes['37'] = $this->notes->impot($cr, $saisies);
+        // Feuilles reprises du classeur modèle (notes et états DGI sans feuille dédiée).
+        $classeur = new ClasseurModele(ClasseurModele::tableBalance($balance, $balanceN1), $saisies);
+        $modeles = [];
+        foreach (array_keys(ClasseurModele::FEUILLES) as $cle) {
+            $modeles[$cle] = $classeur->feuille((string) $cle);
+        }
+        foreach (self::NOTES_SN as $code => $titre) {
+            $cle = strtoupper(str_replace(' ', '_', (string) $code));
+            if (!isset($notes[$code]) && isset($modeles[$cle])) {
+                $notes[$code] = ['code' => (string) $code, 'type' => 'modele', 'modele' => $cle, 'titre' => $titre, 'donnees' => $modeles[$cle]['donnees']];
+            }
+        }
         foreach ($notes as $code => &$n) {
             $n['commentaire'] = $saisies['commentaire_' . self::cle($code)] ?? null;
         }
         unset($n);
-        $imprimees = array_values(array_filter(array_keys(self::NOTES_SN), fn ($c) => isset($notes[$c]) && $notes[$c]['donnees']));
 
-        // Pages, numérotation (les annexes absentes sont sautées).
+        // Notes et états retenus : la sélection de l'exercice, sinon ceux qui ont des données.
+        $etatTva = $this->etatTva($balance, $balanceN1, $mvt, $balanceN1 !== null && $precedent ? $this->liasse->mouvementsHorsAN($precedent, $companyId) : null);
+        $tva = collect($etatTva)->contains(fn ($l) => $l['type'] === 'C' && abs((float) $l['n']) >= 0.5);
+        $selection = $this->selection($saisies, $regime);
+        $choixNotes = self::notesSelectionnables($regime);
+        $auto = $regime === 'smt'
+            ? self::NOTES_SMT_IMPRIMABLES
+            : array_values(array_filter($choixNotes, fn ($c) => $notes[$c]['donnees'] ?? false));
+        $imprimees = $selection === null ? $auto : array_values(array_intersect($choixNotes, $selection['notes']));
+        $dgiAuto = array_map('strval', array_keys(array_filter([
+            'COMP - CHARGES' => true, 'COMP - TVA (1)' => $tva, 'SUPPL 4' => true,
+            '301' => $annexes['301'] !== null, '302' => $annexes['302'] !== null,
+        ] + array_map(fn ($x) => $modeles[$x[0]]['donnees'], self::DGI_MODELES))));
+        $choixDgi = self::etatsSelectionnables($regime);
+        $dgiRetenus = array_values(array_intersect($choixDgi, $selection === null ? $dgiAuto : $selection['dgi']));
+
+        // Pages, pages de suite des tableaux qui débordent, numérotation (les annexes absentes sont sautées).
+        $suppl4 = $this->lignesSuppl4($companyId, $this->immobilisations($companyId, $exercice));
         $pages = [];
         $numero = 0;
-        foreach (self::pages($regime, $imprimees) as $p) {
-            $p['inclus'] = !$p['annexe'] || $annexes[$p['annexe']] !== null;
-            $p['pages_fichier'] = $p['fichier'] && $annexes[$p['annexe']] ? (int) $annexes[$p['annexe']]['pages'] : 0;
+        foreach (self::pages($regime, $imprimees, $dgiRetenus) as $p) {
             $p['geo'] = self::geometrie($regime, $p, $notes);
-            if ($p['inclus'] && $p['numero']) {
-                $p['numero_imprime'] = $numero + 1;
-                $numero += $p['fichier'] ? max(1, $p['pages_fichier']) : 1;
-            } else {
-                $p['numero_imprime'] = null;
+            $p['inclus'] = !$p['annexe'] || ($p['retenu'] && (!$p['fichier'] || $annexes[$p['annexe']] !== null));
+            $p['pages_fichier'] = $p['fichier'] && $annexes[$p['annexe']] ? (int) $annexes[$p['annexe']]['pages'] : 0;
+            foreach ($this->suites($p, $ident, $notes, $suppl4) as $q) {
+                if ($q['inclus'] && $q['numero']) {
+                    $q['numero_imprime'] = $numero + 1;
+                    $numero += $q['fichier'] ? max(1, $q['pages_fichier']) : 1;
+                } else {
+                    $q['numero_imprime'] = null;
+                }
+                $pages[] = $q;
             }
-            $pages[] = $p;
         }
 
         $r2 = array_values(array_filter($json('activites'), fn ($l) => is_array($l) && trim(implode('', array_map('strval', $l))) !== ''));
@@ -333,15 +435,20 @@ class DossierLiasse
             'smtN1' => $smtN1,
             'notes' => $notes,
             'notesImprimees' => $imprimees,
+            'modeles' => $modeles,
+            'selection' => $selection,
+            'choixNotes' => $choixNotes,
+            'choixDgi' => $choixDgi,
+            'dgiRetenus' => $dgiRetenus,
+            'suppl4' => $suppl4,
             'charges' => $this->etatCharges($balance, $balanceN1),
-            'tva' => $this->etatTva($balance, $balanceN1, $mvt, $balanceN1 !== null && $precedent ? $this->liasse->mouvementsHorsAN($precedent, $companyId) : null),
-            'immobilisations' => $this->immobilisations($companyId, $exercice),
+            'tva' => $etatTva,
             'annexes' => $annexes,
             'pages' => $pages,
             'nbPages' => $numero,
         ];
-        $d['r4'] = $this->ficheR4($regime, $notes, $bilan, $cr);
-        $d['dgi'] = $this->notesDgi($regime, $d);
+        $d['r4'] = $this->ficheR4($regime, $imprimees, $dgiRetenus);
+        $d['dgi'] = $this->notesDgi($regime, $dgiRetenus);
 
         return $d;
     }
@@ -365,6 +472,9 @@ class DossierLiasse
         static $geo;
         $geo ??= require __DIR__ . '/Donnees/geometrie.php';
         $ref = self::REFERENCE[$regime][$p['code']] ?? null;
+        if (!$ref && $p['modele'] !== null && $p['note'] === null) {
+            $ref = 26; // états DGI repris du classeur : mise en page d'une note
+        }
         if (!$ref && $p['note'] !== null) {
             // Notes absentes des liasses de référence : mise en page d'une note du même type.
             $type = $notes[$p['note']]['cols'] ?? null;
@@ -514,56 +624,130 @@ class DossierLiasse
         return $out;
     }
 
-    /** Fiche R4 : chaque note cochée A (applicable, imprimée) ou N/A. */
-    private function ficheR4(string $regime, array $notes, array $bilan, array $cr): array
+    /** Fiche R4 : chaque note A (retenue, imprimée) ou N/A ; la table des codes est toujours jointe. */
+    private function ficheR4(string $regime, array $imprimees, array $dgi): array
     {
-        if ($regime === 'smt') {
-            $a = $bilan['actif'];
-            $p = $bilan['passif'];
-            $nz = fn (...$v) => collect($v)->contains(fn ($x) => abs((float) $x) >= 0.5);
-            $app = ['2' => true, '7' => true, 'DGI' => true];
-            $out = [];
-            foreach (self::NOTES_SMT as $c => $lib) {
-                $out[] = [$c, $lib, $app[$c] ?? false];
-            }
-
-            return $out;
-        }
         $out = [];
-        foreach (self::NOTES_SN as $c => $lib) {
-            $out[] = [$c, $lib, $c === 'DGI' || $c === '36' || (isset($notes[$c]) && $notes[$c]['donnees'])];
+        foreach ($regime === 'smt' ? self::NOTES_SMT : self::NOTES_SN as $c => $lib) {
+            $c = (string) $c;
+            $a = match (true) {
+                $c === 'DGI' => $dgi !== [],
+                $regime === 'smt' => $c === '12' || in_array($c, $imprimees, true),
+                default => $c === '36' || in_array($c, $imprimees, true),
+            };
+            $out[] = [$c, $lib, $a];
         }
 
         return $out;
     }
 
-    /** Fiche récapitulative des états DGI & INS : [code, intitulé, applicable]. */
-    private function notesDgi(string $regime, array $d): array
+    /** Fiche récapitulative des états DGI & INS : [code, intitulé, retenu] (modèle complet, lignes libres en fin). */
+    private function notesDgi(string $regime, array $dgi): array
     {
-        $tva = collect($d['tva'])->contains(fn ($l) => $l['type'] === 'C' && abs((float) $l['n']) >= 0.5);
-        $l = [['COMP - CHARGES', 'ETAT COMPLEMENTAIRE : DETAIL DES CHARGES', true]];
-        if ($regime !== 'smt') {
-            $l[] = ['COMP - TVA (1)', 'ETAT COMPLEMENTAIRE : TVA', $tva];
-            $l[] = ['COMP - TVA (2)', 'ETAT COMPLEMENTAIRE POUR l\'INS: TVA SUPPORTEE NON DEDUCTIBLE', false];
+        $l = [];
+        foreach (self::ETATS_DGI as $c => [$lib, $regimes]) {
+            if (str_contains($regimes, $regime)) {
+                $l[] = [$c, $lib, in_array($c, $dgi, true)];
+            }
         }
-        $l = array_merge($l, [
-            ['SUPPL 1', 'ELEMENTS STATISTIQUES UEMOA', false],
-            ['SUPPL 2', 'REPARTITION DU RESULTAT FISCAL DES SOCIETES DE PERSONNES', false],
-            ['SUPPL 3', 'COMPLEMENT INFORMATIONS ENTITES INDIVIDUELLES', false],
-            ['SUPPL 4', 'TABLEAU DES AMORTISSEMENTS ET INVENTAIRE DES IMMOBILISATIONS', true],
-            ['SUPPL 5', 'DETAIL DES FRAIS ACCESSOIRES SUR ACHATS', false],
-            ['SUPPL 6', 'DETAIL DES AVANTAGES EN NATURE ET EN ESPECES IMPOSES ALLOUES  AU PERSONNEL', false],
-            ['SUPPL 7', 'CREANCES ET DETTES ECHUES DE L\'EXERCICE', false],
-            ['BIC', 'DETERMINATION DU BENEFICE INDUSTRIEL OU COMMERCIAL', false],
-            ['BNC', 'DETERMINATION DU BENEFICE NON COMMERCIAL', false],
-            ['BA', 'DETERMINATION DU BENEFICE AGRICOLE', false],
-            ['301', 'DECLARATION DES REMUNERATIONS VERSEES AUX SALARIES DE L\'ENTREPRISE', $d['annexes']['301'] !== null],
-            ['302', 'DECLARATION DES REMUNERATIONS VERSEES A DES CONTRIBUABLES N\'AYANT PAS LA QUALITE DE SALARIES DE L\'ENTREPRISE.', $d['annexes']['302'] !== null],
-            ['……', 'AUTRES A PRECISER  (2)', false],
-            ['…….', 'AUTRES A PRECISER  (2)', false],
-        ]);
+        $l[] = ['……', 'AUTRES A PRECISER  (2)', false];
+        $l[] = ['…….', 'AUTRES A PRECISER  (2)', false];
 
         return $l;
+    }
+
+    /** Notes que l'utilisateur peut cocher pour le régime (celles dont la liasse a la feuille). */
+    public static function notesSelectionnables(string $regime): array
+    {
+        return $regime === 'smt'
+            ? self::NOTES_SMT_IMPRIMABLES
+            : array_values(array_map('strval', array_diff(array_keys(self::NOTES_SN), ['36', 'DGI'])));
+    }
+
+    /** États DGI & INS que l'utilisateur peut cocher pour le régime. */
+    public static function etatsSelectionnables(string $regime): array
+    {
+        return array_map('strval', array_keys(array_filter(self::ETATS_DGI, fn ($e) => str_contains($e[1], $regime))));
+    }
+
+    /** Sélection enregistrée pour l'exercice ({notes, dgi}) ou null : choix automatique selon les données. */
+    public function selection(array $saisies, string $regime): ?array
+    {
+        $v = json_decode((string) ($saisies['selection_' . $regime] ?? ''), true);
+        if (!is_array($v) || !isset($v['notes'], $v['dgi'])) {
+            return null;
+        }
+
+        return ['notes' => array_map('strval', (array) $v['notes']), 'dgi' => array_map('strval', (array) $v['dgi'])];
+    }
+
+    /**
+     * Une page par tranche de données : les tableaux qui débordent (classeur modèle,
+     * état supplémentaire n°4, fiche R3, associés de la note 13) continuent sur des pages de suite.
+     */
+    private function suites(array $p, array $ident, array $notes, array $suppl4): array
+    {
+        $n = 1;
+        $tranches = null;
+        if (!empty($p['modele'])) {
+            $m = ClasseurModele::modele($p['modele']);
+            [$gx, $gw, $top] = self::zoneModele($p['geo'], (string) (ClasseurModele::modele($p['modele'])['cells']['A7'][0] ?? ''));
+            $tranches = ClasseurModele::tranches($m, ClasseurModele::echelle($m, $gw), (285 - $top) * 0.93);
+            $n = count($tranches);
+        } elseif ($p['code'] === 'SUPPL_4') {
+            $n = (int) ceil(count($suppl4) / self::LIGNES_SUPPL4);
+        } elseif ($p['code'] === 'FICHE_R3') {
+            $n = (int) ceil(max(count($ident['dirigeants'] ?? []), count($ident['conseil'] ?? [])) / self::LIGNES_R3);
+        } elseif ($p['code'] === 'NOTE_13') {
+            $n = (int) ceil(count($notes['13']['associes'] ?? []) / self::LIGNES_ASSOCIES);
+        }
+        $n = max(1, $n);
+        $out = [];
+        for ($i = 1; $i <= $n; $i++) {
+            $q = $p;
+            $q['suite'] = $i;
+            $q['suites'] = $n;
+            if ($tranches) {
+                $q['tranche'] = $tranches[$i - 1];
+            }
+            if ($i > 1) {
+                $q['code'] = $p['code'] . '_S' . $i;
+                $q['titre'] = $p['titre'] . ' (suite ' . $i . '/' . $n . ')';
+            }
+            $out[] = $q;
+        }
+
+        return $out;
+    }
+
+    /** Zone du corps d'une feuille du classeur modèle : [gauche, largeur, haut] en mm. */
+    public static function zoneModele(array $g, string $titre): array
+    {
+        $gx = ($g['x'] ?? 9) - 0.8;
+        $gw = ($g['right'] ?? 200.5) - $gx + 0.6;
+        $gt = $g['titre'] ?? [46.7, 10.3];
+        $top = $gt[0] + $gt[1] * 0.3528 * 1.2 * (substr_count(trim($titre), "\n") + 1) + 2.6;
+
+        return [$gx, $gw, $top];
+    }
+
+    /** Lignes de l'état supplémentaire n°4 : une ligne de compte puis ses immobilisations. */
+    private function lignesSuppl4(int $companyId, array $immos): array
+    {
+        $libelles = DB::table('plan_comptables')->where('company_id', $companyId)
+            ->whereIn('numero_de_compte', array_unique(array_filter(array_column($immos, 'compte'))))
+            ->pluck('intitule', 'numero_de_compte')->all();
+        $rows = [];
+        $compte = null;
+        foreach ($immos as $i) {
+            if ($i['compte'] !== $compte) {
+                $compte = $i['compte'];
+                $rows[] = ['g' => true, 'compte' => $compte, 'lib' => mb_strtoupper((string) ($libelles[$compte] ?? '')), 'taux' => $i['taux']];
+            }
+            $rows[] = $i;
+        }
+
+        return $rows;
     }
 
     public function proposerCommentaire(array $note): string

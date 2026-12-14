@@ -6,6 +6,9 @@
     $cadre = $p['cadre'] ?? null;
     $tiret = fn ($v) => ($v === null || trim((string) $v) === '') ? '-' : $v;
     $nccLib = str_starts_with($p['code'], 'NOTE_') && !in_array($p['code'], ['NOTE_1', 'NOTE_2', 'NOTE_11', 'NOTE_21', 'NOTE_22', 'NOTE_31', 'NOTE_34', 'NOTE_37'], true) && $d['regime'] !== 'smt' ? 'N° d\'identification fiscale :' : 'N° de compte contribuable (NCC) :';
+    if (!empty($p['modele']) && $p['modele'] !== 'COMP_TVA_2') {
+        $nccLib = trim((string) (\App\Services\Liasse\ClasseurModele::modele($p['modele'])['cells']['A5'][0] ?? $nccLib));
+    }
     $fs = $g['fs'] ?? 7.4;
     $k = $fs * 0.3528;              // largeur (mm) d'un caractère de chasse 1
     $x = $g['x'] ?? 18.5;
