@@ -1049,11 +1049,11 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/admins/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'createAdmin'])->name('superadmin.admins.create');
     Route::post('/superadmin/admins', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'storeAdmin'])->name('superadmin.admins.store');
 
-    // Suivi des Activités
-    Route::get('/superadmin/activities', [\App\Http\Controllers\Super\SuperAdminActivityController::class, 'index'])->name('superadmin.activities');
-
-    // Rapports de Performance
-    Route::get('/superadmin/reports', [\App\Http\Controllers\Super\SuperAdminReportController::class, 'index'])->name('superadmin.reports');
+    // Activité & performance (remplace « Suivi des activités » et « Rapports performance »)
+    Route::get('/superadmin/activite-performance', [\App\Http\Controllers\Super\SuperAdminActivitePerformanceController::class, 'index'])->name('superadmin.activite');
+    Route::post('/superadmin/notifications/annonce', [\App\Http\Controllers\Super\SuperAdminNotificationController::class, 'annoncer'])->name('superadmin.notifications.annonce');
+    Route::get('/superadmin/activities', fn () => redirect()->route('superadmin.activite', ['onglet' => 'activite']))->name('superadmin.activities');
+    Route::get('/superadmin/reports', fn () => redirect()->route('superadmin.activite', ['onglet' => 'performance']))->name('superadmin.reports');
 
     // Switch Entreprise/Utilisateur
     Route::get('/superadmin/switch', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'index'])->name('superadmin.switch');
@@ -1075,19 +1075,6 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::delete('/superadmin/access/company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyCompany'])->name('superadmin.access.destroy.company');
     Route::delete('/superadmin/access/user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyUser'])->name('superadmin.access.destroy.user');
 
-    // Gestion des Tâches Administratives
-    Route::resource('superadmin/tasks', \App\Http\Controllers\Super\SuperAdminTaskController::class)->names([
-        'index' => 'superadmin.tasks.index',
-        'create' => 'superadmin.tasks.create',
-        'store' => 'superadmin.tasks.store',
-        'show' => 'superadmin.tasks.show',
-        'edit' => 'superadmin.tasks.edit',
-        'update' => 'superadmin.tasks.update',
-        'destroy' => 'superadmin.tasks.destroy',
-    ]);
-    Route::post('/superadmin/tasks/{id}/assign', [\App\Http\Controllers\Super\SuperAdminTaskController::class, 'assign'])->name('superadmin.tasks.assign');
-    Route::post('/superadmin/tasks/{id}/status', [\App\Http\Controllers\Super\SuperAdminTaskController::class, 'updateStatus'])->name('superadmin.tasks.status');
-
     // Gestion des Super Admins Secondaires (Réservé au SA Primaire)
     Route::get('/superadmin/secondary-admins', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'index'])->name('superadmin.secondary.index');
     Route::get('/superadmin/secondary-admins/create', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'create'])->name('superadmin.secondary.create');
@@ -1097,12 +1084,14 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
 
     // Centre Super Admin : visibilité des pages
-    Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'index'])->name('superadmin.pages.index');
+    // Configuration : visibilité des pages + intelligence artificielle, une page à deux sections.
+    Route::get('/superadmin/configuration', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->name('superadmin.configuration');
+    Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->defaults('onglet', 'pages')->name('superadmin.pages.index');
     Route::post('/superadmin/controle-pages/regles', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'savePageRules'])->name('superadmin.pages.rules.store');
     Route::delete('/superadmin/controle-pages/regles/{rule}', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'deletePageRule'])->name('superadmin.pages.rules.delete');
 
     // Centre Super Admin : intelligence artificielle (modèles & clés, entreprises, consignes)
-    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'index'])->name('superadmin.ia.index');
+    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->defaults('onglet', 'ia')->name('superadmin.ia.index');
     Route::post('/superadmin/cles-ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'storeCredential'])->name('superadmin.ai-credentials.store');
     Route::put('/superadmin/cles-ia/{credential}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'updateCredential'])->name('superadmin.ai-credentials.update');
     Route::post('/superadmin/cles-ia/{credential}/activer', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'toggleCredential'])->name('superadmin.ai-credentials.toggle');

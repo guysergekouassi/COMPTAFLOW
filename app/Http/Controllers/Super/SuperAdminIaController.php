@@ -22,7 +22,8 @@ class SuperAdminIaController extends Controller
     /** Fournisseurs proposés dans la saisie (la liste reste libre). */
     public const FOURNISSEURS = ['OpenAI', 'Anthropic Claude', 'Google Gemini', 'OpenRouter', 'Mistral AI', 'DeepSeek'];
 
-    public function index()
+    /** Données de l'onglet « Intelligence artificielle » de la page Configuration. */
+    public function donnees(): array
     {
         $credentials = AiProviderCredential::withCount(['entreprises as entreprises_actives_count' => fn ($q) => $q->where('actif', true)])
             ->orderByDesc('is_active')->orderBy('provider')->orderBy('model')->get();
@@ -32,7 +33,7 @@ class SuperAdminIaController extends Controller
         $consignesGlobales = ConfigurationIa::consignesGlobales();
         $fournisseurs = collect(self::FOURNISSEURS)->merge($credentials->pluck('provider'))->unique()->values();
 
-        return view('superadmin.ia.index', compact('credentials', 'companies', 'liens', 'quotas', 'consignesGlobales', 'fournisseurs'));
+        return compact('credentials', 'companies', 'liens', 'quotas', 'consignesGlobales', 'fournisseurs');
     }
 
     // ─── Modèles & clés ─────────────────────────────────────────────────────

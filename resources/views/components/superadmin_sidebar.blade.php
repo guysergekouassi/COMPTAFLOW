@@ -1,4 +1,32 @@
-{{-- Le sidebar superadmin utilise les mêmes styles que le sidebar utilisateur définis dans sidebar.blade.php --}}
+{{--
+    Menu latéral du Super Admin : deux rubriques seulement, Pilotage et Gouvernance.
+    Il partage les styles du menu des entreprises (sidebar.blade.php) et passe par
+    App\Support\MenuLateral : la rubrique ouverte est décidée par le serveur
+    (data-section-id explicite), rien ne bouge après l'affichage.
+
+    Chaque lien est protégé par Route::has() : les pages livrées par d'autres
+    chantiers (abonnements, applications, entreprises, mon compte) apparaissent
+    dès que leur route existe ; en attendant, l'ancienne page reste accessible.
+--}}
+@php
+    $u = auth()->user();
+    $has = fn (string $nom) => \Illuminate\Support\Facades\Route::has($nom);
+    $peut = fn (string $perm) => $u->hasPermission($perm);
+    $lien = function (string $route, string $icone, string $libelle, array $actifs = [], array $params = [], string $extra = '') use ($has) {
+        if (!$has($route)) {
+            return '';
+        }
+        $actif = request()->routeIs(...array_merge([$route], $actifs)) ? ' active' : '';
+
+        return '<a href="' . e(route($route, $params)) . '" class="menu-link-new' . $actif . '">'
+            . '<i class="fa-solid ' . e($icone) . '"></i><span>' . e($libelle) . '</span>' . $extra . '</a>';
+    };
+    $nonLuesSa = 0;
+    try {
+        $nonLuesSa = \App\Models\InternalNotification::where('receiver_id', $u->id)->where('type', '!=', 'message')->where('is_read', false)->count();
+    } catch (\Throwable $e) {}
+    $pastille = $nonLuesSa ? '<span class="badge bg-danger rounded-pill ms-auto">' . ($nonLuesSa > 99 ? '99+' : $nonLuesSa) . '</span>' : '';
+@endphp
 
 <div class="sidebar-new" id="sidebar-navigation">
     <div class="sidebar-header">
@@ -12,215 +40,82 @@
     </div>
 
     <nav class="sidebar-nav">
-        {{-- SECTION 1 : PILOTAGE --}}
-        <div class="menu-section">
+        {{-- ═══════════ PILOTAGE ═══════════ --}}
+        <div class="menu-section" data-section-id="pilotage">
             <div class="menu-section-header">Pilotage</div>
-            
-            @if(auth()->user()->hasPermission('superadmin.dashboard'))
-            <a href="{{ route('superadmin.dashboard') }}" class="menu-link-new {{ request()->routeIs('superadmin.dashboard') ? 'active' : '' }}">
-                <i class="fa-solid fa-rocket"></i>
-                <span>Tableau de bord SuperAdmin</span>
-            </a>
+
+            @if($peut('superadmin.dashboard'))
+                {!! $lien('superadmin.dashboard', 'fa-gauge-high', 'Tableau de bord') !!}
             @endif
 
-            @if(auth()->user()->hasPermission('superadmin.activities'))
-            <a href="{{ route('superadmin.activities') }}" class="menu-link-new {{ request()->routeIs('superadmin.activities') ? 'active' : '' }}">
-                <i class="fa-solid fa-chart-pie"></i>
-                <span>Suivi des Activités</span>
-            </a>
-            @endif
-
-            @if(auth()->user()->hasPermission('superadmin.reports'))
-            <a href="{{ route('superadmin.reports') }}" class="menu-link-new {{ request()->routeIs('superadmin.reports') ? 'active' : '' }}">
-                <i class="fa-solid fa-chart-line"></i>
-                <span>Rapports Performance</span>
-            </a>
+            @if($peut('superadmin.activite') || $peut('superadmin.activities') || $peut('superadmin.reports'))
+                {!! $lien('superadmin.activite', 'fa-wave-square', 'Activité & performance', ['superadmin.activities', 'superadmin.reports']) !!}
             @endif
 
             <a href="{{ route('notifications.index') }}" class="menu-link-new {{ request()->routeIs('notifications.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-bell"></i>
-                <span>Notifications</span>
-                @if(isset($unreadNotificationsCount) && $unreadNotificationsCount > 0)
-                    <span class="badge bg-danger rounded-pill ms-auto">{{ $unreadNotificationsCount }}</span>
-                @endif
+                <i class="fa-solid fa-bell"></i><span>Notifications</span>{!! $pastille !!}
             </a>
 
-            <a href="{{ route('superadmin.honoraires') }}" class="menu-link-new {{ request()->routeIs('superadmin.honoraires*') ? 'active' : '' }}">
-                <i class="fa-solid fa-money-check-dollar"></i>
-                <span>Honoraires & Abonnements</span>
-            </a>
+            {{-- Abonnements (chantier S2) ; en attendant : honoraires et offres. --}}
+            @if($has('superadmin.abonnements.index'))
+                {!! $lien('superadmin.abonnements.index', 'fa-file-signature', 'Abonnements', ['superadmin.abonnements.*', 'superadmin.honoraires*', 'superadmin.packs*']) !!}
+            @else
+                {!! $lien('superadmin.honoraires', 'fa-file-signature', 'Abonnements & honoraires', ['superadmin.honoraires*']) !!}
+                {!! $lien('superadmin.packs', 'fa-gem', 'Offres', ['superadmin.packs*']) !!}
+            @endif
+
+            {{-- Applications & liaisons (maison + externes, chantier S3). --}}
+            {!! $lien('superadmin.applications.index', 'fa-diagram-project', 'Applications & liaisons', ['superadmin.applications.*']) !!}
+            {!! $lien('superadmin.integration-docs.index', 'fa-book-open', 'Documentation des intégrations', ['superadmin.integration-docs.*', 'superadmin.payloads.*']) !!}
+            {!! $lien('superadmin.liaisons.index', 'fa-link', 'Liaisons SELFLOW', ['superadmin.liaisons.*']) !!}
+            {!! $lien('superadmin.configuration', 'fa-sliders', 'Configuration', ['superadmin.pages.*', 'superadmin.ia.*', 'superadmin.ai-credentials.*']) !!}
         </div>
 
-        {{-- SECTION NOUVELLE : ADMINISTRATION INTERNE --}}
-        @if(auth()->user()->hasPermission('superadmin.secondary.index'))
-        <div class="menu-section">
-            <div class="menu-section-header">Administration Interne</div>
-            
-            <a href="{{ route('superadmin.secondary.index') }}" class="menu-link-new {{ request()->is('superadmin/secondary-admins') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-tie"></i>
-                <span>Super Admins Secondaires</span>
-            </a>
-
-            <a href="{{ route('superadmin.secondary.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.secondary.create') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-gear"></i>
-                <span>Créer super admin secondaire</span>
-            </a>
-        </div>
-        @endif
-
-        {{-- RUBRIQUE PRINCIPALE : LIAISONS COMPTA-APK --}}
-        <div class="menu-section">
-            <div class="menu-section-header">Liaison COMPTA-APK</div>
-            <a href="{{ route('superadmin.liaison_compta.maison') }}" class="menu-link-new {{ request()->routeIs('superadmin.liaison_compta.maison') ? 'active' : '' }}">
-                <i class="fa-solid fa-diagram-project"></i>
-                <span>APPLICATION MAISON — LA SUITE FLOW</span>
-            </a>
-            <a href="{{ route('superadmin.liaison_compta.externe') }}" class="menu-link-new {{ request()->routeIs('superadmin.liaison_compta.externe') ? 'active' : '' }}">
-                <i class="fa-solid fa-plug"></i>
-                <span>APPLICATION EXTERNE</span>
-            </a>
-            <a href="{{ route('superadmin.integration-docs.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.integration-docs.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-book-open"></i>
-                <span>Documentation des intégrations</span>
-            </a>
-            <a href="{{ route('superadmin.liaisons.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.liaisons.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-link"></i>
-                <span>Anciennes liaisons SELFLOW</span>
-            </a>
-        </div>
-
-        {{-- SECTION 2 : GOUVERNANCE --}}
-        <div class="menu-section">
+        {{-- ═══════════ GOUVERNANCE ═══════════ --}}
+        <div class="menu-section" data-section-id="gouvernance">
             <div class="menu-section-header">Gouvernance</div>
-            
-            @if(auth()->user()->hasPermission('superadmin.entities'))
-            <a href="{{ route('superadmin.entities') }}" class="menu-link-new {{ request()->routeIs('superadmin.entities', 'superadmin.companies.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-sitemap"></i>
-                <span>Gestion des Entités</span>
-            </a>
-            @endif
 
-            @if(auth()->user()->hasPermission('superadmin.users'))
-            <a href="{{ route('superadmin.users') }}" class="menu-link-new {{ request()->routeIs('superadmin.users', 'superadmin.users.*', 'superadmin.admins.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-shield"></i>
-                <span>Gestion Utilisateurs</span>
-            </a>
-            @endif
-
-            @if(auth()->user()->hasPermission('superadmin.accounting.index'))
-            <a href="{{ route('superadmin.accounting.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.accounting.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-calculator"></i>
-                <span>Gestion comptabilités</span>
-            </a>
-            @endif
-
-            <a href="{{ route('superadmin.packs') }}" class="menu-link-new {{ request()->routeIs('superadmin.packs*') ? 'active' : '' }}">
-                <i class="fa-solid fa-gem"></i>
-                <span>Offres & Abonnements</span>
-            </a>
-
-            <a href="{{ route('superadmin.liaisons.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.liaisons.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-link"></i>
-                <span>Liaisons SELFLOW</span>
-            </a>
-            <a href="{{ route('superadmin.payloads.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.payloads.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-file-lines"></i>
-                <span>Contrats de payload API</span>
-            </a>
-
-            <a href="{{ route('superadmin.affectations') }}" class="menu-link-new {{ request()->routeIs('superadmin.affectations*') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-plus"></i>
-                <span>Affectations</span>
-            </a>
-
-            <a href="{{ route('superadmin.archives') }}" class="menu-link-new {{ request()->routeIs('superadmin.archives*') ? 'active' : '' }}">
-                <i class="fa-solid fa-box-archive"></i>
-                <span>Archive des suppressions</span>
-            </a>
-
-            <a href="{{ route('superadmin.corbeille') }}" class="menu-link-new {{ request()->routeIs('superadmin.corbeille*') ? 'active' : '' }}">
-                <i class="fa-solid fa-trash-can-arrow-up"></i>
-                <span>Corbeille</span>
-            </a>
-
-            <a href="{{ route('superadmin.mot_de_passe') }}" class="menu-link-new {{ request()->routeIs('superadmin.mot_de_passe*') ? 'active' : '' }}">
-                <i class="fa-solid fa-key"></i>
-                <span>Mon mot de passe</span>
-            </a>
-
-
-            {{-- SECTION : CRÉATION RAPIDE --}}
-            <div class="menu-section-header mt-4">Création Rapide</div>
-
-            <a href="{{ route('superadmin.companies.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.companies.create') ? 'active' : '' }}">
-                <i class="fa-solid fa-plus-circle"></i>
-                <span>Créer Entreprise</span>
-            </a>
-
-
-            <a href="{{ route('superadmin.admins.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.admins.create') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-shield"></i>
-                <span>Créer Administrateur</span>
-            </a>
-
-            <a href="{{ route('superadmin.secondary.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.secondary.create') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-check"></i>
-                <span>Créer administrateur secondaire</span>
-            </a>
-
-            <a href="{{ route('superadmin.accounting.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.accounting.create') ? 'active' : '' }}">
-                <i class="fa-solid fa-calculator"></i>
-                <span>Créer comptabilité</span>
-            </a>
-
-            <a href="{{ route('superadmin.users.create') }}" class="menu-link-new {{ request()->routeIs('superadmin.users.create') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-plus"></i>
-                <span>Créer comptable</span>
-            </a>
-
-            <a href="{{ route('superadmin.habilitations.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.habilitations.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-user-check"></i>
-                <span>Modification Habilitation</span>
-            </a>
-
-            @if(auth()->user()->hasPermission('superadmin.access'))
-            <a href="{{ route('superadmin.access') }}" class="menu-link-new {{ request()->routeIs('superadmin.access*') ? 'active' : '' }}">
-                <i class="fa-solid fa-lock"></i>
-                <span>Contrôle d'Accès</span>
-            </a>
-            @endif
-
-            @if(auth()->user()->hasPermission('superadmin.switch'))
-            <a href="{{ route('superadmin.switch') }}" class="menu-link-new {{ request()->routeIs('superadmin.switch*') ? 'active' : '' }}">
-                <i class="fa-solid fa-repeat"></i>
-                <span>Switch Entreprise</span>
-            </a>
-            @endif
-        </div>
-
-        <div class="menu-section">
-            <div class="menu-section-header">Configuration système</div>
-            <a href="{{ route('superadmin.pages.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.pages.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-sliders"></i><span>Visibilité des pages</span>
-            </a>
-            <a href="{{ route('superadmin.ia.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.ia.*', 'superadmin.ai-credentials.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-microchip"></i><span>Intelligence artificielle</span>
-            </a>
-        </div>
-
-        {{-- SECTION 3 : GESTION DES TÂCHES --}}
-        <div class="menu-section">
-            <div class="menu-section-header">Gestion des Tâches</div>
-            
-            {{-- Tâches Administratives --}}
-            @if(auth()->user()->hasPermission('superadmin.tasks.index'))
-            <a href="{{ route('superadmin.tasks.index') }}" class="menu-link-new {{ request()->routeIs('superadmin.tasks.*') ? 'active' : '' }}">
-                <i class="fa-solid fa-tasks"></i>
-                <span>Tâches Administratives</span>
-                @if(isset($tasksSentCount) && $tasksSentCount > 0)
-                    <span class="badge bg-soft-primary text-primary rounded-pill ms-auto">{{ $tasksSentCount }}</span>
+            {{-- Entreprises (chantier S4 : entités + exercices) ; en attendant : entités + comptabilités. --}}
+            @if($has('superadmin.entreprises.index'))
+                {!! $lien('superadmin.entreprises.index', 'fa-building', 'Entreprises', ['superadmin.entreprises.*', 'superadmin.entities', 'superadmin.companies.edit', 'superadmin.accounting.*']) !!}
+            @else
+                @if($peut('superadmin.entities'))
+                    {!! $lien('superadmin.entities', 'fa-building', 'Entreprises', ['superadmin.companies.edit']) !!}
                 @endif
-            </a>
+                @if($peut('superadmin.accounting.index'))
+                    {!! $lien('superadmin.accounting.index', 'fa-calculator', 'Comptabilités', ['superadmin.accounting.*']) !!}
+                @endif
+            @endif
+
+            @if($peut('superadmin.users'))
+                {!! $lien('superadmin.users', 'fa-users', 'Utilisateurs', ['superadmin.users.edit', 'superadmin.admins.*']) !!}
+            @endif
+
+            {!! $lien('superadmin.companies.create', 'fa-circle-plus', 'Nouvelle entreprise') !!}
+            {!! $lien('superadmin.users.create', 'fa-user-plus', 'Nouvel utilisateur') !!}
+
+            {!! $lien('superadmin.habilitations.index', 'fa-user-shield', 'Habilitations', ['superadmin.habilitations.*']) !!}
+            @if($peut('superadmin.access'))
+                {!! $lien('superadmin.access', 'fa-lock', 'Contrôle d\'accès', ['superadmin.access.*']) !!}
+            @endif
+
+            {!! $lien('superadmin.affectations', 'fa-people-arrows', 'Affectations', ['superadmin.affectations*']) !!}
+
+            @if($peut('superadmin.secondary.index'))
+                {!! $lien('superadmin.secondary.index', 'fa-user-tie', 'Supervision interne', ['superadmin.secondary.*']) !!}
+            @endif
+
+            {{-- Mon compte (chantier S4 : archives + corbeille + mot de passe) ; en attendant : les trois pages. --}}
+            @if($has('superadmin.mon_compte'))
+                {!! $lien('superadmin.mon_compte', 'fa-circle-user', 'Mon compte', ['superadmin.mon_compte*', 'superadmin.archives*', 'superadmin.corbeille*', 'superadmin.mot_de_passe*']) !!}
+            @else
+                {!! $lien('superadmin.mot_de_passe', 'fa-circle-user', 'Mon compte', ['superadmin.mot_de_passe*']) !!}
+                {!! $lien('superadmin.archives', 'fa-box-archive', 'Archive des suppressions', ['superadmin.archives*']) !!}
+                {!! $lien('superadmin.corbeille', 'fa-trash-can-arrow-up', 'Corbeille', ['superadmin.corbeille*']) !!}
+            @endif
+
+            @if($peut('superadmin.switch'))
+                {!! $lien('superadmin.switch', 'fa-repeat', 'Switch', ['superadmin.switch*']) !!}
             @endif
         </div>
     </nav>
@@ -229,15 +124,13 @@
     <div class="sidebar-footer">
         <div class="flex items-center justify-between">
             <a href="#" class="user-profile-mini">
-                <div class="user-avatar-sidebar">
-                    {{ auth()->user()->initiales }}
-                </div>
+                <div class="user-avatar-sidebar">{{ $u->initiales }}</div>
                 <div class="user-info-sidebar">
-                    <span class="user-name-sidebar">{{ auth()->user()->name }}</span>
+                    <span class="user-name-sidebar">{{ $u->name }}</span>
                     <span class="user-role-sidebar">Super Admin</span>
                 </div>
             </a>
-            <a href="#" class="logout-btn-sidebar" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+            <a href="#" class="logout-btn-sidebar" title="Se déconnecter" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                 <i class="fa-solid fa-sign-out-alt"></i>
             </a>
         </div>
