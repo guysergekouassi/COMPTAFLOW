@@ -863,9 +863,9 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
             ->where('regime', 'sn|smt')->name('champ');
         // Colonne N-1 reconstruite à partir des à-nouveaux (exercice précédent absent).
         Route::post('/{regime}/ouverture', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'ouvertureReconstruire'])
-            ->where('regime', 'sn|smt')->name('ouverture.reconstruire');
+            ->where('regime', 'sn|smt')->name('ouverture.reconstruire')->middleware('permission:liasse.ouverture.reconstruire');
         Route::delete('/{regime}/ouverture', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'ouvertureAnnuler'])
-            ->where('regime', 'sn|smt')->name('ouverture.annuler');
+            ->where('regime', 'sn|smt')->name('ouverture.annuler')->middleware('permission:liasse.ouverture.reconstruire');
     });
     // Identification fiscale de l'entreprise (partagée liasse / paramètres)
     Route::post('/parametres/identification-fiscale', [App\Http\Controllers\Parametres\IdentificationFiscaleController::class, 'enregistrer'])

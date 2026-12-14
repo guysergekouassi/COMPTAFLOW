@@ -313,4 +313,82 @@ class LiasseOuvertureReconstruiteTest extends TestCase
         $this->etape($s, 'lecture')->assertStatus(422)->assertJsonFragment(['import' => false]);
         $this->assertSame(0, $this->lignes($s));
     }
+
+    // ── Habilitation « liasse.ouverture.reconstruire » ─────────────────────
+
+    /** Membre de l'entreprise : comptable (habilitations du compte) ou administrateur non propriétaire. */
+    private function membre(array $s, string $role = 'comptable'): User
+    {
+        return User::factory()->create(['role' => $role, 'company_id' => $s['e']->id, 'habilitations' => $role === 'admin' ? null : ['bilan' => '1']]);
+    }
+
+    private function droits(array $s, User $cible, ?array $cles)
+    {
+        return $this->actingAs($s['admin'])->withSession($this->sess($s))
+            ->putJson('/admin/habilitations/' . $cible->id, $cles === null ? ['acces' => 'total'] : ['acces' => 'personnalise', 'habilitations' => $cles]);
+    }
+
+    public function test_l_habilitation_est_au_catalogue_et_l_administrateur_l_a_d_office(): void
+    {
+        $this->assertArrayHasKey('liasse.ouverture.reconstruire', \App\Support\EquipeDossier::catalogue());
+        $s = $this->dossier('OUVERTURE DROIT A');
+        $this->aNouveaux($s);
+        $this->assertTrue($s['admin']->hasPermission('liasse.ouverture.reconstruire'));
+        $this->assertTrue($this->membre($s, 'admin')->hasPermission('liasse.ouverture.reconstruire'));
+        $this->etape($s, 'lecture')->assertOk();
+        $this->actingAs($s['admin'])->withSession($this->sess($s))->get('/reporting/liasse/sn')
+            ->assertOk()->assertSee('class="lqo-btn plein" data-lqo-oui', false)->assertDontSee('Demandez à votre administrateur', false);
+    }
+
+    public function test_un_comptable_sans_le_droit_est_refuse_et_voit_l_encadre_en_lecture_seule(): void
+    {
+        $s = $this->dossier('OUVERTURE DROIT B');
+        $this->aNouveaux($s);
+        $comptable = $this->membre($s);
+        $this->assertFalse($comptable->hasPermission('liasse.ouverture.reconstruire'));
+
+        $this->actingAs($comptable)->withSession($this->sess($s))->postJson('/reporting/liasse/sn/ouverture', ['etape' => 'enregistrement'])->assertForbidden();
+        $this->actingAs($comptable)->withSession($this->sess($s))->post('/reporting/liasse/sn/ouverture')->assertForbidden();
+        $this->assertSame(0, $this->lignes($s));
+
+        // Une reconstruction faite par l'administrateur ne peut pas être annulée par lui.
+        $this->etape($s, 'enregistrement')->assertOk();
+        $this->actingAs($comptable)->withSession($this->sess($s))->delete('/reporting/liasse/sn/ouverture')->assertForbidden();
+        $this->assertSame(1, $this->lignes($s));
+
+        $this->actingAs($comptable)->withSession($this->sess($s))->get('/reporting/liasse/sn')
+            ->assertOk()
+            ->assertSee('N-1 reconstruit à partir des à-nouveaux le', false)
+            ->assertSee('Demandez à votre administrateur', false)
+            ->assertDontSee('class="lqo-btn plein" data-lqo-oui', false)
+            ->assertDontSee('Annuler la reconstruction', false);
+    }
+
+    public function test_droit_accorde_puis_retire_depuis_l_ecran_des_habilitations(): void
+    {
+        $s = $this->dossier('OUVERTURE DROIT C');
+        $this->aNouveaux($s);
+        $comptable = $this->membre($s);
+
+        // Accordé au comptable.
+        $this->droits($s, $comptable, ['bilan', 'liasse.ouverture.reconstruire'])->assertOk();
+        $this->actingAs($comptable->fresh())->withSession($this->sess($s))->postJson('/reporting/liasse/sn/ouverture', ['etape' => 'enregistrement'])->assertOk();
+        $this->assertSame(1, $this->lignes($s));
+
+        // Retiré : lancer et annuler sont refusés.
+        $this->droits($s, $comptable, ['bilan'])->assertOk();
+        $this->actingAs($comptable->fresh())->withSession($this->sess($s))->postJson('/reporting/liasse/sn/ouverture', ['etape' => 'lecture'])->assertForbidden();
+        $this->actingAs($comptable->fresh())->withSession($this->sess($s))->delete('/reporting/liasse/sn/ouverture')->assertForbidden();
+        $this->assertSame(1, $this->lignes($s));
+
+        // Retiré à un administrateur (non propriétaire) : accès personnalisé sans la case.
+        $admin2 = $this->membre($s, 'admin');
+        $this->droits($s, $admin2, ['bilan'])->assertOk();
+        $this->assertFalse($admin2->fresh()->hasPermission('liasse.ouverture.reconstruire'));
+        $this->actingAs($admin2->fresh())->withSession($this->sess($s))->delete('/reporting/liasse/sn/ouverture')->assertForbidden();
+        // Rendu avec l'accès total.
+        $this->droits($s, $admin2, null)->assertOk();
+        $this->actingAs($admin2->fresh())->withSession($this->sess($s))->delete('/reporting/liasse/sn/ouverture')->assertRedirect();
+        $this->assertSame(0, $this->lignes($s));
+    }
 }

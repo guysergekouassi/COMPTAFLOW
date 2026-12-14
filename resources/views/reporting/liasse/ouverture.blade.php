@@ -8,6 +8,9 @@
     $fmtO = fn ($v) => number_format((float) $v, 0, ',', ' ');
     $urlImport = \App\Http\Controllers\Reporting\LiasseFiscaleController::urlImport();
     $prec = $d['precedent'];
+    // Lancer, relancer, annuler : habilitation dédiée (l'administrateur l'a d'office).
+    $peutReconstruire = auth()->check() && auth()->user()->hasPermission('liasse.ouverture.reconstruire');
+    $lecture = '<div class="lqo-lecture"><i class="fas fa-lock"></i><span>Reconstruction réservée aux utilisateurs habilités. Demandez à votre administrateur.</span></div>';
 @endphp
 @if($n1['etat'] === 'reconstruit')
     <div class="lqo ok {{ $compact ? 'compact' : '' }} {{ $n1['a_jour'] ? '' : 'perime' }}" data-lqo>
@@ -27,7 +30,7 @@
                 </ul>
                 <p class="lqo-limite"><i class="fas fa-circle-info"></i> Les à-nouveaux reprennent le bilan de clôture N-1 <b>après affectation du résultat</b> : le résultat N-1 figure dans les réserves ou le report à nouveau, et le compte de résultat N-1 reste vide.</p>
             @endif
-            @if(!$compact)
+            @if(!$compact && $peutReconstruire)
                 <div class="lqo-boutons">
                     <button type="button" class="lqo-btn plein" data-lqo-oui data-lqo-libelle="Relancer"><i class="fas fa-rotate"></i> Relancer la reconstruction</button>
                     <form method="POST" action="{{ route('reporting.liasse.ouverture.annuler', $regime) }}" onsubmit="return confirm('Annuler la reconstruction ? La colonne N-1 et la trésorerie d\'ouverture du TFT redeviendront vides.')">
@@ -35,6 +38,8 @@
                         <button class="lqo-btn"><i class="fas fa-xmark"></i> Annuler la reconstruction</button>
                     </form>
                 </div>
+            @elseif(!$compact)
+                {!! $lecture !!}
             @endif
         </div>
     </div>
@@ -65,10 +70,14 @@
                         <i class="fas fa-check"></i> {{ $an['nb_ecritures'] }} écriture(s) d'à-nouveaux{{ $an['journaux'] ? ' (journal ' . implode(', ', $an['journaux']) . ')' : '' }}, équilibrées : {{ $fmtO($an['debit']) }} FCFA. Trésorerie d'ouverture qu'elles donnent : {{ $fmtO($an['tresorerie']) }} FCFA.
                     @endif
                 </div>
-                <div class="lqo-boutons">
-                    <button type="button" class="lqo-btn plein" data-lqo-oui><i class="fas fa-check"></i> Oui</button>
-                    <button type="button" class="lqo-btn" data-lqo-non><i class="fas fa-xmark"></i> Non</button>
-                </div>
+                @if($peutReconstruire)
+                    <div class="lqo-boutons">
+                        <button type="button" class="lqo-btn plein" data-lqo-oui><i class="fas fa-check"></i> Oui</button>
+                        <button type="button" class="lqo-btn" data-lqo-non><i class="fas fa-xmark"></i> Non</button>
+                    </div>
+                @else
+                    {!! $lecture !!}
+                @endif
                 @unless($compact)
                     <p class="lqo-limite"><i class="fas fa-circle-info"></i> Les à-nouveaux reprennent le bilan de clôture N-1 après affectation du résultat : la colonne N-1 du bilan et la trésorerie d'ouverture seront reconstruites, pas le compte de résultat N-1.</p>
                 @endunless

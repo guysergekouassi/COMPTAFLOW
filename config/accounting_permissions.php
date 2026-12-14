@@ -73,6 +73,7 @@ return [
         'États financiers' => [
             'bilan' => 'Bilan, TFT et liasse fiscale',
             'compte_resultat' => 'Compte de résultat et résultat mensuel',
+            'liasse.ouverture.reconstruire' => 'Liasse fiscale : reconstruire la colonne N-1 à partir des à-nouveaux (lancer, relancer, annuler)',
         ],
         'Paramétrage comptable' => [
             'compagny_information' => 'Paramètres : fiche entreprise, identification fiscale, liaison',
@@ -123,6 +124,7 @@ return [
         'accounting_balance' => ['accounting_balance' => 'Balance', 'accounting_balance_tiers' => 'Balance des tiers'],
         'bilan' => ['reporting.bilan' => 'Bilan', 'reporting.tft' => 'TFT', 'reporting.tft_personalized' => 'TFT personnalisé', 'reporting.liasse.regime' => 'Liasse fiscale'],
         'compte_resultat' => ['reporting.resultat' => 'Compte de résultat', 'reporting.monthly_resultat' => 'Résultat mensuel'],
+        'liasse.ouverture.reconstruire' => ['reporting.liasse.regime' => 'Liasse fiscale : reconstruction de la colonne N-1'],
         'compagny_information' => ['compagny_information' => 'Fiche entreprise'],
         'admin.config.plan_comptable' => ['admin.config.plan_comptable' => 'Modèle de plan comptable'],
         'admin.config.plan_tiers' => ['admin.config.plan_tiers' => 'Modèle de plan tiers'],
