@@ -158,6 +158,10 @@ Route::post('/integration/external/company-requests', [\App\Http\Controllers\Api
 Route::post('/integration/pairing/redeem', [\App\Http\Controllers\Api\IntegrationPairingController::class, 'redeem'])
     ->middleware('throttle:5,1')
     ->name('api.integration.pairing.redeem');
+// Dossiers associés à l'application qui présente son code de liaison (les siens seulement).
+Route::get('/integration/dossiers', [\App\Http\Controllers\Api\IntegrationPairingController::class, 'dossiers'])
+    ->middleware('throttle:30,1')
+    ->name('api.integration.folders');
 
 // Authentification centralisée des applications COMPTA-APK.
 Route::post('/integration/token', [\App\Http\Controllers\Api\IntegrationTokenController::class, 'issue'])

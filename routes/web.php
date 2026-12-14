@@ -937,23 +937,25 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/liaisons/lier', [\App\Http\Controllers\Super\SuperAdminLiaisonController::class, 'lierManuellement'])->name('superadmin.liaisons.lier');
     Route::delete('/superadmin/liaisons/{id}', [\App\Http\Controllers\Super\SuperAdminLiaisonController::class, 'destroy'])->name('superadmin.liaisons.destroy');
 
-    // Console centralisée des intégrations COMPTA-APK (distincte de l'ancien écran SELFLOW).
-    Route::get('/superadmin/liaison-compta-apk', fn () => redirect()->route('superadmin.liaison_compta.maison'))->name('superadmin.liaison_compta.index');
-    Route::get('/superadmin/liaison-compta-apk/maison', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'maison'])->name('superadmin.liaison_compta.maison');
-    Route::get('/superadmin/liaison-compta-apk/externe', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'externe'])->name('superadmin.liaison_compta.externe');
-    Route::post('/superadmin/liaison-compta-apk/applications', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'store'])->name('superadmin.liaison_compta.applications.store');
-    Route::put('/superadmin/liaison-compta-apk/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'update'])->name('superadmin.liaison_compta.applications.update');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/pairing-code', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'genererCodeLiaison'])->name('superadmin.liaison_compta.pairing.generate');
-    Route::get('/superadmin/liaison-compta-apk/applications/{id}/partner-companies', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'entreprisesPartenaire'])->name('superadmin.liaison_compta.partner.companies');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/liaisons', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'lier'])->name('superadmin.liaison_compta.link');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/entreprise', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'creerEntrepriseEtLier'])->name('superadmin.liaison_compta.company.create');
-    Route::post('/superadmin/liaison-compta-apk/company-requests/{requestId}/approve', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'validerDemandeEntreprise'])->name('superadmin.liaison_compta.requests.approve');
-    Route::post('/superadmin/liaison-compta-apk/company-requests/{requestId}/reject', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'rejeterDemandeEntreprise'])->name('superadmin.liaison_compta.requests.reject');
-
-    Route::delete('/superadmin/liaison-compta-apk/applications/{id}/liaisons/{companyId}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'delier'])->name('superadmin.liaison_compta.unlink');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/secret/rotate', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'renouvelerSecret'])->name('superadmin.liaison_compta.secret.rotate');
-    Route::post('/superadmin/liaison-compta-apk/applications/{id}/revoke', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'revoquer'])->name('superadmin.liaison_compta.application.revoke');
-    Route::delete('/superadmin/liaison-compta-apk/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'supprimerApplication'])->name('superadmin.liaison_compta.application.delete');
+    // Applications & liaisons : apps maison (Suite FLOW) et apps externes sur une seule page.
+    Route::get('/superadmin/applications', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'index'])->name('superadmin.applications.index');
+    Route::post('/superadmin/applications', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'store'])->name('superadmin.applications.store');
+    Route::put('/superadmin/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'update'])->name('superadmin.applications.update');
+    Route::delete('/superadmin/applications/{id}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'supprimerApplication'])->name('superadmin.applications.delete');
+    Route::post('/superadmin/applications/{id}/code', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'genererCodeLiaison'])->name('superadmin.applications.code');
+    Route::post('/superadmin/applications/{id}/code-partenaire', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'enregistrerCodePartenaire'])->name('superadmin.applications.partner_code');
+    Route::get('/superadmin/applications/{id}/dossiers-partenaire', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'entreprisesPartenaire'])->name('superadmin.applications.partner_companies');
+    Route::post('/superadmin/applications/{id}/dossiers', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'lier'])->name('superadmin.applications.link');
+    Route::delete('/superadmin/applications/{id}/dossiers/{companyId}', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'delier'])->name('superadmin.applications.unlink');
+    Route::post('/superadmin/applications/{id}/dossier-dedie', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'creerEntrepriseEtLier'])->name('superadmin.applications.company_create');
+    Route::post('/superadmin/applications/{id}/secret', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'renouvelerSecret'])->name('superadmin.applications.secret');
+    Route::post('/superadmin/applications/{id}/revoquer', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'revoquer'])->name('superadmin.applications.revoke');
+    Route::post('/superadmin/applications/demandes/{requestId}/accepter', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'validerDemandeEntreprise'])->name('superadmin.applications.requests.approve');
+    Route::post('/superadmin/applications/demandes/{requestId}/rejeter', [\App\Http\Controllers\Super\SuperAdminIntegrationController::class, 'rejeterDemandeEntreprise'])->name('superadmin.applications.requests.reject');
+    // Anciennes adresses de la console COMPTA-APK : redirigées vers la page unique.
+    Route::get('/superadmin/liaison-compta-apk', fn () => redirect()->route('superadmin.applications.index'))->name('superadmin.liaison_compta.index');
+    Route::get('/superadmin/liaison-compta-apk/maison', fn (\Illuminate\Http\Request $r) => redirect()->route('superadmin.applications.index', array_filter(['application' => $r->integer('application') ?: null])))->name('superadmin.liaison_compta.maison');
+    Route::get('/superadmin/liaison-compta-apk/externe', fn () => redirect()->route('superadmin.applications.index', ['onglet' => 'externes']))->name('superadmin.liaison_compta.externe');
 
     // Bibliothèque documentaire des intégrations — accessible uniquement au Super Admin.
     Route::get('/superadmin/documentation-integrations', [\App\Http\Controllers\Super\SuperAdminIntegrationDocumentationController::class, 'index'])->name('superadmin.integration-docs.index');
