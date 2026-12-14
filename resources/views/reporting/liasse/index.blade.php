@@ -135,6 +135,34 @@
     .lf-case:hover { background: #dbeafe !important; }
     .lf-choix { position: absolute; z-index: 20; font-size: 12px; }
     .lq-chip-ctl { cursor: pointer; }
+
+    /* Exercice N-1 absent / reconstruit : bandeau d'une ligne en bas de la barre, détails en dépliant flottant. */
+    .content-wrapper .lq-barre > .lqo-bandeau, .content-wrapper .lq-barre > .lqo-b-refus { flex: 1 1 100%; width: 100% !important; }
+    .lqo-bandeau { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12.5px; color: #334155; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; border-radius: 10px; padding: 4px 6px 4px 10px; }
+    .lqo-bandeau[hidden] { display: none; }
+    .lqo-bandeau.ok { background: #f0fdf4; border-color: #bbf7d0; border-left-color: #00602b; }
+    .lqo-bandeau.perime { border-left-color: #d97706; }
+    .lqo-b-icone { color: #b45309; }
+    .lqo-bandeau.ok .lqo-b-icone { color: #00602b; }
+    .lqo-b-titre { white-space: nowrap; color: #0f172a; }
+    .lqo-b-resume { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lqo-b-alerte { color: #b45309; }
+    .lqo-b-question { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700; color: #00602b; }
+    .lqo-b-question[hidden] { display: none; }
+    .lqo-bandeau .lqo-btn { padding: 3px 10px; font-size: 12px; border-radius: 8px; }
+    .lqo-details { position: relative; }
+    .lqo-details summary { list-style: none; cursor: pointer; color: #2563eb; font-weight: 700; white-space: nowrap; padding: 3px 6px; border-radius: 6px; }
+    .lqo-details summary::-webkit-details-marker { display: none; }
+    .lqo-details summary::after { content: ' \25BE'; }
+    .lqo-details[open] summary { background: #e0e7ff; }
+    .lqo-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; width: 560px; max-width: 80vw; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; box-shadow: 0 18px 40px -16px rgba(15,23,42,.45); font-size: 12.5px; white-space: normal; }
+    .lqo-pop p { margin: 0 0 8px; line-height: 1.5; }
+    .lqo-pop form { margin: 6px 0 0; }
+    .lqo-b-masquer { border: 0; background: transparent; color: #64748b; font-size: 12px; font-weight: 700; padding: 3px 6px; border-radius: 6px; white-space: nowrap; }
+    .lqo-b-masquer:hover { background: rgba(15,23,42,.06); color: #0f172a; }
+    .lqo-pastille { cursor: pointer; }
+    .lqo-pastille[hidden] { display: none; }
+    .lqo-b-refus { font-size: 12.5px; color: #7f1d1d; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 4px 10px; }
     .lq-chip.av { background: #fffbeb; border-color: #fde68a; color: #92400e; }
     .lq-ctl { --bs-offcanvas-width: 560px; }
     .lq-ctl-groupe { margin-bottom: 12px; }
@@ -187,6 +215,11 @@
                             tout est cohérent
                         @endif
                     </button>
+                    @if($d['n1']['etat'] !== 'exercice')
+                        <button type="button" class="lq-chip lqo-pastille {{ $d['n1']['etat'] === 'reconstruit' ? 'ok' : 'av' }}" data-lqo-afficher hidden title="Afficher le bandeau de l'exercice N-1">
+                            <i class="fas {{ $d['n1']['etat'] === 'reconstruit' ? 'fa-clock-rotate-left' : 'fa-circle-exclamation' }}"></i> {{ $d['n1']['etat'] === 'reconstruit' ? 'N-1 reconstruit' : 'N-1 absent' }}
+                        </button>
+                    @endif
                     <div class="lq-droite">
                         <div class="lq-seg" id="lqMode">
                             <button type="button" data-mode="couleur" class="on">Couleur</button>
@@ -210,14 +243,31 @@
                             </ul>
                         </div>
                     </div>
+                    @if($d['n1']['etat'] !== 'exercice')
+                        @include('reporting.liasse.ouverture_bandeau')
+                        <script>
+                            // Bandeau masqué ou affiché : retenu par entreprise et par exercice (appliqué avant l'affichage).
+                            (function () {
+                                var cle = 'lq_n1_masque_{{ $d['entreprise']->id }}_{{ $d['exercice']->id }}';
+                                var bandeau = document.getElementById('lqoBandeau'), pastille = document.querySelector('[data-lqo-afficher]');
+                                function poser(masque) {
+                                    bandeau.hidden = masque; pastille.hidden = !masque;
+                                    try { masque ? localStorage.setItem(cle, '1') : localStorage.removeItem(cle); } catch (e) {}
+                                    window.dispatchEvent(new Event('resize'));
+                                }
+                                var m = false;
+                                try { m = localStorage.getItem(cle) === '1'; } catch (e) {}
+                                bandeau.hidden = m; pastille.hidden = !m;
+                                bandeau.querySelector('[data-lqo-masquer]').addEventListener('click', function () { poser(true); });
+                                pastille.addEventListener('click', function () { poser(false); });
+                            })();
+                        </script>
+                    @endif
                 </div>
 
                 @if(session('success'))<div class="alert alert-success m-3 mb-0">{{ session('success') }}</div>@endif
                 @if(session('info'))<div class="alert alert-info m-3 mb-0">{{ session('info') }}</div>@endif
                 @if($errors->any())<div class="alert alert-danger m-3 mb-0">{{ $errors->first() }}</div>@endif
-                @if($d['n1']['etat'] !== 'exercice')
-                    <div class="lqo-tete">@include('reporting.liasse.ouverture', ['compact' => false])</div>
-                @endif
 
                 <div class="lq-corps">
                     <nav class="lq-nav" aria-label="Navigation dans la liasse">
@@ -258,7 +308,7 @@
                                 @if($d['n1']['etat'] !== 'exercice')
                                     @php $recN1 = $d['n1']['reconstruction']; @endphp
                                     @if($p['code'] === 'TFT' || ($p['code'] === 'SMT_NOTE_7' && !$recN1))
-                                        @include('reporting.liasse.ouverture', ['compact' => true])
+                                        @include('reporting.liasse.ouverture')
                                     @elseif($recN1 && in_array($p['code'], ['BILAN', 'BILAN_ACTIF', 'BILAN_PASSIF', 'SMT_BILAN', 'SMT_ACTIF', 'SMT_PASSIF', 'SMT_NOTE_7'], true))
                                         <div class="lqo-mention"><i class="fas fa-clock-rotate-left"></i> {{ $p['code'] === 'SMT_NOTE_7' ? 'Trésorerie d\'ouverture tirée du' : 'Colonne N-1 :' }} N-1 reconstruit à partir des à-nouveaux le {{ $recN1['le']->format('d/m/Y') }} (bilan de clôture N-1 après affectation du résultat).</div>
                                     @elseif($recN1 && in_array($p['code'], ['RESULTAT', 'SMT_RESULTAT'], true))
