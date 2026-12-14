@@ -263,18 +263,19 @@ class ControlesLiasse
         return $out;
     }
 
-    /** Note 7 SMT : recettes − dépenses de l'exercice = variation de la trésorerie (caisse et banques). */
+    /** Note 7 SMT : recettes − dépenses du journal de trésorerie = variation de la trésorerie (caisse et banques). */
     private function tresorerieSmt(array $d): array
     {
-        $r = $d['smt']['resultat'];
         $mvt = $d['mvt'];
         $variation = 0.0;
         foreach (['52', '53', '54', '55', '57', '58'] as $p) {
             $variation += $mvt($p, 'debit') - $mvt($p, 'credit');
         }
+        $journal = $d['smt']['journal'];
+        $solde = array_sum(array_column($journal, 'recette')) - array_sum(array_column($journal, 'depense'));
 
-        return self::ligne('note7', 'Note 7 : recettes − dépenses (KX − JX) = variation de la trésorerie de l\'exercice', $variation, (float) $r['KX'] - (float) $r['JX'], 'SMT_NOTE_7',
-            'Journal de trésorerie (note 7) et comptes 52 à 58', 'Une pièce de trésorerie sans contrepartie classée (ou un virement interne mal saisi) fausse le journal : contrôlez les pièces de caisse et de banque de l\'exercice.');
+        return self::ligne('note7', 'Note 7 : recettes − dépenses du journal de trésorerie = variation de la trésorerie de l\'exercice', $variation, $solde, 'SMT_NOTE_7',
+            'Journal de trésorerie (note 7) et comptes 52 à 58', 'Une pièce de trésorerie sans contrepartie (ou déséquilibrée) n\'entre pas dans le journal : contrôlez les pièces de caisse et de banque de l\'exercice.');
     }
 
     /** Régime déclaré et chiffre d'affaires. */
@@ -299,7 +300,7 @@ class ControlesLiasse
         }
         if (in_array($code, ['1', '2'], true) && $smt || in_array($code, ['3', '4'], true) && !$smt) {
             // Régime fiscal : 1 réel normal, 2 réel simplifié (système normal), 3 synthétique, 4 forfait (SMT possible).
-            $out[] = $base + ['code' => 'regime_liasse', 'titre' => 'Liasse conforme au régime fiscal déclaré', 'statut' => 'ecart',
+            $out[] = ['code' => 'regime_liasse'] + $base + ['titre' => 'Liasse conforme au régime fiscal déclaré', 'statut' => 'ecart',
                 'correction' => 'Le régime fiscal ' . $code . ' (' . (IdentificationEntreprise::REGIMES[$code] ?? '') . ') appelle la liasse ' . ($smt ? 'du système normal' : 'du système minimal de trésorerie') . '.'];
         }
 
