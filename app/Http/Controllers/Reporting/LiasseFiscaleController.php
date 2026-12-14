@@ -212,11 +212,16 @@ class LiasseFiscaleController extends Controller
         abort_unless(isset($d['notes'][$note]), 404);
 
         $texte = $this->dossier->proposerCommentaire($d['notes'][$note]);
-        if ($request->input('source') === 'ia' && ($ia = $this->dossier->proposerCommentaireIa($entreprise->id, $d['notes'][$note], $texte))) {
-            $texte = $ia;
+        if ($request->input('source') === 'ia') {
+            $ia = $this->dossier->proposerCommentaireIa($entreprise->id, Auth::user(), $d['notes'][$note], $texte);
+            if ($ia === null) {
+                return response()->json(['texte' => $texte, 'source' => 'regles', 'message' => 'L\'IA n\'a pas pu répondre : proposition établie par les règles.']);
+            }
+
+            return response()->json(['texte' => $ia, 'source' => 'ia']);
         }
 
-        return response()->json(['texte' => $texte]);
+        return response()->json(['texte' => $texte, 'source' => 'regles']);
     }
 
     /** Saisie d'une ligne FF…FQ du TFT (vide = retour au calcul). */

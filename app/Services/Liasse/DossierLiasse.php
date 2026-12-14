@@ -571,14 +571,47 @@ class DossierLiasse
         return NotesLiasse::proposer($note);
     }
 
-    /** Proposition IA : seulement si un appel générique existe et que l'IA est active pour l'entreprise. */
-    public function proposerCommentaireIa(int $companyId, array $note, string $base): ?string
+    /**
+     * Proposition IA d'un commentaire de note : un appel JSON au modèle de
+     * l'entreprise, avec ses consignes ; null si l'IA n'est pas active ou échoue.
+     * Le texte est seulement proposé : il n'est enregistré qu'après validation.
+     */
+    public function proposerCommentaireIa(int $companyId, $user, array $note, string $base): ?string
     {
-        return null;
+        if (!self::iaDisponible($companyId)) {
+            return null;
+        }
+        $donnees = array_intersect_key($note, array_flip(['code', 'titre', 'lignes', 'n', 'n1', 'textes', 'rn', 'fiscal', 'totEff', 'rk']));
+        $systeme = \App\Services\IA\ConfigurationIa::instructions($companyId, 'chat')
+            . "\n\nTu rédiges le commentaire d'une note annexe de la liasse fiscale SYSCOHADA révisé (DGI Côte d'Ivoire). "
+            . 'Réponds uniquement en JSON : {"commentaire": "…"}. Deux à quatre phrases en français, factuelles, '
+            . 'fondées sur les chiffres fournis (variations N / N-1, montants en FCFA), sans inventer d\'information.';
+        $consigne = 'Note ' . ($note['code'] ?? '') . ' : ' . ($note['titre'] ?? '') . "\nDonnées : "
+            . json_encode($donnees, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR)
+            . "\nProposition de départ (règles) : " . $base;
+
+        try {
+            $r = app(\App\Services\IA\AgentComptable::class)->extraireJson($companyId, $user, 'chat', $systeme, mb_substr($consigne, 0, 20000), []);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+        $texte = trim((string) ($r['donnees']['commentaire'] ?? ''));
+
+        return $texte !== '' ? mb_substr($texte, 0, 2000) : null;
     }
 
+    /** L'IA est-elle active pour l'entreprise (bouton « Proposer » IA affiché) ? */
     public static function iaDisponible(int $companyId): bool
     {
-        return false;
+        if (!class_exists(\App\Services\IA\AgentComptable::class) || !class_exists(\App\Services\IA\ConfigurationIa::class)) {
+            return false;
+        }
+        try {
+            return \App\Services\IA\ConfigurationIa::estActive($companyId);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }
