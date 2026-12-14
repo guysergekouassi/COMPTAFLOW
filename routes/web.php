@@ -1083,6 +1083,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/secondary-admins', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'store'])->name('superadmin.secondary.store');
     Route::put('/superadmin/secondary-admins/{id}', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'update'])->name('superadmin.secondary.update');
     Route::delete('/superadmin/secondary-admins/{id}', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'destroy'])->name('superadmin.secondary.destroy');
+    Route::get('/superadmin/secondary-admins/{id}/apercu-suppression', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'apercuSuppression'])->name('superadmin.secondary.apercu_suppression');
 
 
     // Centre Super Admin : visibilité des pages
