@@ -136,6 +136,37 @@
     .lf-choix { position: absolute; z-index: 20; font-size: 12px; }
     .lq-chip-ctl { cursor: pointer; }
 
+    /* Lecture plein écran. L'échelle de l'application est annulée (comme l'aperçu des documents) :
+       la page est dimensionnée en pixels réels de l'écran. */
+    .lq-bloc-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; }
+    .lq-bloc-actions a { margin-left: 0 !important; }
+    .lq-voir { border: 1px solid #bbf7d0; background: #f0fdf4; color: #00602b; font-size: 12px; font-weight: 700; border-radius: 7px; padding: 2px 9px; }
+    .lq-voir:hover { background: #00602b; border-color: #00602b; color: #fff; }
+    .lq-vue { position: fixed; inset: 0; z-index: 1075; zoom: calc(1 / var(--echelle-app, 1)); width: 100vw; height: 100vh; display: flex; flex-direction: column; background: #525659; }
+    .lq-vue[hidden] { display: none; }
+    .lq-vue-barre { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; padding: 7px 14px; background: #0f172a; color: #e2e8f0; font-size: 13px; }
+    .lq-vue-titre { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; color: #fff; }
+    .lq-vue-titre .num { background: #00602b; border-radius: 6px; padding: 1px 8px; font-size: 11.5px; margin-right: 4px; }
+    .lq-vue-groupe { display: inline-flex; align-items: center; gap: 4px; background: rgba(255,255,255,.08); border-radius: 9px; padding: 3px; }
+    .lq-vue-groupe button { border: 0; background: transparent; color: #fff; min-width: 30px; height: 28px; border-radius: 7px; font-size: 13px; }
+    .lq-vue-groupe button:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+    .lq-vue-groupe button:disabled { opacity: .35; }
+    .lq-vue-page { min-width: 92px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .lq-vue-pct { min-width: 64px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .lq-vue-pdf { color: #e2e8f0; text-decoration: none; font-weight: 700; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); }
+    .lq-vue-pdf:hover { color: #fff; background: rgba(255,255,255,.12); }
+    .lq-vue-fermer { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; border-radius: 8px; padding: 5px 14px; }
+    .lq-vue-fermer:hover { background: #dc2626; border-color: transparent; }
+    .lq-vue-defile { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-width: auto; }
+    .lq-vue-defile::-webkit-scrollbar { width: 14px; height: 14px; }
+    .lq-vue-defile::-webkit-scrollbar-thumb { background: #9ca3af; border-radius: 7px; border: 3px solid #525659; }
+    .lq-vue-defile::-webkit-scrollbar-track { background: #3f4245; }
+    .lq-vue-pages { width: max-content; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px 24px 40px; box-sizing: border-box; }
+    .lq-vue-feuille { position: relative; }
+    .lq-vue-lib { color: #e5e7eb; font-size: 11px; font-weight: 700; margin: 0 0 4px 2px; white-space: pre; }
+    .lq-vue-feuille .lf-feuille { box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+    .lq-vue-seule .lq-vue-lib { display: none; }
+
     /* Exercice N-1 absent / reconstruit : bandeau d'une ligne en bas de la barre, détails en dépliant flottant. */
     .content-wrapper .lq-barre > .lqo-bandeau, .content-wrapper .lq-barre > .lqo-b-refus { flex: 1 1 100%; width: 100% !important; }
     .lqo-bandeau { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 12.5px; color: #334155; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; border-radius: 10px; padding: 4px 6px 4px 10px; }
@@ -228,6 +259,7 @@
                         <button type="button" class="lq-btn clair" data-bs-toggle="modal" data-bs-target="#lqIdent"><i class="fas fa-id-card"></i> Identification</button>
                         <button type="button" class="lq-btn clair" data-bs-toggle="offcanvas" data-bs-target="#lqSaisies"><i class="fas fa-pen-to-square"></i> Saisies et notes</button>
                         <a class="lq-btn clair" href="{{ route('reporting.liasse.xml', $regime) }}" title="Fichier XML de télédéclaration (e-impots)"><i class="fas fa-file-code"></i> Fichier XML DGI</a>
+                        <button type="button" class="lq-btn clair" id="lqVoirTout" title="Lire toute la liasse en plein écran"><i class="fas fa-book-open"></i> Voir tout</button>
                         <div class="btn-group lq-menu">
                             <a class="lq-btn vert" id="lqTelecharger" href="{{ route('reporting.liasse.pdf', $regime) }}" data-pdf-page><i class="fas fa-file-pdf"></i> Télécharger la liasse</a>
                             <button type="button" class="lq-btn vert dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" style="margin-left:2px" aria-label="Autres téléchargements"></button>
@@ -294,12 +326,16 @@
 
                     <main class="lq-feuilles lf-zone" id="lqZone">
                         @foreach($d['pages'] as $p)
-                            <section class="lq-bloc {{ $p['inclus'] ? '' : 'saute' }}" id="bloc-{{ $p['code'] }}">
+                            @php $libNum = $p['inclus'] ? ($p['numero_imprime'] ? '- ' . $p['numero_imprime'] . ' -' : 'hors numérotation') : 'non imprimé'; @endphp
+                            <section class="lq-bloc {{ $p['inclus'] ? '' : 'saute' }}" id="bloc-{{ $p['code'] }}" data-code="{{ $p['code'] }}" data-titre="{{ $p['titre'] }}" data-num="{{ $libNum }}">
                                 <div class="lq-bloc-tete">
-                                    <span class="num {{ $p['inclus'] ? '' : 'saute' }}">{{ $p['inclus'] ? ($p['numero_imprime'] ? '- ' . $p['numero_imprime'] . ' -' : 'hors numérotation') : 'non imprimé' }}</span>
+                                    <span class="num {{ $p['inclus'] ? '' : 'saute' }}">{{ $libNum }}</span>
                                     {{ $p['titre'] }}
                                     @if(!$p['fichier'])
-                                        <a href="{{ route('reporting.liasse.pdf', $regime) }}?page={{ $p['code'] }}" data-pdf-page><i class="fas fa-download"></i> PDF de cette page</a>
+                                        <span class="lq-bloc-actions">
+                                            <button type="button" class="lq-voir" data-voir="{{ $p['code'] }}" title="Lire cette page en plein écran"><i class="fas fa-expand"></i> Voir</button>
+                                            <a href="{{ route('reporting.liasse.pdf', $regime) }}?page={{ $p['code'] }}" data-pdf-page><i class="fas fa-download"></i> PDF de cette page</a>
+                                        </span>
                                     @elseif($d['annexes'][$p['annexe']])
                                         <a href="{{ route('reporting.liasse.annexe.voir', [$regime, $p['annexe']]) }}?telecharger=1"><i class="fas fa-download"></i> Télécharger l'état {{ $p['annexe'] }}</a>
                                     @endif
@@ -366,6 +402,27 @@
 @include('reporting.liasse.ouverture_progression')
 <div class="lq-temoin" id="lqTemoin" role="status" aria-live="polite"></div>
 
+{{-- Lecture plein écran : une page (« Voir ») ou toute la liasse à la suite (« Voir tout »).
+     Les feuilles y sont déplacées, pas copiées : la saisie directe y fonctionne telle quelle. --}}
+<div class="lq-vue lf-zone" id="lqVue" hidden role="dialog" aria-modal="true" aria-labelledby="lqVueTitre">
+    <div class="lq-vue-barre">
+        <div class="lq-vue-titre"><span class="num" id="lqVueNum"></span> <span id="lqVueTitre"></span></div>
+        <div class="lq-vue-groupe">
+            <button type="button" data-vue-prec title="Page précédente (←)" aria-label="Page précédente"><i class="fas fa-chevron-left"></i></button>
+            <span class="lq-vue-page" id="lqVuePage"></span>
+            <button type="button" data-vue-suiv title="Page suivante (→)" aria-label="Page suivante"><i class="fas fa-chevron-right"></i></button>
+        </div>
+        <div class="lq-vue-groupe">
+            <button type="button" data-vue-zoom="-1" title="Réduire (−)" aria-label="Réduire"><i class="fas fa-minus"></i></button>
+            <button type="button" data-vue-ajuster class="lq-vue-pct" id="lqVueZoom" title="Ajuster à la largeur de l'écran"></button>
+            <button type="button" data-vue-zoom="1" title="Agrandir (+)" aria-label="Agrandir"><i class="fas fa-plus"></i></button>
+        </div>
+        <a class="lq-vue-pdf" id="lqVuePdf" href="#" data-pdf-page><i class="fas fa-download"></i> PDF</a>
+        <button type="button" class="lq-vue-fermer" data-vue-fermer title="Fermer (Échap)"><i class="fas fa-xmark"></i> Fermer</button>
+    </div>
+    <div class="lq-vue-defile" id="lqVueDefile"><div class="lq-vue-pages" id="lqVuePages"></div></div>
+</div>
+
 <div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="border:0;border-radius:16px;">
@@ -389,6 +446,7 @@
     var boutons = document.querySelectorAll('#lqMode button');
     function appliquer(mode) {
         zone.classList.toggle('lf-nb', mode === 'nb');
+        document.querySelectorAll('.lf-zone').forEach(function (z) { z.classList.toggle('lf-nb', mode === 'nb'); });
         boutons.forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
         document.querySelectorAll('[data-pdf-page]').forEach(function (a) {
             var u = new URL(a.href); u.searchParams.set('couleur', mode); a.href = u.toString();
@@ -456,7 +514,155 @@
             }
         }
     } catch (e) {}
-    function recharger() { try { sessionStorage.setItem('lq_defile_{{ $regime }}', zone.scrollTop); } catch (e) {} location.reload(); }
+    function recharger() {
+        try {
+            sessionStorage.setItem('lq_defile_{{ $regime }}', zone.scrollTop);
+            if (vue.etat()) sessionStorage.setItem('lq_vue_{{ $regime }}', JSON.stringify(vue.etat()));
+        } catch (e) {}
+        location.reload();
+    }
+
+    // Lecture plein écran : « Voir » (une page, flèches pour la suivante) et « Voir tout » (toute la liasse à la suite).
+    var vue = (function () {
+        var cadre = document.getElementById('lqVue'), defile = document.getElementById('lqVueDefile'), pages = document.getElementById('lqVuePages');
+        var LARGEUR = 210 * 96 / 25.4;   // largeur d'une feuille A4 en pixels CSS
+        var PAS = [0.5, 0.67, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3];
+        var mode = null, liste = [], indice = 0, z = 1, places = [], retour = null;
+        function blocs(tous) {
+            return Array.prototype.slice.call(document.querySelectorAll('#lqZone .lq-bloc')).filter(function (b) {
+                return b.querySelector('.lf-feuille') && (tous || !b.classList.contains('saute'));
+            });
+        }
+        // Ajusté à la largeur : la marge des pages (24 px de chaque côté) suit le zoom.
+        function ajuste() { return Math.max(0.5, Math.min(2.5, Math.floor((defile.clientWidth - 6) / (LARGEUR + 48) * 100) / 100)); }
+        function zoomer(v, garder) {
+            var ratio = defile.scrollHeight ? defile.scrollTop / defile.scrollHeight : 0;
+            z = Math.max(0.5, Math.min(3, v));
+            pages.style.zoom = z;
+            document.getElementById('lqVueZoom').textContent = Math.round(z * 100) + ' %';
+            if (garder !== false) defile.scrollTop = ratio * defile.scrollHeight;
+        }
+        // Les feuilles sont déplacées (un repère garde leur place) : rien n'est en double, la saisie reste active.
+        function prendre(bloc) {
+            var f = bloc.querySelector('.lf-feuille'), repere = document.createComment('lq-vue');
+            f.parentNode.insertBefore(repere, f);
+            places.push([f, repere]);
+            var w = document.createElement('div');
+            w.className = 'lq-vue-feuille'; w.dataset.code = bloc.dataset.code;
+            var lib = document.createElement('div');
+            lib.className = 'lq-vue-lib'; lib.textContent = bloc.dataset.num + '   ' + bloc.dataset.titre;
+            w.appendChild(lib); w.appendChild(f);
+            pages.appendChild(w);
+        }
+        function rendre() {
+            places.forEach(function (x) { x[1].parentNode.replaceChild(x[0], x[1]); });
+            places = []; pages.innerHTML = '';
+        }
+        function entete() {
+            var b = liste[indice];
+            if (!b) return;
+            document.getElementById('lqVueNum').textContent = b.dataset.num;
+            document.getElementById('lqVueTitre').textContent = b.dataset.titre;
+            document.getElementById('lqVuePage').textContent = 'Page ' + (indice + 1) + ' / ' + liste.length;
+            cadre.querySelector('[data-vue-prec]').disabled = indice === 0;
+            cadre.querySelector('[data-vue-suiv]').disabled = indice === liste.length - 1;
+            var pdf = document.getElementById('lqVuePdf'), u = new URL('{{ route('reporting.liasse.pdf', $regime) }}', location.href);
+            if (mode === 'page') u.searchParams.set('page', b.dataset.code);
+            u.searchParams.set('couleur', zone.classList.contains('lf-nb') ? 'nb' : 'couleur');
+            pdf.href = u.toString();
+            pdf.innerHTML = '<i class="fas fa-download"></i> ' + (mode === 'page' ? 'PDF de cette page' : 'PDF de la liasse');
+        }
+        function afficherPage(i) {
+            rendre();
+            indice = Math.max(0, Math.min(liste.length - 1, i));
+            prendre(liste[indice]);
+            defile.scrollTop = 0;
+            entete();
+        }
+        function ouvrir(m, code, etat) {
+            if (mode) fermer();
+            retour = document.activeElement;
+            mode = m;
+            var cible = document.getElementById('bloc-' + code);
+            liste = blocs(false);
+            if (cible && liste.indexOf(cible) < 0) liste = blocs(true);
+            indice = Math.max(0, liste.indexOf(cible));
+            cadre.classList.toggle('lq-vue-seule', m === 'page');
+            cadre.classList.toggle('lf-nb', zone.classList.contains('lf-nb'));
+            cadre.hidden = false;
+            document.documentElement.style.overflow = 'hidden';
+            zoomer(etat && etat.z ? etat.z : ajuste(), false);
+            if (m === 'page') { afficherPage(indice); }
+            else { liste.forEach(prendre); aller(indice, true); }
+            if (etat && etat.ratio) defile.scrollTop = etat.ratio * defile.scrollHeight;
+            entete();
+            cadre.querySelector('[data-vue-fermer]').focus({ preventScroll: true });
+        }
+        function fermer() {
+            if (!mode) return;
+            var code = (liste[indice] || {}).dataset ? liste[indice].dataset.code : null;
+            rendre();
+            cadre.hidden = true; mode = null;
+            document.documentElement.style.overflow = '';
+            if (code) montrer(document.getElementById('bloc-' + code));
+            if (retour && retour.focus) retour.focus({ preventScroll: true });
+        }
+        function k() { var r = defile.getBoundingClientRect(); return (r.height / defile.offsetHeight) || 1; }
+        function aller(i, direct) {
+            indice = Math.max(0, Math.min(liste.length - 1, i));
+            if (mode === 'page') return afficherPage(indice);
+            var w = pages.children[indice];
+            if (w) defile.scrollTop += (w.getBoundingClientRect().top - defile.getBoundingClientRect().top) / k() - 8;
+            entete();
+        }
+        // Voir tout : la page courante est celle qui occupe le haut de l'écran.
+        defile.addEventListener('scroll', function () {
+            if (mode !== 'tout') return;
+            var haut = defile.getBoundingClientRect().top + defile.getBoundingClientRect().height * 0.35, i = 0;
+            Array.prototype.forEach.call(pages.children, function (w, j) { if (w.getBoundingClientRect().top <= haut) i = j; });
+            if (i !== indice) { indice = i; entete(); }
+        });
+        cadre.addEventListener('click', function (e) {
+            if (e.target.closest('[data-vue-fermer]')) fermer();
+            else if (e.target.closest('[data-vue-prec]')) aller(indice - 1);
+            else if (e.target.closest('[data-vue-suiv]')) aller(indice + 1);
+            else if (e.target.closest('[data-vue-ajuster]')) zoomer(ajuste());
+            else if (e.target.closest('[data-vue-zoom]')) {
+                var sens = parseInt(e.target.closest('[data-vue-zoom]').dataset.vueZoom, 10);
+                var suivant = sens > 0 ? PAS.find(function (p) { return p > z + 0.01; }) : PAS.slice().reverse().find(function (p) { return p < z - 0.01; });
+                zoomer(suivant || z);
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (!mode) return;
+            var saisie = e.target.closest && e.target.closest('.lf-ed, select, input, textarea');
+            if (e.key === 'Escape' && !saisie) { e.preventDefault(); fermer(); }
+            if (saisie) return;
+            if (e.key === 'ArrowRight' || (mode === 'page' && e.key === 'PageDown')) { e.preventDefault(); aller(indice + 1); }
+            if (e.key === 'ArrowLeft' || (mode === 'page' && e.key === 'PageUp')) { e.preventDefault(); aller(indice - 1); }
+            if (e.key === '+' || e.key === '=') { e.preventDefault(); cadre.querySelector('[data-vue-zoom="1"]').click(); }
+            if (e.key === '-') { e.preventDefault(); cadre.querySelector('[data-vue-zoom="-1"]').click(); }
+        });
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-voir]');
+            if (b) ouvrir('page', b.dataset.voir);
+            if (e.target.closest('#lqVoirTout')) {
+                var actuel = document.querySelector('#lqListe a.actif');
+                ouvrir('tout', actuel ? actuel.dataset.bloc.replace('bloc-', '') : null);
+            }
+        });
+        window.addEventListener('resize', function () { if (mode) entete(); });
+        return {
+            ouvrir: ouvrir,
+            etat: function () { return mode ? { mode: mode, code: liste[indice].dataset.code, z: z, ratio: mode === 'tout' && defile.scrollHeight ? defile.scrollTop / defile.scrollHeight : 0 } : null; },
+        };
+    })();
+    // Après un enregistrement qui relit la page, la lecture plein écran reprend où elle était.
+    try {
+        var vueMemo = JSON.parse(sessionStorage.getItem('lq_vue_{{ $regime }}') || 'null');
+        sessionStorage.removeItem('lq_vue_{{ $regime }}');
+        if (vueMemo) vue.ouvrir(vueMemo.mode, vueMemo.code, vueMemo);
+    } catch (e) {}
 
     // Volet de navigation : page en cours de lecture.
     var liens = Array.prototype.slice.call(document.querySelectorAll('#lqListe a'));
