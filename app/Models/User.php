@@ -423,8 +423,16 @@ class User extends Authenticatable
         // 4. Super Admin Secondaire : On vérifie s'il a le droit explicitement (s'il n'est pas primaire)
         // Note: Si on veut qu'il ait TOUT par défaut s'il n'a rien de configuré, on peut ajuster.
         // Mais ici on suit la logique granulaire demandée.
+        // Ses droits sont des ESPACES de la console (voir DroitsSuperAdmin) : le
+        // menu interroge des noms de route, on les confronte au catalogue.
+        // Hors console (une entreprise ouverte par le switch), il agit comme
+        // le super admin qu'il est, s'il a reçu l'espace « Switch ».
         if ($this->isSecondarySuperAdmin()) {
-            return isset($habilitations[$permission]) && ($habilitations[$permission] === "1" || $habilitations[$permission] === true || $habilitations[$permission] === 1);
+            if (\App\Support\DroitsSuperAdmin::estUneRouteSuperAdmin($permission)) {
+                return \App\Support\DroitsSuperAdmin::autorise($this, $permission);
+            }
+
+            return in_array('gouvernance.switch', \App\Support\DroitsSuperAdmin::espacesDe($this), true);
         }
 
         // 5. Admin Principal : On vérifie s'il a le droit par défaut (s'il n'a pas d'habilitations personnalisées).
