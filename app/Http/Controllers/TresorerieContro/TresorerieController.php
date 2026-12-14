@@ -278,67 +278,6 @@ public function generateCashFlowPlan(Request $request)
     }
 
 
-public function exportCashFlowCsv(Request $request)
-{
-    $currentCompanyId = $this->getCurrentCompanyId();
-
-    if (is_null($currentCompanyId)) {
-        return back()->with('error', 'Veuillez sélectionner une compagnie active avant d\'exporter.');
-    }
-
-
-    list($cashFlowData, $totals) = $this->getCashFlowCalculation($currentCompanyId, $request);
-
-
-    $headers = [
-        'Compte Trésorerie', 'Solde Initial', 'Encaissements (Débit)', 'Décaissements (Crédit)', 'Solde Final'
-    ];
-
-    $rows = [];
-    foreach ($cashFlowData as $data) {
-        $rows[] = [
-            $data['compte'],
-            $data['solde_initial'], // Attention: ces données sont formatées avec ' F' et les espaces
-            $data['encaissements'],
-            $data['decaissements'],
-            $data['solde_final'],
-        ];
-    }
-
-    // Ajout de la ligne Total
-    $rows[] = [
-        'TOTAL',
-        $totals['total_solde_initial'],
-        $totals['total_encaissements'],
-        $totals['total_decaissements'],
-        $totals['total_solde_final'],
-    ];
-
-    // 3. Création du fichier CSV
-    $filename = 'Plan_Tresorerie_' . now()->format('Ymd_His') . '.csv';
-
-    $handle = fopen('php://temp', 'r+');
-    fputcsv($handle, $headers, ';'); // Utilisation du point-virgule (convention française)
-
-    foreach ($rows as $row) {
-        // Enlèvement du ' F' pour garder un fichier propre
-        $row = array_map(function($value) {
-            return str_replace([' F', ' '], '', $value); // Nettoyer les données formatées
-        }, $row);
-        fputcsv($handle, $row, ';');
-    }
-
-    rewind($handle);
-    $csv_content = stream_get_contents($handle);
-    fclose($handle);
-
-    // 4. Retourner la réponse téléchargeable
-    return response($csv_content, 200, [
-        'Content-Type' => 'text/csv',
-        'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-    ]);
-}
-
 private function getCashFlowCalculation($companyId, Request $request)
 {
 

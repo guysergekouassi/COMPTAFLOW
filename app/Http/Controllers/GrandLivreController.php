@@ -50,8 +50,8 @@ class GrandLivreController extends Controller
 
         $grandLivre = $exerciceEnCours
             ? GrandLivre::where('company_id', $companyId)
-                ->where('date_debut', '>=', $exerciceEnCours->date_debut)
-                ->where('date_fin', '<=', $exerciceEnCours->date_fin)
+                ->whereDate('date_debut', '>=', \Carbon\Carbon::parse($exerciceEnCours->date_debut)->toDateString())
+                ->whereDate('date_fin', '<=', \Carbon\Carbon::parse($exerciceEnCours->date_fin)->toDateString())
                 ->orderByDesc('created_at')
                 ->get()
             : GrandLivre::where('company_id', $companyId)

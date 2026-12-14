@@ -748,7 +748,7 @@ Route::put('/postetresorerie/{id}', [PosteTresorController::class, 'update'])->n
 // La route pour générer le plan doit être maintenue car elle gère l'affichage initial du tableau HTML
 
 // Garder la route d'export existante
-Route::get('/tresorerie/plan/export-csv', [TresorerieController::class, 'exportCashFlowCsv'])->name('export_cash_flow_csv');
+Route::get('/tresorerie/plan/export-csv', [PosteTresorController::class, 'exportCashFlowCsv'])->name('export_cash_flow_csv');
 
 
 
@@ -772,6 +772,9 @@ Route::get('/poste',[PosteTresorController::class, 'index'])->name('postetresore
 
 // Affiche le formulaire de création d'un NOUVEAU POSTE de trésorerie
 Route::get('/poste/create', [PosteTresorController::class, 'create'])->name('postetresorerie.create');
+
+// Lignes de trésorerie sans poste (ligne « Non affecté » du plan mensuel), avant /poste/{compte}
+Route::get('/poste/non-affectes', [PosteTresorController::class, 'nonAffectes'])->name('postetresorerie.non_affectes');
 
 // Affiche le détail des mouvements pour un compte spécifique (Journal)
 Route::get('/poste/{compte}', [PosteTresorController::class, 'show'])->name('postetresorerie.show');
