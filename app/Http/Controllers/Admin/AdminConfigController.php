@@ -40,6 +40,22 @@ class AdminConfigController extends Controller
     }
 
     /**
+     * Le fichier d'un import déjà validé ou annulé n'est plus conservé
+     * (raw_data vidé) : ses écrans de correspondance et d'aperçu n'ont plus
+     * rien à montrer. On revient au centre d'import avec un message, au lieu
+     * d'une erreur serveur.
+     */
+    private function importSansFichier(ImportStaging $import): ?\Illuminate\Http\RedirectResponse
+    {
+        if (is_array($import->raw_data) && $import->raw_data !== []) {
+            return null;
+        }
+
+        return redirect()->route('admin.import.hub')->with('error',
+            "Le fichier de cet import n'est plus disponible (import validé, annulé ou expiré). Relancez un nouvel import si nécessaire.");
+    }
+
+    /**
      * Mise à jour des paramètres globaux de l'entreprise
      */
     public function updateSettings(Request $request)
@@ -1474,6 +1490,9 @@ class AdminConfigController extends Controller
     {
         Log::info("IMPORT MAPPING START", ['import_id' => $id]);
         $import = $this->importDeLEntreprise($id);
+        if ($retour = $this->importSansFichier($import)) {
+            return $retour;
+        }
         // Définition exhaustive des champs et de leurs synonymes pour le mappage intelligent
         $fieldsDictionary = [
             'initial' => [
@@ -2022,6 +2041,14 @@ class AdminConfigController extends Controller
         ini_set('memory_limit', '2G');
 
         $import = $this->importDeLEntreprise($id);
+        if (!is_array($import->raw_data) || $import->raw_data === [] || !is_array($import->mapping)) {
+            if ($returnData) {
+                return ['rowsWithStatus' => []];
+            }
+
+            return $this->importSansFichier($import)
+                ?? redirect()->route('admin.import.mapping', $import->id)->with('error', 'Indiquez d\'abord la correspondance des colonnes.');
+        }
         $user = Auth::user();
         $targetCompanyId = $import->company_id ?: session('current_company_id', $user->company_id);
 

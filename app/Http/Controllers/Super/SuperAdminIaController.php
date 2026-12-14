@@ -22,9 +22,29 @@ class SuperAdminIaController extends Controller
     /** Fournisseurs proposés dans la saisie (la liste reste libre). */
     public const FOURNISSEURS = ['OpenAI', 'Anthropic Claude', 'Google Gemini', 'OpenRouter', 'Mistral AI', 'DeepSeek'];
 
+    public function __construct()
+    {
+        // Base pas encore mise à jour : aucune écriture, un message clair.
+        $this->middleware(function ($request, $next) {
+            if (!ConfigurationIa::tablesPretes()) {
+                $message = "La configuration de l'IA attend une mise à jour de la base de données (php artisan migrate).";
+
+                return $request->expectsJson()
+                    ? response()->json(['success' => false, 'message' => $message], 503)
+                    : redirect()->route('superadmin.ia.index')->with('error', $message);
+            }
+
+            return $next($request);
+        });
+    }
+
     /** Données de l'onglet « Intelligence artificielle » de la page Configuration. */
     public function donnees(): array
     {
+        if (!ConfigurationIa::tablesPretes()) {
+            return ['iaBaseAMettreAJour' => true];
+        }
+
         $credentials = AiProviderCredential::withCount(['entreprises as entreprises_actives_count' => fn ($q) => $q->where('actif', true)])
             ->orderByDesc('is_active')->orderBy('provider')->orderBy('model')->get();
         $companies = Company::orderBy('company_name')->get(['id', 'company_name', 'pack', 'is_active']);

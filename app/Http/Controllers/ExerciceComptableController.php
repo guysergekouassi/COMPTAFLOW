@@ -746,39 +746,19 @@ public function index()
         return redirect()->back()->with('success', 'L\'exercice comptable a été supprimé avec succès.');
     }
 
+    /**
+     * Les anciennes pages « détail » et « modification » d'un exercice n'ont
+     * plus de vue : tout se fait dans la liste des exercices (fenêtres). Les
+     * anciennes adresses y ramènent au lieu d'une erreur serveur.
+     */
     public function show($id)
     {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-
-        $exercice = ExerciceComptable::where('id', $id)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
-
-        // Récupérer les journaux saisis pour cet exercice
-        $journauxSaisis = JournalSaisi::where('exercices_comptables_id', $id)
-            ->where('company_id', $companyId)
-            ->with(['codeJournal'])
-            ->get();
-
-        return view('exercice_comptable_show', compact('exercice', 'journauxSaisis'));
+        return redirect()->route('exercice_comptable');
     }
 
     public function edit($id)
     {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-
-        $exercice = ExerciceComptable::where('id', $id)
-            ->where('company_id', $companyId)
-            ->firstOrFail();
-
-        // Empêcher l'édition si l'exercice est clôturé
-        if ($exercice->cloturer) {
-            return back()->with('error', 'Impossible de modifier un exercice clôturé.');
-        }
-
-        return view('exercice_comptable_edit', compact('exercice'));
+        return redirect()->route('exercice_comptable');
     }
 
     public function update(Request $request, $id)

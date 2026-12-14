@@ -20,6 +20,25 @@ class SectionAnalytique extends Model
         'company_id'
     ];
 
+    /**
+     * La colonne `abrege` (migration du 07/12/2026) existe-t-elle ? Tant que la
+     * base n'est pas mise à jour, l'abrégé est simplement ignoré à l'écriture
+     * et vide à la lecture, au lieu de provoquer une erreur serveur.
+     */
+    public static function abregeDisponible(): bool
+    {
+        return \App\Support\SchemaDisponible::colonne('sections_analytiques', 'abrege');
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $section) {
+            if (!self::abregeDisponible()) {
+                unset($section->attributes['abrege']);
+            }
+        });
+    }
+
     public function axe()
     {
         return $this->belongsTo(AxeAnalytique::class, 'axe_id');

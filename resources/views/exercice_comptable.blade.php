@@ -605,8 +605,6 @@
             const exercice_comptableCloturerUrl = "{{ route('exercice_comptable.cloturer', ['exercice_comptable' => '__ID__']) }}";
             const exercice_comptableResultatUrl = "{{ route('exercice_comptable.resultat', ['exercice_comptable' => '__ID__']) }}";
             const exercice_comptableReouvrirUrl = "{{ route('exercice_comptable.reouvrir', ['exercice_comptable' => '__ID__']) }}";
-            const exercice_comptableShowUrl = "{{ route('exercice_comptable.show', ['exercice_comptable' => '__ID__']) }}";
-            const exercice_comptableEditUrl = "{{ route('exercice_comptable.edit', ['exercice_comptable' => '__ID__']) }}";
             const exercice_comptableActivateUrl = "{{ route('exercice_comptable.activate', ['exercice_comptable' => '__ID__']) }}";
 
         </script>
@@ -1222,27 +1220,6 @@
                         });
                     });
 
-                    // Gestionnaire pour le bouton "Voir" (bouton généré par DataTable)
-                    document.querySelectorAll('.view-btn').forEach(button => {
-                        button.addEventListener('click', function() {
-                            const id = this.getAttribute('data-id');
-                            if (id) {
-                                // Rediriger vers la page de détails
-                                window.location.href = exercice_comptableShowUrl.replace('__ID__', id);
-                            }
-                        });
-                    });
-
-                    // Gestionnaire pour le bouton "Modifier" (bouton généré par DataTable)
-                    document.querySelectorAll('.edit-btn').forEach(button => {
-                        button.addEventListener('click', function() {
-                            const id = this.getAttribute('data-id');
-                            if (id) {
-                                // Rediriger vers la page d'édition
-                                window.location.href = exercice_comptableEditUrl.replace('__ID__', id);
-                            }
-                        });
-                    });
                 }
 
                 // Gestion de la fermeture du modal

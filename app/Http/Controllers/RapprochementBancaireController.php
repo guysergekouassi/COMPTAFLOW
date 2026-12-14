@@ -26,6 +26,17 @@ class RapprochementBancaireController extends Controller
         private ReleveBancaireLecteur $lecteur,
     ) {}
 
+    /**
+     * Les tables du rapprochement simplifié (migration 2026_12_09_100001) sont-elles
+     * en place ? Sans elles, la page s'affiche sans colonnes mémorisées et le
+     * lancement est refusé proprement.
+     */
+    public static function schemaAJour(): bool
+    {
+        return \App\Support\SchemaDisponible::table('rapprochement_mappings')
+            && \App\Support\SchemaDisponible::colonne('rapprochements_bancaires', 'tolerance_jours');
+    }
+
     private function companyId(): int
     {
         return (int) session('current_company_id', Auth::user()->company_id);
@@ -44,7 +55,9 @@ class RapprochementBancaireController extends Controller
         $companyId = $this->companyId();
         $journaux  = $this->service->journauxBanque($companyId);
         $exercice  = $this->service->exerciceCourant($companyId);
-        $memorises = RapprochementMapping::withoutGlobalScopes()->where('company_id', $companyId)->pluck('code_journal_id')->all();
+        $memorises = self::schemaAJour()
+            ? RapprochementMapping::withoutGlobalScopes()->where('company_id', $companyId)->pluck('code_journal_id')->all()
+            : [];
 
         $historique = RapprochementBancaire::withoutGlobalScopes()
             ->where('company_id', $companyId)
@@ -92,8 +105,10 @@ class RapprochementBancaireController extends Controller
             return response()->json(['message' => 'Le fichier ne contient aucune ligne exploitable.'], 422);
         }
 
-        $memorise = RapprochementMapping::withoutGlobalScopes()->where('company_id', $companyId)
-            ->where('code_journal_id', $banque['journal']->id)->value('mapping');
+        $memorise = self::schemaAJour()
+            ? RapprochementMapping::withoutGlobalScopes()->where('company_id', $companyId)
+                ->where('code_journal_id', $banque['journal']->id)->value('mapping')
+            : null;
         $memorise = is_string($memorise) ? json_decode($memorise, true) : $memorise;
         $mapping  = $memorise ? $this->lecteur->appliquerMemorise($memorise, $lignes) : null;
         $reconnu  = $mapping !== null;
@@ -173,6 +188,13 @@ class RapprochementBancaireController extends Controller
 
     public function lancer(Request $request)
     {
+        // Base pas encore mise à jour (migration du 09/12/2026 non lancée) :
+        // le rapprochement ne peut pas être enregistré. Message clair plutôt
+        // qu'une erreur serveur.
+        if (!self::schemaAJour()) {
+            return back()->with('error', "Le rapprochement bancaire attend une mise à jour de la base de données. Contactez l'assistance DC-KNOWING.");
+        }
+
         $data = $request->validate([
             'jeton'        => 'required|string',
             'date_debut'   => 'required|date',

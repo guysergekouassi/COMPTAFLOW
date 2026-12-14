@@ -279,10 +279,15 @@ TXT,
         return (int) ceil(mb_strlen($texte) / 4);
     }
 
-    private static function tablesPretes(): bool
+    /**
+     * Les tables de la configuration IA par entreprise (migration du 09/12/2026)
+     * sont-elles en place ? Sans elles, l'IA reste inactive et la page super
+     * admin l'explique au lieu d'échouer.
+     */
+    public static function tablesPretes(): bool
     {
-        static $pret = null;
-
-        return $pret ??= Schema::hasTable('ia_entreprises') && Schema::hasColumn('ia_logs', 'usage');
+        return \App\Support\SchemaDisponible::table('ia_entreprises')
+            && \App\Support\SchemaDisponible::colonne('ia_logs', 'usage')
+            && \App\Support\SchemaDisponible::colonne('ai_provider_credentials', 'nom_cle');
     }
 }

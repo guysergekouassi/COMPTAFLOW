@@ -22,7 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Le paquet Cashier (Stripe) est installé mais pas utilisé : ses routes
+        // (/stripe/payment/{id}, /stripe/webhook) échouaient faute de clé.
+        if (class_exists(\Laravel\Cashier\Cashier::class)) {
+            \Laravel\Cashier\Cashier::ignoreRoutes();
+        }
     }
 
 

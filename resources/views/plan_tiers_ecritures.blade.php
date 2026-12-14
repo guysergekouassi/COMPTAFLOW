@@ -277,9 +277,9 @@
                                                 @endphp
 
                                                 <tr class="clickable-row {{ $rowClass }}"
-                                                    data-id="{{ $ecriture->planTiers->id }}"
-                                                    data-intitule="{{ $ecriture->planTiers->intitule }}"
-                                                    data-numero_de_tiers="{{ $ecriture->planTiers->numero_de_tiers }}"
+                                                    data-id="{{ $ecriture->planTiers?->id }}"
+                                                    data-intitule="{{ $ecriture->planTiers?->intitule }}"
+                                                    data-numero_de_tiers="{{ $ecriture->planTiers?->numero_de_tiers }}"
                                                     data-n_saisie="{{ $ecriture->n_saisie }}">
                                                     <td>{{ $ecriture->date }}</td>
                                                     <td>{{ $ecriture->n_saisie }}</td>
@@ -287,10 +287,10 @@
                                                     <td>{{ $ecriture->description_operation }}</td>
 
                                                     <td>
-                                                        {{ $ecriture->planComptable ? $ecriture->planComptable->numero_de_compte . ' - ' . $ecriture->planComptable->intitule : '-' }}
+                                                        {{ $ecriture->planComptable ? $ecriture->planComptable?->numero_de_compte . ' - ' . $ecriture->planComptable?->intitule : '-' }}
                                                     </td>
                                                     <td>
-                                                        {{ $ecriture->planTiers ? $ecriture->planTiers->numero_de_tiers . ' - ' . $ecriture->planTiers->intitule : '-' }}
+                                                        {{ $ecriture->planTiers ? $ecriture->planTiers?->numero_de_tiers . ' - ' . $ecriture->planTiers?->intitule : '-' }}
                                                     </td>
                                                     <td>
                                                         {{ fmod($ecriture->debit, 1) == 0 ? number_format($ecriture->debit, 0, ',', ' ') : number_format($ecriture->debit, 2, ',', ' ') }}
@@ -334,11 +334,11 @@
                                                             data-reference_piece="{{ $ecriture->reference_piece }}"
                                                             data-description_operation="{{ $ecriture->description_operation }}"
                                                             data-compte_general_id="{{ $ecriture->plan_comptable_id }}"
-                                                            data-compte_general_intitule="{{ $ecriture->planComptable->numero_de_compte . ' - ' . $ecriture->planComptable->intitule }}"
+                                                            data-compte_general_intitule="{{ $ecriture->planComptable?->numero_de_compte . ' - ' . $ecriture->planComptable?->intitule }}"
                                                             data-compte_tiers_id="{{ $ecriture->plan_tiers_id }}"
-                                                            data-compte_tiers_intitule="{{ $ecriture->planTiers->numero_de_tiers . ' - ' . $ecriture->planTiers->intitule }}"
+                                                            data-compte_tiers_intitule="{{ $ecriture->planTiers ? $ecriture->planTiers?->numero_de_tiers . ' - ' . $ecriture->planTiers?->intitule : '' }}"
                                                             data-code_journal_id="{{ $ecriture->code_journal_id }}"
-                                                            data-code_journal_code="{{ $ecriture->codeJournal->code_journal }}"
+                                                            data-code_journal_code="{{ $ecriture->codeJournal?->code_journal }}"
                                                             data-debit="{{ $ecriture->debit }}"
                                                             data-credit="{{ $ecriture->credit }}"
                                                             data-plan_analytique="{{ $ecriture->plan_analytique }}"

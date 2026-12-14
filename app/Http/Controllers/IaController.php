@@ -210,39 +210,6 @@ class IaController extends Controller
     }
 
     /**
-     * Test de connectivité Vertex AI
-     */
-    public function testVertexAiConnection()
-    {
-        $test = \App\Services\VertexAiService::testConnection();
-        $config = \App\Services\VertexAiService::getConfig();
-        $credsPath = env('GOOGLE_APPLICATION_CREDENTIALS');
-        $fallbackExists = file_exists(base_path('credentials.json'));
-        
-        $env = [
-            'php_version' => PHP_VERSION,
-            'extensions' => [
-                'gd' => extension_loaded('gd'),
-                'curl' => extension_loaded('curl'),
-                'fileinfo' => extension_loaded('fileinfo'),
-            ],
-            'google_creds_env' => $credsPath,
-            'google_creds_env_exists' => $credsPath ? file_exists(base_path($credsPath)) : false,
-            'google_creds_fallback_exists' => $fallbackExists,
-        ];
-
-
-
-        return response()->json([
-            'status' => $test['status'],
-            'vertex_test' => $test,
-            'config' => $config,
-            'env' => $env
-        ]);
-    }
-
-
-    /**
      * Enregistre les corrections apportées par l'utilisateur (apprentissage).
      */
     public function enregistrerCorrection(Request $request)

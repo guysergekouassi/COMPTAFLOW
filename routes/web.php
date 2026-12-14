@@ -27,7 +27,6 @@ use App\Http\Controllers\PlanTiersEcritureGroupesController;
 use App\Http\Controllers\ExerciceComptableController;
 use App\Http\Controllers\GrandLivreController;
 use App\Http\Controllers\GrandLivreTiersController;
-use App\Http\Controllers\GestionTresorerieController;
 use App\Http\Controllers\FluxTresorerieController;
 use App\Http\Controllers\RapprochementBancaireController;
 use Maatwebsite\Excel\Facades\Excel;
@@ -189,7 +188,6 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::post('/ia-correction', [IaController::class, 'enregistrerCorrection'])->name('ia.correction')->middleware('ia.active');
     // Lignes proposées par l'IA puis modifiées par le comptable avant validation.
     Route::post('/ia/usages/{usage}/corrections', [IaController::class, 'enregistrerLignesCorrigees'])->name('ia.usage.corrections')->whereNumber('usage');
-    Route::get('/test-vertex', [IaController::class, 'testVertexAiConnection'])->name('ia.test');
     
     // *** NOUVELLE INTERFACE AGENTS IA PREMIUM ***
     Route::get('/admin/ia/chat', [App\Http\Controllers\AssistantIaController::class, 'index'])->name('admin.ia.chat')->middleware('ia.active');
@@ -433,11 +431,6 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
         ->name('api.ecriture.storeMultiple')
         ;
 
-// Route de test pour vérifier que le contrôleur fonctionne
-Route::get('/test-saisie-number', function() {
-    $controller = new \App\Http\Controllers\EcritureComptableController();
-    return $controller->getNextSaisieNumber(request());
-});
     Route::get('/ecriture/{ecriture}/edit', [EcritureComptableController::class, 'edit'])->name('ecriture.edit');
     Route::get('/api/ecriture/load-by-saisie/{n_saisie}', [EcritureComptableController::class, 'loadBySaisie'])->name('api.ecriture.load-by-saisie');
     Route::put('/ecriture/{ecriture}', [EcritureComptableController::class, 'update'])->name('ecriture.update');
@@ -528,11 +521,9 @@ Route::get('/test-saisie-number', function() {
         Route::delete('/{id}',                  [RapprochementBancaireController::class, 'destroy'])  ->whereNumber('id')->name('destroy');
     });
 
-    // *****************ROUTE GESTION DE LA TRESORERIE
-    Route::get('/gestion_tresorerie', [GestionTresorerieController::class, 'index'])->name('gestion_tresorerie');
-    Route::post('/gestion_tresorerie', [GestionTresorerieController::class, 'store'])->name('gestion_tresorerie.store');
-    Route::put('/gestion_tresorerie', [GestionTresorerieController::class, 'update'])->name('gestion_tresorerie.update');
-    Route::delete('/gestion_tresorerie', [GestionTresorerieController::class, 'destroy'])->name('gestion_tresorerie.destroy');
+    // Ancienne « gestion de la trésorerie » (types de flux, table jamais créée) :
+    // retirée, l'adresse mène aux postes de trésorerie.
+    Route::get('/gestion_tresorerie', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('gestion_tresorerie');
 
     // *****************ROUTE COMPTE-COMPTA
     Route::get('/compta-accounts', [ComptaAccountController::class, 'index'])->name('compta_accounts.index');
@@ -724,11 +715,12 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
         // Routes Tresorerie (ressource complète)
 // 1. Routes Statiques Spécifiques (ex: /tresorerie/plan, /tresorerie/create, /tresorerie/store, /journal-tresorerie/defaut)
 
-Route::get('/plan/poste', [PosteTresorController::class, 'generateCashFlowPlan'])->name('generate_cash_flow_plan');
+// Anciennes pages de trésorerie sans vue ni méthode : elles mènent aux postes de trésorerie.
+Route::get('/plan/poste', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('generate_cash_flow_plan');
 Route::get('/previsualisation/poste', [PosteTresorController::class, 'previewCashFlowPdf'])->name('preview_cash_flow_pdf');
 Route::get('/pdf/poste', [PosteTresorController::class, 'generatePdf'])
     ->name('generate_cash_flow_pdf');
-Route::get('/tresorerie/create', [TresorerieController::class, 'create'])->name('createtresorerie');
+Route::get('/tresorerie/create', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('createtresorerie');
 Route::post('/tresorerie/store', [TresorerieController::class, 'store'])->name('storetresorerie');
 Route::post('/journal-tresorerie/defaut', [TresorerieController::class, 'loadDefaultTresorerie'])->name('journal_tresorerie.defaut');
 Route::put('/postetresorerie/{id}', [PosteTresorController::class, 'update'])->name('postetresorerie.update.id');
@@ -748,13 +740,11 @@ Route::get('/tresorerie/plan/export-csv', [PosteTresorController::class, 'export
 // 2. Route Index (Racine)
 
 // Rediriger l'ancienne page trésorerie vers la page journaux unifiée
-Route::get('/tresorerie', function() {
-    return redirect()->route('accounting_journals.index');
-})->name('indextresorerie');
+Route::get('/tresorerie', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('indextresorerie');
 
 // 3. Routes Paramétrées (celles qui ont /{id}) - DOIVENT être à la fin
-Route::get('/tresorerie/{id}', [TresorerieController::class, 'show'])->name('showtresorerie');
-Route::get('/tresorerie/{id}/edit', [TresorerieController::class, 'edit'])->name('editresorerie');
+Route::get('/tresorerie/{id}', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('showtresorerie');
+Route::get('/tresorerie/{id}/edit', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('editresorerie');
 Route::put('/tresorerie/{id}', [TresorerieController::class, 'update'])->name('update_tresorerie');
 Route::delete('/tresorerie/{id}', [TresorerieController::class, 'destroy'])->name('destroy_tresorerie');
 

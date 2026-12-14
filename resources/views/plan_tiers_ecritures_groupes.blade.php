@@ -151,7 +151,7 @@
                             <!-- Section table -->
                             <div class="card">
                                 <div class="card-header d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0">Listing des ecritures du N°{{ $data['n_saisie'] }}</h5>
+                                    <h5 class="mb-0">Listing des ecritures du N°{{ $data['n_saisie'] ?? '' }}</h5>
                                     <div>
                                         {{-- <button class="btn btn-outline-primary me-2 btn-sm" data-bs-toggle="collapse"
                                             data-bs-target="#filterPanel">
@@ -287,9 +287,9 @@
 
 
                                                 {{-- <tr class="clickable-row {{ $rowClass }}"
-                                                    data-id="{{ $ecriture->planComptable->id }}" 
-                                                    data-intitule="{{ $ecriture->planComptable->intitule }}" 
-                                                    data-numero_de_compte="{{ $ecriture->planComptable->numero_de_compte }}" 
+                                                    data-id="{{ $ecriture->planComptable?->id }}" 
+                                                    data-intitule="{{ $ecriture->planComptable?->intitule }}" 
+                                                    data-numero_de_compte="{{ $ecriture->planComptable?->numero_de_compte }}" 
                                                     data-n_saisie="{{ $ecriture->n_saisie }}" 
                                                     > --}}
 
@@ -314,10 +314,10 @@
                                                     </td>
 
                                                     <td>
-                                                        {{ $ecriture->planComptable ? $ecriture->planComptable->numero_de_compte . ' - ' . $ecriture->planComptable->intitule : '-' }}
+                                                        {{ $ecriture->planComptable ? $ecriture->planComptable?->numero_de_compte . ' - ' . $ecriture->planComptable?->intitule : '-' }}
                                                     </td>
                                                     <td>
-                                                        {{ $ecriture->planTiers ? $ecriture->planTiers->numero_de_tiers . ' - ' . $ecriture->planTiers->intitule : '-' }}
+                                                        {{ $ecriture->planTiers ? $ecriture->planTiers?->numero_de_tiers . ' - ' . $ecriture->planTiers?->intitule : '-' }}
                                                     </td>
                                                     <td>
                                                         {{ fmod($ecriture->debit, 1) == 0 ? number_format($ecriture->debit, 0, ',', ' ') : number_format($ecriture->debit, 2, ',', ' ') }}
@@ -361,11 +361,11 @@
                                                             data-reference_piece="{{ $ecriture->reference_piece }}"
                                                             data-description_operation="{{ $ecriture->description_operation }}"
                                                             data-compte_general_id="{{ $ecriture->plan_comptable_id }}"
-                                                            data-compte_general_intitule="{{ $ecriture->planComptable->numero_de_compte . ' - ' . $ecriture->planComptable->intitule }}"
+                                                            data-compte_general_intitule="{{ $ecriture->planComptable?->numero_de_compte . ' - ' . $ecriture->planComptable?->intitule }}"
                                                             data-compte_tiers_id="{{ $ecriture->plan_tiers_id }}"
-                                                            data-compte_tiers_intitule="{{ $ecriture->planTiers->numero_de_tiers . ' - ' . $ecriture->planTiers->intitule }}"
+                                                            data-compte_tiers_intitule="{{ $ecriture->planTiers?->numero_de_tiers . ' - ' . $ecriture->planTiers?->intitule }}"
                                                             data-code_journal_id="{{ $ecriture->code_journal_id }}"
-                                                            data-code_journal_code="{{ $ecriture->codeJournal->code_journal }}"
+                                                            data-code_journal_code="{{ $ecriture->codeJournal?->code_journal }}"
                                                             data-debit="{{ $ecriture->debit }}"
                                                             data-credit="{{ $ecriture->credit }}"
                                                             data-plan_analytique="{{ $ecriture->plan_analytique }}"
@@ -633,7 +633,7 @@
                                                                         data-width="auto" data-live-search="true">
                                                                         @foreach ($JournauxSaisi as $journalS)
                                                                             <option value="{{ $journalS->id }}"
-                                                                                {{ $ecriture->JournauxSaisis->id == $journalS->id ? 'selected' : '' }}>
+                                                                                {{ $ecriture->JournauxSaisis?->id == $journalS->id ? 'selected' : '' }}>
                                                                                 {{ $journalS->mois }}/
                                                                                 {{ $journalS->annee }}-
                                                                                 {{ $journalS->codeJournal->code_journal }}
