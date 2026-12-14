@@ -16,7 +16,6 @@ return [
         ],
         'Pilotage (Super Admin)' => [
             'superadmin.dashboard' => 'Tableau de bord SuperAdmin',
-            'superadmin.abonnements.index' => 'Abonnements (échéances, réabonnements, blocages)',
         ],
         'Gouvernance (Super Admin)' => [
             'superadmin.entities' => 'Gestion des Entités',
