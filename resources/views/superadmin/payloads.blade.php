@@ -57,13 +57,13 @@
 
     <div class="pyl-flow">
         @foreach($contrats as $cle => $c)
-            <button type="button" class="pyl-step {{ $cle === 'ecritures' ? 'on' : '' }}" data-contrat="{{ $cle }}">
+            <div role="button" tabindex="0" class="pyl-step {{ $cle === 'ecritures' ? 'on' : '' }}" data-contrat="{{ $cle }}">
                 @if($cle === 'ecritures')<span class="main">Payload principal</span>@endif
                 <span class="ic"><i class="fa-solid {{ $c['icone'] }}"></i></span>
                 <span class="num">Étape {{ $loop->iteration }}</span>
                 <h3>{{ $c['titre'] }}</h3>
                 <p>{{ $c['resume'] }}</p>
-            </button>
+            </div>
         @endforeach
     </div>
 
