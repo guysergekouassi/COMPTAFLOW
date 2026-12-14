@@ -202,8 +202,10 @@ class DashboardController extends Controller
             ->where('company_id', $companyId)
             ->when($year, fn($q) => $q->whereYear('date', $year))
             ->whereHas('planComptable', fn($q) => $q->withoutGlobalScopes()->where('numero_de_compte', 'like', '7%'))
-            ->selectRaw('MONTH(date) as month, SUM(credit) as total')
-            ->groupBy('month')->pluck('total', 'month');
+            // SUBSTR (AAAA-MM-JJ) et non MONTH() : MySQL et SQLite.
+            ->selectRaw('SUBSTR(date, 6, 2) as month, SUM(credit) as total')
+            ->groupByRaw('SUBSTR(date, 6, 2)')->pluck('total', 'month')
+            ->mapWithKeys(fn ($total, $mois) => [(int) $mois => $total]);
 
         $chart = [];
         for ($i = 1; $i <= 12; $i++) {

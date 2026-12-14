@@ -172,7 +172,7 @@ Route::middleware(['auth'])->group(function () {
         return redirect()->route($user->gereLaComptabiliteCourante()
             ? 'admin.dashboard'
             : 'comptable.comptdashboard');
-    })->name('app.dashboard');
+    })->middleware('auth')->name('app.dashboard');
 
 // **********************************************
 // ROUTES PROTÉGÉES (MIDDLEWARE 'auth')

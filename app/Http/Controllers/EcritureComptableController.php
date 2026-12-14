@@ -287,9 +287,18 @@ class EcritureComptableController extends Controller
     {
         try {
             $user = Auth::user();
+            // La comptabilité ouverte (cabinet basculé sur un dossier), pas
+            // seulement celle du compte.
             $ecriture = EcritureComptable::with(['planComptable', 'planTiers', 'compteTresorerie', 'posteTresorerie', 'codeJournal'])
-                ->where('company_id', $user->company_id)
-                ->findOrFail($id);
+                ->where('company_id', session('current_company_id', $user->company_id))
+                ->find($id);
+
+            if (!$ecriture) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Écriture introuvable dans cette comptabilité.',
+                ], 404);
+            }
 
             return response()->json([
                 'success' => true,
