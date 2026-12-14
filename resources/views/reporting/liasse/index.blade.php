@@ -86,6 +86,9 @@
     .lq-depot.plein .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
     /* Volet des saisies : onglets, contenu défilant, boutons toujours visibles. */
     .lq-volet { --bs-offcanvas-width: 660px; }
+    .lq-volet.large { --bs-offcanvas-width: min(940px, var(--vw100, 100vw)); }
+    .lq-fiche-volet { display: flex; flex-direction: column; gap: 12px; }
+    .lq-fiche-volet .lf-feuille { zoom: var(--zf, 1); box-shadow: 0 4px 16px -8px rgba(15,23,42,.4); border: 1px solid #e2e8f0; }
     .lq-volet-form { display: flex; flex-direction: column; height: 100%; }
     .lq-volet .offcanvas-header { border-bottom: 1px solid #eef2f7; align-items: flex-start; }
     .lq-volet .offcanvas-title { font-weight: 800; font-size: 16px; }
@@ -518,6 +521,9 @@
         try {
             sessionStorage.setItem('lq_defile_{{ $regime }}', zone.scrollTop);
             if (vue.etat()) sessionStorage.setItem('lq_vue_{{ $regime }}', JSON.stringify(vue.etat()));
+            var voletOuvert = document.getElementById('lqSaisies');
+            var ongletActif = voletOuvert && voletOuvert.classList.contains('show') && voletOuvert.querySelector('.lq-onglets .active');
+            if (ongletActif) sessionStorage.setItem('lq_volet_{{ $regime }}', ongletActif.dataset.bsTarget.replace('#lqO-', ''));
         } catch (e) {}
         location.reload();
     }
@@ -829,9 +835,28 @@
 
     // Ouverture du volet des saisies sur l'onglet voulu (#saisies-com…) ou après un enregistrement.
     var volet = document.getElementById('lqSaisies');
+    // Onglets « Fiche R4 » et « Notes DGI » : volet élargi, fiche ajustée à sa largeur.
+    function ajusterFiches() {
+        volet.querySelectorAll('[data-fiche-volet].active').forEach(function (pane) {
+            var l = pane.querySelector('.lq-fiche-volet');
+            if (l && l.clientWidth) l.style.setProperty('--zf', ((l.clientWidth - 2) / (210 * 96 / 25.4)).toFixed(3));
+        });
+    }
     volet.querySelectorAll('[data-bs-toggle=tab]').forEach(function (b) {
-        b.addEventListener('shown.bs.tab', function () { document.getElementById('lqAncre').value = 'saisies-' + b.dataset.bsTarget.replace('#lqO-', ''); });
+        b.addEventListener('show.bs.tab', function () { volet.classList.toggle('large', !!document.querySelector(b.dataset.bsTarget + '[data-fiche-volet]')); });
+        b.addEventListener('shown.bs.tab', function () { document.getElementById('lqAncre').value = 'saisies-' + b.dataset.bsTarget.replace('#lqO-', ''); ajusterFiches(); });
     });
+    volet.addEventListener('shown.bs.offcanvas', ajusterFiches);
+    window.addEventListener('resize', ajusterFiches);
+    // Une case cochée relit la page : le volet rouvre sur le même onglet.
+    try {
+        var ongletMemo = sessionStorage.getItem('lq_volet_{{ $regime }}');
+        sessionStorage.removeItem('lq_volet_{{ $regime }}');
+        if (ongletMemo && !location.hash && window.bootstrap) {
+            var bm = volet.querySelector('[data-bs-target="#lqO-' + ongletMemo + '"]');
+            if (bm) { bootstrap.Tab.getOrCreateInstance(bm).show(); bootstrap.Offcanvas.getOrCreateInstance(volet).show(); }
+        }
+    } catch (e) {}
     if (location.hash.indexOf('#saisies') === 0 && window.bootstrap) {
         var o = location.hash.split('-')[1];
         if (o) { var bt = volet.querySelector('[data-bs-target="#lqO-' + o + '"]'); bt && bootstrap.Tab.getOrCreateInstance(bt).show(); }
