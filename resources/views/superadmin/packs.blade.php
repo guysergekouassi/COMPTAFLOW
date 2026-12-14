@@ -1,271 +1,357 @@
 <!DOCTYPE html>
 <html lang="fr" class="layout-menu-fixed layout-compact">
 @include('components.head')
-<style>
-    .pack-table thead th {
-        background: #f8fafc;
-        text-transform: uppercase;
-        font-size: 0.75rem;
-        letter-spacing: 0.05em;
-        font-weight: 700;
-        color: #64748b;
-        border-top: none;
-    }
-    .pack-row:hover { background-color: rgba(59, 130, 246, 0.02) !important; }
-    .pack-badge {
-        padding: 0.4rem 0.8rem;
-        border-radius: 8px;
-        font-size: 0.7rem;
-        font-weight: 800;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-    }
-    .pack-cabinet { background: #eff6ff; color: #2563eb; }
-    .pack-entreprise { background: #f0fdf4; color: #16a34a; }
-    .role-tag { font-size: 0.7rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 20px 24px; }
-</style>
+@include('superadmin.abonnements.partials.styles')
+@php
+    use App\Models\OffreAbonnement;
+    $fcfa = fn ($v) => number_format((float) $v, 0, ',', ' ');
+    $sections = [
+        'cabinet' => ['titre' => 'Offres Cabinet', 'icone' => 'fa-briefcase',
+            'texte' => 'Souscrites par un cabinet. Les dossiers créés dans le cabinet ne paient pas : le cabinet renouvelle pour tous.'],
+        'entreprise' => ['titre' => 'Offres Entreprise indépendante', 'icone' => 'fa-building',
+            'texte' => 'Souscrites par une entreprise sans cabinet, pour sa propre comptabilité.'],
+    ];
+@endphp
 <body>
-    <div class="layout-wrapper layout-content-navbar">
-        <div class="layout-container">
-            @include('components.sidebar')
-            <div class="layout-page">
-                @include('components.header', ['page_title' => 'Offres & <span class="text-primary">Abonnements</span>'])
-                <div class="content-wrapper">
-                    <div class="container-xxl flex-grow-1 container-p-y">
+<div class="layout-wrapper layout-content-navbar">
+    <div class="layout-container">
+        @include('components.sidebar')
+        <div class="layout-page">
+            @include('components.header', ['page_title' => 'Offres'])
+            <div class="content-wrapper">
+                <div class="container-xxl flex-grow-1 container-p-y ab-page">
 
-                        @if(session('success'))
-                            <div class="alert alert-success alert-dismissible fade show rounded-xl" role="alert">
-                                <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    @foreach(['success' => 'success', 'error' => 'danger', 'info' => 'info'] as $cle => $classe)
+                        @if(session($cle))
+                            <div class="alert alert-{{ $classe }} alert-dismissible fade show" role="alert" style="border-radius:12px;">
+                                {{ session($cle) }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                             </div>
                         @endif
-                        @if(session('error'))
-                            <div class="alert alert-danger alert-dismissible fade show rounded-xl" role="alert">
-                                <i class="fa-solid fa-circle-exclamation me-2"></i>{{ session('error') }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
+                    @endforeach
+                    @if($errors->any())
+                        <div class="alert alert-danger" style="border-radius:12px;">{{ $errors->first() }}</div>
+                    @endif
+
+                    <div class="ab-tete">
+                        <div class="ab-tete-texte">
+                            <p>Le prix <strong>mensuel</strong> se saisit ; le prix <strong>annuel</strong> en découle toujours (mensuel × 12).
+                                Un nouveau tarif s'applique au prochain réabonnement, jamais à une période déjà réglée.</p>
+                        </div>
+                        @if(Route::has('superadmin.abonnements.index'))
+                            <a href="{{ route('superadmin.abonnements.index') }}" class="ab-btn clair"><i class="fa-solid fa-calendar-check"></i> Abonnements et échéances</a>
                         @endif
-                        @if(session('info'))
-                            <div class="alert alert-info alert-dismissible fade show rounded-xl" role="alert">
-                                <i class="fa-solid fa-circle-info me-2"></i>{{ session('info') }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        @endif
-
-                        <!-- Action Bar & Titre -->
-                        <div class="row mb-4">
-                            <div class="col-12">
-                                <div class="bg-white p-4 rounded-[20px] shadow-sm d-flex align-items-center justify-content-between border border-slate-100 flex-wrap gap-3">
-                                    <div>
-                                        <h4 class="font-black mb-1 text-slate-800">Offres & Abonnements</h4>
-                                        <p class="text-slate-500 mb-0 text-sm">
-                                            Montées et descentes en gamme des comptes souscripteurs.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- KPIs Grid Horizontale (4 colonnes) -->
-                        <div class="kpi-grid mb-4" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;">
-                            <div class="glass-card p-4 border-l-4 border-l-success">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Pack Entreprise</p>
-                                        <h3 class="text-2xl font-black text-slate-800 mb-0">{{ number_format($stats['entreprise'], 0, ',', ' ') }}</h3>
-                                    </div>
-                                    <div class="p-3 bg-green-50 text-success rounded-2xl">
-                                        <i class="fa-solid fa-building text-lg"></i>
-                                    </div>
-                                </div>
-                                <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">Une seule comptabilité</p>
-                            </div>
-
-                            <div class="glass-card p-4 border-l-4 border-l-primary">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Pack Cabinet</p>
-                                        <h3 class="text-2xl font-black text-slate-800 mb-0">{{ number_format($stats['cabinet'], 0, ',', ' ') }}</h3>
-                                    </div>
-                                    <div class="p-3 bg-blue-50 text-primary rounded-2xl">
-                                        <i class="fa-solid fa-briefcase text-lg"></i>
-                                    </div>
-                                </div>
-                                <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">Multi-dossiers illimité</p>
-                            </div>
-
-                            <div class="glass-card p-4 border-l-4 border-l-purple">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Comptabilités</p>
-                                        <h3 class="text-2xl font-black text-slate-800 mb-0">{{ number_format($stats['comptas'], 0, ',', ' ') }}</h3>
-                                    </div>
-                                    <div class="p-3 bg-purple-50 text-purple-600 rounded-2xl">
-                                        <i class="fa-solid fa-calculator text-lg"></i>
-                                    </div>
-                                </div>
-                                <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">Toutes offres confondues</p>
-                            </div>
-
-                            <div class="glass-card p-4 border-l-4 border-l-warning">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Abonnés</p>
-                                        <h3 class="text-2xl font-black text-slate-800 mb-0">{{ number_format($comptes->total(), 0, ',', ' ') }}</h3>
-                                    </div>
-                                    <div class="p-3 bg-amber-50 text-amber-600 rounded-2xl">
-                                        <i class="fa-solid fa-users text-lg"></i>
-                                    </div>
-                                </div>
-                                <p class="text-[10px] text-slate-400 mt-2 font-bold uppercase mb-0">Titulaires actifs</p>
-                            </div>
-                        </div>
-
-                        <!-- Carte Tableau avec Filtres en Ligne Instantanés -->
-                        <div class="glass-card overflow-hidden mb-4">
-
-                            @include('components.filtre_colonnes', [
-                                'corps' => '#corpsPacks',
-                                'nom' => 'comptes',
-                                'filtres' => [
-                                    ['cle' => 'compte', 'libelle' => 'Recherche Compte', 'type' => 'texte'],
-                                    ['cle' => 'offre', 'libelle' => 'Offre', 'type' => 'liste'],
-                                    ['cle' => 'role', 'libelle' => 'Rôle', 'type' => 'liste'],
-                                    ['cle' => 'nouvelles', 'libelle' => 'Nouvelles sociétés', 'type' => 'liste'],
-                                ],
-                            ])
-
-                            <div class="table-responsive">
-                                <table class="table pack-table mb-0">
-                                    <thead>
-                                        <tr>
-                                            <th>Compte</th>
-                                            <th>Offre</th>
-                                            <th>Rôle</th>
-                                            <th class="text-center">Comptabilités</th>
-                                            <th class="text-center">Nouvelles sociétés</th>
-                                            <th>Inscription</th>
-                                            <th class="text-end">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="corpsPacks">
-                                        @forelse($comptes as $compte)
-                                            @php $estEntreprise = ($compte->pack ?: 'cabinet') === 'entreprise'; @endphp
-                                            <tr class="pack-row"
-                                                data-f-compte="{{ $compte->name }} {{ $compte->last_name }} {{ $compte->email_adresse }}"
-                                                data-f-offre="{{ $compte->libellePack() }}"
-                                                data-f-role="{{ $compte->role === 'admin' ? 'Gérant' : ucfirst($compte->role) }}"
-                                                data-f-nouvelles="{{ $compte->peutCreerDesSocietes() ? 'Oui' : 'Non' }}">
-                                                <td>
-                                                    <div class="fw-bold text-slate-800">{{ $compte->name }} {{ $compte->last_name }}</div>
-                                                    <div class="text-slate-400" style="font-size:0.78rem;">{{ $compte->email_adresse }}</div>
-                                                </td>
-                                                <td>
-                                                    <span class="pack-badge {{ $estEntreprise ? 'pack-entreprise' : 'pack-cabinet' }}">
-                                                        <i class="fa-solid {{ $estEntreprise ? 'fa-building' : 'fa-briefcase' }}"></i>
-                                                        {{ $compte->libellePack() }}
-                                                    </span>
-                                                </td>
-                                                <td><span class="role-tag">{{ $compte->role === 'admin' ? 'Gérant' : ucfirst($compte->role) }}</span></td>
-                                                <td class="text-center">
-                                                    <div class="fw-bold text-slate-800">{{ $compte->nb_gerees }}</div>
-                                                    <div class="text-slate-400" style="font-size:0.72rem;">dont {{ $compte->nb_creees }} créée(s)</div>
-                                                </td>
-                                                <td class="text-center">
-                                                    @if($compte->peutCreerDesSocietes())
-                                                        <span class="text-success fw-bold">Oui</span>
-                                                    @else
-                                                        <span class="text-slate-400 fw-bold">Non</span>
-                                                    @endif
-                                                </td>
-                                                <td class="text-slate-500" style="font-size:0.82rem;">
-                                                    {{ $compte->created_at ? $compte->created_at->format('d/m/Y') : '—' }}
-                                                </td>
-                                                <td class="text-end">
-                                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-xl fw-bold"
-                                                            data-bs-toggle="modal" data-bs-target="#modalOffre{{ $compte->id }}">
-                                                        Changer d'offre
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="7" class="text-center text-slate-400 py-5">Aucun compte ne correspond à ces filtres.</td>
-                                            </tr>
-                                        @endforelse
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="p-6 border-top border-slate-100 d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                <div class="text-slate-500 text-sm">
-                                    @if($comptes->total())
-                                        {{ $comptes->firstItem() }}&ndash;{{ $comptes->lastItem() }} sur <strong>{{ number_format($comptes->total(), 0, ',', ' ') }}</strong> compte(s)
-                                    @else
-                                        Aucun compte
-                                    @endif
-                                </div>
-                                <div>{{ $comptes->links() }}</div>
-                            </div>
-                        </div>
-
-                        @foreach($comptes as $compte)
-                            @php
-                                $estEntreprise = ($compte->pack ?: 'cabinet') === 'entreprise';
-                                $cible = $estEntreprise ? 'cabinet' : 'entreprise';
-                            @endphp
-                            <div class="modal fade" id="modalOffre{{ $compte->id }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content rounded-[20px] border-0">
-                                        <form action="{{ route('superadmin.packs.update', $compte->id) }}" method="POST">
-                                            @csrf
-                                            <div class="modal-header border-0 pb-0">
-                                                <h5 class="modal-title fw-black text-slate-800">
-                                                    {{ $compte->name }} {{ $compte->last_name }}
-                                                </h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <p class="text-slate-500 mb-4" style="font-size:0.9rem;">
-                                                    Offre actuelle : <strong>{{ $compte->libellePack() }}</strong>,
-                                                    {{ $compte->nb_gerees }} comptabilité(s) gérée(s).
-                                                </p>
-
-                                                <div class="mb-3">
-                                                    <label class="form-label font-bold text-xs text-slate-500 uppercase">Nouvelle offre</label>
-                                                    <select name="pack" class="form-select border-slate-200 rounded-xl py-2.5">
-                                                        <option value="cabinet" {{ $cible === 'cabinet' ? 'selected' : '' }}>Pack Cabinet — espace multi-dossiers</option>
-                                                        <option value="entreprise" {{ $cible === 'entreprise' ? 'selected' : '' }}>Pack Entreprise — une seule comptabilité</option>
-                                                    </select>
-                                                </div>
-
-                                                <div class="bg-slate-50 rounded-xl p-3 text-slate-600" style="font-size:0.82rem;">
-                                                    <div class="mb-2"><strong>Ce que le changement applique</strong></div>
-                                                    <ul class="mb-0 ps-3">
-                                                        <li>Pack Cabinet : création de sociétés et fusion, sans limite de dossiers.</li>
-                                                        <li>Pack Entreprise : une seule comptabilité, ni création ni fusion.</li>
-                                                        <li>Le titulaire reste gérant de ses comptabilités dans les deux offres.</li>
-                                                        <li>Toutes les habilitations métier sont conservées dans les deux sens.</li>
-                                                        <li>Le retour au Pack Entreprise est refusé si le compte gère plusieurs comptabilités.</li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer border-0 pt-0">
-                                                <button type="button" class="btn btn-outline-secondary rounded-xl" data-bs-dismiss="modal">Annuler</button>
-                                                <button type="submit" class="btn btn-primary rounded-xl fw-bold">Appliquer l'offre</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        @endforeach
-
                     </div>
-                    @include('components.footer')
+
+                    <div class="ab-kpis">
+                        <div class="ab-kpi">
+                            <div class="lib"><i class="fa-solid fa-briefcase"></i> Cabinets abonnés</div>
+                            <div class="val">{{ $resumeAbonnements['cabinets'] ?? 0 }}</div>
+                            <div class="sous">{{ $resumeAbonnements['dossiers_couverts'] ?? 0 }} dossier(s) couvert(s) par leur cabinet.</div>
+                        </div>
+                        <div class="ab-kpi ok">
+                            <div class="lib"><i class="fa-solid fa-building"></i> Entreprises indépendantes abonnées</div>
+                            <div class="val">{{ $resumeAbonnements['entreprises'] ?? 0 }}</div>
+                            <div class="sous">Chacune paie pour sa comptabilité.</div>
+                        </div>
+                        <div class="ab-kpi">
+                            <div class="lib"><i class="fa-solid fa-gem"></i> Offres proposées</div>
+                            <div class="val">{{ $offres->flatten()->where('actif', true)->count() }}</div>
+                            <div class="sous">{{ $offres->flatten()->where('actif', false)->count() }} offre(s) retirée(s) du catalogue.</div>
+                        </div>
+                        <div class="ab-kpi alerte">
+                            <div class="lib"><i class="fa-solid fa-users"></i> Comptes titulaires</div>
+                            <div class="val">{{ $stats['cabinet'] + $stats['entreprise'] }}</div>
+                            <div class="sous">{{ $stats['cabinet'] }} multi-dossiers · {{ $stats['entreprise'] }} mono-dossier · {{ $stats['comptas'] }} comptabilités.</div>
+                        </div>
+                    </div>
+
+                    @if($resumeAbonnements === null)
+                        <div class="alert alert-warning" style="border-radius:12px;">Les tables des abonnements ne sont pas encore en place : lancez <code>php artisan migrate</code>.</div>
+                    @endif
+
+                    {{-- Catalogue --}}
+                    @foreach($sections as $cible => $section)
+                        <div class="ab-carte">
+                            <div class="ab-carte-tete">
+                                <div>
+                                    <h2><i class="fa-solid {{ $section['icone'] }} me-1" style="color:#2563eb"></i> {{ $section['titre'] }}</h2>
+                                    <p>{{ $section['texte'] }}</p>
+                                </div>
+                                @if($resumeAbonnements !== null)
+                                    <div class="ab-droite">
+                                        <button type="button" class="ab-btn bleu petit" data-of-nouvelle="{{ $cible }}"><i class="fa-solid fa-plus"></i> Nouvelle offre</button>
+                                    </div>
+                                @endif
+                            </div>
+                            <div class="ab-offres">
+                                @forelse($offres->get($cible, collect()) as $offre)
+                                    <div class="ab-offre {{ $offre->actif ? '' : 'inactive' }}">
+                                        <div class="ab-offre-tete">
+                                            <h3>{{ $offre->nom }}</h3>
+                                            <span class="niveau">Niveau {{ $offre->niveau }}</span>
+                                        </div>
+                                        <div class="prix">{{ $fcfa($offre->prix_mensuel) }} F <small>/ mois</small></div>
+                                        <div class="annuel">Annuel : <b>{{ $fcfa($offre->prix_annuel) }} F</b> <span class="text-muted">({{ $fcfa($offre->prix_mensuel) }} × 12)</span></div>
+                                        <ul>
+                                            <li><i class="fa-regular fa-clock"></i> Période mensuelle : {{ $offre->duree_mois }} mois{{ $offre->duree_mois > 1 ? ' (' . $fcfa($offre->montantPour('mensuel')) . ' F)' : '' }}</li>
+                                            @if($cible === 'cabinet')
+                                                <li><i class="fa-regular fa-folder-open"></i> Dossiers : {{ $offre->max_dossiers ? 'jusqu\'à ' . $offre->max_dossiers : 'illimités' }}</li>
+                                            @endif
+                                            <li><i class="fa-regular fa-user"></i> Utilisateurs : {{ $offre->max_utilisateurs ? 'jusqu\'à ' . $offre->max_utilisateurs : 'illimités' }}</li>
+                                        </ul>
+                                        @if($offre->description)<p class="desc">{{ $offre->description }}</p>@endif
+                                        <div class="bas">
+                                            <span>{{ $abonnes[$offre->id] ?? 0 }} abonné(s){{ $offre->actif ? '' : ' · retirée' }}</span>
+                                            <button type="button" class="ab-btn clair petit" data-of-modifier
+                                                    data-url="{{ route('superadmin.offres.update', $offre->id) }}"
+                                                    data-offre="{{ json_encode($offre->only(['nom', 'cible', 'niveau', 'prix_mensuel', 'duree_mois', 'max_dossiers', 'max_utilisateurs', 'description', 'actif'])) }}">
+                                                <i class="fa-solid fa-pen"></i> Modifier
+                                            </button>
+                                        </div>
+                                    </div>
+                                @empty
+                                    <p class="text-muted mb-0" style="font-size:13px;">Aucune offre pour l'instant.</p>
+                                @endforelse
+                            </div>
+                        </div>
+                    @endforeach
+
+                    {{-- Type de compte --}}
+                    <div class="ab-carte">
+                        <div class="ab-carte-tete">
+                            <div>
+                                <h2><i class="fa-solid fa-user-gear me-1" style="color:#2563eb"></i> Type de compte des titulaires</h2>
+                                <p>Multi-dossiers (cabinet : création de sociétés et fusion) ou mono-dossier (entreprise : une seule comptabilité).</p>
+                            </div>
+                        </div>
+                        @include('components.filtre_colonnes', [
+                            'corps' => '#corpsPacks',
+                            'nom' => 'comptes',
+                            'filtres' => [
+                                ['cle' => 'compte', 'libelle' => 'Recherche compte', 'type' => 'texte'],
+                                ['cle' => 'offre', 'libelle' => 'Type de compte', 'type' => 'liste'],
+                                ['cle' => 'role', 'libelle' => 'Rôle', 'type' => 'liste'],
+                            ],
+                        ])
+                        <div class="table-responsive">
+                            <table class="ab-table">
+                                <thead>
+                                <tr>
+                                    <th>Compte</th>
+                                    <th>Type de compte</th>
+                                    <th>Rôle</th>
+                                    <th class="num">Comptabilités</th>
+                                    <th>Inscription</th>
+                                    <th class="actions">Action</th>
+                                </tr>
+                                </thead>
+                                <tbody id="corpsPacks">
+                                @forelse($comptes as $compte)
+                                    @php $estEntreprise = ($compte->pack ?: 'cabinet') === 'entreprise'; @endphp
+                                    <tr data-f-compte="{{ $compte->name }} {{ $compte->last_name }} {{ $compte->email_adresse }}"
+                                        data-f-offre="{{ $estEntreprise ? 'Mono-dossier' : 'Multi-dossiers' }}"
+                                        data-f-role="{{ $compte->role === 'admin' ? 'Gérant' : ucfirst((string) $compte->role) }}">
+                                        <td>
+                                            <div class="nom">{{ $compte->name }} {{ $compte->last_name }}</div>
+                                            <div class="detail">{{ $compte->email_adresse }}</div>
+                                        </td>
+                                        <td>
+                                            <span class="ab-badge {{ $estEntreprise ? 'entreprise' : 'cabinet' }}">
+                                                <i class="fa-solid {{ $estEntreprise ? 'fa-building' : 'fa-briefcase' }}"></i>
+                                                {{ $estEntreprise ? 'Mono-dossier' : 'Multi-dossiers' }}
+                                            </span>
+                                        </td>
+                                        <td>{{ $compte->role === 'admin' ? 'Gérant' : ucfirst((string) ($compte->role ?: '—')) }}</td>
+                                        <td class="num">{{ $compte->nb_gerees }} <span class="ab-jours">dont {{ $compte->nb_creees }} créée(s)</span></td>
+                                        <td>{{ $compte->created_at ? $compte->created_at->format('d/m/Y') : '—' }}</td>
+                                        <td class="actions">
+                                            <button type="button" class="ab-btn clair petit" data-of-type
+                                                    data-url="{{ route('superadmin.packs.update', $compte->id) }}"
+                                                    data-nom="{{ $compte->name }} {{ $compte->last_name }}"
+                                                    data-pack="{{ $estEntreprise ? 'entreprise' : 'cabinet' }}"
+                                                    data-nb="{{ $compte->nb_gerees }}">
+                                                Changer
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="6" class="ab-vide">Aucun compte ne correspond à ces filtres.</td></tr>
+                                @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="ab-pied">
+                            <span>@if($comptes->total()){{ $comptes->firstItem() }}–{{ $comptes->lastItem() }} sur <b>{{ $comptes->total() }}</b> compte(s)@else Aucun compte @endif</span>
+                            {{ $comptes->links() }}
+                        </div>
+                    </div>
                 </div>
+                @include('components.footer')
             </div>
         </div>
     </div>
+</div>
+
+{{-- Modale : offre (création / modification) --}}
+<div class="modal fade ab-modal" id="ofModalOffre" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form method="POST" id="ofFormOffre" action="{{ route('superadmin.offres.store') }}">
+                @csrf
+                <input type="hidden" name="_method" id="ofMethode" value="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="ofTitre">Nouvelle offre</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="ofNom">Nom de l'offre</label>
+                            <input type="text" name="nom" id="ofNom" class="form-control" maxlength="120" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ofCible">Souscrite par</label>
+                            <select name="cible" id="ofCible" class="form-select">
+                                @foreach(OffreAbonnement::CIBLES as $cle => $libelle)
+                                    <option value="{{ $cle }}">{{ $libelle }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ofPrix">Prix mensuel (F CFA)</label>
+                            <input type="number" name="prix_mensuel" id="ofPrix" class="form-control" min="0" step="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ofDuree">Période mensuelle (mois)</label>
+                            <input type="number" name="duree_mois" id="ofDuree" class="form-control" min="1" max="12" value="1" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label>Prix annuel (calculé)</label>
+                            <div class="ab-encart" id="ofAnnuel" style="padding:8px 12px;font-weight:800;">—</div>
+                        </div>
+                        <div class="col-md-4" id="ofBlocDossiers">
+                            <label for="ofDossiers">Dossiers max (vide : illimité)</label>
+                            <input type="number" name="max_dossiers" id="ofDossiers" class="form-control" min="1">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ofUtilisateurs">Utilisateurs max (vide : illimité)</label>
+                            <input type="number" name="max_utilisateurs" id="ofUtilisateurs" class="form-control" min="1">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="ofNiveau">Niveau (ordre d'affichage)</label>
+                            <input type="number" name="niveau" id="ofNiveau" class="form-control" min="1" max="99" value="1">
+                        </div>
+                        <div class="col-12">
+                            <label for="ofDescription">Description</label>
+                            <textarea name="description" id="ofDescription" class="form-control" rows="2" maxlength="500"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="actif" value="1" id="ofActif" checked>
+                                <label class="form-check-label" for="ofActif" style="text-transform:none;letter-spacing:0;font-size:13px;">Proposée à la souscription (décochée : l'offre est retirée, les abonnés la gardent)</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ab-btn clair" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="ab-btn bleu" id="ofValider">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Modale : type de compte --}}
+<div class="modal fade ab-modal" id="ofModalType" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="POST" id="ofFormType">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title" id="ofTypeTitre">Type de compte</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3" style="font-size:13px;" id="ofTypeTexte"></p>
+                    <label for="ofTypePack">Nouveau type</label>
+                    <select name="pack" id="ofTypePack" class="form-select mb-3">
+                        <option value="cabinet">Multi-dossiers (Pack Cabinet) : création de sociétés et fusion</option>
+                        <option value="entreprise">Mono-dossier (Pack Entreprise) : une seule comptabilité</option>
+                    </select>
+                    <div class="ab-encart" style="font-size:12.5px;">
+                        Le titulaire reste gérant de ses comptabilités et garde toutes ses habilitations métier.
+                        Le retour au mono-dossier est refusé s'il gère plusieurs comptabilités.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="ab-btn clair" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="ab-btn bleu">Appliquer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var modal = function (id) { return bootstrap.Modal.getOrCreateInstance(document.getElementById(id)); };
+    var fmt = function (v) { return Math.round(v).toLocaleString('fr-FR').replace(/ | /g, ' ') + ' F'; };
+    var $ = function (id) { return document.getElementById(id); };
+
+    function majAnnuel() {
+        var m = parseFloat($('ofPrix').value || 0);
+        $('ofAnnuel').textContent = fmt(m * 12) + ' / an';
+        $('ofBlocDossiers').style.display = $('ofCible').value === 'cabinet' ? '' : 'none';
+    }
+    ['ofPrix', 'ofCible'].forEach(function (id) { $(id).addEventListener('input', majAnnuel); $(id).addEventListener('change', majAnnuel); });
+
+    function remplir(o, cible) {
+        $('ofNom').value = o.nom || '';
+        $('ofCible').value = o.cible || cible;
+        $('ofPrix').value = o.prix_mensuel != null ? Math.round(o.prix_mensuel) : '';
+        $('ofDuree').value = o.duree_mois || 1;
+        $('ofDossiers').value = o.max_dossiers || '';
+        $('ofUtilisateurs').value = o.max_utilisateurs || '';
+        $('ofNiveau').value = o.niveau || 1;
+        $('ofDescription').value = o.description || '';
+        $('ofActif').checked = o.actif === undefined ? true : !!o.actif;
+        majAnnuel();
+    }
+
+    document.querySelectorAll('[data-of-nouvelle]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            $('ofFormOffre').action = @json(route('superadmin.offres.store'));
+            $('ofMethode').value = 'POST';
+            $('ofCible').disabled = false;
+            $('ofTitre').textContent = 'Nouvelle offre';
+            remplir({}, b.dataset.ofNouvelle);
+            modal('ofModalOffre').show();
+        });
+    });
+    document.querySelectorAll('[data-of-modifier]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var o = JSON.parse(b.dataset.offre);
+            $('ofFormOffre').action = b.dataset.url;
+            $('ofMethode').value = 'PUT';
+            $('ofTitre').textContent = 'Modifier l\'offre « ' + o.nom + ' »';
+            remplir(o, o.cible);
+            $('ofCible').disabled = true; // la cible d'une offre ne change pas
+            modal('ofModalOffre').show();
+        });
+    });
+    document.querySelectorAll('[data-of-type]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            $('ofFormType').action = b.dataset.url;
+            $('ofTypeTitre').textContent = b.dataset.nom;
+            $('ofTypeTexte').textContent = 'Type actuel : ' + (b.dataset.pack === 'entreprise' ? 'mono-dossier' : 'multi-dossiers') + ', ' + b.dataset.nb + ' comptabilité(s) gérée(s).';
+            $('ofTypePack').value = b.dataset.pack === 'entreprise' ? 'cabinet' : 'entreprise';
+            modal('ofModalType').show();
+        });
+    });
+    majAnnuel();
+})();
+</script>
 </body>
 </html>
