@@ -987,6 +987,8 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // L'ecran d'entreprise ne montre que le dossier ouvert : les archives d'un
     // dossier SUPPRIME n'etaient donc joignables par personne, alors qu'on les
     // annonce recuperables trente jours.
+    // Mon compte : archives des suppressions + corbeille + mot de passe, une page à trois sections.
+    Route::get('/superadmin/mon-compte', [\App\Http\Controllers\Super\SuperAdminMonCompteController::class, 'index'])->name('superadmin.mon_compte');
     Route::get('/superadmin/archives', [\App\Http\Controllers\Super\SuperAdminArchiveController::class, 'index'])->name('superadmin.archives');
     // Remettre en place : on annoncait la donnee recuperable, il faut donc
     // pouvoir la recuperer. L'apercu dit d'abord si c'est possible, et pourquoi.

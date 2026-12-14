@@ -175,7 +175,11 @@ class RestaurerDepuisLArchiveTest extends TestCase
         $this->assertSame(1, ArchivedRecord::enConservation()
             ->where('id', $sansEcheance->id)->count());
 
+        // L'archive se consulte dans « Mon compte » ; l'ancienne adresse y renvoie.
         $this->get(route('superadmin.archives'))
+            ->assertRedirect(route('superadmin.mon_compte', ['section' => 'archives']));
+
+        $this->get(route('superadmin.mon_compte', ['section' => 'archives']))
             ->assertOk()
             ->assertSee('Ligne sans echeance', false);
     }
@@ -216,7 +220,7 @@ class RestaurerDepuisLArchiveTest extends TestCase
             'data' => ['id' => 999020, 'company_id' => 999998, 'user_id' => $this->superAdmin->id, 'numero_de_compte' => '521000'],
         ]);
 
-        $this->get(route('superadmin.archives', ['orphelines' => 1]))
+        $this->get(route('superadmin.mon_compte', ['section' => 'archives', 'orphelines' => 1]))
             ->assertOk()
             ->assertSee('Ligne du dossier disparu', false)
             ->assertDontSee('Ligne du dossier vivant', false);

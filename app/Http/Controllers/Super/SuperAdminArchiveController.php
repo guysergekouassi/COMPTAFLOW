@@ -21,7 +21,17 @@ use Illuminate\Http\Request;
  */
 class SuperAdminArchiveController extends Controller
 {
+    /**
+     * L'archive se consulte dans « Mon compte » (section Archives) : l'ancienne
+     * adresse y renvoie en gardant ses filtres.
+     */
     public function index(Request $request)
+    {
+        return redirect()->route('superadmin.mon_compte', ['section' => 'archives'] + $request->query());
+    }
+
+    /** Les données de la section Archives de « Mon compte ». */
+    public function donnees(Request $request): array
     {
         // La conservation s'arrête à trente jours : ce qui a dépassé part ici
         // comme il part sur l'écran d'entreprise.
@@ -88,9 +98,9 @@ class SuperAdminArchiveController extends Controller
             'retention' => ArchivedRecord::RETENTION_JOURS,
         ];
 
-        return view('superadmin.archives', compact(
+        return compact(
             'archives', 'modules', 'parDossier', 'stats', 'perPage', 'vivantes', 'enCorbeille'
-        ));
+        );
     }
 
     /**

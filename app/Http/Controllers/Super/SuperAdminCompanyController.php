@@ -6,14 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Company;
-use App\Http\Controllers\UserController; // Import Controller from Root
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Str;
-use App\Models\TreasuryCategory;
 
 class SuperAdminCompanyController extends Controller
 {
@@ -110,24 +104,10 @@ class SuperAdminCompanyController extends Controller
     /**
      * La corbeille : ce qui a ete supprime et reste recuperable.
      */
+    /** La corbeille se consulte dans « Mon compte » (section Corbeille). */
     public function corbeille()
     {
-        $entreprises = Company::onlyTrashed()
-            ->orderByDesc('deleted_at')
-            ->get()
-            ->map(function ($c) {
-                $reste = Company::CORBEILLE_JOURS - $c->deleted_at->diffInDays(now());
-
-                return [
-                    'modele' => $c,
-                    'ecritures' => \App\Models\EcritureComptable::where('company_id', $c->id)->count(),
-                    'exercices' => \App\Models\ExerciceComptable::where('company_id', $c->id)->count(),
-                    'jours_restants' => max(0, (int) $reste),
-                    'expire_le' => $c->deleted_at->copy()->addDays(Company::CORBEILLE_JOURS),
-                ];
-            });
-
-        return view('superadmin.corbeille', compact('entreprises'));
+        return redirect()->route('superadmin.mon_compte', ['section' => 'corbeille']);
     }
 
     /**
@@ -142,8 +122,8 @@ class SuperAdminCompanyController extends Controller
             ->restore();
 
         return back()->with('success', sprintf(
-            '« %s » est de nouveau en place, avec sa comptabilite. '
-            . 'Les acces des collaborateurs sont a redonner depuis la page des affectations.',
+            '« %s » est de nouveau en place, avec sa comptabilité. '
+            . 'Les accès des collaborateurs sont à redonner depuis la page des affectations.',
             $company->company_name
         ));
     }
@@ -175,7 +155,7 @@ class SuperAdminCompanyController extends Controller
             Company::onlyTrashed()->whereIn('id', $ids)->forceDelete();
         });
 
-        return back()->with('success', "« $nom » a ete effacee definitivement.");
+        return back()->with('success', "« $nom » a été effacée définitivement.");
     }
 
     /**

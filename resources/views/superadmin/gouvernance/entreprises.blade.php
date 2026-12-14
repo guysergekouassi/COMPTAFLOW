@@ -368,7 +368,7 @@
 
     // Ouverture directe (anciennes URL de modification).
     const aOuvrir = @json($aOuvrir);
-    const donneesEntreprises = @json($entreprises->mapWithKeys(fn ($e) => [$e->id => $donneesEntreprise($e)]));
+    const donneesEntreprises = {!! json_encode($entreprises->mapWithKeys(fn ($e) => [$e->id => $donneesEntreprise($e)]), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
     if (aOuvrir.entreprise && donneesEntreprises[aOuvrir.entreprise]) ouvrirEntreprise(donneesEntreprises[aOuvrir.entreprise]);
     if (aOuvrir.exercice) { document.querySelector(`#exTable [data-exercice="${aOuvrir.exercice}"]`)?.click(); }
     if (aOuvrir.nouvelExercice) ouvrirExercice(null);
