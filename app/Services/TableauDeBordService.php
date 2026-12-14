@@ -318,11 +318,12 @@ class TableauDeBordService
         $parUtilisateur = [];
         if (!$userId) {
             $parUtilisateur = DB::table('ecriture_comptables as e')
-                ->join('users as u', 'u.id', '=', 'e.user_id')
+                // Jointure externe : les saisies d'un utilisateur supprimé (auteur nul) comptent aussi.
+                ->leftJoin('users as u', 'u.id', '=', 'e.user_id')
                 ->where('e.company_id', $companyId)
                 ->when($exercice, fn ($w) => $w->where('e.exercices_comptables_id', $exercice->id))
                 ->groupBy('u.id', 'u.name')
-                ->selectRaw('u.id, u.name, COUNT(DISTINCT e.n_saisie) as pieces, COUNT(*) as lignes, MAX(e.date) as derniere')
+                ->selectRaw("u.id, COALESCE(u.name, 'Utilisateur supprimé') as name, COUNT(DISTINCT e.n_saisie) as pieces, COUNT(*) as lignes, MAX(e.date) as derniere")
                 ->orderByDesc('pieces')
                 ->limit(6)
                 ->get()
