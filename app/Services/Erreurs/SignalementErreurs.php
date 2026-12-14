@@ -81,24 +81,34 @@ class SignalementErreurs
             $cleCompteur = 'alertes_erreurs:compteur:' . $empreinte;
             $cleVerrou = 'alertes_erreurs:verrou:' . $empreinte;
 
-            try {
-                Cache::add($cleCompteur, 0, now()->addDay());
-                $occurrences = (int) Cache::increment($cleCompteur);
-                // add() n'écrit que si la clé est absente : un seul envoi par période.
-                $envoyer = Cache::add($cleVerrou, now()->timestamp, now()->addMinutes($minutes));
-            } catch (\Throwable) {
-                // Cache indisponible : on se fie à la date du dernier courriel au journal.
+            // Cache par défaut ; s'il ne répond pas (cache en base alors que la base
+            // est en panne), le cache fichier : jamais un courriel par requête.
+            $occurrences = null;
+            $envoyer = false;
+            foreach ([null, 'file'] as $store) {
+                try {
+                    $cache = Cache::store($store);
+                    $cache->add($cleCompteur, 0, now()->addDay());
+                    $occurrences = (int) $cache->increment($cleCompteur);
+                    // add() n'écrit que si la clé est absente : un seul envoi par période.
+                    $envoyer = $cache->add($cleVerrou, now()->timestamp, now()->addMinutes($minutes));
+                    if ($envoyer) {
+                        $cache->put($cleCompteur, 0, now()->addDay());
+                    }
+                    break;
+                } catch (\Throwable) {
+                    $occurrences = null;
+                }
+            }
+            if ($occurrences === null) {
+                // Aucun cache : on se fie à la date du dernier courriel au journal.
                 $occurrences = 1;
-                $envoyer = !$erreur?->derniere_alerte_le || $erreur->derniere_alerte_le->lt(now()->subMinutes($minutes));
+                $envoyer = $erreur !== null
+                    && (!$erreur->derniere_alerte_le || $erreur->derniere_alerte_le->lt(now()->subMinutes($minutes)));
             }
 
             if (!$envoyer) {
                 return false;
-            }
-
-            try {
-                Cache::put($cleCompteur, 0, now()->addDay());
-            } catch (\Throwable) {
             }
 
             Mail::to(self::destinataires())->send(new AlerteErreurServeurMail(

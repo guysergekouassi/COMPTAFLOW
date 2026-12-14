@@ -134,6 +134,22 @@ class ErreursServeurTest extends TestCase
         $this->assertNotNull(ErreurConsignee::first()->derniere_alerte_le);
     }
 
+    public function test_cache_indisponible_le_cache_fichier_prend_le_relais(): void
+    {
+        Mail::fake();
+        $fichier = \Illuminate\Support\Facades\Cache::store('file');
+        $fichier->flush();
+        // Cache en base dont la table manque (la base en panne, par exemple).
+        config(['cache.default' => 'database', 'cache.stores.database.table' => 'table_de_cache_absente']);
+
+        $this->get('/_essai/panne');
+        $this->get('/_essai/panne');
+        $this->get('/_essai/panne');
+
+        Mail::assertSent(AlerteErreurServeurMail::class, 1);
+        $fichier->flush();
+    }
+
     public function test_pas_de_courriel_sans_service_d_envoi_reel(): void
     {
         Mail::fake();
