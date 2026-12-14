@@ -1059,14 +1059,10 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/offres', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'index'])->name('superadmin.packs');
     Route::post('/superadmin/offres/{id}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'update'])->name('superadmin.packs.update');
 
-    // Contrôle d'Accès (Blocage/Déblocage)
+    // Contrôle d'accès : activer, désactiver, suspendre, révoquer
     Route::get('/superadmin/access-control', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'index'])->name('superadmin.access');
-    Route::post('/superadmin/access/block-company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'blockCompany'])->name('superadmin.access.block.company');
-    Route::post('/superadmin/access/unblock-company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'unblockCompany'])->name('superadmin.access.unblock.company');
-    Route::post('/superadmin/access/block-user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'blockUser'])->name('superadmin.access.block.user');
-    Route::post('/superadmin/access/unblock-user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'unblockUser'])->name('superadmin.access.unblock.user');
-    Route::delete('/superadmin/access/company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyCompany'])->name('superadmin.access.destroy.company');
-    Route::delete('/superadmin/access/user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyUser'])->name('superadmin.access.destroy.user');
+    Route::post('/superadmin/access/compte/{id}/{action}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'compte'])->whereIn('action', ['activer', 'desactiver', 'suspendre', 'revoquer'])->name('superadmin.access.compte');
+    Route::post('/superadmin/access/entreprise/{id}/{action}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'entreprise'])->whereIn('action', ['activer', 'desactiver', 'suspendre'])->name('superadmin.access.entreprise');
 
     // Gestion des Tâches Administratives
     Route::resource('superadmin/tasks', \App\Http\Controllers\Super\SuperAdminTaskController::class)->names([
