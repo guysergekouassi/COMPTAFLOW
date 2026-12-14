@@ -1014,9 +1014,15 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/corbeille/{id}/restaurer', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'restaurer'])->name('superadmin.corbeille.restaurer');
     Route::delete('/superadmin/corbeille/{id}', [\App\Http\Controllers\Super\SuperAdminCompanyController::class, 'supprimerDefinitivement'])->name('superadmin.corbeille.definitif');
 
-    // Modification Habilitations (Super Admin)
-    Route::get('/superadmin/habilitations', [\App\Http\Controllers\Super\SuperAdminHabilitationController::class, 'index'])->name('superadmin.habilitations.index');
-    Route::post('/superadmin/habilitations/update/{user}', [\App\Http\Controllers\Super\SuperAdminHabilitationController::class, 'update'])->name('superadmin.habilitations.update');
+    // Modification des habilitations : onglet de « Nouvel utilisateur »
+    Route::get('/superadmin/habilitations', fn () => redirect()->route('superadmin.creation.utilisateur', ['onglet' => 'habilitations']))->name('superadmin.habilitations.index');
+    Route::post('/superadmin/habilitations/update/{user}', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'enregistrerHabilitations'])->name('superadmin.habilitations.update');
+
+    // Gouvernance › Création : deux pages seulement
+    Route::get('/superadmin/creation/entreprise', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'entreprise'])->name('superadmin.creation.entreprise');
+    Route::post('/superadmin/creation/entreprise', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'enregistrerEntreprise'])->name('superadmin.creation.entreprise.enregistrer');
+    Route::get('/superadmin/creation/utilisateur', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'utilisateur'])->name('superadmin.creation.utilisateur');
+    Route::post('/superadmin/creation/utilisateur', [\App\Http\Controllers\Super\SuperAdminCreationController::class, 'enregistrerUtilisateur'])->name('superadmin.creation.utilisateur.enregistrer');
 
     // Exercices comptables (onglet de la page Entreprises)
     Route::get('/superadmin/accounting', [\App\Http\Controllers\Super\SuperAdminComptaController::class, 'index'])->name('superadmin.accounting.index');
@@ -1030,14 +1036,13 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // Administration des Utilisateurs
     Route::get('/superadmin/users', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'index'])->name('superadmin.users');
     Route::get('/superadmin/users/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'create'])->name('superadmin.users.create');
-    Route::post('/superadmin/users', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'store'])->name('superadmin.users.store');
     Route::get('/superadmin/users/{id}/edit', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'edit'])->name('superadmin.users.edit');
+    Route::get('/superadmin/users/{id}/apercu-suppression', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'apercuSuppression'])->name('superadmin.users.apercu_suppression');
     Route::put('/superadmin/users/{id}', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'update'])->name('superadmin.users.update');
     Route::delete('/superadmin/users/{id}', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'destroy'])->name('superadmin.users.destroy');
 
-    // Administration des Administrateurs (Dédié)
+    // Ancienne URL « Créer administrateur » : redirige vers « Nouvel utilisateur »
     Route::get('/superadmin/admins/create', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'createAdmin'])->name('superadmin.admins.create');
-    Route::post('/superadmin/admins', [\App\Http\Controllers\Super\SuperAdminUserController::class, 'storeAdmin'])->name('superadmin.admins.store');
 
     // Suivi des Activités
     Route::get('/superadmin/activities', [\App\Http\Controllers\Super\SuperAdminActivityController::class, 'index'])->name('superadmin.activities');

@@ -231,6 +231,9 @@ class CascadeSuppression
         }
 
         $comptable = self::total($arbre, self::TABLES_COMPTABLES);
+        if ($arbre !== []) {
+            $etapes[] = ['niveau' => 'danger', 'texte' => 'Puis la base de données supprime en cascade ce que ce compte a saisi ou créé :'];
+        }
 
         return [
             'titre' => "Supprimer l'utilisateur « {$nom} »",
@@ -313,7 +316,7 @@ class CascadeSuppression
                 'niveau' => 'danger',
                 'texte' => "L'exercice « {$nom} » de « {$entreprise} » est supprimé définitivement"
                     . ($ecritures ? " ; ses {$ecritures} écriture(s) sont copiées dans l'archive des suppressions (récupérables 30 jours)." : '.'),
-            ]],
+            ], ...($arbre !== [] ? [['niveau' => 'danger', 'texte' => 'Puis la base de données supprime en cascade :']] : [])],
             'arbre' => self::elaguer($arbre),
             'reversible' => false,
             'note' => $exercice->cloturer ? 'Cet exercice est clôturé : sa suppression change les à-nouveaux de l\'exercice suivant.' : null,
