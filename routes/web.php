@@ -1084,12 +1084,14 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
 
     // Centre Super Admin : visibilité des pages
-    Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'index'])->name('superadmin.pages.index');
+    // Configuration : visibilité des pages + intelligence artificielle, une page à deux sections.
+    Route::get('/superadmin/configuration', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->name('superadmin.configuration');
+    Route::get('/superadmin/controle-pages', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->defaults('onglet', 'pages')->name('superadmin.pages.index');
     Route::post('/superadmin/controle-pages/regles', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'savePageRules'])->name('superadmin.pages.rules.store');
     Route::delete('/superadmin/controle-pages/regles/{rule}', [\App\Http\Controllers\Super\SuperAdminPageControlController::class, 'deletePageRule'])->name('superadmin.pages.rules.delete');
 
     // Centre Super Admin : intelligence artificielle (modèles & clés, entreprises, consignes)
-    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'index'])->name('superadmin.ia.index');
+    Route::get('/superadmin/ia', [\App\Http\Controllers\Super\SuperAdminConfigurationController::class, 'index'])->defaults('onglet', 'ia')->name('superadmin.ia.index');
     Route::post('/superadmin/cles-ia', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'storeCredential'])->name('superadmin.ai-credentials.store');
     Route::put('/superadmin/cles-ia/{credential}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'updateCredential'])->name('superadmin.ai-credentials.update');
     Route::post('/superadmin/cles-ia/{credential}/activer', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'toggleCredential'])->name('superadmin.ai-credentials.toggle');

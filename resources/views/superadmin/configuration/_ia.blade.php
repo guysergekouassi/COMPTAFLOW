@@ -1,8 +1,5 @@
-<!DOCTYPE html>
-<html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
-@include('components.head')
+{{-- Section « Intelligence artificielle » de Configuration (logique : SuperAdminIaController). --}}
 <style>
-body, .layout-page { background:#f5f7fb !important; }
 .sia { --bleu:#1e40af; --bleu2:#2563eb; --bord:#e5eaf2; --gris:#64748b; --encre:#0f172a; }
 .sia-hero { background:linear-gradient(110deg,#edf4ff,#fff); border:1px solid #dce8fb; border-radius:16px; padding:22px 24px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; margin-bottom:16px; box-shadow:0 8px 24px rgba(28,67,130,.06); }
 .content-wrapper .sia-hero > * { width:auto !important; }
@@ -14,7 +11,7 @@ body, .layout-page { background:#f5f7fb !important; }
 .sia-stat { background:#fff; border:1px solid var(--bord); border-radius:12px; padding:10px 16px; min-width:140px; }
 .sia-stat span { display:block; font-size:12px; color:var(--gris); }
 .sia-stat strong { font-size:22px; color:#173f86; }
-.sia-nav { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:6px; background:#f5f7fb; padding:8px 0 10px; margin-bottom:6px; }
+.sia-nav { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:6px; background:#f4f7fb; padding:8px 0 10px; margin-bottom:6px; }
 .content-wrapper .sia-nav > * { width:auto !important; }
 .sia-nav a { border:1px solid var(--bord); background:#fff; color:#334155; font-weight:700; font-size:13px; padding:7px 14px; border-radius:10px; text-decoration:none; }
 .sia-nav a:hover { color:var(--bleu); border-color:#bcd0f7; }
@@ -92,33 +89,21 @@ body, .layout-page { background:#f5f7fb !important; }
 .sia-ordre { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:12.5px; color:#334155; margin-bottom:12px; }
 .content-wrapper .sia-ordre > * { width:auto !important; }
 .sia-ordre span { background:#eef3ff; color:#1e3a8a; border-radius:8px; padding:4px 10px; font-weight:700; }
+.sia-resume { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
+.content-wrapper .sia-resume > * { width:auto !important; }
+.sia-resume p { flex:1 1 320px; margin:0; font-size:12.5px; color:var(--gris); }
 </style>
-<body>
-<div class="layout-wrapper layout-content-navbar"><div class="layout-container">
-@include('components.sidebar')
-<div class="layout-page">
-@include('components.header', ['page_title' => 'Intelligence <span class="text-gradient" style="background:linear-gradient(135deg,#1e40af,#1e3a8a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">artificielle</span>'])
-<div class="content-wrapper"><div class="container-xxl flex-grow-1 container-p-y sia">
-
-@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-@if($errors->any())<div class="alert alert-danger">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
-
+<div class="sia">
 @php
     $disponibles = $credentials->where('is_active', true);
     $avecIa = $liens->filter(fn ($l) => $l->actif && $l->credential && $l->credential->is_active)->count();
 @endphp
 
-<div class="sia-hero">
-    <div>
-        <span class="sia-etiquette">SUPER ADMIN · IA</span>
-        <h3>Intelligence artificielle</h3>
-        <p>Ajoutez vos fournisseurs, modèles et clés API sans toucher au code, puis choisissez quelles entreprises ont accès à l'IA, avec quel modèle, quel quota et quelles consignes. Par défaut, une entreprise n'a pas d'IA.</p>
-    </div>
-    <div class="sia-stats">
-        <div class="sia-stat"><span>Modèles disponibles</span><strong>{{ $disponibles->count() }}</strong></div>
-        <div class="sia-stat"><span>Entreprises avec IA</span><strong>{{ $avecIa }}</strong></div>
-        <div class="sia-stat"><span>Entreprises sans IA</span><strong>{{ $companies->count() - $avecIa }}</strong></div>
-    </div>
+<div class="sia-resume">
+    <div class="sia-stat"><span>Modèles disponibles</span><strong>{{ $disponibles->count() }}</strong></div>
+    <div class="sia-stat"><span>Entreprises avec IA</span><strong>{{ $avecIa }}</strong></div>
+    <div class="sia-stat"><span>Entreprises sans IA</span><strong>{{ $companies->count() - $avecIa }}</strong></div>
+    <p>Ajoutez vos fournisseurs, modèles et clés API sans toucher au code, puis choisissez quelles entreprises ont accès à l'IA, avec quel modèle, quel quota et quelles consignes. Par défaut, une entreprise n'a pas d'IA.</p>
 </div>
 
 <nav class="sia-nav">
@@ -180,7 +165,7 @@ body, .layout-page { background:#f5f7fb !important; }
                             <span class="sia-btn vide petit"><i class="fa-solid fa-pen"></i>Modifier</span>
                             <button type="button" class="sia-btn vide petit" onclick="event.preventDefault();siaTester(this,'{{ route('superadmin.ai-credentials.test', $c) }}')"><i class="fa-solid fa-plug"></i>Tester</button>
                             <button type="submit" form="sia-toggle-{{ $c->id }}" class="sia-btn vide petit" onclick="event.stopPropagation()">{{ $c->is_active ? 'Rendre indisponible' : 'Rendre disponible' }}</button>
-                            <button type="submit" form="sia-suppr-{{ $c->id }}" class="sia-btn danger petit" onclick="event.stopPropagation();return confirm('Supprimer ce modèle ? Les entreprises qui l\'utilisent n\'auront plus d\'IA.')"><i class="fa-solid fa-trash"></i></button>
+                            <button type="submit" form="sia-suppr-{{ $c->id }}" class="sia-btn danger petit" onclick="event.stopPropagation()" title="Supprimer ce modèle"><i class="fa-solid fa-trash"></i></button>
                         </summary>
                         <form method="POST" action="{{ route('superadmin.ai-credentials.update', $c) }}" class="sia-edition">@csrf @method('PUT')
                             <input type="hidden" name="_modele" value="{{ $c->id }}">
@@ -197,7 +182,7 @@ body, .layout-page { background:#f5f7fb !important; }
                         </form>
                     </details>
                     <form id="sia-toggle-{{ $c->id }}" method="POST" action="{{ route('superadmin.ai-credentials.toggle', $c) }}" class="d-none">@csrf</form>
-                    <form id="sia-suppr-{{ $c->id }}" method="POST" action="{{ route('superadmin.ai-credentials.delete', $c) }}" class="d-none">@csrf @method('DELETE')</form>
+                    <form id="sia-suppr-{{ $c->id }}" method="POST" action="{{ route('superadmin.ai-credentials.delete', $c) }}" class="d-none" data-sa-confirmer="Supprimer ce modèle ?" data-sa-detail="Les entreprises qui l'utilisent n'auront plus d'IA tant qu'un autre modèle ne leur est pas attribué." data-sa-bouton="Supprimer">@csrf @method('DELETE')</form>
                 </div>
             @empty
                 <div class="sia-vide"><i class="fa-solid fa-key fa-lg d-block mb-2 text-primary"></i>Aucun modèle enregistré. Ajoutez un fournisseur, l'identifiant du modèle et sa clé API à gauche.</div>
@@ -303,10 +288,8 @@ body, .layout-page { background:#f5f7fb !important; }
             <pre>{{ \App\Services\IA\ConfigurationIa::CONSIGNES_PAR_DEFAUT[$usage] }}</pre></details>
     @endforeach
 </section>
+</div>
 
-</div></div>
-@include('components.footer')
-</div></div></div>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const filtre = document.getElementById('sia-filtre');
@@ -322,10 +305,9 @@ async function siaTester(bouton, url) {
         const r = await fetch(url, {method: 'POST', headers: {'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '', 'Accept': 'application/json'}});
         const d = await r.json();
         if (window.Swal) await Swal.fire({icon: d.success ? 'success' : 'warning', title: d.success ? 'Connexion réussie' : 'Test non concluant', text: d.message || 'Le test n’a pas abouti.', confirmButtonColor: '#1e40af'});
-        else alert(d.message || 'Test terminé');
+        
     } catch (e) {
         if (window.Swal) await Swal.fire({icon: 'warning', title: 'Test indisponible', text: 'Le service de test est momentanément indisponible. Contactez le support technique DC-KNOWING.'});
     } finally { bouton.disabled = false; bouton.innerHTML = ancien; }
 }
 </script>
-</body></html>
