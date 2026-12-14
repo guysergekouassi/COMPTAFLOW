@@ -59,12 +59,10 @@ class RoutesDesVuesTest extends TestCase
         $this->assertFileDoesNotExist(resource_path('views/super/superAdmin.blade.php'));
     }
 
-    public function test_la_liste_des_vues_sans_route_reste_exacte(): void
+    public function test_les_ecrans_sans_route_ont_disparu(): void
     {
-        foreach (self::VUES_SANS_ROUTE as $vue => $noms) {
-            foreach ($noms as $nom) {
-                $this->assertFalse(Route::has($nom), "« $nom » existe de nouveau : retirez-le de VUES_SANS_ROUTE ($vue).");
-            }
-        }
+        $this->assertSame([], self::VUES_SANS_ROUTE, 'Aucune vue ne doit appeler une route inexistante.');
+        $this->assertFileDoesNotExist(app_path('Http/Controllers/Admin/TreasuryCategoryController.php'));
+        $this->assertFileDoesNotExist(app_path('Http/Controllers/Admin/UniversalImportController.php'));
     }
 }
