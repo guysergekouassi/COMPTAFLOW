@@ -59,6 +59,12 @@ class InternalNotificationController extends Controller
 
     public function index()
     {
+        // Le Super Admin, dans son espace, n'appartient à aucune entreprise :
+        // il a sa propre page (notifications reçues et annonces).
+        if (\App\Http\Controllers\Super\SuperAdminNotificationController::espaceSuperAdmin()) {
+            return app(\App\Http\Controllers\Super\SuperAdminNotificationController::class)->index();
+        }
+
         $notifications = $this->notificationsQuery()->with('sender')->latest()->limit(100)->get();
         $contacts = $this->contacts();
 
@@ -171,6 +177,13 @@ class InternalNotificationController extends Controller
 
     public function toutLire()
     {
+        if (\App\Http\Controllers\Super\SuperAdminNotificationController::espaceSuperAdmin()) {
+            InternalNotification::where('receiver_id', Auth::id())->where('type', '!=', self::TYPE_MESSAGE)
+                ->where('is_read', false)->update(['is_read' => true]);
+
+            return response()->json(['success' => true]);
+        }
+
         $this->notificationsQuery()->where('is_read', false)->update(['is_read' => true]);
 
         return response()->json(['success' => true]);
@@ -184,6 +197,11 @@ class InternalNotificationController extends Controller
 
     private function totalNonLus(): int
     {
+        if (\App\Http\Controllers\Super\SuperAdminNotificationController::espaceSuperAdmin()) {
+            return InternalNotification::where('receiver_id', Auth::id())->where('type', '!=', self::TYPE_MESSAGE)
+                ->where('is_read', false)->count();
+        }
+
         return InternalNotification::nonLues((int) Auth::id(), $this->entrepriseCourante());
     }
 

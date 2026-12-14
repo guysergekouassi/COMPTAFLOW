@@ -11,7 +11,7 @@ body, .layout-page { background:#f4f7fb !important; }
 .sa-sous-titre { margin:-6px 0 0; font-size:13px; color:var(--sa-gris); }
 
 /* Alertes */
-.sa-alerte { display:flex; gap:10px; align-items:flex-start; border-radius:12px; padding:11px 14px; font-size:13px; font-weight:600; }
+.sa-alerte { text-align:left; display:flex; gap:10px; align-items:flex-start; border-radius:12px; padding:11px 14px; font-size:13px; font-weight:600; }
 .sa-alerte.ok { background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; }
 .sa-alerte.ko { background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
 .sa-alerte.info { background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; }

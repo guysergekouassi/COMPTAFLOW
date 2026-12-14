@@ -2,12 +2,13 @@
     Fenêtre de confirmation commune (jamais le confirm() du navigateur).
 
     Sur un formulaire : <form ... data-sa-confirmer="Supprimer ce modèle ?" data-sa-detail="Texte facultatif" data-sa-bouton="Supprimer">
+    Action sans danger : ajouter data-sa-ton="normal" (bouton bleu).
     Sur un bouton d'envoi : les mêmes attributs, posés sur le bouton (le formulaire visé est celui du bouton).
 --}}
 <div class="sa-modal-fond" id="saConfirmation" role="dialog" aria-modal="true" aria-labelledby="saConfTitre">
     <div class="sa-modal">
         <div class="sa-modal-tete">
-            <span class="ico danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
+            <span class="ico danger" id="saConfIco"><i class="fa-solid fa-triangle-exclamation"></i></span>
             <h4 id="saConfTitre">Confirmer</h4>
         </div>
         <div class="sa-modal-corps" id="saConfDetail"></div>
@@ -28,6 +29,11 @@
         document.getElementById('saConfTitre').textContent = source.dataset.saConfirmer || 'Confirmer cette action ?';
         document.getElementById('saConfDetail').textContent = source.dataset.saDetail || 'Cette action ne peut pas être annulée.';
         document.getElementById('saConfOk').textContent = source.dataset.saBouton || 'Confirmer';
+        // data-sa-ton="normal" : action sans danger (envoi, validation) → bouton bleu.
+        var normal = source.dataset.saTon === 'normal';
+        document.getElementById('saConfOk').classList.toggle('danger', !normal);
+        document.getElementById('saConfIco').classList.toggle('danger', !normal);
+        document.getElementById('saConfIco').innerHTML = normal ? '<i class="fa-solid fa-circle-question"></i>' : '<i class="fa-solid fa-triangle-exclamation"></i>';
         fond.classList.add('ouvert');
         document.getElementById('saConfOk').focus();
     }

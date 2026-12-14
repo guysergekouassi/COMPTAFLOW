@@ -1040,6 +1040,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
     // Activité & performance (remplace « Suivi des activités » et « Rapports performance »)
     Route::get('/superadmin/activite-performance', [\App\Http\Controllers\Super\SuperAdminActivitePerformanceController::class, 'index'])->name('superadmin.activite');
+    Route::post('/superadmin/notifications/annonce', [\App\Http\Controllers\Super\SuperAdminNotificationController::class, 'annoncer'])->name('superadmin.notifications.annonce');
     Route::get('/superadmin/activities', fn () => redirect()->route('superadmin.activite', ['onglet' => 'activite']))->name('superadmin.activities');
     Route::get('/superadmin/reports', fn () => redirect()->route('superadmin.activite', ['onglet' => 'performance']))->name('superadmin.reports');
 
