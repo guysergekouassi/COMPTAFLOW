@@ -16,8 +16,8 @@
 
 <style>
     body, .layout-page { background: #e9edf3 !important; }
-    .content-wrapper { padding: 0 !important; }
-    .lq-barre { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 1px solid #dfe5ee; padding: 10px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; box-shadow: 0 4px 14px -10px rgba(15,23,42,.4); }
+    .content-wrapper { padding: 0 !important; justify-content: flex-start !important; min-height: 0 !important; }
+    .lq-barre { position: relative; z-index: 30; background: #fff; border-bottom: 1px solid #dfe5ee; padding: 10px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; box-shadow: 0 4px 14px -10px rgba(15,23,42,.4); }
     .lq-barre h1 { font-size: 17px !important; font-weight: 800 !important; margin: 0 !important; color: #0f172a; }
     .lq-barre .sous { font-size: 12px; color: #64748b; }
     .content-wrapper .lq-barre > *, .content-wrapper .lq-barre > * > * { width: auto !important; max-width: none !important; flex: 0 0 auto; margin-top: 0 !important; margin-bottom: 0 !important; }
@@ -36,16 +36,38 @@
     .lq-btn.vert { background: #00602b; color: #fff; }
     .lq-btn.clair { background: #f1f5f9; color: #0f172a; }
 
-    .lq-corps { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 0; }
-    @media (max-width: 1100px) { .lq-corps { grid-template-columns: minmax(0, 1fr); } .lq-sommaire { display: none; } }
-    .lq-sommaire { position: sticky; top: 62px; align-self: start; max-height: calc(100vh - 62px); overflow-y: auto; padding: 16px 10px 16px 18px; }
-    .lq-sommaire h3 { font-size: 11px !important; letter-spacing: .1em; text-transform: uppercase; color: #64748b; font-weight: 800 !important; margin: 0 0 8px 6px !important; }
-    .lq-sommaire a { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; color: #0f172a; text-decoration: none; font-size: 12.5px; }
-    .lq-sommaire a:hover, .lq-sommaire a.actif { background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
-    .lq-sommaire a .n { font-weight: 800; color: #00602b; font-size: 11px; text-align: center; }
-    .lq-sommaire a.saute { color: #94a3b8; }
-    .lq-sommaire a.saute .n { color: #cbd5e1; }
-    .lq-sommaire .info { font-size: 11.5px; color: #475569; background: #fff; border-radius: 10px; padding: 10px 12px; margin-top: 12px; line-height: 1.5; }
+    /* Défilement : la liasse a sa propre zone défilante, avec une barre toujours visible
+       (la barre de la page est masquée dans l'application). Hauteur ajustée en JS à la fenêtre sous les en-têtes. */
+    .lq-corps { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0; height: calc(100vh - 140px); min-height: 420px; }
+    @media (max-width: 1100px) { .lq-corps { grid-template-columns: minmax(0, 1fr); } .lq-nav { display: none !important; } }
+    #lqZone { height: 100%; overflow-y: scroll; overflow-x: auto; scrollbar-width: auto; scrollbar-color: #94a3b8 #e2e8f0; }
+    #lqZone::-webkit-scrollbar { width: 14px; height: 14px; }
+    #lqZone::-webkit-scrollbar-track { background: #e2e8f0; }
+    #lqZone::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 7px; border: 3px solid #e2e8f0; }
+    #lqZone::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    /* Volet de navigation (comme celui de Word) : recherche d'une page, d'un titre ou d'un mot. */
+    .lq-nav { height: 100%; min-height: 0; display: flex; flex-direction: column; background: #f8fafc; border-right: 1px solid #dfe5ee; }
+    .lq-nav-tete { padding: 14px 14px 8px; border-bottom: 1px solid #e2e8f0; }
+    .lq-nav-tete h3 { font-size: 11px !important; letter-spacing: .1em; text-transform: uppercase; color: #64748b; font-weight: 800 !important; margin: 0 0 8px !important; }
+    .lq-recherche { position: relative; }
+    .lq-recherche input { width: 100%; border: 1px solid #cbd5e1; border-radius: 9px; padding: 7px 30px 7px 30px; font-size: 13px; background: #fff; }
+    .lq-recherche input:focus { outline: 2px solid #00602b33; border-color: #00602b; }
+    .lq-recherche .fa-search { position: absolute; left: 10px; top: 10px; color: #94a3b8; font-size: 12px; }
+    .lq-recherche .efface { position: absolute; right: 6px; top: 5px; border: 0; background: transparent; color: #94a3b8; font-size: 15px; display: none; }
+    .lq-nav-res { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #475569; margin-top: 6px; min-height: 22px; }
+    .lq-nav-res button { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; padding: 0 7px; font-size: 12px; line-height: 20px; }
+    .lq-nav-liste { flex: 1; overflow-y: auto; padding: 8px 8px 14px; scrollbar-width: thin; }
+    .lq-nav-liste a { display: grid; grid-template-columns: 30px minmax(0,1fr); gap: 6px; align-items: center; padding: 5px 8px; border-radius: 8px; color: #0f172a; text-decoration: none; font-size: 12.5px; }
+    .lq-nav-liste a:hover, .lq-nav-liste a.actif { background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+    .lq-nav-liste a.actif { box-shadow: inset 3px 0 0 #00602b, 0 1px 3px rgba(15,23,42,.1); }
+    .lq-nav-liste a .n { font-weight: 800; color: #00602b; font-size: 11px; text-align: center; }
+    .lq-nav-liste a.saute { color: #94a3b8; }
+    .lq-nav-liste a.saute .n { color: #cbd5e1; }
+    .lq-nav-liste a .occ { display: block; font-size: 11px; color: #b45309; }
+    .lq-nav-liste a[hidden] { display: none; }
+    .lq-nav-vide { font-size: 12px; color: #64748b; padding: 10px; }
+    ::highlight(lq-recherche) { background: #fde047; color: #000; }
+    ::highlight(lq-courant) { background: #f97316; color: #000; }
 
     .lq-feuilles { padding: 22px 22px 60px; display: flex; flex-direction: column; align-items: center; gap: 26px; min-width: 0; }
     .lq-bloc { width: 210mm; max-width: 100%; }
@@ -53,7 +75,6 @@
     .lq-bloc-tete .num { background: #00602b; color: #fff; border-radius: 6px; padding: 2px 8px; font-size: 11px; }
     .lq-bloc-tete .num.saute { background: #94a3b8; }
     .lq-bloc-tete a { margin-left: auto; font-size: 12px; color: #00602b; text-decoration: none; }
-    [id^=feuille-] { scroll-margin-top: 80px; }
     .lq-bloc .lf-feuille { box-shadow: 0 10px 30px -12px rgba(15,23,42,.35); }
     .lq-defile { overflow-x: auto; }
     .lq-bloc.saute .lf-feuille { opacity: .45; }
@@ -65,22 +86,44 @@
     .lq-depot.plein { border-style: solid; border-color: #a7f3d0; background: #f0fdf4; text-align: left; display: flex; gap: 16px; align-items: center; }
     .lq-depot.plein .fic { font-weight: 800; color: #0f172a; }
     .lq-depot.plein .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-    .lq-saisies { width: 210mm; max-width: 100%; background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15,23,42,.08); scroll-margin-top: 80px; }
-    .lq-saisies h2 { font-size: 16px !important; font-weight: 800 !important; margin: 0 0 2px !important; color: #0f172a; }
-    .lq-saisies-tete p { font-size: 12px; color: #64748b; margin: 0 0 10px; }
-    .lq-saisies details { border-top: 1px solid #eef2f7; padding: 8px 0; }
-    .lq-saisies summary { font-weight: 800; font-size: 13px; color: #00602b; cursor: pointer; padding: 4px 0; }
-    .lq-saisies label { font-size: 11.5px; font-weight: 700; color: #334155; margin: 6px 0 3px; display: block; }
+    /* Volet des saisies : onglets, contenu défilant, boutons toujours visibles. */
+    .lq-volet { --bs-offcanvas-width: 660px; }
+    .lq-volet-form { display: flex; flex-direction: column; height: 100%; }
+    .lq-volet .offcanvas-header { border-bottom: 1px solid #eef2f7; align-items: flex-start; }
+    .lq-volet .offcanvas-title { font-weight: 800; font-size: 16px; }
+    .lq-volet .offcanvas-header small { color: #64748b; font-size: 12px; }
+    .lq-onglets { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 14px; border-bottom: 1px solid #eef2f7; list-style: none; margin: 0; }
+    .lq-onglets button { border: 0; background: #f1f5f9; color: #475569; border-radius: 8px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; }
+    .lq-onglets button.active { background: #00602b; color: #fff; }
+    .lq-volet .offcanvas-body { flex: 1; overflow-y: auto; scrollbar-width: auto; padding: 14px 18px; }
+    .lq-volet .offcanvas-body::-webkit-scrollbar { width: 10px; }
+    .lq-volet .offcanvas-body::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 5px; }
+    .lq-volet label { font-size: 11.5px; font-weight: 700; color: #334155; margin: 6px 0 3px; display: block; }
+    .lq-volet-pied { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 18px; border-top: 1px solid #eef2f7; background: #fff; }
+    .lq-aide { font-size: 12px; color: #64748b; margin: 0 0 10px; }
+    .lq-modes { display: flex; flex-direction: column; gap: 2px; background: #f8fafc; border-radius: 10px; padding: 6px 12px; margin-bottom: 8px; }
+    .lq-modes label { font-weight: 600 !important; display: flex !important; gap: 8px; align-items: center; margin: 2px 0 !important; }
+    .lq-coches.auto { opacity: .6; }
+    .lq-coche { display: grid !important; grid-template-columns: 18px 46px minmax(0, 1fr) 12px; gap: 6px; align-items: center; font-weight: 500 !important; margin: 0 !important; padding: 3px 4px; border-radius: 6px; cursor: pointer; }
+    .lq-coche:hover { background: #f1f5f9; }
+    .lq-coche b { color: #00602b; font-size: 11.5px; }
+    .lq-coche span { font-size: 11.5px; color: #334155; }
+    .lq-pastille { color: #16a34a; font-style: normal; font-size: 10px; }
+    .lq-lien { border: 0; background: none; color: #2563eb; font-size: 11.5px; padding: 0; font-weight: 600; }
     .lq-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; }
     .lq-tab { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 6px; }
     .lq-tab th { font-size: 11px; color: #475569; font-weight: 700; padding: 3px 4px; text-align: left; }
     .lq-tab td { padding: 2px 3px; }
-    .lq-sous { font-size: 12px; font-weight: 800; color: #1e3a8a; margin-top: 8px; }
-    .lq-com { margin: 8px 0; }
+    .lq-sous { font-size: 12px; font-weight: 800; color: #1e3a8a; margin: 12px 0 4px; }
+    .lq-com { margin: 10px 0; }
     .lq-com-tete { display: flex; align-items: center; gap: 8px; }
     .lq-com-tete label { margin: 0; flex: 1; }
     .lq-com-tete .lq-btn { padding: 4px 10px; font-size: 11.5px; }
-    .lq-saisies-pied { display: flex; justify-content: flex-end; padding-top: 10px; border-top: 1px solid #eef2f7; }
+    .lq-com-msg { font-size: 11.5px; color: #b45309; min-height: 0; }
+    .lq-com textarea.propose { background: #fffbeb; border-color: #f59e0b; }
+    .lq-menu { position: relative; }
+    .lq-menu .dropdown-menu { font-size: 13px; }
+    .lf-m { table-layout: fixed; }
 </style>
 
 <body>
@@ -111,7 +154,21 @@
                             <button type="button" data-mode="nb">Noir &amp; blanc</button>
                         </div>
                         <button type="button" class="lq-btn clair" data-bs-toggle="modal" data-bs-target="#lqIdent"><i class="fas fa-id-card"></i> Identification</button>
-                        <a class="lq-btn vert" id="lqTelecharger" href="{{ route('reporting.liasse.pdf', $regime) }}"><i class="fas fa-file-pdf"></i> Télécharger la liasse</a>
+                        <button type="button" class="lq-btn clair" data-bs-toggle="offcanvas" data-bs-target="#lqSaisies"><i class="fas fa-pen-to-square"></i> Saisies et notes</button>
+                        <div class="btn-group lq-menu">
+                            <a class="lq-btn vert" id="lqTelecharger" href="{{ route('reporting.liasse.pdf', $regime) }}" data-pdf-page><i class="fas fa-file-pdf"></i> Télécharger la liasse</a>
+                            <button type="button" class="lq-btn vert dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" style="margin-left:2px" aria-label="Autres téléchargements"></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" data-pdf-page href="{{ route('reporting.liasse.pdf', $regime) }}?pages=intercalaires"><i class="fas fa-layer-group me-2"></i>Pages de garde et intercalaires</a></li>
+                                @foreach(['301', '302'] as $t)
+                                    @if($d['annexes'][$t])
+                                        <li><a class="dropdown-item" href="{{ route('reporting.liasse.annexe.voir', [$regime, $t]) }}?telecharger=1"><i class="fas fa-file-arrow-down me-2"></i>État {{ $t }} déposé</a></li>
+                                    @else
+                                        <li><span class="dropdown-item disabled"><i class="fas fa-file-arrow-down me-2"></i>État {{ $t }} : non déposé</span></li>
+                                    @endif
+                                @endforeach
+                            </ul>
+                        </div>
                     </div>
                 </div>
 
@@ -120,30 +177,38 @@
                 @if($errors->any())<div class="alert alert-danger m-3 mb-0">{{ $errors->first() }}</div>@endif
 
                 <div class="lq-corps">
-                    <nav class="lq-sommaire">
-                        <h3>Pages de la liasse</h3>
-                        @foreach($d['pages'] as $p)
-                            <a href="#feuille-{{ $p['code'] }}" class="{{ $p['inclus'] ? '' : 'saute' }}" data-cible="feuille-{{ $p['code'] }}">
-                                <span class="n">{{ $p['inclus'] ? ($p['numero_imprime'] ?? '•') : '—' }}</span>
-                                <span>{{ $p['titre'] }}@if(!$p['inclus']) <em style="font-size:11px">(sauté)</em>@endif</span>
-                            </a>
-                        @endforeach
-                        <div class="info">
-                            Les états sont calculés depuis la balance de l'exercice, selon le SYSCOHADA révisé.
-                            Les états 301 et 302 s'ajoutent quand leur PDF est déposé ; absents, ils gardent leur place
-                            mais sont sautés à l'impression et dans la numérotation.
+                    <nav class="lq-nav" aria-label="Navigation dans la liasse">
+                        <div class="lq-nav-tete">
+                            <h3>Navigation</h3>
+                            <div class="lq-recherche">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="lqCherche" placeholder="Page, titre ou mot…" autocomplete="off" aria-label="Rechercher dans la liasse">
+                                <button type="button" class="efface" id="lqEfface" aria-label="Effacer">&times;</button>
+                            </div>
+                            <div class="lq-nav-res" id="lqRes">{{ $inclus->count() }} feuilles · {{ $d['nbPages'] }} pages</div>
+                        </div>
+                        <div class="lq-nav-liste" id="lqListe">
+                            @foreach($d['pages'] as $p)
+                                <a href="#feuille-{{ $p['code'] }}" class="{{ $p['inclus'] ? '' : 'saute' }}" data-cible="feuille-{{ $p['code'] }}" data-bloc="bloc-{{ $p['code'] }}"
+                                   data-cherche="{{ mb_strtolower(($p['numero_imprime'] ?? '') . ' ' . $p['titre'] . ' ' . implode(' ', $p['cadre'] ?? []) . ' ' . $p['code']) }}">
+                                    <span class="n">{{ $p['inclus'] ? ($p['numero_imprime'] ?? '•') : '—' }}</span>
+                                    <span>{{ $p['titre'] }}@if(!$p['inclus']) <em style="font-size:11px">({{ $p['fichier'] ? 'non déposé' : 'non imprimé' }})</em>@endif<span class="occ"></span></span>
+                                </a>
+                            @endforeach
+                            <div class="lq-nav-vide" id="lqVide" hidden>Aucune page ne correspond.</div>
                         </div>
                     </nav>
 
                     <main class="lq-feuilles lf-zone" id="lqZone">
-                        @include('reporting.liasse.saisies')
                         @foreach($d['pages'] as $p)
                             <section class="lq-bloc {{ $p['inclus'] ? '' : 'saute' }}" id="bloc-{{ $p['code'] }}">
                                 <div class="lq-bloc-tete">
-                                    <span class="num {{ $p['inclus'] ? '' : 'saute' }}">{{ $p['inclus'] ? ($p['numero_imprime'] ? '- ' . $p['numero_imprime'] . ' -' : 'hors numérotation') : 'sauté' }}</span>
+                                    <span class="num {{ $p['inclus'] ? '' : 'saute' }}">{{ $p['inclus'] ? ($p['numero_imprime'] ? '- ' . $p['numero_imprime'] . ' -' : 'hors numérotation') : 'non imprimé' }}</span>
                                     {{ $p['titre'] }}
-                                    @if($p['inclus'] && !$p['fichier'])
+                                    @if(!$p['fichier'])
                                         <a href="{{ route('reporting.liasse.pdf', $regime) }}?page={{ $p['code'] }}" data-pdf-page><i class="fas fa-download"></i> PDF de cette page</a>
+                                    @elseif($d['annexes'][$p['annexe']])
+                                        <a href="{{ route('reporting.liasse.annexe.voir', [$regime, $p['annexe']]) }}?telecharger=1"><i class="fas fa-download"></i> Télécharger l'état {{ $p['annexe'] }}</a>
                                     @endif
                                 </div>
 
@@ -193,6 +258,8 @@
     </div>
 </div>
 
+@include('reporting.liasse.saisies')
+
 <div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content" style="border:0;border-radius:16px;">
@@ -213,14 +280,10 @@
 <script>
 (function () {
     var zone = document.getElementById('lqZone');
-    var lien = document.getElementById('lqTelecharger');
-    var base = lien.getAttribute('href');
     var boutons = document.querySelectorAll('#lqMode button');
     function appliquer(mode) {
         zone.classList.toggle('lf-nb', mode === 'nb');
         boutons.forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
-        var q = mode === 'nb' ? '?couleur=nb' : '';
-        lien.setAttribute('href', base + q);
         document.querySelectorAll('[data-pdf-page]').forEach(function (a) {
             var u = new URL(a.href); u.searchParams.set('couleur', mode); a.href = u.toString();
         });
@@ -231,18 +294,137 @@
     try { mode = localStorage.getItem('cf_etats_impression') || 'couleur'; } catch (e) {}
     appliquer(mode);
 
-    // Sommaire : page en cours de lecture.
-    var liens = document.querySelectorAll('.lq-sommaire a');
+    // Zone défilante : hauteur ajustée sous les en-têtes ; navigation sans faire défiler la page.
+    var corps = document.querySelector('.lq-corps');
+    function hauteur() {
+        // L'application peut être zoomée : rapport entre pixels affichés et pixels CSS.
+        var r = corps.getBoundingClientRect(), k = (r.height / corps.offsetHeight) || 1;
+        corps.style.height = Math.max(420, Math.floor((window.innerHeight - (r.top + window.scrollY)) / k)) + 'px';
+    }
+    hauteur(); window.addEventListener('resize', hauteur);
+    function montrer(el, centre) {
+        if (!el) return;
+        var r = el.getBoundingClientRect(), z = zone.getBoundingClientRect(), k = (z.height / zone.offsetHeight) || 1;
+        zone.scrollTop += (r.top - z.top - (centre ? z.height / 2 - r.height / 2 : 8)) / k;
+    }
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest('a[href^="#feuille-"], a[href^="#bloc-"]');
+        if (!a) return;
+        e.preventDefault();
+        montrer(document.getElementById(a.getAttribute('href').slice(1).replace('feuille-', 'bloc-')));
+        history.replaceState(null, '', a.getAttribute('href'));
+    });
+    try {
+        var memo = sessionStorage.getItem('lq_defile_{{ $regime }}');
+        if (memo !== null) { zone.scrollTop = parseInt(memo, 10); sessionStorage.removeItem('lq_defile_{{ $regime }}'); }
+        else if (location.hash.indexOf('#feuille-') === 0) { montrer(document.getElementById(location.hash.slice(1).replace('feuille-', 'bloc-'))); }
+    } catch (e) {}
+    function recharger() { try { sessionStorage.setItem('lq_defile_{{ $regime }}', zone.scrollTop); } catch (e) {} location.reload(); }
+
+    // Volet de navigation : page en cours de lecture.
+    var liens = Array.prototype.slice.call(document.querySelectorAll('#lqListe a'));
+    var liste = document.getElementById('lqListe');
     if ('IntersectionObserver' in window) {
         var obs = new IntersectionObserver(function (entrees) {
             entrees.forEach(function (e) {
-                if (e.isIntersecting) {
-                    liens.forEach(function (a) { a.classList.toggle('actif', a.dataset.cible === e.target.id.replace('bloc-', 'feuille-')); });
-                }
+                if (!e.isIntersecting) return;
+                liens.forEach(function (a) {
+                    var on = a.dataset.bloc === e.target.id;
+                    a.classList.toggle('actif', on);
+                    if (on && !a.hidden) {
+                        var r = a.getBoundingClientRect(), z = liste.getBoundingClientRect();
+                        if (r.top < z.top || r.bottom > z.bottom) liste.scrollTop += (r.top - z.top - z.height / 2) / ((z.height / liste.offsetHeight) || 1);
+                    }
+                });
             });
-        }, { rootMargin: '-40% 0px -55% 0px' });
+        }, { root: zone, rootMargin: '-40% 0px -55% 0px' });
         document.querySelectorAll('.lq-bloc').forEach(function (b) { obs.observe(b); });
     }
+
+    // Recherche : numéro de page, titre, ou mot dans le texte des feuilles (surligné).
+    var champ = document.getElementById('lqCherche');
+    var res = document.getElementById('lqRes');
+    var resInitial = res.innerHTML;
+    var efface = document.getElementById('lqEfface');
+    var vide = document.getElementById('lqVide');
+    var surligne = window.CSS && CSS.highlights && window.Highlight;
+    var trouves = [], courant = -1, minuteur = null;
+    function sansAccent(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+    function occurrences(bloc, q) {
+        var out = [];
+        var it = document.createTreeWalker(bloc, NodeFilter.SHOW_TEXT);
+        for (var n = it.nextNode(); n; n = it.nextNode()) {
+            var t = sansAccent(n.nodeValue), i = t.indexOf(q);
+            while (i !== -1) { var r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + q.length); out.push(r); i = t.indexOf(q, i + q.length); }
+        }
+        return out;
+    }
+    function aller(i) {
+        if (!trouves.length) return;
+        courant = (i + trouves.length) % trouves.length;
+        var r = trouves[courant];
+        if (surligne) CSS.highlights.set('lq-courant', new Highlight(r));
+        montrer(r.startContainer.parentElement, true);
+        res.querySelector('.pos') && (res.querySelector('.pos').textContent = (courant + 1) + ' / ' + trouves.length);
+    }
+    function chercher() {
+        var q = sansAccent(champ.value.trim());
+        efface.style.display = q ? 'block' : 'none';
+        trouves = []; courant = -1;
+        if (surligne) { CSS.highlights.delete('lq-recherche'); CSS.highlights.delete('lq-courant'); }
+        var visibles = 0;
+        liens.forEach(function (a) {
+            var occ = a.querySelector('.occ'); occ.textContent = '';
+            if (!q) { a.hidden = false; visibles++; return; }
+            var bloc = document.getElementById(a.dataset.bloc);
+            var titre = sansAccent(a.dataset.cherche).indexOf(q) !== -1 || a.querySelector('.n').textContent.trim() === q;
+            var mots = q.length >= 2 && bloc ? occurrences(bloc, q) : [];
+            trouves = trouves.concat(mots);
+            if (mots.length) occ.textContent = mots.length + ' occurrence' + (mots.length > 1 ? 's' : '');
+            a.hidden = !(titre || mots.length);
+            if (!a.hidden) visibles++;
+        });
+        vide.hidden = visibles > 0;
+        if (surligne && trouves.length) CSS.highlights.set('lq-recherche', new Highlight(...trouves));
+        if (!q) { res.innerHTML = resInitial; return; }
+        res.innerHTML = visibles + ' page(s)' + (trouves.length ? ' · <span class="pos">' + trouves.length + ' occurrence(s)</span> <button type="button" data-pas="-1" title="Précédente">&#8593;</button><button type="button" data-pas="1" title="Suivante">&#8595;</button>' : '');
+    }
+    champ.addEventListener('input', function () { clearTimeout(minuteur); minuteur = setTimeout(chercher, 180); });
+    champ.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); chercher(); if (trouves.length) { aller(courant + (e.shiftKey ? -1 : 1)); } else { var a = liens.find(function (x) { return !x.hidden; }); a && a.click(); } }
+        if (e.key === 'Escape') { champ.value = ''; chercher(); }
+    });
+    efface.addEventListener('click', function () { champ.value = ''; chercher(); champ.focus(); });
+    res.addEventListener('click', function (e) { var b = e.target.closest('[data-pas]'); if (b) aller(courant + parseInt(b.dataset.pas, 10)); });
+    document.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'f' && document.activeElement !== champ) { e.preventDefault(); champ.focus(); champ.select(); } });
+
+    // Sélection des notes : cocher une case passe en « Ma sélection ».
+    var coches = document.getElementById('lqCoches');
+    document.querySelectorAll('[data-sel-mode]').forEach(function (r) {
+        r.addEventListener('change', function () { coches.classList.toggle('auto', r.value === 'auto' && r.checked); });
+    });
+    function perso() { var r = document.querySelector('[data-sel-mode][value=perso]'); r.checked = true; coches.classList.remove('auto'); }
+    coches.addEventListener('change', function (e) { if (e.target.type === 'checkbox') perso(); });
+    coches.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tout],[data-rien]'); if (!b) return;
+        var g = b.dataset.tout || b.dataset.rien;
+        coches.querySelectorAll('input[data-groupe=' + g + ']').forEach(function (c) { c.checked = !!b.dataset.tout; });
+        perso();
+    });
+
+    // Cellules de saisie des feuilles du classeur modèle : enregistrées à la sortie du champ, puis recalcul.
+    document.querySelectorAll('.lf-msaisie').forEach(function (t) {
+        var initial = t.value;
+        t.addEventListener('change', function () {
+            if (t.value === initial) return;
+            var fd = new FormData();
+            fd.append('champs[' + t.dataset.cle + ']', t.value);
+            fd.append('_token', '{{ csrf_token() }}');
+            fetch('{{ route('reporting.liasse.donnees', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+                .then(function (r) { if (!r.ok) throw r; recharger(); })
+                .catch(function () { t.style.outline = '2px solid #b91c1c'; });
+        });
+    });
 
     // Dépôt par glisser-déposer.
     document.querySelectorAll('[data-depot]').forEach(function (f) {
@@ -254,18 +436,36 @@
         });
     });
 
+    // Ouverture du volet des saisies sur l'onglet voulu (#saisies-com…) ou après un enregistrement.
+    var volet = document.getElementById('lqSaisies');
+    volet.querySelectorAll('[data-bs-toggle=tab]').forEach(function (b) {
+        b.addEventListener('shown.bs.tab', function () { document.getElementById('lqAncre').value = 'saisies-' + b.dataset.bsTarget.replace('#lqO-', ''); });
+    });
+    if (location.hash.indexOf('#saisies') === 0 && window.bootstrap) {
+        var o = location.hash.split('-')[1];
+        if (o) { var bt = volet.querySelector('[data-bs-target="#lqO-' + o + '"]'); bt && bootstrap.Tab.getOrCreateInstance(bt).show(); }
+        bootstrap.Offcanvas.getOrCreateInstance(volet).show();
+    }
+
     // Commentaires des notes : proposition (règles, ou IA si elle est active).
     document.querySelectorAll('[data-proposer]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             var cible = document.getElementById(btn.dataset.cible);
+            var msg = document.getElementById('msg_' + btn.dataset.cible);
+            msg.textContent = btn.dataset.source === 'ia' ? 'L\'IA rédige une proposition…' : '';
             var fd = new FormData();
             fd.append('note', btn.dataset.proposer); fd.append('source', btn.dataset.source);
             fd.append('_token', '{{ csrf_token() }}');
             btn.disabled = true;
             fetch('{{ route('reporting.liasse.proposition', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
                 .then(function (r) { if (!r.ok) throw r; return r.json(); })
-                .then(function (j) { cible.value = j.texte || ''; cible.focus(); })
-                .catch(function () { cible.style.outline = '2px solid #b91c1c'; })
+                .then(function (j) {
+                    cible.value = j.texte || '';
+                    cible.classList.add('propose');
+                    msg.textContent = (j.message ? j.message + ' ' : '') + 'Proposition à relire : modifiez-la si besoin, elle n\'est enregistrée qu\'avec « Enregistrer ».';
+                    cible.focus();
+                })
+                .catch(function () { cible.style.outline = '2px solid #b91c1c'; msg.textContent = 'La proposition n\'a pas pu être obtenue.'; })
                 .finally(function () { btn.disabled = false; });
         });
     });
@@ -277,7 +477,7 @@
             fd.append('ref', inp.dataset.tft); fd.append('valeur', inp.value);
             fd.append('_token', '{{ csrf_token() }}');
             fetch('{{ route('reporting.liasse.tft', $regime) }}', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
-                .then(function (r) { if (!r.ok) throw r; location.reload(); })
+                .then(function (r) { if (!r.ok) throw r; recharger(); })
                 .catch(function () { inp.style.outline = '2px solid #b91c1c'; });
         });
     });

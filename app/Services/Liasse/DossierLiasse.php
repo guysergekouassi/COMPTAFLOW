@@ -674,11 +674,12 @@ class DossierLiasse
     public function selection(array $saisies, string $regime): ?array
     {
         $v = json_decode((string) ($saisies['selection_' . $regime] ?? ''), true);
-        if (!is_array($v) || !isset($v['notes'], $v['dgi'])) {
+        if (!is_array($v) || ($v['mode'] ?? '') !== 'perso') {
             return null;
         }
+        $liste = fn ($x) => array_values(array_filter(array_map('strval', (array) $x), fn ($c) => $c !== ''));
 
-        return ['notes' => array_map('strval', (array) $v['notes']), 'dgi' => array_map('strval', (array) $v['dgi'])];
+        return ['notes' => $liste($v['notes'] ?? []), 'dgi' => $liste($v['dgi'] ?? [])];
     }
 
     /**

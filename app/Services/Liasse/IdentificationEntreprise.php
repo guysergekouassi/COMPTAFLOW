@@ -93,7 +93,8 @@ class IdentificationEntreprise
         'associes' => ['nom' => 'Nom et prénoms ou raison sociale', 'ncc' => 'N° de compte contribuable', 'nationalite' => 'Nationalité', 'autre_nationalite' => 'Autre nationalité', 'pays' => 'Pays de résidence', 'nature' => 'Nature des actions ou parts', 'nombre' => 'Nombre'],
     ];
 
-    public const MAX_LIGNES = ['banques' => 10, 'dirigeants' => 11, 'conseil' => 11, 'associes' => 12];
+    /** Lignes au-delà d'une page (11 dirigeants, 10 associés…) : imprimées sur des pages de suite de la liasse. */
+    public const MAX_LIGNES = ['banques' => 10, 'dirigeants' => 60, 'conseil' => 60, 'associes' => 100];
 
     public static function disponible(): bool
     {

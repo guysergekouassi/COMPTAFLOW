@@ -79,7 +79,10 @@ class LiasseFiscaleController extends Controller
         ]);
     }
 
-    /** PDF de la liasse complète, ou d'une seule feuille (?page=CODE). */
+    /**
+     * PDF de la liasse complète, d'une seule feuille (?page=CODE, intercalaire compris
+     * même s'il n'est pas retenu) ou des pages de garde et intercalaires (?pages=intercalaires).
+     */
     public function pdf(Request $request, string $regime)
     {
         [$entreprise, $exercice] = $this->contexte();
@@ -88,8 +91,13 @@ class LiasseFiscaleController extends Controller
         $d = $this->dossier->construire($entreprise, $exercice, $regime);
         $mono = $request->input('couleur') === 'nb';
         $seule = $request->input('page');
+        $gardes = $request->input('pages') === 'intercalaires';
 
-        $pages = array_values(array_filter($d['pages'], fn ($p) => $p['inclus'] && (!$seule || $p['code'] === $seule)));
+        $pages = array_values(array_filter($d['pages'], fn ($p) => match (true) {
+            (bool) $seule => $p['code'] === $seule && !$p['fichier'],
+            $gardes => !$p['fichier'] && ($p['intercalaire'] || in_array($p['code'], ['COUVERTURE', 'GARDE'], true)),
+            default => $p['inclus'],
+        }));
         abort_if(empty($pages), 404, 'Page inconnue.');
 
         // Découpage : suites de feuilles HTML, entrecoupées des fichiers 301 / 302.
@@ -111,7 +119,7 @@ class LiasseFiscaleController extends Controller
         }
 
         $nom = 'liasse_' . $regime . '_' . Str::slug($entreprise->company_name) . '_' . \Carbon\Carbon::parse($exercice->date_fin)->format('Y')
-            . ($seule ? '_' . strtolower($seule) : '') . '.pdf';
+            . ($seule ? '_' . strtolower($seule) : ($gardes ? '_intercalaires' : '')) . '.pdf';
 
         $rendre = fn (array $feuilles) => self::rendrePdf($d, $feuilles, $mono);
 
@@ -266,7 +274,8 @@ class LiasseFiscaleController extends Controller
             ->with('success', "État {$type} retiré : sa place est conservée, il est sauté dans la numérotation.");
     }
 
-    public function voirAnnexe(string $regime, string $type)
+    /** État 301 / 302 déposé : affiché, ou téléchargé avec ?telecharger=1. */
+    public function voirAnnexe(Request $request, string $regime, string $type)
     {
         [$entreprise, $exercice] = $this->contexte();
         abort_unless($exercice, 404);
@@ -275,7 +284,7 @@ class LiasseFiscaleController extends Controller
 
         return response()->file(Storage::disk(DossierLiasse::DISQUE)->path($a['chemin']), [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="etat_' . $type . '.pdf"',
+            'Content-Disposition' => ($request->boolean('telecharger') ? 'attachment' : 'inline') . '; filename="etat_' . $type . '.pdf"',
         ]);
     }
 }
