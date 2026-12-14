@@ -580,7 +580,22 @@ class LiasseSyscohada
         $r['JG'] = $dot;
         $r['KZC'] = $r['KZ'] + $r['VA'] + $r['VB'] - $r['VC'] - $r['JG'];
 
-        // Bilan SMT
+        [$actif, $passif] = $this->smtBilan($bilanN, $balance, $r['KZC']);
+
+        return ['resultat' => $r, 'actif' => $actif, 'passif' => $passif, 'journal' => $j['journal'], 'totaux' => $t, 'ventilation' => $j['ventilation']];
+    }
+
+    /**
+     * Bilan SMT d'un bilan SN et de sa balance ; HB = résultat donné, HA équilibre.
+     *
+     * @return array{0: array, 1: array} [actif, passif]
+     */
+    public function smtBilan(array $bilanN, array $balance, float $hb): array
+    {
+        $a = $bilanN['actif'];
+        $p = $bilanN['passif'];
+        $v = fn ($tab, $ref, $col = 'net') => $tab ? (float) $tab[$ref][$col] : 0.0;
+
         $caisse = $banque = 0.0;
         foreach ($balance as $num => $acc) {
             $num = (string) $num;
@@ -602,7 +617,6 @@ class LiasseSyscohada
 
         $hc = $v($p, 'DA') + $v($p, 'DB');
         $hd = $v($p, 'DH') + $v($p, 'DI') + $v($p, 'DJ') + $v($p, 'DK') + $v($p, 'DM') + $v($p, 'DN');
-        $hb = $r['KZC'];
         $passif = [
             'HA' => ['Capitaux propres hors résultat', '', $gz - $hb - $hc - $hd],
             'HB' => ['Résultat de l\'exercice (en + ou en -)', '', $hb],
@@ -611,6 +625,17 @@ class LiasseSyscohada
         ];
         $passif['HZ'] = ['TOTAL PASSIF', '', $gz];
 
-        return ['resultat' => $r, 'actif' => $actif, 'passif' => $passif, 'journal' => $j['journal'], 'totaux' => $t, 'ventilation' => $j['ventilation']];
+        return [$actif, $passif];
+    }
+
+    /**
+     * Colonne N-1 du bilan SMT reconstruite depuis les à-nouveaux : pas de compte
+     * de résultat (resultat = null) ; HB = résultat encore au compte 13 (CJ).
+     */
+    public function smtOuverture(array $bilanN1, array $balanceN1): array
+    {
+        [$actif, $passif] = $this->smtBilan($bilanN1, $balanceN1, (float) $bilanN1['passif']['CJ']['net']);
+
+        return ['resultat' => null, 'actif' => $actif, 'passif' => $passif, 'journal' => [], 'totaux' => [], 'ventilation' => []];
     }
 }

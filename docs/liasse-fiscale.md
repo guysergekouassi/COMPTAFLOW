@@ -29,8 +29,10 @@ mêmes codes de ligne), au format A4.
 
 Tout part de la **balance de l'exercice** (somme des écritures, à-nouveaux
 compris) et, pour la colonne N-1, de la balance de l'exercice précédent s'il
-existe dans l'application. Rien n'est ressaisi : corriger une écriture corrige
-la liasse au prochain affichage.
+existe dans l'application. Sans exercice précédent (ou s'il est vide), la
+colonne N-1 peut être **reconstruite à partir des à-nouveaux** (voir § 7).
+Rien n'est ressaisi : corriger une écriture corrige la liasse au prochain
+affichage.
 
 ### Système normal
 
@@ -38,7 +40,7 @@ la liasse au prochain affichage.
 |---|---|
 | Bilan actif / passif | Balance : chaque compte est rattaché à un poste par son préfixe (tables SYSCOHADA). Brut = soldes des comptes d'actif, amortissements et dépréciations = comptes 28 / 29 / 39 / 49 / 59. Un compte qui ne trouve pas de poste est signalé par le contrôle « Bilan équilibré ». |
 | Compte de résultat | Balance, classes 6, 7 et 8 (lignes TA à XI). Les charges sont en négatif. |
-| Tableau des flux (TFT) | ZA = trésorerie N-1 (BT − DT du bilan N-1). Flux d'exploitation (FA à FE) calculés depuis le résultat, les dotations, reprises, cessions et la variation du BFR (bilans N et N-1). Flux d'investissement et de financement (FF à FQ) **proposés** depuis les mouvements de l'exercice hors à-nouveaux (comptes 21 à 27, 10, 14, 16, 17, 465, 82…) ; chaque ligne en bleu peut être corrigée directement sur la feuille. |
+| Tableau des flux (TFT) | ZA = trésorerie N-1 (BT − DT du bilan N-1, ou du bilan d'ouverture reconstruit à partir des à-nouveaux, § 7). Flux d'exploitation (FA à FE) calculés depuis le résultat, les dotations, reprises, cessions et la variation du BFR (bilans N et N-1). Flux d'investissement et de financement (FF à FQ) **proposés** depuis les mouvements de l'exercice hors à-nouveaux (comptes 21 à 27, 10, 14, 16, 17, 465, 82…) ; chaque ligne en bleu peut être corrigée directement sur la feuille. |
 | Note 3A / 3C | Mouvements de l'exercice des comptes 20 à 27 (3A) et 28 (3C) : ouverture, augmentations, diminutions, clôture. |
 | Notes 4 à 30 | Tableaux de comptes de la balance (N et N-1) : chaque ligne liste ses préfixes de comptes. |
 | Note 13 | Capital (bilan) et associés (identification). |
@@ -133,12 +135,14 @@ saisie** le corrige ; « Saisir sur la feuille » amène à la zone concernée.
 | Contrôle | Règle | Si écart |
 |---|---|---|
 | Pièces équilibrées | Chaque pièce : débit = crédit | Liste des pièces : à corriger dans la saisie des écritures (tous les états en dépendent). |
-| À-nouveaux (si un exercice précédent existe) | Trésorerie d'ouverture N (à-nouveaux des comptes 52 à 58) = trésorerie de clôture N-1 (BT − DT) | Générer ou corriger les reports à nouveau. |
+| À-nouveaux (exercice précédent présent) | Trésorerie d'ouverture N (à-nouveaux des comptes 52 à 58) = trésorerie de clôture N-1 (BT − DT) | Générer ou corriger les reports à nouveau. |
+| À-nouveaux (N-1 reconstruit) | Trésorerie du bilan d'ouverture reconstruit = trésorerie (BT − DT) des à-nouveaux actuels ; à-nouveaux inchangés depuis la reconstruction | Écart : les à-nouveaux ont changé, relancer la reconstruction. À vérifier : d'autres comptes ont changé. Écart aussi si les à-nouveaux sont devenus déséquilibrés ou ont été supprimés. |
+| Exercice N-1 absent (point à vérifier) | Ni exercice précédent avec écritures, ni reconstruction : bilan N-1 et ZA à zéro | Reconstruire l'ouverture à partir des à-nouveaux (s'ils sont présents et équilibrés), sinon importer la balance ou les à-nouveaux. |
 | Bilan équilibré (SN) | Actif BZ = passif DZ ; aucun compte hors poste | Balance déséquilibrée ou comptes non rattachés (listés). |
 | Bilan équilibré (SMT) | Capitaux propres hors résultat HA (qui équilibre le bilan) = capitaux propres comptables hors résultat | Le résultat de trésorerie diffère du résultat comptable : voir ci-dessous. |
 | Résultat | SN : passif CJ = compte de résultat XI. SMT : HB = KZC | Compte 13 déjà mouvementé, comptes de gestion non classés. |
 | Résultat SMT = résultat comptable (point à vérifier) | KZC = XI | Vente, achat ou charge réglé sans compte de tiers, écriture de trésorerie sans contrepartie. |
-| Trésorerie du TFT (SN) | ZH = BT − DT du bilan | Vérifier le bilan N-1 (ZA) et les lignes FF à FQ saisies. |
+| Trésorerie du TFT (SN) | ZH = BT − DT du bilan | Vérifier le bilan N-1 (ZA) et les lignes FF à FQ saisies. Le contrôle indique quand ZA vient du N-1 reconstruit (et sa date). |
 | Note 3A | Brut à la clôture = actif immobilisé brut (AD + AI + AP + AQ) | Comptes d'immobilisation non standards. |
 | Note 3C | Cumul des amortissements = amortissements de l'actif AD + AI (hors dépréciations 29) | Amortissements hors comptes 281 à 284. |
 | Dotations (point à vérifier) | Dotations de la note 3C = comptes 6812 + 6813 | Dotation sans écriture au compte 28 correspondant (ou l'inverse). |
@@ -150,3 +154,67 @@ saisie** le corrige ; « Saisir sur la feuille » amène à la zone concernée.
 Statuts : **écart** (à corriger avant le dépôt), **à vérifier** (souvent un
 classement de comptes ; à justifier ou corriger), **information**, **satisfait**.
 Une tolérance d'un franc couvre les arrondis.
+
+---
+
+## 7. Exercice N-1 absent : reconstruire l'ouverture à partir des à-nouveaux
+
+Quand l'exercice précédent n'existe pas dans ComptaFlow (dossier repris en
+cours de vie) ou qu'il ne contient aucune écriture, la liasse partirait d'un
+bilan N-1 et d'une trésorerie d'ouverture nuls : ZA = 0 et les variations du
+BFR du TFT seraient égales aux postes du bilan N. Un encadré l'explique en tête
+de la liasse et au-dessus du TFT (et de la note 7 en SMT), et pose la question
+**« Reconstruire l'ouverture à partir des à-nouveaux ? »**.
+
+**Quels à-nouveaux.** Les écritures de l'exercice N marquées « report à
+nouveau » (drapeau posé par la clôture d'exercice et par l'import quand le
+journal est RAN, AN, REPORT, OUVERTURE…) et celles passées dans un journal
+d'à-nouveaux de l'entreprise (code RAN, AN, REP, REPORT, OUVERTURE, BILAN_OUV
+ou type « REPORT A NOUVEAU » / « A NOUVEAU »). L'encadré annonce leur nombre,
+le journal, s'ils sont équilibrés et la trésorerie qu'ils ouvrent.
+
+**Oui.** Une fenêtre « Reconstruction en cours… » suit quatre étapes, chacune
+exécutée par le serveur sur les données du moment (une étape refusée arrête le
+processus, rien n'est enregistré avant la dernière) :
+
+1. *Lecture des à-nouveaux* : refus s'il n'y en a aucun.
+2. *Contrôle d'équilibre* : débit = crédit (tolérance d'un franc), sinon refus.
+3. *Calcul du bilan d'ouverture* : les comptes de bilan (classes 1 à 5) sont
+   rangés sur les postes du bilan comme la balance de clôture ; refus si
+   l'actif ne vaut pas le passif (compte de gestion reporté, compte sans poste).
+4. *Enregistrement* : table `liasse_ouvertures`, une ligne par entreprise et
+   par exercice (balance d'ouverture, totaux, trésorerie, journaux lus,
+   empreinte des à-nouveaux, auteur, date).
+
+En cas de refus, la fenêtre donne la raison et un bouton vers l'import.
+
+**Non.** L'encadré affiche « Importez la balance (ou les à-nouveaux) des
+exercices précédents » et un bouton vers **Import › Import écritures**
+(écritures historiques : l'exercice N-1 complet, ou ses à-nouveaux dans le
+journal RAN). Une fois l'exercice précédent importé avec ses écritures, la
+colonne N-1 vient de lui et la reconstruction n'est plus utilisée.
+
+**Ce qui change dans la liasse.**
+
+| État | N-1 reconstruit |
+|---|---|
+| Bilan (actif, passif), bilan SMT | Colonne N-1 = bilan d'ouverture reconstruit. Mention « N-1 reconstruit à partir des à-nouveaux le … » au-dessus de la feuille. |
+| TFT | ZA = trésorerie d'ouverture (BT − DT du bilan d'ouverture) ; FB à FE calculés sur ce bilan. Colonne N-1 du TFT vide. |
+| Note 7 (SMT) | Trésorerie d'ouverture = caisse et banque du bilan d'ouverture. |
+| Compte de résultat (SN et SMT) | Colonne N-1 **vide**, avec une mention : il ne se reconstruit pas. |
+| Notes | Colonnes N-1 des comptes de bilan remplies ; comptes de gestion N-1 à zéro ; notes 31 et 34 sans colonne N-1. |
+
+L'en-tête de la liasse indique la date et l'auteur de la reconstruction, les
+chiffres repris, et propose **Relancer la reconstruction** (après une
+correction des à-nouveaux) et **Annuler la reconstruction** (retour à un N-1
+vide). Si les à-nouveaux changent après coup, l'encadré et le contrôle des
+à-nouveaux le signalent.
+
+**Limite à connaître.** Les à-nouveaux reprennent le bilan de clôture N-1
+**après affectation du résultat** : le résultat N-1 apparaît dans les réserves
+ou le report à nouveau (compte 11 / 12), et non sur la ligne CJ, sauf s'il a
+été reporté au compte 13. Les dividendes décidés à l'affectation sont déjà
+sortis des capitaux propres (dette 465). Le compte de résultat N-1, le TFT N-1
+et les mouvements N-1 (état de la TVA, note 3) ne peuvent pas être
+reconstruits : pour une liasse N-1 complète, importez l'exercice précédent.
+

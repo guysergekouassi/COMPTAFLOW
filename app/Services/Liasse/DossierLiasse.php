@@ -143,7 +143,7 @@ class DossierLiasse
     public const LIGNES_R3 = 11;
     public const LIGNES_ASSOCIES = 10;
 
-    public function __construct(private LiasseSyscohada $liasse, private NotesLiasse $notes, private IdentificationEntreprise $identite) {}
+    public function __construct(private LiasseSyscohada $liasse, private NotesLiasse $notes, private IdentificationEntreprise $identite, private OuvertureReconstruite $ouverture) {}
 
     private static function p(string $code, string $titre, ?string $vue, ?array $cadre, array $plus = []): array
     {
@@ -314,27 +314,32 @@ class DossierLiasse
     public function construire(Company $entreprise, ExerciceComptable $exercice, string $regime): array
     {
         $companyId = (int) $entreprise->id;
-        $precedent = ExerciceComptable::where('company_id', $companyId)
-            ->where('id', '!=', $exercice->id)
-            ->whereDate('date_fin', '<', $exercice->date_debut)
-            ->orderByDesc('date_fin')->first();
+        $precedent = OuvertureReconstruite::precedent($exercice, $companyId);
+
+        // Colonne N-1 : l'exercice précédent s'il existe et contient des écritures ;
+        // sinon le bilan d'ouverture reconstruit à partir des à-nouveaux (s'il a été demandé).
+        $n1 = $this->etatN1($exercice, $companyId, $precedent);
+        $reconstruit = $n1['etat'] === 'reconstruit';
+        $depuisExercice = $n1['etat'] === 'exercice';
 
         $balance = $this->liasse->balance($exercice, $companyId);
-        $balanceN1 = $precedent ? $this->liasse->balance($precedent, $companyId) : null;
+        $balanceN1 = $depuisExercice ? $this->liasse->balance($precedent, $companyId) : ($reconstruit ? $n1['reconstruction']['balance'] : null);
 
         $bilan = $this->liasse->bilan($exercice, $companyId, $balance);
-        $bilanN1 = $precedent ? $this->liasse->bilan($precedent, $companyId, $balanceN1) : null;
+        $bilanN1 = $balanceN1 !== null ? $this->liasse->bilan($depuisExercice ? $precedent : null, $companyId, $balanceN1) : null;
         $cr = $this->liasse->compteResultatDepuisBalance($balance);
-        $crN1 = $balanceN1 !== null ? $this->liasse->compteResultatDepuisBalance($balanceN1) : null;
+        // Le compte de résultat N-1 ne se reconstruit pas depuis les à-nouveaux (comptes de bilan seulement).
+        $crN1 = $depuisExercice ? $this->liasse->compteResultatDepuisBalance($balanceN1) : null;
 
         $saisiesTft = $this->lire($companyId, $exercice->id, self::PAGE_TFT);
         $tft = $this->liasse->tft($exercice, $companyId, $bilan, $bilanN1, $cr, $saisiesTft);
-        $tftN1 = $precedent ? $this->liasse->tft($precedent, $companyId, $bilanN1, null, $crN1, $this->lire($companyId, $precedent->id, self::PAGE_TFT)) : null;
+        $tftN1 = $depuisExercice ? $this->liasse->tft($precedent, $companyId, $bilanN1, null, $crN1, $this->lire($companyId, $precedent->id, self::PAGE_TFT)) : null;
 
         $smt = $smtN1 = null;
         if ($regime === 'smt') {
             $smt = $this->liasse->smt($exercice, $companyId, $bilan, $bilanN1, $balance, $balanceN1);
-            $smtN1 = $precedent ? $this->liasse->smt($precedent, $companyId, $bilanN1, null, $balanceN1) : null;
+            $smtN1 = $depuisExercice ? $this->liasse->smt($precedent, $companyId, $bilanN1, null, $balanceN1)
+                : ($reconstruit ? $this->liasse->smtOuverture($bilanN1, $balanceN1) : null);
         }
 
         $saisies = $this->lire($companyId, $exercice->id, self::PAGE_SAISIES);
@@ -375,7 +380,7 @@ class DossierLiasse
         unset($n);
 
         // Notes et états retenus : la sélection de l'exercice, sinon ceux qui ont des données.
-        $etatTva = $this->etatTva($balance, $balanceN1, $mvt, $balanceN1 !== null && $precedent ? $this->liasse->mouvementsHorsAN($precedent, $companyId) : null);
+        $etatTva = $this->etatTva($balance, $balanceN1, $mvt, $depuisExercice ? $this->liasse->mouvementsHorsAN($precedent, $companyId) : null);
         $tva = collect($etatTva)->contains(fn ($l) => $l['type'] === 'C' && abs((float) $l['n']) >= 0.5);
         $selection = $this->selection($saisies, $regime);
         $choixNotes = self::notesSelectionnables($regime);
@@ -420,6 +425,7 @@ class DossierLiasse
             'entreprise' => $entreprise,
             'exercice' => $exercice,
             'precedent' => $precedent,
+            'n1' => $n1,
             'ident' => $ident,
             'saisies' => $saisies,
             'activites' => $r2,
@@ -452,6 +458,35 @@ class DossierLiasse
         $d['controles'] = (new ControlesLiasse())->controler($d + ['mvt' => $mvt]);
 
         return $d;
+    }
+
+    /**
+     * D'où vient la colonne N-1 : « exercice » (l'exercice précédent, avec des écritures),
+     * « reconstruit » (bilan d'ouverture reconstruit à partir des à-nouveaux) ou
+     * « absent ». Hors « exercice », donne aussi l'état des à-nouveaux de l'exercice :
+     * présents, équilibrés, trésorerie qu'ils ouvrent, et si la reconstruction est à jour.
+     */
+    public function etatN1(ExerciceComptable $exercice, int $companyId, ?ExerciceComptable $precedent = null): array
+    {
+        $precedent ??= OuvertureReconstruite::precedent($exercice, $companyId);
+        if (!OuvertureReconstruite::n1Absent($precedent, $companyId)) {
+            return ['etat' => 'exercice', 'reconstruction' => null, 'an' => null, 'a_jour' => true, 'precedent_vide' => false, 'disponible' => true];
+        }
+        $rec = $this->ouverture->lire($companyId, $exercice->id);
+        $an = $this->ouverture->aNouveaux($exercice, $companyId);
+        $bilanSeul = array_filter($an['balance'], fn ($a) => !in_array(((string) $a['numero'])[0] ?? '', ['6', '7', '8'], true));
+        $an['tresorerie'] = $an['nb_ecritures'] ? OuvertureReconstruite::tresorerie($this->ouverture->bilan($bilanSeul, $companyId)) : 0.0;
+        $an['exploitables'] = OuvertureReconstruite::exploitables($an);
+        unset($an['balance']);
+
+        return [
+            'etat' => $rec ? 'reconstruit' : 'absent',
+            'reconstruction' => $rec,
+            'an' => $an,
+            'a_jour' => !$rec || $rec['empreinte'] === OuvertureReconstruite::empreinte($bilanSeul),
+            'precedent_vide' => (bool) $precedent,
+            'disponible' => OuvertureReconstruite::disponible(),
+        ];
     }
 
     /** Page de la liasse de référence dont la feuille reprend la mise en page. */

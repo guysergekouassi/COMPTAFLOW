@@ -8,6 +8,7 @@ use App\Models\ExerciceComptable;
 use App\Services\Liasse\DossierLiasse;
 use App\Services\Liasse\IdentificationEntreprise;
 use App\Services\Liasse\LiasseSyscohada;
+use App\Services\Liasse\OuvertureReconstruite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -296,5 +297,47 @@ class LiasseFiscaleController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($request->boolean('telecharger') ? 'attachment' : 'inline') . '; filename="etat_' . $type . '.pdf"',
         ]);
+    }
+
+    /**
+     * Reconstruit la colonne N-1 à partir des à-nouveaux de l'exercice.
+     * Avec « etape » (lecture, equilibre, calcul, enregistrement) : exécute cette
+     * étape et répond en JSON (barre de progression) ; sans : tout le processus.
+     */
+    public function ouvertureReconstruire(Request $request, OuvertureReconstruite $ouverture, string $regime)
+    {
+        [$entreprise, $exercice] = $this->contexte();
+        abort_unless($exercice, 404);
+        $request->validate(['etape' => 'nullable|in:' . implode(',', array_keys(OuvertureReconstruite::ETAPES))]);
+
+        $r = $request->filled('etape')
+            ? $ouverture->etape($request->input('etape'), $exercice, (int) $entreprise->id, Auth::id())
+            : $ouverture->reconstruire($exercice, (int) $entreprise->id, Auth::id());
+        $r['import_url'] = self::urlImport();
+
+        if ($request->expectsJson()) {
+            return response()->json($r, $r['ok'] ? 200 : 422);
+        }
+
+        return redirect()->route('reporting.liasse.regime', $regime)
+            ->with($r['ok'] ? 'success' : 'ouverture_refus', $r['ok'] ? 'Colonne N-1 reconstruite à partir des à-nouveaux.' : $r['message']);
+    }
+
+    public function ouvertureAnnuler(OuvertureReconstruite $ouverture, string $regime)
+    {
+        [$entreprise, $exercice] = $this->contexte();
+        abort_unless($exercice, 404);
+        $ouverture->annuler((int) $entreprise->id, $exercice->id);
+
+        return redirect()->route('reporting.liasse.regime', $regime)
+            ->with('success', 'Reconstruction annulée : la colonne N-1 et la trésorerie d\'ouverture du TFT sont de nouveau vides.');
+    }
+
+    /** Écran d'import des écritures historiques (balance, à-nouveaux, journaux des exercices précédents). */
+    public static function urlImport(): string
+    {
+        return \Illuminate\Support\Facades\Route::has('admin.config.external_import')
+            ? route('admin.config.external_import', ['type' => 'courant'])
+            : route('admin.import.hub');
     }
 }
