@@ -123,3 +123,50 @@ Règle appliquée partout : **cloisonnement total par entreprise**. Chaque page,
   - **TFT de reporting** : matrice mensuelle ;
   - **TFT mensuel** : méthode directe, depuis les mouvements de banque et de caisse ;
   - **tableau des postes** : seul calcul qui dépend de l'affectation des postes.
+
+---
+
+## 10. Deuxième série (14/12/2026)
+
+### Liasse fiscale
+- **Sélection des notes** par entreprise et exercice : « Automatique » (notes avec données) ou « Ma sélection ». Seules les notes cochées s'impriment ; la fiche R4 et la fiche DGI les marquent « A », les autres « N/A ».
+- **Toutes les feuilles du classeur Excel B-Home** sont produites : les 27 feuilles qui manquaient sont mises en page comme le classeur et leurs formules sont recalculées depuis la balance, avec 250 valeurs sur 250 identiques au classeur. Les cellules à saisir se remplissent à l'écran.
+- **Nombre de pages selon les données** : un tableau trop long continue sur des pages « (suite) ». Exemple : 86 pages avec toutes les notes cochées.
+- **Téléchargements** : « PDF de cette page » sur chaque page, « Pages de garde et intercalaires » (y compris BIC, BNC, BA), états 301 et 302 déposés.
+- **Écran** : barre de défilement, volet de recherche à gauche façon Word (page, titre, mot ; Ctrl+F), panneau des saisies à onglets qui défile.
+- **Bouton IA « Proposer »** pour les commentaires de notes : visible si l'IA est active, proposition modifiable, enregistrée seulement à la validation.
+
+### États comptables et trésorerie
+- **Grand livre, grand livre des tiers, balance, balance des tiers** : une page commune, avec les critères à gauche (période, raccourcis T1–T4, plages de comptes, format) et les documents générés à droite. Corrections au passage :
+  - les pages tiers plantaient ;
+  - les documents générés ne s'affichaient pas ;
+  - l'export Excel plantait.
+- **Plan de trésorerie par postes** : ajout d'une ligne « Non affecté » par mois et d'une page `/poste/non-affectes` pour affecter les lignes sans poste. La « Variation nette » est corrigée ; elle valait toujours 0.
+- **Animation de Noël** du 1er au 31 décembre : neige, paillettes, message rouge et blanc, boutons rouge et blanc. Elle se ferme, s'arrête seule en janvier et n'apparaît jamais dans les PDF.
+
+### Super admin : Pilotage
+- **Tableau de bord** qui décrit la plateforme : usage réel, abonnements, utilisateurs, IA, liaisons, points d'attention.
+- **Activité & performance** (une page, deux onglets) : activité par entreprise et par utilisateur en français lisible ; **temps de réponse de chaque page et de chaque action**, mesuré par un middleware et agrégé par jour.
+- **Notifications** : réception, et envoi d'annonces aux entreprises.
+- **Configuration** : visibilité des pages (par nom métier) et clés IA.
+- **Abonnements**, sur le modèle de SELFLOW :
+  - activation, réabonnement, réactivation, blocage manuel ;
+  - **blocage automatique à l'échéance** ;
+  - indicateurs du mois suivant.
+- **Offres** modifiables ; le prix annuel vaut 12 fois le mensuel.
+- **Cabinet et entreprises** : un cabinet échu coupe toutes ses entreprises, qui voient « Abonnement échu — contactez votre cabinet ».
+- La page **Honoraires** est supprimée. Les anciennes tables restent en base en attendant votre décision.
+- **Applications & liaisons** : apps maison et apps externes sur une page. Liaison par code `NOMAPP:code`, puis liaison des dossiers un à un. La liaison SELFLOW est conservée telle quelle.
+- **Contrats de payload** réécrits d'après le vrai code, et **documentation des intégrations** refaite.
+- Tâches super admin supprimées, titre en double corrigé, menu en deux sections : **Pilotage** et **Gouvernance**.
+
+### Super admin : Gouvernance
+- **Entreprises** avec un onglet « Exercices comptables ». Les modifications se font dans de grandes fenêtres.
+- **Confirmation de suppression** : une carte au centre affiche la **chaîne réelle des conséquences**, avec les nombres. S'il y a des écritures, il faut retaper un nom ou une adresse pour confirmer.
+- **Création en 2 pages** :
+  - Nouvelle entreprise : avec ses exercices, son administrateur et son offre ;
+  - Utilisateurs : administrateur, admin secondaire ou comptable avec habilitations, et un onglet de modification des habilitations.
+- **Contrôle d'accès** : activer, désactiver, suspendre (avec motif) ou révoquer.
+- **Affectations** : nouvelle page sans pré-remplissage.
+- **Supervision interne** : création de **super admins secondaires** aux droits limités.
+- **Mon compte** : archives, corbeille et mot de passe sur une page à trois sections.

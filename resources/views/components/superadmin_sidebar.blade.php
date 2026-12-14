@@ -92,10 +92,9 @@
                 {!! $lien('superadmin.users', 'fa-users', 'Utilisateurs', ['superadmin.users.edit', 'superadmin.admins.*']) !!}
             @endif
 
-            {!! $lien('superadmin.companies.create', 'fa-circle-plus', 'Nouvelle entreprise') !!}
-            {!! $lien('superadmin.users.create', 'fa-user-plus', 'Nouvel utilisateur') !!}
-
-            {!! $lien('superadmin.habilitations.index', 'fa-user-shield', 'Habilitations', ['superadmin.habilitations.*']) !!}
+            {!! $lien('superadmin.creation.entreprise', 'fa-building-circle-check', 'Nouvelle entreprise', ['superadmin.creation.entreprise*']) !!}
+            {{-- « Nouvel utilisateur » porte aussi l'onglet de modification des habilitations. --}}
+            {!! $lien('superadmin.creation.utilisateur', 'fa-user-plus', 'Utilisateurs : création & habilitations', ['superadmin.creation.utilisateur*', 'superadmin.habilitations.*']) !!}
             @if($peut('superadmin.access'))
                 {!! $lien('superadmin.access', 'fa-lock', 'Contrôle d\'accès', ['superadmin.access.*']) !!}
             @endif
