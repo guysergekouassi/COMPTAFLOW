@@ -142,9 +142,9 @@ class EntreeDansLaComptabiliteTest extends TestCase
 
         // Ses saisies restent, sans auteur : « Utilisateur supprimé » (la clé
         // étrangère « mise à nul » est vérifiée par ses propres tests).
-        EcritureComptable::where('user_id', $comptable->id)->update(['user_id' => null]);
+        EcritureComptable::withoutGlobalScopes()->where('user_id', $comptable->id)->update(['user_id' => null]);
         $comptable->delete();
-        $this->assertGreaterThan(0, EcritureComptable::where('company_id', $this->entreprises[1]->id)->whereNull('user_id')->count());
+        $this->assertGreaterThan(0, EcritureComptable::withoutGlobalScopes()->where('company_id', $this->entreprises[1]->id)->whereNull('user_id')->count());
 
         $this->actingAs($this->admin)
             ->withSession(['current_company_id' => $this->entreprises[1]->id])
