@@ -180,9 +180,48 @@ class ControlesLiasse
         return $l;
     }
 
-    /** Les à-nouveaux de l'exercice reprennent la trésorerie de clôture de l'exercice précédent. */
+    /**
+     * Les à-nouveaux de l'exercice reprennent la trésorerie de clôture de l'exercice précédent.
+     * Sans exercice N-1 : la colonne N-1 reconstruite doit correspondre aux à-nouveaux
+     * actuels ; si elle n'existe pas, le point est signalé (ZA et bilan N-1 à zéro).
+     */
     private function aNouveaux(array $d): ?array
     {
+        $page = $d['regime'] === 'smt' ? 'SMT_BILAN' : 'TFT';
+        $n1 = $d['n1'] ?? ['etat' => $d['bilanN1'] ? 'exercice' : 'absent', 'an' => null];
+        $fmt = fn ($v) => number_format((float) $v, 0, ',', ' ');
+
+        if ($n1['etat'] === 'reconstruit') {
+            $rec = $n1['reconstruction'];
+            $an = $n1['an'];
+            $l = self::ligne('a_nouveaux', 'À-nouveaux : trésorerie d\'ouverture N = trésorerie du N-1 reconstruit le ' . $rec['le']->format('d/m/Y'), $rec['tresorerie'], (float) $an['tresorerie'], $page,
+                'Comptes 50 à 58 des à-nouveaux ; TFT ligne ZA', 'Les à-nouveaux ont changé depuis la reconstruction : relancez-la (encadré « N-1 reconstruit » en tête de la liasse).');
+            if ($l['statut'] === 'ok' && !$n1['a_jour']) {
+                $l['statut'] = 'alerte';
+                $l['correction'] = 'La trésorerie est inchangée mais d\'autres à-nouveaux ont été modifiés depuis le ' . $rec['le']->format('d/m/Y') . ' : relancez la reconstruction pour mettre à jour la colonne N-1 du bilan.';
+            } elseif ($l['statut'] === 'ok') {
+                $l['correction'] = '';
+            }
+            if (!$an['exploitables']) {
+                $l['statut'] = 'ecart';
+                $l['correction'] = $an['nb_ecritures'] ? 'Les à-nouveaux sont maintenant déséquilibrés (écart ' . $fmt($an['ecart']) . ') : corrigez-les puis relancez la reconstruction, ou annulez-la et importez la balance N-1.'
+                    : 'Les à-nouveaux ont été supprimés : annulez la reconstruction ou importez la balance (ou les à-nouveaux) des exercices précédents.';
+            }
+
+            return $l;
+        }
+
+        if ($n1['etat'] === 'absent') {
+            $an = $n1['an'] ?? null;
+            $correction = $an && $an['exploitables']
+                ? 'Reconstruisez l\'ouverture à partir des à-nouveaux (' . $an['nb_ecritures'] . ' écriture(s) équilibrées) depuis l\'encadré en tête de la liasse, ou importez la balance de l\'exercice précédent.'
+                : ($an && $an['nb_ecritures'] ? 'Les à-nouveaux de l\'exercice sont déséquilibrés (écart ' . $fmt($an['ecart']) . ') : la reconstruction n\'est pas fiable. Importez la balance (ou les à-nouveaux) des exercices précédents.'
+                    : 'Aucun à-nouveau dans l\'exercice : importez la balance (ou les à-nouveaux) des exercices précédents.');
+
+            return ['code' => 'a_nouveaux', 'titre' => 'Exercice N-1 absent : bilan N-1 et trésorerie d\'ouverture du TFT (ZA) à zéro', 'statut' => 'alerte',
+                'attendu' => null, 'obtenu' => null, 'ecart' => null, 'page' => $page, 'ou' => 'Colonnes N-1 du bilan ; TFT ligne ZA et variations du BFR', 'correction' => $correction, 'champ' => null];
+        }
+
         if (!$d['bilanN1']) {
             return null;
         }
@@ -197,7 +236,7 @@ class ControlesLiasse
         }
         $cloture = (float) $d['bilanN1']['actif']['BT']['net'] - (float) $d['bilanN1']['passif']['DT']['net'];
 
-        return self::ligne('a_nouveaux', 'À-nouveaux : trésorerie d\'ouverture N = trésorerie de clôture N-1', $cloture, $ouverture, $d['regime'] === 'smt' ? 'SMT_BILAN' : 'TFT',
+        return self::ligne('a_nouveaux', 'À-nouveaux : trésorerie d\'ouverture N = trésorerie de clôture N-1', $cloture, $ouverture, $page,
             'Comptes 52 à 58 (écritures d\'à-nouveaux) ; TFT ligne ZA', 'Les à-nouveaux de l\'exercice ne reprennent pas le bilan de clôture N-1 : générez ou corrigez les reports à nouveau (clôture de l\'exercice précédent), sinon le TFT et la note 7 ne se raccordent pas.');
     }
 
@@ -206,8 +245,14 @@ class ControlesLiasse
         $tft = $d['tft'];
         $l = self::ligne('tresorerie', 'Trésorerie de clôture du TFT (ZH) = trésorerie actif − trésorerie passif du bilan (BT − DT)', (float) $tft['controle'], (float) $tft['lignes']['ZH'], 'TFT',
             'Tableau des flux, ligne ZH', 'Le TFT part de la trésorerie N-1 (ZA) : vérifiez le bilan N-1, puis les lignes d\'investissement et de financement saisies (FF à FQ, en bleu sur le tableau).');
-        if (!$d['bilanN1'] && $l['statut'] !== 'ok') {
-            $l['correction'] .= ' Sans exercice précédent dans l\'application, la trésorerie d\'ouverture vient des à-nouveaux.';
+        $etat = $d['n1']['etat'] ?? ($d['bilanN1'] ? 'exercice' : 'absent');
+        if ($etat === 'reconstruit') {
+            $l['ou'] .= ' (ZA : N-1 reconstruit à partir des à-nouveaux le ' . $d['n1']['reconstruction']['le']->format('d/m/Y') . ')';
+            if ($l['statut'] !== 'ok') {
+                $l['correction'] .= ' Le bilan N-1 vient des à-nouveaux : si les à-nouveaux ont changé, relancez la reconstruction.';
+            }
+        } elseif ($etat === 'absent' && $l['statut'] !== 'ok') {
+            $l['correction'] .= ' Sans exercice précédent, ZA est à zéro : reconstruisez l\'ouverture à partir des à-nouveaux ou importez la balance N-1.';
         }
 
         return $l;

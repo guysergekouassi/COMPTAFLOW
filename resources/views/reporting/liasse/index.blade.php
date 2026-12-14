@@ -214,6 +214,9 @@
                 @if(session('success'))<div class="alert alert-success m-3 mb-0">{{ session('success') }}</div>@endif
                 @if(session('info'))<div class="alert alert-info m-3 mb-0">{{ session('info') }}</div>@endif
                 @if($errors->any())<div class="alert alert-danger m-3 mb-0">{{ $errors->first() }}</div>@endif
+                @if($d['n1']['etat'] !== 'exercice')
+                    <div class="lqo-tete">@include('reporting.liasse.ouverture', ['compact' => false])</div>
+                @endif
 
                 <div class="lq-corps">
                     <nav class="lq-nav" aria-label="Navigation dans la liasse">
@@ -251,6 +254,16 @@
                                     @endif
                                 </div>
 
+                                @if($d['n1']['etat'] !== 'exercice')
+                                    @php $recN1 = $d['n1']['reconstruction']; @endphp
+                                    @if($p['code'] === 'TFT' || ($p['code'] === 'SMT_NOTE_7' && !$recN1))
+                                        @include('reporting.liasse.ouverture', ['compact' => true])
+                                    @elseif($recN1 && in_array($p['code'], ['BILAN', 'BILAN_ACTIF', 'BILAN_PASSIF', 'SMT_BILAN', 'SMT_ACTIF', 'SMT_PASSIF', 'SMT_NOTE_7'], true))
+                                        <div class="lqo-mention"><i class="fas fa-clock-rotate-left"></i> {{ $p['code'] === 'SMT_NOTE_7' ? 'Trésorerie d\'ouverture tirée du' : 'Colonne N-1 :' }} N-1 reconstruit à partir des à-nouveaux le {{ $recN1['le']->format('d/m/Y') }} (bilan de clôture N-1 après affectation du résultat).</div>
+                                    @elseif($recN1 && in_array($p['code'], ['RESULTAT', 'SMT_RESULTAT'], true))
+                                        <div class="lqo-mention vide"><i class="fas fa-circle-info"></i> Colonne N-1 vide : le compte de résultat N-1 ne peut pas être reconstruit à partir des à-nouveaux, qui ne reprennent que les comptes de bilan.</div>
+                                    @endif
+                                @endif
                                 @if($p['fichier'])
                                     @php $a = $d['annexes'][$p['annexe']]; @endphp
                                     <div id="feuille-{{ $p['code'] }}">
@@ -299,6 +312,7 @@
 
 @include('reporting.liasse.saisies')
 @include('reporting.liasse.controles')
+@include('reporting.liasse.ouverture_progression')
 <div class="lq-temoin" id="lqTemoin" role="status" aria-live="polite"></div>
 
 <div class="modal fade" id="lqIdent" tabindex="-1" aria-hidden="true">
