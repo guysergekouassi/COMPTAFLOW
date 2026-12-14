@@ -143,12 +143,15 @@ class SuperAdminPackController extends Controller
     public function updateOffre(Request $request, OffreAbonnement $offre)
     {
         $donnees = $this->validerOffre($request, false);
+        $ancienPrix = (float) $offre->prix_mensuel;
         $offre->update($donnees);
+        $prevenus = app(GestionAbonnements::class)->avertirChangementDePrix($offre, $ancienPrix);
         $this->tracerOffre($offre, 'Modification de l\'offre ' . $offre->nom);
 
         return redirect()->route('superadmin.packs')->with('success', 'Offre « ' . $offre->nom . ' » mise à jour : '
             . number_format($offre->prix_mensuel, 0, ',', ' ') . ' F/mois, soit ' . number_format($offre->prix_annuel, 0, ',', ' ')
-            . ' F/an. Les abonnements en cours gardent leur période ; le nouveau tarif s\'applique au prochain réabonnement.');
+            . ' F/an. Les abonnements en cours gardent leur période ; le nouveau tarif s\'applique au prochain réabonnement.'
+            . ($prevenus ? ' ' . $prevenus . ' abonné(s) prévenu(s).' : ''));
     }
 
     private function validerOffre(Request $request, bool $creation): array

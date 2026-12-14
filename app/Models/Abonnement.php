@@ -21,6 +21,12 @@ class Abonnement extends Model
     public const MENSUEL = 'mensuel';
     public const ANNUEL = 'annuel';
 
+    /** Essai gratuit à durée indéterminée : comptes antérieurs aux abonnements. */
+    public const ESSAI_INDETERMINE = 'indetermine';
+    /** Essai gratuit de l'inscription publique, bloqué à la fin. */
+    public const ESSAI_7_JOURS = '7_jours';
+    public const DUREE_ESSAI_JOURS = 7;
+
     public const PERIODICITES = [
         self::MENSUEL => 'Mensuel',
         self::ANNUEL => 'Annuel',
@@ -30,7 +36,7 @@ class Abonnement extends Model
     public const JOURS_ALERTE = 30;
 
     protected $fillable = [
-        'titulaire_type', 'cabinet_id', 'company_id', 'offre_id', 'periodicite',
+        'titulaire_type', 'cabinet_id', 'company_id', 'offre_id', 'periodicite', 'essai',
         'prix_mensuel', 'date_debut', 'date_echeance', 'statut',
         'bloque_manuellement', 'motif_blocage', 'bloque_le', 'bloque_par', 'notes',
     ];
@@ -61,6 +67,25 @@ class Abonnement extends Model
     public function periodes()
     {
         return $this->hasMany(AbonnementPeriode::class)->orderByDesc('du')->orderByDesc('id');
+    }
+
+    public function estEssai(): bool
+    {
+        return !empty($this->essai);
+    }
+
+    public function estEssaiIndetermine(): bool
+    {
+        return $this->essai === self::ESSAI_INDETERMINE;
+    }
+
+    public function libelleOffre(): string
+    {
+        return match ($this->essai) {
+            self::ESSAI_INDETERMINE => 'Essai gratuit — durée indéterminée',
+            self::ESSAI_7_JOURS => 'Essai gratuit ' . self::DUREE_ESSAI_JOURS . ' jours',
+            default => $this->offre->nom ?? 'Offre supprimée',
+        };
     }
 
     public function estCabinet(): bool
@@ -107,6 +132,12 @@ class Abonnement extends Model
         if ($this->estEchu()) {
             return 'echu';
         }
+        if ($this->essai === self::ESSAI_INDETERMINE) {
+            return 'essai_indetermine';
+        }
+        if ($this->essai === self::ESSAI_7_JOURS) {
+            return 'essai';
+        }
         $jours = $this->joursRestants();
         if ($jours !== null && $jours <= self::JOURS_ALERTE) {
             return 'proche';
@@ -123,12 +154,17 @@ class Abonnement extends Model
             'proche' => 'Échéance proche',
             'actif' => 'Actif',
             'aucun' => 'Sans abonnement',
+            'essai_indetermine' => 'Essai gratuit — durée indéterminée',
+            'essai' => 'Essai gratuit ' . self::DUREE_ESSAI_JOURS . ' jours',
         ][$etat] ?? $etat;
     }
 
     /** Montant d'une période au tarif actuel de l'offre (ou au tarif retenu). */
     public function montantRenouvellement(): float
     {
+        if ($this->estEssai() && !$this->offre) {
+            return 0.0;
+        }
         $mensuel = $this->offre ? (float) $this->offre->prix_mensuel : (float) $this->prix_mensuel;
         $mois = $this->offre ? $this->offre->moisPour($this->periodicite) : ($this->periodicite === self::ANNUEL ? 12 : 1);
 

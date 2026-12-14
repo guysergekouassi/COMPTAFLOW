@@ -40,7 +40,6 @@ use App\Http\Controllers\ComptaAccountController;
 use App\Http\Controllers\CompanyAccessController;
 use App\Http\Controllers\ComptaDashboardController;
 use App\Http\Controllers\AccountingSwitchController;
-use App\Http\Controllers\Souscrire\SubscriptionController;
 use App\Http\Controllers\Compte\PosteTresorController;
 use App\Http\Controllers\ReportingController;
 use App\Http\Controllers\ImmobilisationController;
@@ -963,6 +962,7 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     // blocage manuel ; échéances et revenus attendus.
     Route::get('/superadmin/abonnements', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'index'])->name('superadmin.abonnements.index');
     Route::post('/superadmin/abonnements/activer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'activer'])->name('superadmin.abonnements.activer');
+    Route::post('/superadmin/abonnements/basculer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'basculer'])->name('superadmin.abonnements.basculer');
     Route::post('/superadmin/abonnements/{abonnement}/renouveler', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'renouveler'])->whereNumber('abonnement')->name('superadmin.abonnements.renouveler');
     Route::post('/superadmin/abonnements/{abonnement}/bloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'bloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.bloquer');
     Route::post('/superadmin/abonnements/{abonnement}/debloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'debloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.debloquer');
@@ -1100,8 +1100,8 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::post('/superadmin/ia/entreprises/{company}', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'saveEntreprise'])->name('superadmin.ia.entreprises.save')->whereNumber('company');
     Route::post('/superadmin/ia/consignes', [\App\Http\Controllers\Super\SuperAdminIaController::class, 'saveConsignes'])->name('superadmin.ia.consignes.save');
 
-    // Gestion des Packs/Abonnements
-    Route::get('/activation', [SubscriptionController::class, 'showPricing'])->name('pricing.show');
+    // Ancienne page de packs fictifs : les offres se gèrent désormais dans « Offres ».
+    Route::redirect('/activation', '/superadmin/offres')->name('pricing.show');
 
 
 });

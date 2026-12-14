@@ -166,6 +166,8 @@
 :root{--cf-blue:#2458dc;--cf-navy:#101d3a}body{background:radial-gradient(circle at 12% 4%,#e4edff 0,transparent 34%),linear-gradient(180deg,#f7f9fd,#f1f5fb);color:#17233d}
 .pricing-card{border-radius:24px!important;border:1px solid #e3eaf4!important;box-shadow:0 22px 55px rgba(18,39,79,.07)!important;padding-top:42px!important}.pricing-card:hover{transform:translateY(-7px);box-shadow:0 28px 65px rgba(36,88,220,.14)!important}.pricing-card-premium{border:2px solid #2458dc!important}.popular-badge{background:#2458dc!important;border-radius:0 20px 0 16px!important}.text-primary{color:#2458dc!important}.btn-primary{background:#2458dc!important;border-color:#2458dc!important}
 .cf-pricing-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 28px;font-weight:800;font-size:21px;color:#101d3a}.cf-pricing-brand img{width:54px;height:54px;object-fit:contain}@media(max-width:600px){.pricing-card{padding:28px 22px!important}.cf-pricing-brand{margin-bottom:18px}}
+.lp-essai{display:inline-flex;align-items:center;gap:8px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;margin-bottom:14px}
+.lp-offres{display:grid;gap:10px}.lp-offre{border:1px solid #e3eaf4;border-radius:14px;padding:12px 14px;background:#f8faff}.lp-offre-nom{font-weight:800;color:#101d3a}.lp-offre-prix{font-size:1.35rem;font-weight:900;color:#2458dc}.lp-offre-prix small{font-size:.8rem;color:#64748b;font-weight:700;margin-left:2px}.lp-offre-annuel{font-size:.85rem;color:#475569;font-weight:600}.lp-offre-desc{font-size:.82rem;color:#64748b;margin-top:4px}
 </style>
     @include('components.echelle_affichage', ['echelle' => 0.8])
 </head>
@@ -186,6 +188,7 @@
             </h1>
             <p class="lead text-muted mx-auto" style="max-width: 600px;">Choisissez le pack qui correspond parfaitement
                 à la nature de votre activité.</p>
+            <div class="lp-essai"><i class="fa-solid fa-gift"></i> Essai gratuit de 7 jours à l'inscription, sans engagement</div>
         </div>
 
         <div class="row g-4 px-3 px-md-0 justify-content-center">
@@ -204,6 +207,8 @@
                         unique, tous les outils comptables.</p>
 
                     <div class="price-text text-primary">Une comptabilité</div>
+
+                    @include('landing.partials.offres', ['liste' => ($offres ?? collect())->get('entreprise', collect())])
 
                     <ul class="feature-list mb-5">
                         <li><i class="fa-solid fa-check text-primary"></i> Une seule comptabilité, la vôtre</li>
@@ -231,6 +236,8 @@
                     <p class="text-muted mb-4 small">Pour un cabinet ou un comptable indépendant : un espace centralisé pour gérer autant de comptabilités que nécessaire.</p>
 
                     <div class="price-text text-violet" style="color: #8b5cf6;">Multi-dossiers</div>
+
+                    @include('landing.partials.offres', ['liste' => ($offres ?? collect())->get('cabinet', collect())])
 
                     <ul class="feature-list mb-5">
                         <li><i class="fa-solid fa-check text-violet" style="color: #8b5cf6;"></i> Création de compte cabinet immédiate</li>

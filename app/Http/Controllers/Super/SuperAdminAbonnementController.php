@@ -22,7 +22,9 @@ use Illuminate\Support\Facades\Auth;
  */
 class SuperAdminAbonnementController extends Controller
 {
-    private const FILTRES = ['tous', 'cabinets', 'entreprises', 'proches', 'echus', 'sans'];
+    private const FILTRES = ['tous', 'cabinets', 'entreprises', 'essais', 'proches', 'echus', 'sans'];
+
+    private const ETATS_ESSAI = ['essai_indetermine', 'essai'];
 
     public function __construct(private GestionAbonnements $gestion)
     {
@@ -37,6 +39,7 @@ class SuperAdminAbonnementController extends Controller
             return view('superadmin.abonnements.index', [
                 'indisponible' => true, 'lignes' => collect(), 'kpi' => $this->gestion->indicateurs(),
                 'filtre' => $filtre, 'recherche' => $recherche, 'offres' => collect(), 'compteurs' => [],
+                'tousTitulaires' => collect(),
             ]);
         }
 
@@ -46,15 +49,28 @@ class SuperAdminAbonnementController extends Controller
             'tous' => $lignes->count(),
             'cabinets' => $lignes->where('type', 'cabinet')->count(),
             'entreprises' => $lignes->where('type', 'entreprise')->count(),
+            'essais' => $lignes->whereIn('etat', self::ETATS_ESSAI)->count(),
             'proches' => $lignes->where('etat', 'proche')->count(),
             'echus' => $lignes->whereIn('etat', ['echu', 'bloque'])->count(),
             'sans' => $lignes->where('etat', 'aucun')->count(),
         ];
 
+        // Liste complète (non filtrée) pour la modale « Basculer vers une offre ».
+        $tousTitulaires = $lignes->map(fn ($l) => [
+            'cle' => $l['type'] . ':' . $l['id'],
+            'type' => $l['type'],
+            'nom' => $l['nom'],
+            'detail' => $l['detail'],
+            'etat' => $l['etat'],
+            'libelle_etat' => Abonnement::libelleEtat($l['etat']),
+            'offre' => $l['abonnement']?->libelleOffre() ?? 'Sans abonnement',
+        ])->sortBy(fn ($t) => [$t['type'] === 'cabinet' ? 0 : 1, mb_strtolower($t['nom'])])->values();
+
         $lignes = $lignes->filter(function ($l) use ($filtre, $recherche) {
             $ok = match ($filtre) {
                 'cabinets' => $l['type'] === 'cabinet',
                 'entreprises' => $l['type'] === 'entreprise',
+                'essais' => in_array($l['etat'], self::ETATS_ESSAI, true),
                 'proches' => $l['etat'] === 'proche',
                 'echus' => in_array($l['etat'], ['echu', 'bloque'], true),
                 'sans' => $l['etat'] === 'aucun',
@@ -81,6 +97,7 @@ class SuperAdminAbonnementController extends Controller
             'filtre' => $filtre,
             'recherche' => $recherche,
             'compteurs' => $compteurs,
+            'tousTitulaires' => $tousTitulaires,
             'offres' => OffreAbonnement::actives()->orderBy('cible')->orderBy('niveau')->get(),
         ]);
     }
@@ -173,6 +190,85 @@ class SuperAdminAbonnementController extends Controller
             ->with($abonnement->estEchu() ? 'info' : 'success', $abonnement->nomTitulaire() . ' : ' . $message);
     }
 
+    /**
+     * Bascule groupée : les titulaires cochés (cabinets et/ou entreprises
+     * indépendantes) passent sur l'offre choisie pour leur type, avec la
+     * même périodicité et la même date de début. Chaque client est prévenu.
+     */
+    public function basculer(Request $request)
+    {
+        $donnees = $request->validate([
+            'titulaires' => ['required', 'array', 'min:1'],
+            'titulaires.*' => ['string', 'regex:/^(cabinet|entreprise):\d+$/'],
+            'offre_cabinet_id' => ['nullable', 'integer'],
+            'offre_entreprise_id' => ['nullable', 'integer'],
+            'periodicite' => ['required', 'in:mensuel,annuel'],
+            'date_debut' => ['required', 'date'],
+            'reference' => ['nullable', 'string', 'max:120'],
+        ], [
+            'titulaires.required' => 'Sélectionnez au moins un cabinet ou une entreprise.',
+            'titulaires.min' => 'Sélectionnez au moins un cabinet ou une entreprise.',
+            'periodicite.required' => 'Choisissez le paiement mensuel ou annuel.',
+            'date_debut.required' => 'Indiquez la date de début.',
+            'date_debut.date' => 'La date de début n\'est pas valide.',
+        ]);
+
+        $cles = collect($donnees['titulaires'])->unique()->map(fn ($c) => explode(':', $c))
+            ->map(fn ($p) => ['type' => $p[0], 'id' => (int) $p[1]]);
+
+        $offres = [];
+        foreach (['cabinet' => 'offre_cabinet_id', 'entreprise' => 'offre_entreprise_id'] as $type => $champ) {
+            if ($cles->where('type', $type)->isEmpty()) {
+                continue;
+            }
+            if (empty($donnees[$champ])) {
+                return back()->withInput()->withErrors([$champ => $type === 'cabinet'
+                    ? 'Choisissez l\'offre des cabinets sélectionnés.'
+                    : 'Choisissez l\'offre des entreprises sélectionnées.']);
+            }
+            try {
+                $offres[$type] = $this->gestion->offreValide($donnees[$champ], $type);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return back()->withInput()->withErrors([$champ => $e->validator->errors()->first()]);
+            }
+        }
+
+        $faits = [];
+        $ignores = [];
+        foreach ($cles as $cle) {
+            if ($cle['type'] === 'cabinet') {
+                $nom = Cabinet::whereKey($cle['id'])->value('nom');
+            } else {
+                $company = Company::find($cle['id']);
+                $nom = $company && !$company->cabinet_id ? $company->company_name : null;
+            }
+            if (!$nom) {
+                $ignores[] = $cle['type'] . ' n°' . $cle['id'];
+                continue;
+            }
+
+            $abonnement = $this->gestion->basculer($cle['type'], $cle['id'], $offres[$cle['type']], [
+                'offre_id' => $offres[$cle['type']]->id,
+                'periodicite' => $donnees['periodicite'],
+                'date_debut' => $donnees['date_debut'],
+                'reference' => $donnees['reference'] ?? null,
+            ]);
+            $this->tracer($abonnement, 'Bascule de ' . $nom . ' vers l\'offre ' . $offres[$cle['type']]->nom);
+            $faits[] = $nom;
+        }
+
+        $message = count($faits) . ' compte(s) basculé(s), paiement '
+            . mb_strtolower(Abonnement::PERIODICITES[$donnees['periodicite']]) . ' à partir du '
+            . \Illuminate\Support\Carbon::parse($donnees['date_debut'])->format('d/m/Y') . ' : '
+            . implode(', ', array_slice($faits, 0, 8)) . (count($faits) > 8 ? '…' : '') . '. Chaque client a été prévenu.';
+        if ($ignores) {
+            $message .= ' Ignoré(s) (introuvable ou dossier de cabinet) : ' . implode(', ', $ignores) . '.';
+        }
+
+        return redirect()->route('superadmin.abonnements.index', $request->only('filtre', 'q'))
+            ->with($faits ? 'success' : 'error', $message);
+    }
+
     /** Tous les titulaires : cabinets et entreprises indépendantes, abonnés ou non. */
     private function titulaires()
     {
@@ -216,7 +312,7 @@ class SuperAdminAbonnementController extends Controller
             'abonnement' => $a,
             'etat' => $etat,
             'jours' => $a?->joursRestants(),
-            'ordre' => ['echu' => 0, 'bloque' => 1, 'proche' => 2, 'aucun' => 3, 'actif' => 4][$etat] ?? 5,
+            'ordre' => ['echu' => 0, 'bloque' => 1, 'proche' => 2, 'essai' => 3, 'aucun' => 4, 'essai_indetermine' => 5, 'actif' => 6][$etat] ?? 7,
             'echeance_tri' => $a?->date_echeance?->format('Y-m-d') ?? '9999-12-31',
         ];
     }
