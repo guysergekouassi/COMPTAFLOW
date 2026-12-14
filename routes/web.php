@@ -960,11 +960,19 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::get('/superadmin/documentation-integrations/{slug}', [\App\Http\Controllers\Super\SuperAdminIntegrationDocumentationController::class, 'show'])->name('superadmin.integration-docs.show');
     Route::get('/superadmin/documentation-integrations/{slug}/telecharger', [\App\Http\Controllers\Super\SuperAdminIntegrationDocumentationController::class, 'download'])->name('superadmin.integration-docs.download');
 
-    // Honoraires & Abonnements
-    Route::get('/superadmin/honoraires', [\App\Http\Controllers\Super\HonorairesController::class, 'index'])->name('superadmin.honoraires');
-    Route::get('/superadmin/honoraires/{companyId}', [\App\Http\Controllers\Super\HonorairesController::class, 'show'])->name('superadmin.honoraires.show');
-    Route::get('/superadmin/honoraires-parametrage', [\App\Http\Controllers\Super\HonorairesController::class, 'getPrixCatalogue'])->name('superadmin.honoraires.parametrage');
-    Route::post('/superadmin/honoraires-parametrage', [\App\Http\Controllers\Super\HonorairesController::class, 'updatePrix'])->name('superadmin.honoraires.update_prix');
+    // Abonnements (remplace « Honoraires & abonnements », supprimée : ses
+    // anciennes adresses mènent ici). Activation, réabonnement, réactivation,
+    // blocage manuel ; échéances et revenus attendus.
+    Route::middleware('permission:superadmin.abonnements.index')->group(function () {
+        Route::get('/superadmin/abonnements', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'index'])->name('superadmin.abonnements.index');
+        Route::post('/superadmin/abonnements/activer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'activer'])->name('superadmin.abonnements.activer');
+        Route::post('/superadmin/abonnements/{abonnement}/renouveler', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'renouveler'])->whereNumber('abonnement')->name('superadmin.abonnements.renouveler');
+        Route::post('/superadmin/abonnements/{abonnement}/bloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'bloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.bloquer');
+        Route::post('/superadmin/abonnements/{abonnement}/debloquer', [\App\Http\Controllers\Super\SuperAdminAbonnementController::class, 'debloquer'])->whereNumber('abonnement')->name('superadmin.abonnements.debloquer');
+    });
+    Route::redirect('/superadmin/honoraires', '/superadmin/abonnements')->name('superadmin.honoraires');
+    Route::redirect('/superadmin/honoraires-parametrage', '/superadmin/offres');
+    Route::get('/superadmin/honoraires/{companyId}', fn () => redirect()->route('superadmin.abonnements.index'));
 
     // Gestion des Entités (Ancien Dashboard)
     Route::get('/entities', [SuperAdminDashboardController::class, 'entities'])->name('superadmin.entities');
@@ -1051,7 +1059,9 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 
     // Offres souscrites (Pack Entreprise / Pack Cabinet)
     Route::get('/superadmin/offres', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'index'])->name('superadmin.packs');
-    Route::post('/superadmin/offres/{id}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'update'])->name('superadmin.packs.update');
+    Route::post('/superadmin/offres/catalogue', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'storeOffre'])->name('superadmin.offres.store');
+    Route::put('/superadmin/offres/catalogue/{offre}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'updateOffre'])->whereNumber('offre')->name('superadmin.offres.update');
+    Route::post('/superadmin/offres/{id}', [\App\Http\Controllers\Super\SuperAdminPackController::class, 'update'])->whereNumber('id')->name('superadmin.packs.update');
 
     // Contrôle d'Accès (Blocage/Déblocage)
     Route::get('/superadmin/access-control', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'index'])->name('superadmin.access');

@@ -332,7 +332,7 @@ class GestionAbonnements
         return match ($cas) {
             'cabinet_client' => [
                 'titre' => 'Abonnement échu — contactez votre cabinet',
-                'message' => 'L\'abonnement du cabinet ' . $nomCabinet . ', qui tient la comptabilité de '
+                'message' => 'L\'abonnement de « ' . $nomCabinet . ' », le cabinet qui tient la comptabilité de '
                     . ($company->company_name ?? 'votre entreprise') . ', '
                     . ($manuel ? 'est suspendu.' : 'est arrivé à échéance' . ($echeance ? ' le ' . $echeance : '') . '.')
                     . ' Vos données sont conservées : l\'accès revient dès que le cabinet renouvelle son abonnement.',
@@ -340,10 +340,11 @@ class GestionAbonnements
                 'contact' => $nomCabinet . ($contactCabinet ? ' — ' . $contactCabinet : ''),
                 'echeance' => $echeance,
                 'motif' => $manuel ? $abonnement->motif_blocage : null,
+                'autres_dossiers' => true,
             ],
             'cabinet_membre' => [
                 'titre' => 'Abonnement du cabinet échu',
-                'message' => 'L\'abonnement du cabinet ' . $nomCabinet . ' '
+                'message' => 'L\'abonnement de « ' . $nomCabinet . ' » '
                     . ($manuel ? 'est suspendu' : 'est arrivé à échéance' . ($echeance ? ' le ' . $echeance : ''))
                     . ' : l\'accès à tous les dossiers du cabinet est coupé. Vos données sont conservées ; '
                     . 'le gérant du cabinet renouvelle l\'abonnement auprès de DC-KNOWING pour rouvrir l\'accès.',
@@ -351,6 +352,7 @@ class GestionAbonnements
                 'contact' => self::CONTACT_DC_KNOWING,
                 'echeance' => $echeance,
                 'motif' => $manuel ? $abonnement->motif_blocage : null,
+                'autres_dossiers' => false,
             ],
             default => [
                 'titre' => 'Abonnement échu',
@@ -361,6 +363,7 @@ class GestionAbonnements
                 'contact' => self::CONTACT_DC_KNOWING,
                 'echeance' => $echeance,
                 'motif' => $manuel ? $abonnement->motif_blocage : null,
+                'autres_dossiers' => true,
             ],
         };
     }
