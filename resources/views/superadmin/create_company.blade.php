@@ -190,6 +190,18 @@
                                     </div>
                                 </div>
 
+                                <!-- Section : Abonnement (offre + mensuel / annuel) -->
+                                @if(\App\Services\Abonnements\GestionAbonnements::disponible())
+                                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                                    <h5 class="fw-bold mb-4 text-primary border-bottom pb-2">
+                                        <i class="fa-solid fa-calendar-check me-2"></i>Abonnement
+                                    </h5>
+                                    <p class="text-muted small mb-4">L'entreprise créée ici est indépendante : elle souscrit sa propre offre. L'offre et la périodicité fixent l'échéance ; passé ce jour, l'accès est coupé jusqu'au réabonnement.</p>
+                                    @include('superadmin.abonnements.partials.styles')
+                                    @include('superadmin.abonnements.partials.choix_offre', ['cible' => 'entreprise', 'prefixe' => 'creation'])
+                                </div>
+                                @endif
+
                                 <!-- Section 5: Liaison Selflow -->
                                 <div class="bg-white rounded-xl shadow-sm border p-6 mb-6" style="border-color: #002B5C !important;">
                                     <h5 class="fw-bold mb-4 border-bottom pb-2" style="color:#002B5C;">

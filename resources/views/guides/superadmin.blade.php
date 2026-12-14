@@ -218,8 +218,8 @@
                     <li><a href="#gestion-utilisateurs">5. Gestion des Utilisateurs</a></li>
                     <li><a href="#administration-interne">6. Administration Interne</a></li>
                     <li><a href="#switch">7. Switch & Contexte</a></li>
-                    <li><a href="#operations">8. Opérations & Audit</a></li>
-                    <li><a href="#rapports">9. Rapports de Performance</a></li>
+                    <li><a href="#operations">8. Activité & performance</a></li>
+                    <li><a href="#rapports">9. Configuration</a></li>
                     <li><a href="#controle-acces">10. Contrôle d'Accès</a></li>
                 </ul>
                 <hr class="my-3">
@@ -248,11 +248,8 @@
                 <h3>1.2 Interface SuperAdmin</h3>
                 <p>Votre interface est organisée en sections :</p>
                 <ul>
-                    <li><strong>Pilotage</strong> : Tableau de bord global</li>
-                    <li><strong>Gouvernance</strong> : Entreprises, comptabilités, utilisateurs</li>
-                    <li><strong>Opérations</strong> : Activités, tâches, contrôle d'accès</li>
-                    <li><strong>Analyses</strong> : Rapports de performance</li>
-                    <li><strong>Administration Interne</strong> : Gestion des super admins secondaires</li>
+                    <li><strong>Pilotage</strong> : tableau de bord de la plateforme, activité & performance, notifications, abonnements, applications et liaisons, configuration</li>
+                    <li><strong>Gouvernance</strong> : entreprises, utilisateurs, habilitations, affectations, supervision interne, mon compte, switch</li>
                 </ul>
             </div>
             
@@ -435,54 +432,36 @@
             <div class="guide-section" id="operations">
                 <h2>8. Opérations & Audit</h2>
                 
-                <h3>8.1 Suivi des Activités</h3>
-                <p><strong>Accès :</strong> Menu → Opérations → Suivi des Activités</p>
-                
-                <p>Consultez l'historique complet de toutes les actions sur la plateforme :</p>
+                <p><strong>Accès :</strong> Menu → Pilotage → Activité &amp; performance</p>
+
+                <h3>8.1 Activité</h3>
+                <p>Ce que font les entreprises et leurs utilisateurs, sur 7, 30 ou 90 jours :</p>
                 <ul>
-                    <li>Connexions/déconnexions</li>
-                    <li>Créations d'entreprises, comptabilités, utilisateurs</li>
-                    <li>Modifications de configurations</li>
-                    <li>Suppressions</li>
-                    <li>Switch et impersonations</li>
+                    <li>Par entreprise : écritures saisies, actions, personnes actives, dernière activité (les entreprises sans activité depuis 30 jours sont signalées « en sommeil »)</li>
+                    <li>Par utilisateur : écritures, actions et dernière activité</li>
+                    <li>Fil d'activité : les dernières actions écrites en clair (« Awa Koné a créé le tiers 411SOTRA… »)</li>
                 </ul>
-                
-                <h4>Filtres disponibles</h4>
-                <ul>
-                    <li>Par entreprise</li>
-                    <li>Par utilisateur</li>
-                    <li>Par type d'action</li>
-                    <li>Par période</li>
-                </ul>
-                
-                <h3>8.2 Gestion des Tâches</h3>
-                <p><strong>Accès :</strong> Menu → Opérations → Assigner Tâche</p>
-                <p>Vous pouvez assigner des tâches à n'importe quel utilisateur de la plateforme.</p>
+
+                <h3>8.2 Performance</h3>
+                <p>Chaque page ouverte et chaque action d'une personne connectée est chronométrée, puis agrégée par jour. Vous voyez le temps moyen, l'estimation du 95e centile, les pages et actions les plus lentes, ainsi que le temps ressenti par entreprise et par utilisateur. Les mesures sont conservées 90 jours.</p>
             </div>
-            
+
             <!-- SECTION 9 -->
             <div class="guide-section" id="rapports">
-                <h2>9. Rapports de Performance</h2>
-                
-                <p><strong>Accès :</strong> Menu → Analyses → Rapports Performance</p>
-                
-                <h3>9.1 Rapports Disponibles</h3>
+                <h2>9. Configuration</h2>
+
+                <p><strong>Accès :</strong> Menu → Pilotage → Configuration</p>
                 <ul>
-                    <li><strong>Utilisation par entreprise</strong> : Nombre d'écritures, utilisateurs actifs</li>
-                    <li><strong>Croissance de la plateforme</strong> : Évolution du nombre d'entreprises et utilisateurs</li>
-                    <li><strong>Activité globale</strong> : Statistiques d'utilisation</li>
-                    <li><strong>Performance technique</strong> : Temps de réponse, erreurs</li>
+                    <li><strong>Visibilité des pages</strong> : masquer une page du menu des entreprises, pour toute l'application ou pour certaines entreprises (bouton « Régler »)</li>
+                    <li><strong>Intelligence artificielle</strong> : modèles et clés API, entreprises ayant accès à l'IA, quotas et consignes</li>
                 </ul>
-                
-                <h3>9.2 Exporter les Rapports</h3>
-                <p>Tous les rapports peuvent être exportés en Excel ou PDF pour analyse.</p>
             </div>
-            
+
             <!-- SECTION 10 -->
             <div class="guide-section" id="controle-acces">
                 <h2>10. Contrôle d'Accès</h2>
                 
-                <p><strong>Accès :</strong> Menu → Opérations → Contrôle d'Accès</p>
+                <p><strong>Accès :</strong> Menu → Gouvernance → Habilitations &amp; contrôle d'accès</p>
                 
                 <h3>10.1 Bloquer une Entreprise</h3>
                 <p><span class="step-badge">Étape 1</span> Sélectionnez l'entreprise</p>

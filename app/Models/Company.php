@@ -396,13 +396,10 @@ class Company extends Model
         return $this->hasMany(EcritureComptable::class, 'company_id');
     }
 
-    public function appSubscriptions()
+    /** Son propre abonnement, quand elle est indépendante (sans cabinet). */
+    public function abonnement()
     {
-        return $this->hasMany(AppSubscription::class, 'company_id');
-    }
-
-    public function serviceHonoraires()
-    {
-        return $this->hasMany(ServiceHonoraire::class, 'company_id');
+        return $this->hasOne(\App\Models\Abonnement::class, 'company_id')
+            ->where('titulaire_type', \App\Models\Abonnement::TITULAIRE_ENTREPRISE);
     }
 }

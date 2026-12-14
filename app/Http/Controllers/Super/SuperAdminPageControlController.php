@@ -11,41 +11,50 @@ use Illuminate\Validation\Rule;
 
 class SuperAdminPageControlController extends Controller
 {
-    public function index()
+    /**
+     * Données de l'onglet « Visibilité des pages » de la page Configuration.
+     *
+     * Le catalogue reprend les pages du menu des entreprises, sous leur nom
+     * métier, rangées comme dans le menu (config accounting_permissions) :
+     * le Super Admin choisit une page qu'il reconnaît, pas une route technique.
+     */
+    public function donnees(): array
     {
-        $sections = [
-            'Pilotage' => [], 'Traitement' => [], 'Analytique' => [],
-            'Gouvernance' => [], 'Administration' => [], 'Import / Export' => [],
-            'Autres' => [],
-        ];
+        $permissions = (array) config('accounting_permissions.permissions', []);
+        $pagesParCle = (array) config('accounting_permissions.pages', []);
 
-        foreach (Route::getRoutes() as $route) {
-            $name = $route->getName();
-            if (!$name || str_starts_with($name, 'superadmin.pages.') || str_starts_with($name, 'superadmin.ai-credentials.')) continue;
-            if (!in_array('GET', $route->methods(), true)) continue;
-            if (str_contains($route->uri(), 'api/') || str_contains($name, '.api.') || str_contains($name, 'csrf')) continue;
-            $uri = $route->uri();
-            if (str_starts_with($uri, 'superadmin/')) continue;
-
-            $section = match (true) {
-                str_contains($uri, 'dashboard') || str_starts_with($uri, 'admin/performance') => 'Pilotage',
-                str_contains($uri, 'scan') || str_contains($uri, 'ecriture') || str_contains($uri, 'tiers') => 'Traitement',
-                str_starts_with($uri, 'analytique') => 'Analytique',
-                str_contains($uri, 'habilitation') || str_contains($uri, 'notification') || str_contains($uri, 'audit') => 'Gouvernance',
-                str_starts_with($uri, 'admin') || str_contains($uri, 'company') => 'Administration',
-                str_contains($uri, 'import') || str_contains($uri, 'export') || str_contains($uri, 'reporting') => 'Import / Export',
-                default => 'Autres',
-            };
-            $sections[$section][$name] = [
-                'uri' => '/'.$uri,
-                'label' => ucfirst(str_replace(['.', '-', '_'], ' ', preg_replace('/^(admin|compta|superadmin)\./', '', $name))),
-            ];
+        $sections = [];
+        $vues = [];
+        foreach ($permissions as $section => $cles) {
+            if (str_contains($section, 'Super Admin')) {
+                continue;
+            }
+            foreach ((array) $cles as $cle => $libelleCle) {
+                foreach ((array) ($pagesParCle[$cle] ?? [$cle => $libelleCle]) as $routeName => $libelle) {
+                    if (isset($vues[$routeName]) || !Route::has($routeName)) {
+                        continue;
+                    }
+                    $route = Route::getRoutes()->getByName($routeName);
+                    if (!$route || !in_array('GET', $route->methods(), true)) {
+                        continue;
+                    }
+                    $vues[$routeName] = true;
+                    $sections[$section][$routeName] = ['label' => $libelle, 'uri' => '/' . ltrim($route->uri(), '/')];
+                }
+            }
         }
 
-        $rules = SuperAdminPageRule::all()->groupBy(fn ($r) => $r->company_id === null ? 'global' : (string) $r->company_id);
+        $rules = SuperAdminPageRule::orderBy('route_name')->get();
         $companies = Company::orderBy('company_name')->get(['id', 'company_name']);
+        $libelles = collect($sections)->flatMap(fn ($pages) => collect($pages)->map(fn ($p) => $p['label']));
 
-        return view('superadmin.page-control.index', compact('sections', 'rules', 'companies'));
+        return [
+            'sections' => $sections,
+            'rules' => $rules,
+            'reglesParRoute' => $rules->groupBy('route_name'),
+            'companies' => $companies,
+            'libellesPages' => $libelles,
+        ];
     }
 
     public function savePageRules(Request $request)
@@ -71,12 +80,14 @@ class SuperAdminPageControlController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Les règles de visibilité ont été enregistrées pour '.count($companyIds).' périmètre(s).');
+        return redirect()->route('superadmin.configuration', ['onglet' => 'pages'])
+            ->with('success', 'Règle enregistrée pour '.($data['scope'] === 'global' ? 'toute l\'application' : count($companyIds).' entreprise(s)').'.');
     }
 
     public function deletePageRule(SuperAdminPageRule $rule)
     {
         $rule->delete();
-        return back()->with('success', 'La règle de visibilité a été supprimée.');
+        return redirect()->route('superadmin.configuration', ['onglet' => 'pages'])
+            ->with('success', 'La règle a été supprimée : la page suit de nouveau la règle générale.');
     }
 }

@@ -1,0 +1,109 @@
+COMPTAFLOW — CONTRAT 1 / 4 : LIAISON ET AUTHENTIFICATION
+Version du 14/12/2026 — conforme à routes/api.php et aux contrôleurs
+App\Http\Controllers\Api\IntegrationPairingController et IntegrationTokenController,
+middleware integration.auth (VerifieApplicationOuCleEntreprise).
+
+COMPTAFLOW reçoit des écritures comptables et le référentiel dont elles ont besoin.
+Aucun identifiant de dossier n'est jamais choisi par l'application : le dossier
+destinataire est résolu par COMPTAFLOW à partir de la liaison authentifiée.
+
+================================================================================
+A. APPLICATION MAISON (SUITE FLOW) — LIAISON PAR CODE
+================================================================================
+1. Le Super Admin COMPTAFLOW saisit le nom et l'URL de l'application
+   (Applications & liaisons > Apps maison). COMPTAFLOW affiche un code :
+       RH-FLOW:cf_link_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+   Il est affiché une seule fois ; COMPTAFLOW n'en garde que l'empreinte SHA-256
+   (plus une copie chiffrée, utilisée uniquement pour appeler l'application).
+   Validité : 365 jours. « Générer un nouveau code » invalide le précédent.
+
+2. L'administrateur colle ce code dans l'application cible, avec l'adresse de
+   COMPTAFLOW. L'application cible appelle aussitôt :
+
+   POST {COMPTAFLOW}/api/integration/pairing/redeem        (5 appels / minute)
+   Content-Type: application/json
+   {
+     "pairing_code": "RH-FLOW:cf_link_XXXX…",      // obligatoire, tel que collé
+     "app_url": "https://rh.dc-knowing.com",        // recommandé : doit avoir le même hôte que l'URL saisie
+     "partner_code": "COMPTAFLOW:YYYY…",            // facultatif : code que COMPTAFLOW présentera à l'app
+     "application_code": "rh-flow"                  // facultatif (déduit du préfixe NOMAPP:)
+   }
+
+   Réponse 200 :
+   {
+     "success": true, "linked": true,
+     "application": {"code": "rh-flow", "name": "RH-FLOW"},
+     "comptaflow": {"name": "COMPTAFLOW", "url": "https://comptaflow.dc-knowing.com"},
+     "api_base_url": "https://comptaflow.dc-knowing.com",
+     "client_id": "cf_app_…", "client_secret": "cf_secret_…",
+     "secret_expires_at": "2027-12-14T10:00:00+00:00",
+     "next_step": "…"
+   }
+   Le secret n'est transmis qu'ici : l'enregistrer chiffré. Un nouvel échange
+   du même code reste possible 15 minutes (reprise après coupure) et réémet un
+   secret qui annule le précédent.
+
+   Réponse 401 {"message": "…", "reason": "…"} — reason ∈ unknown_code, expired,
+   already_used, application_mismatch, application_inactive,
+   not_house_application, url_mismatch.
+
+3. Le Super Admin associe ensuite les dossiers (un dossier COMPTAFLOW ↔ un
+   dossier de l'application). Pour cela COMPTAFLOW appelle l'application cible :
+
+   GET {APP}/api/integration/companies
+   X-Integration-Pairing-Code: cf_link_XXXX…      (le code de l'étape 1, sans le préfixe)
+   X-Integration-Partner-Code: YYYY…              (si l'application a fourni partner_code)
+   Réponse attendue : {"data": [{"id": "12", "name": "DEMO SARL"}, …]}
+   → À IMPLÉMENTER PAR L'APPLICATION CIBLE (HTTPS obligatoire, hôte public).
+
+4. L'application cible peut relire les paires établies :
+   GET {COMPTAFLOW}/api/integration/dossiers        (30 appels / minute)
+   X-Integration-Pairing-Code: RH-FLOW:cf_link_XXXX…
+   Réponse 200 : {"application": {...}, "data": [{"comptaflow_company_id": 1,
+     "comptaflow_company_name": "DEMO SARL", "partner_company_id": "12",
+     "partner_company_name": "DEMO SARL", "permissions": ["referentiel","ecritures","pieces_justificatives"],
+     "linked_at": "…"}]}
+   Seules les paires de CETTE application sont renvoyées. 401 si le code est
+   inconnu, expiré, ou si la liaison n'a pas encore été établie.
+
+================================================================================
+B. APPLICATION EXTERNE — IDENTIFIANTS API
+================================================================================
+Le Super Admin enregistre l'application (Apps externes) : Client ID et secret
+sont affichés une seule fois. L'application dispose d'UN dossier dédié, créé
+par le Super Admin ou demandé par :
+   POST /api/integration/external/company-requests          (5 / minute)
+   {"client_id","client_secret","request_id","company_name","manager_name",
+    "manager_email","activity?","legal_form?","phone_number?"}
+   POST /api/integration/external/company-requests/{requestId}/status  (suivi)
+Une application externe ne reçoit jamais la liste des dossiers COMPTAFLOW.
+
+================================================================================
+C. JETON DE DÉPÔT (MAISON ET EXTERNE)
+================================================================================
+   POST /api/integration/token                                (10 / minute)
+   {"client_id": "cf_app_…", "client_secret": "cf_secret_…", "company_id": 1}
+   company_id : obligatoire seulement si l'application maison a plusieurs
+   dossiers liés (valeur lue dans /api/integration/dossiers).
+   Réponse : {"access_token": "cf_tok_…", "token_type": "Bearer",
+              "expires_in": 3600, "company": {"id": 1, "name": "DEMO SARL"}}
+   401 identifiants invalides ; 403 dossier inactif ; 422 aucun dossier / dossier à préciser.
+
+EN-TÊTES DE CHAQUE DÉPÔT (contrats 2, 3, 4)
+   Authorization: Bearer cf_tok_…
+   X-Request-Timestamp: 1765706400        (secondes Unix, ±300 s)
+   X-Request-Nonce: 3f7c9a1e-…            (16 à 128 caractères [A-Za-z0-9._~-], unique)
+   X-Request-Id: <uuid>                   (facultatif, corrélation du journal)
+   401 jeton absent/expiré ou en-têtes anti-rejeu manquants ; 409 nonce rejoué ;
+   403 liaison révoquée, permission absente (referentiel, ecritures,
+   pieces_justificatives) ou company_id du corps différent du dossier du jeton.
+
+DÉTECTION À LA RÉCEPTION
+Chaque dépôt est reconnu automatiquement : le jeton désigne l'application et le
+dossier, la date de chaque écriture désigne l'exercice. Rien n'est à importer à
+la main ; chaque appel est inscrit au journal de l'application (Applications &
+liaisons > Journal des échanges), avec la date du dernier dépôt.
+
+COMPATIBILITÉ : SELFLOW et GESTION-DE-SITES utilisent encore la clé de dossier
+historique (en-tête X-Company-Key, sans anti-rejeu). Les nouvelles applications
+utilisent exclusivement le jeton Bearer.

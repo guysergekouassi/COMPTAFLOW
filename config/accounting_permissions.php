@@ -16,6 +16,7 @@ return [
         ],
         'Pilotage (Super Admin)' => [
             'superadmin.dashboard' => 'Tableau de bord SuperAdmin',
+            'superadmin.activite' => 'Activité & performance',
         ],
         'Gouvernance (Super Admin)' => [
             'superadmin.entities' => 'Gestion des Entités',
@@ -29,12 +30,7 @@ return [
         ],
         'Opérations (Super Admin)' => [
             'superadmin.accounting.index' => 'Comptabilités (Super Admin)',
-            'superadmin.tasks.index' => 'Tâches (Super Admin)',
-            'superadmin.activities' => 'Suivi des Activités',
             'superadmin.access' => 'Contrôle d\'Accès',
-        ],
-        'Analyses (Super Admin)' => [
-            'superadmin.reports' => 'Rapports Performance',
         ],
         // ------------------------------------------------------------------
         // Catalogue des habilitations d'une comptabilité.

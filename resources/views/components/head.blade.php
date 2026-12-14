@@ -82,6 +82,9 @@
 
     @include('components.echelle_affichage')
 
+    {{-- Animation saisonnière (décembre) : tout est dans ce fichier, facile à retirer. --}}
+    @include('components.noel')
+
     <style>
         /* Styles globaux pour le nouveau design */
         body {

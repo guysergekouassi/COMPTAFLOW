@@ -1,0 +1,66 @@
+COMPTAFLOW — CONTRAT 3 / 4 : DÉVERSER DES ÉCRITURES (payload principal)
+Version du 14/12/2026 — conforme à ExternalSyncController::deverserEcritures.
+
+POST /api/external/ecritures/deverser            (60 / minute, permission « ecritures »)
+En-têtes : voir contrat 1 (Bearer + X-Request-Timestamp + X-Request-Nonce).
+
+Envoyer UNE OPÉRATION ÉQUILIBRÉE PAR APPEL, en mode atomique :
+
+{
+  "atomique": true,
+  "exercice_debut": "2026-01-01",
+  "exercice_fin": "2026-12-31",
+  "ecritures": [
+    {"date_ecriture": "2026-11-18", "code_journal": "VTE", "reference_document": "FA-2026-0042",
+     "libelle": "Facture FA-2026-0042", "compte_debit": "411100", "debit": 59000, "credit": 0,
+     "compte_tiers": "CLI001", "cle_source": "FA42-L1", "operation_source": "FA42"},
+    {"date_ecriture": "2026-11-18", "code_journal": "VTE", "reference_document": "FA-2026-0042",
+     "libelle": "Facture FA-2026-0042", "compte_credit": "701100", "debit": 0, "credit": 50000,
+     "cle_source": "FA42-L2", "operation_source": "FA42"},
+    {"date_ecriture": "2026-11-18", "code_journal": "VTE", "reference_document": "FA-2026-0042",
+     "libelle": "TVA facture FA-2026-0042", "compte_credit": "443100", "debit": 0, "credit": 9000,
+     "cle_source": "FA42-L3", "operation_source": "FA42"}
+  ]
+}
+
+CHAMPS D'UNE LIGNE
+- date_ecriture (AAAA-MM-JJ, obligatoire) : choisit l'exercice du dossier.
+- code_journal (obligatoire) : code connu (envoyé par le référentiel). Un
+  journal inconnu est refusé, jamais remplacé.
+- UN SEUL compte par ligne : compte_debit OU compte_credit (numéro source).
+  Une ligne portant les deux comptes est refusée.
+- debit / credit : nombres positifs, un seul côté non nul.
+- libelle, reference_document : facultatifs.
+- compte_tiers : numéro du tiers source (facultatif) ; sans lui, la ligne reste
+  sur le compte collectif.
+- cle_source : clé unique et stable de la ligne (idempotence : une ligne déjà
+  reçue est ignorée, jamais dupliquée).
+- operation_source : clé commune à toutes les lignes de l'opération ; elle
+  donne un seul numéro de saisie COMPTAFLOW et sert au dépôt de la pièce.
+  (Anciens noms acceptés : cle_selflow, operation_selflow.)
+
+CHAMPS DE L'ENVOI
+- atomique (recommandé : true) : si une seule ligne est refusée, ou si
+  l'opération n'est pas équilibrée, RIEN n'est enregistré.
+- exercice_debut / exercice_fin (facultatifs) : si fournis, doivent
+  correspondre à l'exercice de la date, sinon 409.
+- operation (facultatif) : clé d'opération par défaut des lignes qui n'en ont pas.
+Ne pas envoyer company_id : le dossier vient du jeton.
+
+CE QUE FAIT COMPTAFLOW
+- Exercice choisi par la date (un exercice clos ou absent refuse la ligne).
+- Comptes et tiers retrouvés par leur numéro d'origine ; un compte inconnu
+  est créé selon la longueur de compte du dossier.
+- Écritures enregistrées « approuvées », numérotées à la convention du dossier.
+
+RÉPONSES
+200 {"success": true, "count": 3, "ignorees": 0, "refus": [], "source": "…", "message": "3 écriture(s) déversée(s)."}
+409 désaccord d'exercice — rien n'est enregistré.
+422 opération refusée en entier (atomique) : "refus" liste chaque motif.
+422 aucun exercice dans le dossier.
+
+OPTIONNEL — renumérotation d'un compte source
+POST /api/external/ecritures/comptes/propager    (30 / minute)
+{"remplacements": [{"ancien_numero": "701000", "nouveau_numero": "702000"}]}
+Envoyer d'abord le nouveau compte par le référentiel. Seuls les comptes des
+lignes déjà reçues sont réaffectés ; montants, dates et libellés inchangés.
