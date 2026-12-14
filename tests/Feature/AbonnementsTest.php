@@ -306,10 +306,12 @@ class AbonnementsTest extends TestCase
 
     public function test_creation_d_entreprise_souscrit_l_offre_choisie(): void
     {
-        $this->actingAs($this->superAdmin)->post(route('superadmin.companies.store'), [
+        // La création d'entreprise passe par la page « Nouvelle entreprise » (entreprise + exercices + administrateur + offre).
+        $this->actingAs($this->superAdmin)->post(route('superadmin.creation.entreprise.enregistrer'), [
             'company_name' => 'NOUVELLE INDEP', 'juridique_form' => 'SARL', 'activity' => 'Commerce',
-            'email_adresse' => 'nouvelle.indep@test.ci', 'admin_nom' => 'Kone',
-            'admin_password' => 'motdepasse1', 'admin_password_confirmation' => 'motdepasse1',
+            'exercices' => [['debut' => '2026-01-01', 'fin' => '2026-12-31']],
+            'admin_mode' => 'nouveau', 'admin_prenom' => 'Awa', 'admin_nom' => 'Kone', 'admin_courriel' => 'nouvelle.indep@test.ci',
+            'admin_secret' => 'motdepasse1', 'admin_secret_confirmation' => 'motdepasse1',
             'offre_id' => $this->offreEntreprise->id, 'periodicite' => 'annuel', 'date_debut_abonnement' => '2026-12-14',
         ])->assertRedirect();
 
@@ -319,10 +321,11 @@ class AbonnementsTest extends TestCase
         $this->assertSame('2027-12-13', $abonnement->date_echeance->toDateString());
 
         // Sans offre : refusé
-        $this->actingAs($this->superAdmin)->post(route('superadmin.companies.store'), [
+        $this->actingAs($this->superAdmin)->post(route('superadmin.creation.entreprise.enregistrer'), [
             'company_name' => 'SANS OFFRE', 'juridique_form' => 'SARL', 'activity' => 'Commerce',
-            'email_adresse' => 'sans.offre@test.ci', 'admin_nom' => 'Kone',
-            'admin_password' => 'motdepasse1', 'admin_password_confirmation' => 'motdepasse1',
+            'exercices' => [['debut' => '2026-01-01', 'fin' => '2026-12-31']],
+            'admin_mode' => 'nouveau', 'admin_prenom' => 'Awa', 'admin_nom' => 'Kone', 'admin_courriel' => 'sans.offre@test.ci',
+            'admin_secret' => 'motdepasse1', 'admin_secret_confirmation' => 'motdepasse1',
         ])->assertSessionHasErrors('offre_id');
     }
 }
