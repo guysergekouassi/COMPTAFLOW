@@ -545,6 +545,29 @@
     </div>
 </div>
 
+@if(auth()->check() && auth()->user()->isSuperAdmin() && !session('switched_company_id') && !session('is_super_admin_bypassing'))
+{{-- Espace Super Admin : le titre n'est montré qu'une fois. Beaucoup de pages
+     répètent dans leur contenu le titre déjà affiché ici (« Gouvernance / Switch
+     Entreprise » deux fois) : ce premier titre en double est retiré. --}}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var h = document.querySelector('.global-header-minimal .header-dynamic-title h1');
+    var zone = document.querySelector('.content-wrapper');
+    if (!h || !zone) return;
+    var norm = function (t) { return (t || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr'); };
+    var titre = norm(h.textContent);
+    if (!titre) return;
+    var morceaux = titre.split('/').map(function (m) { return m.trim(); });
+    var dernier = morceaux[morceaux.length - 1];
+    var candidats = zone.querySelectorAll('h1, h2, h3, h4, h5');
+    for (var i = 0; i < candidats.length && i < 3; i++) {
+        var t = norm(candidats[i].textContent);
+        if (t && (t === titre || t === dernier)) { candidats[i].style.display = 'none'; break; }
+    }
+});
+</script>
+@endif
+
 <div style="display: none;">
     @auth
     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">

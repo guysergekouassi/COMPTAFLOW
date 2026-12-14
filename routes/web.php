@@ -1062,19 +1062,6 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
     Route::delete('/superadmin/access/company/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyCompany'])->name('superadmin.access.destroy.company');
     Route::delete('/superadmin/access/user/{id}', [\App\Http\Controllers\Super\SuperAdminAccessController::class, 'destroyUser'])->name('superadmin.access.destroy.user');
 
-    // Gestion des Tâches Administratives
-    Route::resource('superadmin/tasks', \App\Http\Controllers\Super\SuperAdminTaskController::class)->names([
-        'index' => 'superadmin.tasks.index',
-        'create' => 'superadmin.tasks.create',
-        'store' => 'superadmin.tasks.store',
-        'show' => 'superadmin.tasks.show',
-        'edit' => 'superadmin.tasks.edit',
-        'update' => 'superadmin.tasks.update',
-        'destroy' => 'superadmin.tasks.destroy',
-    ]);
-    Route::post('/superadmin/tasks/{id}/assign', [\App\Http\Controllers\Super\SuperAdminTaskController::class, 'assign'])->name('superadmin.tasks.assign');
-    Route::post('/superadmin/tasks/{id}/status', [\App\Http\Controllers\Super\SuperAdminTaskController::class, 'updateStatus'])->name('superadmin.tasks.status');
-
     // Gestion des Super Admins Secondaires (Réservé au SA Primaire)
     Route::get('/superadmin/secondary-admins', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'index'])->name('superadmin.secondary.index');
     Route::get('/superadmin/secondary-admins/create', [\App\Http\Controllers\Super\SuperAdminSecondaryController::class, 'create'])->name('superadmin.secondary.create');
