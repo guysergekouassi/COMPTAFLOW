@@ -133,7 +133,7 @@
     .lf-ed:hover { background: #e8f0fe; box-shadow: inset 0 0 0 0.2mm #2563eb88; }
     .lf-ed:focus { background: #fff; box-shadow: inset 0 0 0 0.3mm #2563eb; }
     .lf-ed.err { background: #fee2e2; box-shadow: inset 0 0 0 0.3mm #dc2626; }
-    .lf-ident .lf-ed, .lf-m .lf-ed { white-space: nowrap; }
+    .lf-ident .lf-ed, .lf-m .lf-ed, .lf-couv-val .lf-ed { white-space: nowrap; }
     .lf-case { cursor: pointer; }
     .lf-case:hover { background: #dbeafe !important; }
     .lf-choix { position: absolute; z-index: 20; font-size: 12px; }
@@ -786,6 +786,13 @@
             el.classList.remove('err');
             el.dataset.brut = j.valeur == null ? '' : String(j.valeur);
             if (document.activeElement !== el && j.valeur !== valeur) el.innerText = j.affiche || '';
+            // Le même champ repris sur d'autres feuilles (couverture, garde, fiche R1…) suit sans recharger.
+            document.querySelectorAll('.lf-ed[data-champ="' + el.dataset.champ + '"]').forEach(function (autre) {
+                if (autre === el || autre === document.activeElement) return;
+                autre.dataset.brut = el.dataset.brut;
+                autre.innerText = j.affiche || '';
+                autre.classList.remove('err');
+            });
             signaler(valeur === '' ? 'Effacé ✓' : 'Enregistré ✓');
             if (j.recharger) recharger();
         }).catch(function (j) {
