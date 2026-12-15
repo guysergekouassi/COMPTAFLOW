@@ -180,7 +180,7 @@
 <body>
     <div class="watermark">COMPTAFLOW</div>
 
-    <!-- Header Sage 100 Restauration Complète en position FIXE -->
+    <!-- En-tête en position fixe -->
     <div id="header-box">
         <table class="header-top-row">
             <tr>

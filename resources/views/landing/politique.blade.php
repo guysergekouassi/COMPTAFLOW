@@ -181,8 +181,8 @@ footer .in{width:min(1200px,calc(100% - 32px));margin:auto;display:flex;justify-
       <section id="c6"><h3><span class="n">6</span>Intelligence artificielle et sous-traitants</h3>
         <p>Lorsque l'IA est activée pour votre entreprise, les éléments nécessaires à la demande (texte de la question, image ou PDF de la pièce, extraits de balance ou de grand livre de l'entreprise ouverte) sont transmis au fournisseur de modèle choisi par l'administrateur de la plateforme. La réponse est une <b>proposition</b> : rien n'est enregistré sans votre validation.</p>
         <table><thead><tr><th>Sous-traitant</th><th>Rôle</th><th>Localisation</th></tr></thead><tbody>
-          <tr><td>OpenAI ou OpenRouter</td><td>Modèles de langage (assistant, imputation)</td><td>[États-Unis — à confirmer]</td></tr>
-          <tr><td>Anthropic</td><td>Modèles de langage (assistant, imputation)</td><td>[États-Unis — à confirmer]</td></tr>
+          <tr><td>OpenAI ou OpenRouter</td><td>Modèles de langage (assistant, imputation)</td><td>[États-Unis · à confirmer]</td></tr>
+          <tr><td>Anthropic</td><td>Modèles de langage (assistant, imputation)</td><td>[États-Unis · à confirmer]</td></tr>
           <tr><td>Google (Gemini)</td><td>Lecture des pièces scannées, modèles de langage</td><td>[à confirmer]</td></tr>
           <tr><td>Google (connexion)</td><td>Bouton « Continuer avec Google » : identité et e-mail seulement</td><td>[à confirmer]</td></tr>
           <tr><td>[Hébergeur]</td><td>Hébergement, sauvegardes</td><td>[à compléter]</td></tr>
@@ -197,12 +197,12 @@ footer .in{width:min(1200px,calc(100% - 32px));margin:auto;display:flex;justify-
 
       <section id="c8"><h3><span class="n">8</span>Transferts hors de Côte d'Ivoire</h3>
         <p>La loi n°2013-450 n'autorise le transfert de données vers un pays tiers que s'il assure un niveau de protection suffisant, et le soumet à l'autorisation préalable de l'ARTCI. Les appels aux fournisseurs d'IA et, le cas échéant, l'hébergement hors de Côte d'Ivoire constituent de tels transferts.</p>
-        <p>Situation : [autorisation de transfert obtenue le … / demandée le … — référence ARTCI]. Les entreprises qui ne souhaitent aucun transfert peuvent demander la désactivation de l'IA : la comptabilité reste utilisable sans elle.</p>
+        <p>Situation : [autorisation de transfert obtenue le … / demandée le … · référence ARTCI]. Les entreprises qui ne souhaitent aucun transfert peuvent demander la désactivation de l'IA : la comptabilité reste utilisable sans elle.</p>
       </section>
 
       <section id="c9"><h3><span class="n">9</span>Durées de conservation</h3>
         <table><thead><tr><th>Données</th><th>Durée de conservation</th></tr></thead><tbody>
-          <tr><td>Écritures, livres, états financiers, liasses, pièces justificatives</td><td>Durée de l'abonnement, puis restitution ; au plus <b>10 ans</b> à compter de la clôture de l'exercice, durée de conservation des documents comptables prévue par l'Acte uniforme OHADA relatif au droit comptable [art. 24 AUDCIF — à confirmer]</td></tr>
+          <tr><td>Écritures, livres, états financiers, liasses, pièces justificatives</td><td>Durée de l'abonnement, puis restitution ; au plus <b>10 ans</b> à compter de la clôture de l'exercice, durée de conservation des documents comptables prévue par l'Acte uniforme OHADA relatif au droit comptable [art. 24 AUDCIF · à confirmer]</td></tr>
           <tr><td>Compte utilisateur</td><td>Durée de l'abonnement, puis [12 mois]</td></tr>
           <tr><td>Essai gratuit non poursuivi</td><td>Suppression [90 jours] après la fin de l'essai, après un e-mail de rappel</td></tr>
           <tr><td>Entreprise supprimée par un utilisateur</td><td>Corbeille de <b>30 jours</b> (restaurable), puis suppression</td></tr>
@@ -275,7 +275,7 @@ footer .in{width:min(1200px,calc(100% - 32px));margin:auto;display:flex;justify-
         </ul>
       </section>
       <section id="u4"><h3><span class="n">4</span>Cabinets et entreprises</h3>
-        <p>Un cabinet peut gérer plusieurs entreprises sous un abonnement unique. Le cabinet garantit qu'il est mandaté par chaque entreprise dont il tient la comptabilité. Si l'abonnement du cabinet arrive à échéance, l'accès à toutes ses entreprises est suspendu et leurs utilisateurs voient « Abonnement échu — contactez votre cabinet ». [Prévoir la procédure de reprise d'un dossier par l'entreprise elle-même en cas de fin de mandat.]</p>
+        <p>Un cabinet peut gérer plusieurs entreprises sous un abonnement unique. Le cabinet garantit qu'il est mandaté par chaque entreprise dont il tient la comptabilité. Si l'abonnement du cabinet arrive à échéance, l'accès à toutes ses entreprises est suspendu et leurs utilisateurs voient « Abonnement échu · contactez votre cabinet ». [Prévoir la procédure de reprise d'un dossier par l'entreprise elle-même en cas de fin de mandat.]</p>
       </section>
       <section id="u5"><h3><span class="n">5</span>Responsabilité comptable et fiscale</h3>
         <p>ComptaFlow est un outil. L'exactitude des écritures, le choix du régime (SN ou SMT), le contenu de la liasse, son visa par l'expert-comptable lorsque la loi l'exige et son dépôt auprès de la DGI restent sous la responsabilité de l'entreprise et de son conseil.</p>

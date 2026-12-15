@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ComptaFlow — La comptabilité SYSCOHADA, de la pièce à la liasse</title>
+<title>ComptaFlow · La comptabilité SYSCOHADA, de la pièce à la liasse</title>
 <meta name="description" content="ComptaFlow (DC-KNOWING) : saisie et scan IA des pièces, liasse fiscale SN et SMT avec XML DGI, rapprochement bancaire, analytique, états financiers SYSCOHADA, liaisons SELFLOW et cabinets multi-entreprises.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5.0.19/index.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.18/index.css">
@@ -100,7 +100,6 @@ section{scroll-margin-top:80px}
 .module.rev{grid-template-columns:1.3fr .82fr}
 .module.rev .mod-text{order:2}
 .mod-num{font:800 13px var(--font-t);color:var(--blue);display:flex;align-items:center;gap:10px;letter-spacing:.06em}
-.mod-num:before{content:"";width:28px;height:2px;background:currentColor}
 .ticks{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px}
 .ticks li{display:flex;gap:12px;font-size:15px;color:#2b3b5c}
 .ticks li i{flex:none;margin-top:4px;width:20px;height:20px;border-radius:6px;background:var(--blue-50);color:var(--blue);display:grid;place-items:center;font-size:11px}
@@ -611,8 +610,8 @@ footer ul i{color:var(--blue);width:16px}
     </div>
 
     <div class="stats reveal" aria-label="ComptaFlow en chiffres">
-      <div class="stat"><strong><span data-count="40">0</span></strong><span>feuilles de liasse SN reproduites</span></div>
-      <div class="stat"><strong><span data-count="22">0</span></strong><span>feuilles de liasse SMT</span></div>
+      <div class="stat"><strong>40 à 100</strong><span>pages de liasse, selon les données du dossier</span></div>
+      <div class="stat"><strong>SN · SMT</strong><span>les deux régimes de la DGI</span></div>
       <div class="stat"><strong><span data-count="4289">0</span></strong><span>champs du XML DGI cartographiés</span></div>
       <div class="stat"><strong><span data-count="250">0</span>/250</strong><span>valeurs identiques au classeur modèle</span></div>
       <div class="stat"><strong><span data-count="7">0</span> j</strong><span>d'essai gratuit</span></div>
@@ -631,7 +630,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section" id="modules">
   <div class="wrap module">
     <div class="mod-text reveal">
-      <span class="mod-num">01 · SAISIE DES ÉCRITURES</span>
+      <span class="mod-num">SAISIE DES ÉCRITURES</span>
       <h2>Photographiez la facture. L'écriture se propose seule.</h2>
       <p>La Nouvelle saisie accepte une photo ou un PDF : le scan IA lit le fournisseur, la date, le HT, la TVA et le TTC, puis propose le journal, les comptes et la ventilation analytique. Vous relisez, vous corrigez, vous validez : rien n'est enregistré avant.</p>
       <ul class="ticks">
@@ -692,9 +691,9 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section soft liasse-scope" id="liasse">
   <div class="wrap module rev">
     <div class="mod-text reveal">
-      <span class="mod-num">02 · LIASSE FISCALE SN ET SMT</span>
+      <span class="mod-num">LIASSE FISCALE SN ET SMT</span>
       <h2>La liasse se calcule depuis la balance. Le XML DGI suit.</h2>
-      <p>Bilan actif et passif, compte de résultat, TFT et notes annexes sont calculés depuis la balance de l'exercice. Le PDF reproduit page par page les modèles DGI : 40 feuilles en système normal, 22 en système minimal de trésorerie, choisis selon le régime fiscal de l'entreprise.</p>
+      <p>Bilan actif et passif, compte de résultat, TFT et notes annexes sont calculés depuis la balance de l'exercice. Le PDF reproduit page par page les modèles DGI, selon le régime fiscal de l'entreprise (système normal ou système minimal de trésorerie). Le nombre de pages n'est pas fixe : il dépend des données du dossier (notes retenues, tableaux qui débordent sur des pages de suite, états DGI joints) et peut aller de quelques dizaines à une centaine de pages.</p>
       <ul class="ticks">
         <li><i class="fa-solid fa-check"></i><span><b>Contrôles de cohérence</b> recalculés à chaque affichage : pièces équilibrées, bilan BZ = DZ, trésorerie du TFT, notes 3A et 3C, régime et chiffre d'affaires, renseignements obligatoires.</span></li>
         <li><i class="fa-solid fa-check"></i><span><b>Fichier XML de télédéclaration</b> conforme à la carte EDI du classeur DGI, refusé tant qu'un contrôle est en écart, avec historique et empreinte SHA-256.</span></li>
@@ -707,7 +706,7 @@ footer ul i{color:var(--blue);width:16px}
       <x-landing.ecran class="tilt" actif="Pilotage" adresse="Rapports › Liasse fiscale" titre="Liasse <span>fiscale</span>" classe-titre="vert" :largeur="940"
         :menu="['Rapports' => [['Grand livre','fa-book'],['Balance','fa-scale-balanced']], 'Etats financiers' => [['Bilan Actif/Passif','fa-list-ol'],['Compte de Résultat','fa-file-invoice-dollar'],['Flux de Trésorerie (TFT)','fa-money-bill-transfer']], 'Document comptable' => [['Liasse Fiscale','fa-file-lines',true],['Fichier XML DGI','fa-file-code']]]">
         <div class="app-card lz-head">
-          <div><b id="lzTitre">Liasse Système normal</b><small id="lzSous">KADJO DISTRIBUTION · exercice clos le 31/12/2026 · 40 feuilles</small></div>
+          <div><b id="lzTitre">Liasse Système normal</b><small id="lzSous">KADJO DISTRIBUTION · exercice clos le 31/12/2026 · 64 pages</small></div>
           <div class="lz-chips">
             <div class="liasse-tabs" role="tablist" aria-label="Régime de la liasse">
               <button role="tab" aria-selected="true" data-reg="SN">SN</button>
@@ -745,7 +744,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section" id="banque">
   <div class="wrap module">
     <div class="mod-text reveal">
-      <span class="mod-num">03 · RAPPROCHEMENT BANCAIRE</span>
+      <span class="mod-num">RAPPROCHEMENT BANCAIRE</span>
       <h2>Déposez le relevé. Le pointage se fait seul.</h2>
       <p>Trois étapes : choisir le journal de banque, déposer le relevé Excel, faire correspondre les colonnes date, libellé, débit et crédit. ComptaFlow pointe automatiquement et sépare ce qui est rapproché de ce qui reste à traiter, côté banque comme côté comptabilité.</p>
       <ul class="ticks">
@@ -796,11 +795,11 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section soft" id="analytique">
   <div class="wrap module rev">
     <div class="mod-text reveal">
-      <span class="mod-num">04 · COMPTABILITÉ ANALYTIQUE</span>
+      <span class="mod-num">COMPTABILITÉ ANALYTIQUE</span>
       <h2>Chaque franc rangé par agence, chantier ou projet.</h2>
-      <p>Axes, sections et règles de ventilation au format Sage : une section porte un N° de plan et un N° de compte, et peut appartenir à plusieurs axes. Pour un compte suivi en analytique, la répartition est proposée d'office à la saisie.</p>
+      <p>Axes, sections et règles de ventilation : une section porte un N° de plan et un N° de compte, et peut appartenir à plusieurs axes. Pour un compte suivi en analytique, la répartition est proposée d'office à la saisie.</p>
       <ul class="ticks">
-        <li><i class="fa-solid fa-check"></i><span>Import des écritures Sage avec six colonnes « N° section », une par plan.</span></li>
+        <li><i class="fa-solid fa-check"></i><span>Import des écritures avec analytique : une colonne « N° section » par plan.</span></li>
         <li><i class="fa-solid fa-check"></i><span>Balance et grand livre analytiques, compte d'exploitation mensuel, résultat, bilan et TFT analytiques sur une page à onglets.</span></li>
         <li><i class="fa-solid fa-check"></i><span>Rapport analytique en trois affichages, PDF couleur ou noir et blanc identique à l'écran.</span></li>
       </ul>
@@ -849,7 +848,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section" id="etats">
   <div class="wrap module">
     <div class="mod-text reveal">
-      <span class="mod-num">05 · ÉTATS FINANCIERS ET REPORTING</span>
+      <span class="mod-num">ÉTATS FINANCIERS ET REPORTING</span>
       <h2>Bilan, résultat, TFT, balance, grand livre. En un clic, et à l'identique en PDF.</h2>
       <p>Chaque état est calculé sur l'exercice sélectionné et se télécharge en PDF, couleur ou noir et blanc, ou en Excel (.xlsx). Grands livres et balances partagent une même page : les critères à gauche, les documents générés à droite.</p>
       <ul class="ticks">
@@ -872,7 +871,7 @@ footer ul i{color:var(--blue);width:16px}
             <span class="bw-toggle"><span id="bwLabel">Couleur</span><button class="switch" role="switch" aria-checked="false" aria-labelledby="bwLabel" id="bwSwitch"></button></span>
           </div>
           <div class="state-panel on" role="tabpanel" id="p-bilan" aria-labelledby="t-bilan">
-            <div class="st-title"><b>Bilan — Actif</b><small>en francs CFA</small></div>
+            <div class="st-title"><b>Bilan · Actif</b><small>en francs CFA</small></div>
             <table class="mini"><thead><tr><th>Réf.</th><th>Poste</th><th class="n">Net N</th><th class="n">Net N-1</th></tr></thead><tbody>
               <tr><td>AD</td><td>Immobilisations incorporelles</td><td class="n">4 200 000</td><td class="n">5 100 000</td></tr>
               <tr><td>AI</td><td>Immobilisations corporelles</td><td class="n">86 450 000</td><td class="n">79 300 000</td></tr>
@@ -936,7 +935,7 @@ footer ul i{color:var(--blue);width:16px}
       <p>Chiffre d'affaires, charges, excédent brut d'exploitation et trésorerie de l'exercice ouvert, mois par mois, avec la répartition des charges par nature.</p>
     </div>
     <div class="reveal" id="dashDemo">
-      <x-landing.ecran actif="Pilotage" adresse="Pilotage › Tableau de bord" titre="Pilotage <span>Performance</span>" sous-titre="KADJO DISTRIBUTION — vue globale" :largeur="1180"
+      <x-landing.ecran actif="Pilotage" adresse="Pilotage › Tableau de bord" titre="Pilotage <span>Performance</span>" sous-titre="KADJO DISTRIBUTION · vue globale" :largeur="1180"
         :menu="['Pilotage' => [['Tableau de bord Admin','fa-rocket',true],['Tableau de bord personnel','fa-chart-pie'],['Notifications','fa-bell']], 'Rapports' => [['Grand livre','fa-book'],['Grand livre des tiers','fa-address-book'],['Balance','fa-scale-balanced'],['Balance des tiers','fa-scale-balanced']], 'Etats financiers' => [['Bilan Actif/Passif','fa-list-ol'],['Compte de Résultat','fa-file-invoice-dollar'],['Compte d\'Exp. Mensuel','fa-calendar'],['Flux de Trésorerie (TFT)','fa-money-bill-transfer']]]">
         <div class="dash-hero">
           <div><small>PILOTAGE DE L'ENTREPRISE</small><b>EXERCICE 2026</b><span>Du 01/01/2026 au 31/12/2026 · situation au 30/11/2026</span></div>
@@ -981,7 +980,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section" id="ia">
   <div class="wrap module rev">
     <div class="mod-text reveal">
-      <span class="mod-num">06 · INTELLIGENCE ARTIFICIELLE</span>
+      <span class="mod-num">INTELLIGENCE ARTIFICIELLE</span>
       <h2>Une IA qui connaît vos comptes, et qui vous laisse valider.</h2>
       <p>L'assistant interroge directement la balance, le grand livre, le bilan, le résultat et le TFT de l'entreprise ouverte. Il peut proposer une écriture à créer, modifier ou supprimer : vous l'ajustez, puis vous cliquez sur « Valider ». Rien n'est enregistré avant.</p>
       <ul class="ticks">
@@ -1022,7 +1021,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section flow-sec" id="liaisons">
   <div class="wrap">
     <div class="sec-head reveal">
-      <span class="kicker">07 · Liaisons et intégrations</span>
+      <span class="kicker">Liaisons et intégrations</span>
       <h2>Vos autres applications écrivent dans ComptaFlow.</h2>
       <p>SELFLOW, les applications maison de la suite et vos logiciels externes envoient leur référentiel, leurs écritures et leurs pièces justificatives. ComptaFlow résout seul le dossier destinataire à partir de la liaison authentifiée : aucune application ne choisit l'entreprise.</p>
     </div>
@@ -1088,7 +1087,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section" id="cabinets">
   <div class="wrap module">
     <div class="mod-text reveal">
-      <span class="mod-num">08 · CABINETS ET MULTI-ENTREPRISES</span>
+      <span class="mod-num">CABINETS ET MULTI-ENTREPRISES</span>
       <h2>Tous vos dossiers clients, un seul espace.</h2>
       <p>Le Pack Cabinet regroupe autant de comptabilités que nécessaire. Depuis Mon Espace, vous ouvrez une entreprise, vous affectez vos collaborateurs et vous suivez l'avancement de chaque dossier. Le menu n'affiche jamais que l'entreprise ouverte.</p>
       <ul class="ticks">
@@ -1115,7 +1114,7 @@ footer ul i{color:var(--blue);width:16px}
 <section class="section soft" id="securite">
   <div class="wrap module rev">
     <div class="mod-text reveal">
-      <span class="mod-num">09 · SÉCURITÉ ET CLOISONNEMENT</span>
+      <span class="mod-num">SÉCURITÉ ET CLOISONNEMENT</span>
       <h2>Chaque entreprise dans son propre compartiment.</h2>
       <p>Chaque page, chaque export et chaque appel d'API ne lit et ne modifie que les données de l'entreprise ouverte. Un identifiant appartenant à une autre entreprise est refusé, même s'il est tapé à la main dans l'adresse.</p>
       <span class="path"><i class="fa-solid fa-location-dot"></i> Gouvernance › Équipe &amp; accès · Contrôle &amp; audit</span>
@@ -1220,10 +1219,10 @@ footer ul i{color:var(--blue);width:16px}
       <details><summary>Comment fonctionne l'essai gratuit de 7 jours ?</summary><div class="ans">Vous créez un compte Entreprise ou Cabinet depuis la page d'inscription. L'essai démarre le jour même, avec toutes les fonctions de l'offre. À l'échéance, l'accès est suspendu tant que l'abonnement n'est pas activé ; vos données restent conservées.</div></details>
       <details><summary>ComptaFlow est-il conforme au SYSCOHADA révisé ?</summary><div class="ans">Oui. Le plan comptable SYSCOHADA est livré par défaut, le compte de résultat suit le format officiel (lignes TA à XI) et la liasse reproduit les modèles DGI du système normal et du système minimal de trésorerie.</div></details>
       <details><summary>Le fichier XML est-il accepté par e-impots ?</summary><div class="ans">Le fichier reprend la carte EDI du classeur DGI (4 289 champs fixes, ordre et codes vérifiés par un test automatique). La génération est refusée tant qu'un contrôle de cohérence est en écart. Nous recommandons de valider un premier dépôt réel avec votre centre des impôts ; le format SMT reste à confirmer auprès de la DGI.</div></details>
-      <details><summary>Puis-je reprendre les données de mon ancien logiciel ?</summary><div class="ans">Oui. Plan comptable, tiers, journaux et écritures s'importent en Texte, Excel/CSV, XML ou HTML, y compris les exports Sage avec analytique. Sans exercice précédent, la liasse reconstruit la colonne N-1 à partir des à-nouveaux.</div></details>
+      <details><summary>Puis-je reprendre les données de mon ancien logiciel ?</summary><div class="ans">Oui. Plan comptable, tiers, journaux et écritures s'importent en Texte, Excel/CSV, XML ou HTML, y compris les exports de votre ancien logiciel avec analytique. Sans exercice précédent, la liasse reconstruit la colonne N-1 à partir des à-nouveaux.</div></details>
       <details><summary>Que fait l'IA de mes données ?</summary><div class="ans">Elle ne lit que l'entreprise ouverte et n'enregistre rien sans votre validation. Les appels passent par le fournisseur choisi par l'administrateur (OpenAI ou OpenRouter, Anthropic, Gemini) ; chaque appel est consigné pour l'audit et le quota. Le détail figure dans la <a href="{{ route('landing.confidentialite') }}" style="color:var(--blue);font-weight:600">politique de confidentialité</a>.</div></details>
       <details><summary>Mes données sont-elles séparées de celles des autres clients ?</summary><div class="ans">Oui : cloisonnement total par entreprise. Une adresse ou un identifiant appartenant à une autre entreprise renvoie une erreur 404 ou 422, à l'écran comme dans l'API.</div></details>
-      <details><summary>Un cabinet peut-il gérer des entreprises qui ont déjà un compte ?</summary><div class="ans">Oui, par affectation. Attention : si l'abonnement du cabinet arrive à échéance, toutes ses entreprises affichent « Abonnement échu — contactez votre cabinet ».</div></details>
+      <details><summary>Un cabinet peut-il gérer des entreprises qui ont déjà un compte ?</summary><div class="ans">Oui, par affectation. Attention : si l'abonnement du cabinet arrive à échéance, toutes ses entreprises affichent « Abonnement échu · contactez votre cabinet ».</div></details>
     </div>
   </div>
 </section>
@@ -1332,7 +1331,7 @@ function heroScene(){
     var head={facture:'#1f5ae0',releve:'#0e7490',liasse:'#00602b',balance:'#081a42'}[kind];
     g.fillStyle=head; g.fillRect(0,0,256,46);
     g.fillStyle='#fff'; g.font='bold 20px sans-serif';
-    g.fillText({facture:'FACTURE',releve:'RELEVÉ BANCAIRE',liasse:'BILAN — ACTIF',balance:'BALANCE'}[kind],16,31);
+    g.fillText({facture:'FACTURE',releve:'RELEVÉ BANCAIRE',liasse:'BILAN · ACTIF',balance:'BALANCE'}[kind],16,31);
     g.fillStyle='#c9d5ea';
     for(var i=0;i<11;i++){ var y=70+i*24; g.fillRect(16,y,kind==='facture'&&i<3?120:150,9); g.fillRect(186,y,54,9); }
     if(kind==='liasse'){ g.strokeStyle='#00602b'; g.lineWidth=2; g.strokeRect(10,58,236,280); }
@@ -1428,15 +1427,15 @@ heroScene();
 (function(){
   var sheets=document.getElementById('sheets'), checks=document.getElementById('checks'), xml=document.getElementById('xml');
   var data={
-    SN:{pages:[['BILAN — ACTIF','AZ · BZ'],['BILAN — PASSIF','CJ · DZ'],['COMPTE DE RÉSULTAT','TA → XI'],['TFT','ZA → ZH'],['NOTE 3A','Immobilisations']],
+    SN:{pages:[['BILAN · ACTIF','AZ · BZ'],['BILAN · PASSIF','CJ · DZ'],['COMPTE DE RÉSULTAT','TA → XI'],['TFT','ZA → ZH'],['NOTE 3A','Immobilisations']],
         checks:[['Pièces équilibrées','ok','satisfait'],['Bilan équilibré BZ = DZ','ok','satisfait'],['Résultat CJ = XI','ok','satisfait'],['Trésorerie du TFT ZH = BT − DT','ok','satisfait'],['Note 3A = actif immobilisé brut','ok','satisfait'],['Renseignements obligatoires','warn','à vérifier']],
-        titre:'Liasse Système normal',sous:'KADJO DISTRIBUTION · exercice clos le 31/12/2026 · 40 feuilles',bilan:'Total bilan : 158 340 000',res:'Résultat : 18 600 000',
-        nav:[['•','Couverture'],['1','Fiche R1'],['8','Bilan — Actif'],['9','Bilan — Passif'],['10','Compte de résultat'],['12','Tableau des flux de trésorerie'],['14','Note 3A — Immobilisations'],['17','Note 7 — Clients']],
+        titre:'Liasse Système normal',sous:'KADJO DISTRIBUTION · exercice clos le 31/12/2026 · 64 pages',bilan:'Total bilan : 158 340 000',res:'Résultat : 18 600 000',
+        nav:[['•','Couverture'],['1','Fiche R1'],['8','Bilan · Actif'],['9','Bilan · Passif'],['10','Compte de résultat'],['12','Tableau des flux de trésorerie'],['14','Note 3A · Immobilisations'],['17','Note 7 · Clients']],
         file:'NO-2026-1216629H-31122026-101500.xml',type:'NO',codes:[['NO_ACTIF_AZ_1','90650000'],['NO_PASSIF_CJ_1','18600000'],['NO_RESULTAT_XI_1','18600000']]},
     SMT:{pages:[['BILAN SMT','GA → HZ'],['RÉSULTAT SMT','KA → KZC'],['NOTE 7','Journal de trésorerie'],['NOTE 2','Informations'],['FICHE R1','Identification']],
         checks:[['Pièces équilibrées','ok','satisfait'],['Bilan SMT : HA cohérent','ok','satisfait'],['Résultat HB = KZC','ok','satisfait'],['Note 7 = variation 52 à 58','ok','satisfait'],['CA ≤ 30 M (services)','ok','satisfait'],['Résultat SMT = résultat comptable','warn','à vérifier']],
-        titre:'Liasse Système minimal de trésorerie',sous:'LAGUNE SERVICES · exercice clos le 31/12/2026 · 22 feuilles',bilan:'Total bilan : 2 450 000',res:'Résultat : 3 120 000',
-        nav:[['•','Couverture'],['1','Fiche R1 — Identification'],['2','Bilan SMT'],['3','Compte de résultat SMT'],['4','Note 2 — Informations'],['5','Note 7 — Journal de trésorerie']],
+        titre:'Liasse Système minimal de trésorerie',sous:'LAGUNE SERVICES · exercice clos le 31/12/2026 · 31 pages',bilan:'Total bilan : 2 450 000',res:'Résultat : 3 120 000',
+        nav:[['•','Couverture'],['1','Fiche R1 · Identification'],['2','Bilan SMT'],['3','Compte de résultat SMT'],['4','Note 2 · Informations'],['5','Note 7 · Journal de trésorerie']],
         file:'SMT-2026-1216629H-31122026-101500.xml',type:'SMT',codes:[['SMT_ACTIF_GA_1','2450000'],['SMT_RESULTAT_KX_1','27800000'],['SMT_RESULTAT_KZC_1','3120000']]}
   };
   var timers=[];

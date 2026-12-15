@@ -411,7 +411,7 @@
                             </div>
                         </div>
 
-                        {{-- ===================== BARRE DE SWITCH ENTRE TABLEAUX (GRILLE SAGE vs LISTE CONSULTATION)
+                        {{-- ===================== BARRE DE SWITCH ENTRE TABLEAUX (GRILLE DE SAISIE vs LISTE CONSULTATION)
                         ===================== --}}
                         <div class="d-flex align-items-center justify-content-between mb-3 px-1">
                             <div class="btn-group shadow-sm" role="group" style="border-radius:12px;overflow:hidden">
@@ -490,7 +490,7 @@
                                             <th style="width:80px" class="text-center">Actions</th>
                                         </tr>
                                     </thead>
-                                    <!-- Ligne de saisie unique (Style SAGE) -->
+                                    <!-- Ligne de saisie unique -->
                                     <tbody id="inputRowContainer">
                                         <tr id="inputRow" data-ventilations="[]">
                                             <td>
@@ -638,7 +638,7 @@
                                 </button>
                             </div>
 
-                            {{-- Conteneur Sage scrollable --}}
+                            {{-- Conteneur de saisie scrollable --}}
                             <div id="sageScrollContainer" class="fc-table-responsive"
                                 style="max-height:480px;overflow:auto;scroll-behavior:smooth;">
                                 <table class="table table-sm align-middle table-hover">

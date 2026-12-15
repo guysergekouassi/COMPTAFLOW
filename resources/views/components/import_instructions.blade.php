@@ -103,7 +103,7 @@ BQ1;SOCIETE GENERALE CI;Banque;521100</div>
 
                     <div class="tab-pane fade gi-pan" id="gi-analytique">
                         <h6>Plan analytique (axes et sections)</h6>
-                        <p class="mb-1">Quatre colonnes dans cet ordre, Excel, CSV ou texte (format Sage « Comptes généraux/analytiques », largeur fixe acceptée). Import direct depuis la carte <strong>Plan analytique</strong>.</p>
+                        <p class="mb-1">Quatre colonnes dans cet ordre, Excel, CSV ou texte (format « Comptes généraux/analytiques », largeur fixe acceptée). Import direct depuis la carte <strong>Plan analytique</strong>.</p>
                         <table class="gi-t">
                             <tr><th>Colonne</th><th>Contenu</th></tr>
                             <tr><td>A · N° plan analytique</td><td>Code de l'axe (1, 2, AX1…). Vide : l'axe choisi à l'écran. Un axe absent est créé.</td></tr>

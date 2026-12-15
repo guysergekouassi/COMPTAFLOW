@@ -456,7 +456,7 @@
             majIdentifiants();
         });
 
-        // Aperçu des sections créées : N° plan / N° compte, comme dans Sage.
+        // Aperçu des sections créées : N° plan / N° compte.
         function majIdentifiants() {
             const code = codeCourant() || '…';
             document.getElementById('codeChoisi').value = codeCourant();

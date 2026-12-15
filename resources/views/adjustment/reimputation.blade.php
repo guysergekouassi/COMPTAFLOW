@@ -200,7 +200,7 @@
                                         <i class="fa-solid fa-right-left me-2"></i>Réimputation de comptes
                                     </h1>
                                     <p class="mb-0" style="color: rgba(255,255,255,0.82); font-size: 0.9rem;">
-                                        Sélectionnez des écritures et réimputez-les vers un autre compte général — comme dans Sage.
+                                        Sélectionnez des écritures et réimputez-les vers un autre compte général.
                                     </p>
                                 </div>
                                 <div class="d-flex gap-2 flex-wrap">

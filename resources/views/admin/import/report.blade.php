@@ -121,7 +121,7 @@
                         <div class="card border-0 shadow-sm rounded-xl overflow-hidden mb-4">
                             <div class="card-header text-white font-bold py-3" style="background:#f59e0b;">
                                 <i class="fa-solid fa-triangle-exclamation me-2"></i>
-                                Avertissements d'Équilibre (import validé — données Sage)
+                                Avertissements d'Équilibre (import validé)
                             </div>
                             <div class="card-body p-0" style="background:#fffbeb;">
                                 <div class="list-group list-group-flush">
