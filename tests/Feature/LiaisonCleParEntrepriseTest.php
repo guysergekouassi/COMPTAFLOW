@@ -991,9 +991,22 @@ class LiaisonCleParEntrepriseTest extends TestCase
             $table->timestamps();
         });
 
-        Schema::create('sections_analytiques', function (Blueprint $table) {
+        // Le référentiel peut porter des sections : le déversement lit les axes du dossier.
+        Schema::create('axes_analytiques', function (Blueprint $table) {
             $table->id();
             $table->string('code')->nullable();
+            $table->string('libelle')->nullable();
+            $table->string('type')->nullable();
+            $table->unsignedBigInteger('company_id');
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('sections_analytiques', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('axe_id')->nullable();
+            $table->string('code')->nullable();
+            $table->string('libelle')->nullable();
             $table->unsignedBigInteger('company_id');
             $table->timestamps();
             $table->softDeletes();
@@ -1004,6 +1017,24 @@ class LiaisonCleParEntrepriseTest extends TestCase
             $table->string('code_journal');
             $table->string('intitule')->nullable();
             $table->unsignedBigInteger('company_id');
+            $table->timestamps();
+        });
+
+        Schema::create('cabinets', function (Blueprint $table) {
+            $table->id();
+            $table->string('nom', 191)->nullable();
+            $table->string('code', 30)->nullable();
+            $table->unsignedBigInteger('user_id');
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
+
+        // Rattachements utilisateur ↔ dossier : lus quand une écriture déversée cherche son auteur.
+        Schema::create('company_user', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('company_id');
+            $table->unsignedBigInteger('user_id');
+            $table->string('role')->default('comptable');
             $table->timestamps();
         });
 

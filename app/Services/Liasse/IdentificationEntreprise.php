@@ -53,7 +53,7 @@ class IdentificationEntreprise
         'sigle' => ['Sigle usuel', null, 'Entité'],
         'ncc' => ['N° de compte contribuable (NCC)', 'ncc', 'Entité'],
         'ntd' => ['N° de télédéclarant (NTD)', null, 'Entité'],
-        'centre_depot' => ['Centre de dépôt (centre des impôts)', 'rattachement_dgi', 'Entité'],
+        'centre_depot' => ['Centre des impôts de rattachement (centre de dépôt)', 'rattachement_dgi', 'Entité'],
         'forme_juridique' => ['Forme juridique (code)', null, 'Entité'],
         'regime_fiscal' => ['Régime fiscal (code)', null, 'Entité'],
         'pays_siege' => ['Code pays du siège social', null, 'Entité'],
@@ -76,6 +76,7 @@ class IdentificationEntreprise
         'bp_code' => ['Code boîte postale', null, 'Coordonnées'],
         'boite_postale' => ['Boîte postale', 'code_postal', 'Coordonnées'],
         'ville' => ['Ville', 'city', 'Coordonnées'],
+        'commune' => ['Commune', 'commune', 'Coordonnées'],
         'adresse' => ['Adresse géographique complète', 'adresse', 'Coordonnées'],
         'contact' => ['Personne à contacter (nom, adresse, téléphone, e-mail, qualité)', null, 'Intervenants'],
         'etablissement_etats' => ['Salarié ou professionnel comptable ayant établi les états financiers', null, 'Intervenants'],
@@ -184,6 +185,8 @@ class IdentificationEntreprise
             $j[$cle] = $lignes;
         }
 
+        // Une colonne pas encore créée sur ce serveur (migration en attente) n'est pas écrite.
+        $colonnes = array_filter($colonnes, fn ($c) => self::colonne($c), ARRAY_FILTER_USE_KEY);
         if ($colonnes) {
             $e->forceFill($colonnes)->save();
         }
@@ -193,6 +196,13 @@ class IdentificationEntreprise
                 ['donnees' => json_encode($j, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]
             );
         }
+    }
+
+    private static array $colonnes = [];
+
+    private static function colonne(string $c): bool
+    {
+        return self::$colonnes[$c] ??= Schema::hasColumn('companies', $c);
     }
 
     public static function codeForme(?string $texte): string

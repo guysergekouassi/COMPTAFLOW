@@ -164,6 +164,15 @@ Route::post('/integration/token', [\App\Http\Controllers\Api\IntegrationTokenCon
     ->middleware('throttle:10,1')
     ->name('api.integration.token');
 
+// Application maison autorisée (INTEGRATION_AUTO_LIAISON) : liste des dossiers,
+// puis liaison d'une de ses entreprises à un dossier, sans passer par le Super Admin.
+Route::post('/integration/dossiers', [\App\Http\Controllers\Api\IntegrationDossierController::class, 'lister'])
+    ->middleware('throttle:30,1')
+    ->name('api.integration.dossiers');
+Route::post('/integration/dossiers/lier', [\App\Http\Controllers\Api\IntegrationDossierController::class, 'lier'])
+    ->middleware('throttle:20,1')
+    ->name('api.integration.dossiers.lier');
+
 Route::prefix('external')->group(function () {
     // Liaison indépendante GESTION-DE-SITES : elle ne réutilise aucun identifiant Selflow.
     Route::post('/gestionsites/companies/provision', [\App\Http\Controllers\Api\ExternalGestionSitesController::class, 'provision'])

@@ -263,7 +263,7 @@ class DeversementReferentielTest extends TestCase
         $this->deverser([
             'plan_comptable' => [['numero_de_compte' => '', 'intitule' => 'Compte sans numéro']],
             'tiers'          => [['numero_de_tiers' => '410009', 'intitule' => '']],
-        ])->assertOk()->assertJson(['detail' => [
+        ])->assertStatus(422)->assertJson(['success' => false, 'detail' => [
             'plan_comptable' => ['creees' => 0, 'ecartees' => 1],
             'tiers'          => ['creees' => 0, 'ecartees' => 1],
         ]]);
@@ -493,9 +493,22 @@ class DeversementReferentielTest extends TestCase
             $table->timestamps();
         });
 
-        Schema::create('sections_analytiques', function (Blueprint $table) {
+        // Le référentiel peut porter des sections : le déversement lit les axes du dossier.
+        Schema::create('axes_analytiques', function (Blueprint $table) {
             $table->id();
             $table->string('code')->nullable();
+            $table->string('libelle')->nullable();
+            $table->string('type')->nullable();
+            $table->unsignedBigInteger('company_id');
+            $table->timestamps();
+            $table->softDeletes();
+        });
+
+        Schema::create('sections_analytiques', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('axe_id')->nullable();
+            $table->string('code')->nullable();
+            $table->string('libelle')->nullable();
             $table->unsignedBigInteger('company_id');
             $table->timestamps();
             $table->softDeletes();

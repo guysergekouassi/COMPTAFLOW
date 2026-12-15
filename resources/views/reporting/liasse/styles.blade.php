@@ -50,6 +50,11 @@
     .lf-couv-min { position: absolute; left: 40mm; width: 125.6mm; text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 11pt; }
     .lf-couv-liasse { position: absolute; left: 18mm; top: 162.6mm; width: 176mm; text-align: center; font-family: "Times New Roman", Times, serif; font-weight: bold;
         font-size: 20.5pt; color: #e39c1d; text-decoration: underline; }
+    .lf-couv-exp { position: absolute; left: 40mm; width: 152mm; text-align: center; font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 13pt; }
+    .lf-couv-exp-titre { font-size: 12pt; text-decoration: underline; letter-spacing: 0.3mm; }
+    .lf-couv-lib { position: absolute; left: 42mm; width: 74mm; height: 5.6mm; line-height: 5.6mm; font-family: 'Times New Roman', Times, serif; font-weight: bold; font-size: 9.6pt; white-space: nowrap; }
+    .lf-couv-val { position: absolute; left: 117mm; width: 73mm; height: 5.8mm; line-height: 5.6mm; font-weight: bold; font-size: 10pt; white-space: nowrap; overflow: hidden;
+        border-bottom: 0.25mm dotted #000; padding-left: 1mm; }
 
     /* Intercalaires */
     .lf-inter-txt { position: absolute; left: 20mm; width: 170mm; text-align: center; font-weight: bold; font-family: 'Times New Roman', Times, serif; }
