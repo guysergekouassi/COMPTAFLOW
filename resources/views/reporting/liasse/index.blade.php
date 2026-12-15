@@ -35,13 +35,23 @@
     .lq-btn.clair { background: #f1f5f9; color: #0f172a; }
 
     /* Défilement : la liasse a sa propre zone défilante, avec une barre toujours visible
-       (la barre de la page est masquée dans l'application). Hauteur ajustée en JS à la fenêtre sous les en-têtes. */
-    .lq-corps { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0; height: calc(100vh - 140px); min-height: 420px; }
+       (la barre de la page est masquée dans l'application). La zone a la hauteur de l'écran sous la barre du
+       haut : quand on fait défiler la feuille, la page remonte d'abord (les en-têtes sortent de l'écran), puis
+       la feuille défile. --vh100 tient compte de l'échelle d'affichage de l'application. */
+    .lq-corps { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0; height: calc(var(--vh100, 100vh) - 70px); min-height: 420px; }
+    body:not(:has(.navbar-horizontal)) .lq-corps { height: var(--vh100, 100vh); }
     @media (max-width: 1100px) { .lq-corps { grid-template-columns: minmax(0, 1fr); } .lq-nav { display: none !important; } }
-    /* La page elle-même ne défile pas : sans cela, la molette arrivée en bas d'une feuille faisait défiler
-       la page, les en-têtes passaient sous la barre du haut et un fond blanc vide restait sous les feuilles. */
+    /* Pas de hauteur minimale pleine page : elle laissait un fond clair vide sous les feuilles. */
     html body .content-wrapper { min-height: 0 !important; }
-    #lqZone, .lq-nav-liste { overscroll-behavior: contain; }
+    /* En-tête replié : il ne reste que le titre et le bouton pour le ré-afficher. */
+    .lq-replier { border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .lq-replier:hover { background: #f1f5f9; }
+    body.lq-entete-masque .global-header-minimal { display: none !important; }
+    body.lq-entete-masque .lq-barre { padding-top: 6px; padding-bottom: 6px; }
+    body.lq-entete-masque .lq-barre > *:not(.lq-titre):not(.lq-replier) { display: none !important; }
+    body.lq-entete-masque .lq-barre .sous { display: none; }
+    body.lq-entete-masque .lq-replier { margin-left: auto; }
+    body.lq-entete-masque .lq-barre h1 { font-size: 14px !important; }
     #lqZone { height: 100%; overflow-y: scroll; overflow-x: auto; scrollbar-width: auto; scrollbar-color: #94a3b8 #e2e8f0; }
     #lqZone::-webkit-scrollbar { width: 14px; height: 14px; }
     #lqZone::-webkit-scrollbar-track { background: #e2e8f0; }
@@ -258,6 +268,9 @@
                             <i class="fas {{ $d['n1']['etat'] === 'reconstruit' ? 'fa-clock-rotate-left' : 'fa-circle-exclamation' }}"></i> {{ $d['n1']['etat'] === 'reconstruit' ? 'N-1 reconstruit' : 'N-1 absent' }}
                         </button>
                     @endif
+                    <button type="button" class="lq-replier" id="lqReplier" aria-expanded="true" title="Masquer l'en-tête pour agrandir la feuille">
+                        <i class="fas fa-chevron-up"></i> <span>Masquer l'en-tête</span>
+                    </button>
                     <div class="lq-droite">
                         <div class="lq-seg" id="lqMode">
                             <button type="button" data-mode="couleur" class="on">Couleur</button>
@@ -465,35 +478,72 @@
     try { mode = localStorage.getItem('cf_etats_impression') || 'couleur'; } catch (e) {}
     appliquer(mode);
 
-    // Zone défilante : hauteur ajustée sous les en-têtes ; navigation sans faire défiler la page.
-    var corps = document.querySelector('.lq-corps'), basse = false;
-    function hauteur() {
-        // La zone va du haut des feuilles jusqu'au bas de la fenêtre, page ramenée en haut.
-        var y = window.scrollY;
-        if (y) window.scrollTo(0, 0);
-        // L'application peut être zoomée : rapport entre pixels affichés et pixels CSS.
-        var r = corps.getBoundingClientRect(), k = (r.height / corps.offsetHeight) || 1;
-        var dispo = Math.floor((window.innerHeight - r.top) / k);
-        // Fenêtre trop basse pour la hauteur minimale : la page garde son défilement.
-        basse = dispo < 420;
-        if (basse && y) window.scrollTo(0, y);
-        var h = Math.max(420, dispo) + 'px';
-        if (corps.style.height !== h) corps.style.height = h;
+    // Zone défilante : la molette sur la feuille fait d'abord remonter la page (les en-têtes sortent de l'écran
+    // et la feuille prend toute la hauteur), puis fait défiler la feuille. En remontant, la page redescend
+    // quand la feuille est revenue en haut.
+    var corps = document.querySelector('.lq-corps');
+    if (location.hash) window.scrollTo(0, 0);
+    function defileurPage() {
+        for (var el = corps.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+            var o = getComputedStyle(el).overflowY;
+            if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el;
+        }
+        var b = document.body;
+        if (b.scrollHeight > b.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(b).overflowY)) return b;
+        return document.scrollingElement || document.documentElement;
     }
-    hauteur(); window.addEventListener('resize', hauteur);
-    // Les en-têtes changent de hauteur après ce calcul (polices, icônes, boutons qui passent à la ligne) :
-    // sans nouveau calcul, la zone restait trop courte et un vide blanc apparaissait sous les feuilles.
-    window.addEventListener('load', hauteur);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(hauteur);
-    if (window.ResizeObserver) {
-        var suivi = new ResizeObserver(function () { hauteur(); });
-        [document.querySelector('.global-header-minimal'), document.querySelector('.lq-barre'), document.querySelector('.navbar-horizontal')]
-            .forEach(function (el) { if (el) suivi.observe(el); });
+    function limiteHaut() {
+        var n = document.querySelector('.navbar-horizontal');
+        return n ? Math.max(0, n.getBoundingClientRect().bottom) : 0;
     }
-    // La page ne défile pas : si elle a bougé (molette, retour en arrière), on la ramène en haut.
-    window.addEventListener('scroll', function () {
-        if (window.scrollY && !basse && !document.querySelector('.lq-vue:not([hidden])')) hauteur();
-    }, { passive: true });
+    function defilantSous(cible) {
+        for (var el = cible; el && el !== corps; el = el.parentElement) {
+            if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+        }
+        return null;
+    }
+    corps.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        var d = e.deltaY * (e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? window.innerHeight : 1));
+        if (!d) return;
+        var r = corps.getBoundingClientRect(), k = (r.height / corps.offsetHeight) || 1, page = defileurPage();
+        if (d > 0) {
+            var reste = r.top - limiteHaut();
+            if (reste > 1) {
+                var avant = page.scrollTop;
+                page.scrollTop += Math.min(d, Math.ceil(reste / k));
+                // La page n'a pas bougé (plus rien à faire remonter) : la feuille défile normalement.
+                if (page.scrollTop !== avant) e.preventDefault();
+            }
+        } else {
+            var inner = defilantSous(e.target);
+            if ((!inner || inner.scrollTop <= 0) && page.scrollTop > 0) {
+                var avant2 = page.scrollTop;
+                page.scrollTop += d;
+                if (page.scrollTop !== avant2) e.preventDefault();
+            }
+        }
+    }, { passive: false });
+
+    // En-tête masqué ou affiché, retenu d'une visite à l'autre.
+    (function () {
+        var bouton = document.getElementById('lqReplier');
+        function poser(masque) {
+            document.body.classList.toggle('lq-entete-masque', masque);
+            bouton.setAttribute('aria-expanded', masque ? 'false' : 'true');
+            bouton.title = masque ? "Afficher l'en-tête" : "Masquer l'en-tête pour agrandir la feuille";
+            bouton.querySelector('i').className = 'fas ' + (masque ? 'fa-chevron-down' : 'fa-chevron-up');
+            bouton.querySelector('span').textContent = masque ? "Afficher l'en-tête" : "Masquer l'en-tête";
+        }
+        var m = false;
+        try { m = localStorage.getItem('lq_entete_masque') === '1'; } catch (e) {}
+        poser(m);
+        bouton.addEventListener('click', function () {
+            m = !document.body.classList.contains('lq-entete-masque');
+            poser(m);
+            try { m ? localStorage.setItem('lq_entete_masque', '1') : localStorage.removeItem('lq_entete_masque'); } catch (e) {}
+        });
+    })();
     function montrer(el, centre) {
         if (!el) return;
         var r = el.getBoundingClientRect(), z = zone.getBoundingClientRect(), k = (z.height / zone.offsetHeight) || 1;
