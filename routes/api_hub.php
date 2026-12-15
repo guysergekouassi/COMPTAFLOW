@@ -45,6 +45,19 @@ Route::middleware(['api', 'verify.hub.token'])->group(function () {
          ->name('api.companies');
 });
 
+/**
+ * GET /api/rapports/{cle}?company_id={id}&exercice_id={id}&month={1-12|AAAA-MM}
+ *
+ * Rapports comptables pour le Hub (balance, balance des tiers, grand livre,
+ * grand livre des tiers, bilan, compte de résultat, compte d'exploitation
+ * mensuel, flux de trésorerie). Ajouté le 23/11/2026.
+ */
+Route::middleware(['api', 'verify.hub.token'])->prefix('rapports')->group(function () {
+    Route::get('/{cle}', [\App\Http\Controllers\Api\HubRapportsController::class, 'show'])
+         ->whereIn('cle', \App\Http\Controllers\Api\HubRapportsController::CLES)
+         ->name('api.hub.rapports');
+});
+
 // Route de santé (ping) – sans authentification pour le monitoring
 Route::get('/ping', function () {
     return response()->json([
