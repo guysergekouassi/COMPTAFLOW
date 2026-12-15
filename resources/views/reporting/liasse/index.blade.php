@@ -38,6 +38,10 @@
        (la barre de la page est masquée dans l'application). Hauteur ajustée en JS à la fenêtre sous les en-têtes. */
     .lq-corps { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 0; height: calc(100vh - 140px); min-height: 420px; }
     @media (max-width: 1100px) { .lq-corps { grid-template-columns: minmax(0, 1fr); } .lq-nav { display: none !important; } }
+    /* La page elle-même ne défile pas : sans cela, la molette arrivée en bas d'une feuille faisait défiler
+       la page, les en-têtes passaient sous la barre du haut et un fond blanc vide restait sous les feuilles. */
+    html body .content-wrapper { min-height: 0 !important; }
+    #lqZone, .lq-nav-liste { overscroll-behavior: contain; }
     #lqZone { height: 100%; overflow-y: scroll; overflow-x: auto; scrollbar-width: auto; scrollbar-color: #94a3b8 #e2e8f0; }
     #lqZone::-webkit-scrollbar { width: 14px; height: 14px; }
     #lqZone::-webkit-scrollbar-track { background: #e2e8f0; }
@@ -462,14 +466,34 @@
     appliquer(mode);
 
     // Zone défilante : hauteur ajustée sous les en-têtes ; navigation sans faire défiler la page.
-    var corps = document.querySelector('.lq-corps');
+    var corps = document.querySelector('.lq-corps'), basse = false;
     function hauteur() {
+        // La zone va du haut des feuilles jusqu'au bas de la fenêtre, page ramenée en haut.
+        var y = window.scrollY;
+        if (y) window.scrollTo(0, 0);
         // L'application peut être zoomée : rapport entre pixels affichés et pixels CSS.
         var r = corps.getBoundingClientRect(), k = (r.height / corps.offsetHeight) || 1;
-        corps.style.height = Math.max(420, Math.floor((window.innerHeight - (r.top + window.scrollY)) / k)) + 'px';
+        var dispo = Math.floor((window.innerHeight - r.top) / k);
+        // Fenêtre trop basse pour la hauteur minimale : la page garde son défilement.
+        basse = dispo < 420;
+        if (basse && y) window.scrollTo(0, y);
+        var h = Math.max(420, dispo) + 'px';
+        if (corps.style.height !== h) corps.style.height = h;
     }
-    if (location.hash) window.scrollTo(0, 0);
     hauteur(); window.addEventListener('resize', hauteur);
+    // Les en-têtes changent de hauteur après ce calcul (polices, icônes, boutons qui passent à la ligne) :
+    // sans nouveau calcul, la zone restait trop courte et un vide blanc apparaissait sous les feuilles.
+    window.addEventListener('load', hauteur);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(hauteur);
+    if (window.ResizeObserver) {
+        var suivi = new ResizeObserver(function () { hauteur(); });
+        [document.querySelector('.global-header-minimal'), document.querySelector('.lq-barre'), document.querySelector('.navbar-horizontal')]
+            .forEach(function (el) { if (el) suivi.observe(el); });
+    }
+    // La page ne défile pas : si elle a bougé (molette, retour en arrière), on la ramène en haut.
+    window.addEventListener('scroll', function () {
+        if (window.scrollY && !basse && !document.querySelector('.lq-vue:not([hidden])')) hauteur();
+    }, { passive: true });
     function montrer(el, centre) {
         if (!el) return;
         var r = el.getBoundingClientRect(), z = zone.getBoundingClientRect(), k = (z.height / zone.offsetHeight) || 1;
