@@ -20,6 +20,12 @@
     $onglets = ['selection' => 'Notes à imprimer', 'fiches' => 'Fiches R1 · R2', 'n2' => 'Note 2'];
     if ($regime === 'sn') { $onglets += ['n27b' => 'Effectifs', 'n37' => 'Impôt']; }
     $onglets['com'] = 'Commentaires';
+    // Raccourcis : la fiche R4 et la fiche des états DGI, telles qu'imprimées, avec leurs cases A / N/A.
+    $fiches = ['r4' => ['FICHE_R4', 'Fiche R4'], 'dgi' => ['NOTES_DGI', 'Notes DGI']];
+    foreach ($fiches as $k => [$code, $t]) {
+        $onglets[$k] = $t;
+    }
+    $pagesFiche = fn ($code) => array_values(array_filter($d['pages'], fn ($q) => $q['code'] === $code || str_starts_with($q['code'], $code . '_S')));
 @endphp
 <div class="offcanvas offcanvas-end lq-volet" tabindex="-1" id="lqSaisies" aria-labelledby="lqSaisiesTitre">
     <form method="POST" action="{{ route('reporting.liasse.donnees', $regime) }}" class="lq-volet-form">
@@ -28,7 +34,7 @@
         <div class="offcanvas-header">
             <div>
                 <h5 class="offcanvas-title" id="lqSaisiesTitre">Saisies de l'exercice</h5>
-                <small>Ce qui ne vient pas de la comptabilité. Rien n'est enregistré avant « Enregistrer ».</small>
+                <small>Ce qui ne vient pas de la comptabilité. Rien n'est enregistré avant « Enregistrer », sauf les cases A / N/A des onglets Fiche R4 et Notes DGI, enregistrées au clic.</small>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
         </div>
@@ -158,6 +164,17 @@
             @endforeach
             @if(!$notesCom)<p class="lq-aide">Aucune note imprimée n'a de commentaire à saisir.</p>@endif
         </div>
+
+        @foreach($fiches as $k => [$code, $t])
+            <div class="tab-pane fade" id="lqO-{{ $k }}" role="tabpanel" data-fiche-volet>
+                <p class="lq-aide">Cliquez sur la case <b>A</b> ou <b>N/A</b> d'une ligne : {{ $k === 'r4' ? 'la note est jointe ou retirée' : 'l\'état est joint ou retiré' }}, la liasse est renumérotée. C'est le même enregistrement que sur la page de la liasse.</p>
+                <div class="lq-fiche-volet lf-zone">
+                    @foreach($pagesFiche($code) as $q)
+                        @include('reporting.liasse.feuille', ['p' => $q, 'idFeuille' => 'volet-' . $q['code']])
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
 
         </div>
         <div class="lq-volet-pied">

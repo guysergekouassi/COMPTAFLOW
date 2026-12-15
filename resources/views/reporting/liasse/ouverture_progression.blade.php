@@ -10,7 +10,6 @@
     .lqo-corps { flex: 1; min-width: 0; }
     .lqo-titre { font-weight: 800; font-size: 14.5px; color: #0f172a; margin-bottom: 4px; }
     .lqo.compact .lqo-titre { font-size: 13px; }
-    .lqo-par { font-weight: 600; color: #64748b; font-size: 12.5px; }
     .lqo p { margin: 0 0 8px; color: #334155; line-height: 1.5; }
     .lqo-question { font-weight: 800; color: #00602b; font-size: 14px; margin: 6px 0 4px; }
     .lqo.compact .lqo-question { font-size: 13px; margin-top: 2px; }
@@ -32,7 +31,6 @@
     .lqo-chiffres span { font-size: 11px; color: #64748b; font-weight: 600; }
     .lqo-chiffres b { font-size: 15px; color: #0f172a; font-variant-numeric: tabular-nums; }
     .lqo-chiffres em { font-size: 11px; color: #64748b; font-style: normal; }
-    .lqo-tete { padding: 14px 22px 0; }
     .lqo-mention { display: flex; gap: 8px; align-items: center; font-size: 12px; color: #065f46; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; }
     .lqo-mention.vide { color: #475569; background: #f8fafc; border-color: #e2e8f0; }
     /* Fenêtre de progression */

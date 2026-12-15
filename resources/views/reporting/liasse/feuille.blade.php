@@ -1,4 +1,5 @@
-{{-- Une feuille A4 de la liasse. Variables : $p (définition de page, avec sa géométrie), $d (dossier), $nf.
+{{-- Une feuille A4 de la liasse. Variables : $p (définition de page, avec sa géométrie), $d (dossier), $nf,
+     $idFeuille (facultatif : identifiant d'une seconde copie, ex. dans le volet des saisies).
      La géométrie (mm / pt) reprend celle de la page correspondante de la liasse de référence. --}}
 @php
     $id = $d['ident'];
@@ -28,7 +29,7 @@
     $champ = fn ($l, $t, $w, $txt, $align = 'left') => '<div class="v" style="left:' . round($l, 2) . 'mm;top:' . round($t, 2) . 'mm;width:' . round(max($w, 4), 2) . 'mm;height:' . round($h, 2) . 'mm;line-height:' . round($h, 2) . 'mm;text-align:' . $align . ';padding-left:.5mm">' . e($txt) . '</div>';
     $lib = fn ($l, $t, $txt) => '<div style="left:' . round($l, 2) . 'mm;top:' . round($t, 2) . 'mm;height:' . round($h, 2) . 'mm;line-height:' . round($h, 2) . 'mm">' . e($txt) . '</div>';
 @endphp
-<div class="lf-feuille" id="feuille-{{ $p['code'] }}" data-code="{{ $p['code'] }}">
+<div class="lf-feuille" id="{{ $idFeuille ?? 'feuille-' . $p['code'] }}" data-code="{{ $p['code'] }}">
     @if($p['numero'] && isset($g['num']))
         <div class="lf-num" style="top:{{ $g['num'] - 0.3 }}mm; font-size:{{ min(9, max(6.5, $fs)) }}pt;">- {{ $p['numero_imprime'] ?? 0 }} -</div>
     @elseif($p['numero'] && !empty($p['num_top']))

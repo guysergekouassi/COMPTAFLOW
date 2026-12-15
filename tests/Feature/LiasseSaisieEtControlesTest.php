@@ -271,4 +271,48 @@ class LiasseSaisieEtControlesTest extends TestCase
             ->assertOk()->assertSee('id="lqControles"', false)->assertSee('Contrôles de cohérence', false)
             ->assertSee('data-controle="manque_ncc"', false)->assertSee('data-focus-champ="ident.ncc"', false);
     }
+
+    // ── Affichage : plein écran, bandeau N-1, fiches dans le volet ─────
+
+    public function test_boutons_de_lecture_plein_ecran(): void
+    {
+        $this->jeuDeDonnees();
+        $html = $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse/sn')->assertOk()->getContent();
+        $this->assertStringContainsString('data-voir="BILAN_ACTIF"', $html);
+        $this->assertStringContainsString('id="lqVoirTout"', $html);
+        $this->assertStringContainsString('id="lqVue"', $html);
+        // Un bouton « Voir » par feuille (les états déposés sous forme de fichier n'en ont pas).
+        $this->assertSame(substr_count($html, '<i class="fas fa-download"></i> PDF de cette page</a>'), substr_count($html, 'data-voir="'));
+        $this->assertStringContainsString('data-code="BILAN_ACTIF" data-titre="', $html);
+    }
+
+    public function test_bandeau_n1_compact_et_masquable(): void
+    {
+        $this->jeuDeDonnees();
+        $html = $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse/sn')->assertOk()->getContent();
+        $this->assertStringContainsString('id="lqoBandeau"', $html);
+        $this->assertStringContainsString('data-lqo-masquer', $html);
+        $this->assertStringContainsString('data-lqo-afficher hidden', $html);
+        $this->assertStringContainsString('N-1 absent', $html);
+        // Mémorisé par entreprise et par exercice.
+        $this->assertStringContainsString("lq_n1_masque_{$this->entreprise->id}_{$this->exercice->id}", $html);
+        // Le bandeau est dans la barre : plus d'encadré pleine largeur au-dessus des pages.
+        $this->assertStringNotContainsString('lqo-tete', $html);
+        $this->assertLessThan(strpos($html, 'class="lq-corps"'), strpos($html, 'id="lqoBandeau"'));
+    }
+
+    public function test_fiche_r4_et_notes_dgi_dans_le_volet_synchronisees(): void
+    {
+        $this->jeuDeDonnees();
+        $this->champ('choix.note.28', 'A')->assertOk();
+        $html = $this->actingAs($this->admin)->withSession($this->sess())->get('/reporting/liasse/sn')->assertOk()->getContent();
+        $this->assertStringContainsString('id="lqO-r4"', $html);
+        $this->assertStringContainsString('id="lqO-dgi"', $html);
+        $this->assertStringContainsString('id="volet-FICHE_R4"', $html);
+        $this->assertStringContainsString('id="volet-NOTES_DGI"', $html);
+        $this->assertSame(1, substr_count($html, 'id="feuille-FICHE_R4"'));
+        // La case A de la note 28 est cochée sur la page et dans le volet (même enregistrement).
+        $this->assertSame(2, preg_match_all('/data-champ="choix\.note\.28" data-valeur="A"[^>]*>(<span[^>]*>)?☑/u', $html));
+        $this->assertSame(2, preg_match_all('/data-champ="choix\.dgi\.SUPPL 5" data-valeur="NA"[^>]*>(<span[^>]*>)?☑/u', $html));
+    }
 }
