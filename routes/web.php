@@ -82,6 +82,10 @@ Route::get('/inscription', [LandingController::class, 'pricing'])->name('landing
 Route::get('/inscription/formulaire/{type}', [LandingController::class, 'registerForm'])->name('landing.register_form');
 Route::post('/inscription/submit', [LandingController::class, 'registerSubmit'])->name('landing.register_submit');
 
+// Pages légales publiques : une seule page, deux ancres (#confidentialite et #cgu).
+Route::get('/confidentialite', [LandingController::class, 'confidentialite'])->name('landing.confidentialite');
+Route::get('/conditions-utilisation', [LandingController::class, 'conditions'])->name('landing.conditions');
+
 Route::get('/login', function () {
     return view('login');
 })->name('login');
