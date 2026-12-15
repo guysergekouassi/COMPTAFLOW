@@ -575,7 +575,7 @@ footer ul i{color:var(--blue);width:16px}
     </div>
   </div>
   <nav class="mobile-menu" id="mmenu" aria-label="Navigation mobile">
-    <a href="#modules">Modules</a><a href="#liasse">Liasse DGI</a><a href="#liaisons">Liaisons</a><a href="#cabinets">Cabinets</a><a href="#offres">Offres</a><a href="#faq">FAQ</a><a href="{{ route('login') }}">Connexion</a><a href="{{ route('landing.pricing') }}">Essai gratuit 7 jours</a>
+    <a href="#modules">Modules</a><a href="#liasse">Liasse DGI</a><a href="#liaisons">Liaisons</a><a href="#cabinets">Cabinets</a><a href="#offres">Offres</a><a href="#faq">FAQ</a><a href="{{ route('guide.index') }}">Guide</a><a href="{{ route('login') }}">Connexion</a><a href="{{ route('landing.pricing') }}">Essai gratuit 7 jours</a>
   </nav>
 </header>
 
@@ -1248,7 +1248,7 @@ footer ul i{color:var(--blue);width:16px}
     <div class="foot-grid">
       <div><a class="brand" href="{{ route('landing.index') }}"><svg aria-hidden="true"><use href="#logo"/></svg>ComptaFlow</a><p style="margin-top:14px;font-size:14px;max-width:320px">Application de comptabilité SYSCOHADA éditée par DC-KNOWING, Abidjan, Côte d'Ivoire.</p></div>
       <div><h4>Produit</h4><ul><li><a href="#modules">Saisie et scan IA</a></li><li><a href="#liasse">Liasse fiscale</a></li><li><a href="#banque">Rapprochement</a></li><li><a href="#liaisons">Liaisons</a></li></ul></div>
-      <div><h4>Compte</h4><ul><li><a href="{{ route('login') }}">Connexion</a></li><li><a href="{{ route('landing.pricing') }}">Inscription et essai 7 jours</a></li><li><a href="#offres">Offres</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+      <div><h4>Compte</h4><ul><li><a href="{{ route('login') }}">Connexion</a></li><li><a href="{{ route('landing.pricing') }}">Inscription et essai 7 jours</a></li><li><a href="#offres">Offres</a></li><li><a href="#faq">FAQ</a></li><li><a href="{{ route('guide.index') }}">Guide d'utilisation</a></li></ul></div>
       <div><h4>Contact</h4><ul><li><i class="fa-solid fa-phone"></i> 07 67 13 19 93</li><li><i class="fa-solid fa-envelope"></i> it.dcknowing@gmail.com</li><li><a href="{{ route('landing.confidentialite') }}">Politique de confidentialité</a></li><li><a href="{{ route('landing.conditions') }}">Conditions d'utilisation</a></li></ul></div>
     </div>
     <div class="foot-bottom"><span>© {{ date('Y') }} ComptaFlow · DC-KNOWING. Tous droits réservés.</span><span><a href="{{ route('landing.confidentialite') }}">Politique de confidentialité</a> · <a href="{{ route('landing.conditions') }}">Conditions d'utilisation</a></span></div>

@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "guide:pdf": "php artisan guide:pdf"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

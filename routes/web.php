@@ -85,6 +85,15 @@ Route::post('/inscription/submit', [LandingController::class, 'registerSubmit'])
 // Pages légales publiques : une seule page, deux ancres (#confidentialite et #cgu).
 Route::get('/confidentialite', [LandingController::class, 'confidentialite'])->name('landing.confidentialite');
 Route::get('/conditions-utilisation', [LandingController::class, 'conditions'])->name('landing.conditions');
+// Guide d'utilisation : public (landing, connexion) et dans l'application.
+// Le PDF est un fichier statique produit par `php artisan guide:pdf`.
+Route::get('/guide', [App\Http\Controllers\GuideController::class, 'index'])->name('guide.index');
+Route::get('/guide/telecharger', [App\Http\Controllers\GuideController::class, 'telecharger'])->name('guide.telecharger');
+// Anciennes adresses des guides par rôle
+Route::permanentRedirect('/guide/admin', '/guide')->name('guide.admin');
+Route::permanentRedirect('/guide/comptable', '/guide')->name('guide.comptable');
+Route::permanentRedirect('/guide/admin/word', '/guide')->name('guide.admin.word');
+Route::permanentRedirect('/guide/admin/pdf', '/guide/telecharger')->name('guide.admin.pdf');
 
 Route::get('/login', function () {
     return view('login');
@@ -294,13 +303,8 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/notifications/conversation/{userId}', [App\Http\Controllers\InternalNotificationController::class, 'conversation'])->whereNumber('userId')->name('notifications.conversation');
     Route::get('/api/notifications/unread-count', [App\Http\Controllers\InternalNotificationController::class, 'unreadCount'])->name('api.notifications.unread_count');
 
-    // ROUTES GUIDES D'UTILISATION
-    Route::get('/guide', [App\Http\Controllers\GuideController::class, 'index'])->name('guide.index');
+    // Guide du super administrateur (le guide d'utilisation est public, plus haut)
     Route::get('/guide/superadmin', [App\Http\Controllers\GuideController::class, 'superadmin'])->name('guide.superadmin');
-    Route::get('/guide/admin', [App\Http\Controllers\GuideController::class, 'admin'])->name('guide.admin');
-    Route::get('/guide/admin/pdf', [App\Http\Controllers\GuideController::class, 'adminPdf'])->name('guide.admin.pdf');
-    Route::get('/guide/admin/word', [App\Http\Controllers\GuideController::class, 'adminWord'])->name('guide.admin.word');
-    Route::get('/guide/comptable', [App\Http\Controllers\GuideController::class, 'comptable'])->name('guide.comptable');
 
     // *****************ROUTE GESTION DE COMPANY
     // La fiche entreprise vit désormais dans Paramètres (onglet Entreprise).
