@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connexion · ComptaFlow</title>
+<!--
+  PROPOSITION DE PAGE DE CONNEXION — maquette autonome, non branchée.
+  Pour l'appliquer dans resources/views/login.blade.php, les champs sont IDENTIQUES à la connexion actuelle :
+   Onglet « Mon Espace Comptable »  : <form method="POST" action="{{ route('login.post') }}">  @csrf
+        email_adresse (email, autocomplete="username"), password, remember (case à cocher)
+        + bouton Google : {{ route('google.redirect', 'login') }}
+   Onglet « Mon Entreprise »        : <form method="POST" action="{{ route('login.company') }}"> @csrf
+        email_adresse, company_code (ex. ENT-XYZ-1234)
+   Erreurs : @error('email_adresse') / @error('password') / @error('company_code') -> classe .is-invalid + .field-error
+             session('error') -> bloc .alert ; session('active_tab') == 'entreprise' -> ouvrir le 2e onglet.
+   Liens : Mot de passe oublié (route à créer), Essai gratuit -> {{ route('landing.pricing') }}, retour -> {{ route('landing.index') }}.
+  Bibliothèques : three.js r128 (cdnjs), polices Fontsource (jsdelivr), Font Awesome 6.5.1 (cdnjs).
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5.0.19/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.18/index.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{--navy:#081a42;--blue:#1f5ae0;--blue-600:#1747c2;--blue-400:#4c86ff;--blue-50:#f1f6ff;--ink:#0f1e3d;--muted:#5a6a86;--line:#dbe3f0;--err:#c4322b;--err-50:#fdf1f0;--ok:#11875a;--liasse:#00602b;
+--font-t:'Manrope Variable',Manrope,system-ui,sans-serif;--font-b:'Inter Variable',Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:400 15px/1.6 var(--font-b);color:var(--ink);background:#fff}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--blue-400);outline-offset:2px;border-radius:8px}
+.split{display:grid;grid-template-columns:1.05fr 1fr;min-height:100vh}
+/* Colonne visuelle */
+.visual{position:relative;overflow:hidden;color:#fff;background:radial-gradient(700px 500px at 20% 10%,#2e6bf0 0,transparent 60%),radial-gradient(600px 500px at 90% 100%,#0d3aa0 0,transparent 60%),linear-gradient(160deg,#0d2a66,#081a42);display:flex;flex-direction:column;justify-content:flex-start;padding:40px 48px}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+.visual>*:not(canvas){position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:12px;font:800 20px var(--font-t);color:#fff;letter-spacing:-.02em}
+.brand svg{width:42px;height:42px}
+.brand:hover{text-decoration:none}
+.v-copy{max-width:460px;margin-top:auto}
+.v-foot{margin-top:28px}
+.v-copy .kick{display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font:700 11.5px var(--font-b);letter-spacing:.08em;text-transform:uppercase}
+.v-copy h1{font:800 clamp(30px,3.4vw,44px)/1.1 var(--font-t);letter-spacing:-.035em;margin:18px 0 12px;color:#fff}
+.v-copy p{color:#c4d4f5;margin:0;font-size:16px}
+.v-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.v-chips span{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:12.5px;color:#e2ebff}
+.v-chips i{color:#8fb4ff}
+.v-foot{font-size:12.5px;color:#9fb3db}
+/* Colonne formulaire */
+.formcol{display:flex;flex-direction:column;justify-content:center;padding:40px 24px;background:#fff}
+.card{width:100%;max-width:430px;margin:0 auto}
+.back{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);font-weight:600;margin-bottom:28px}
+.card h2{font:800 30px var(--font-t);letter-spacing:-.03em;color:var(--navy);margin:0 0 6px}
+.card .sub{color:var(--muted);margin:0 0 24px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:12px;background:#eef2f9;margin-bottom:22px}
+.tabs button{border:0;background:transparent;padding:10px 8px;border-radius:9px;font:700 13px var(--font-t);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--navy);box-shadow:0 4px 12px -6px rgba(8,26,66,.3)}
+.alert{display:none;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--err-50);border:1px solid #f4cfcb;color:#8f231d;font-size:13.5px;margin-bottom:18px}
+.alert.show{display:flex}
+.alert i{margin-top:3px}
+.field{margin-bottom:16px}
+.field label{display:block;font:600 13.5px var(--font-b);color:#26365a;margin-bottom:7px}
+.lab-row{display:flex;justify-content:space-between;align-items:baseline}
+.lab-row a{font-size:13px;font-weight:600}
+.control{position:relative}
+.control i.lead{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8a99b5;font-size:14px;pointer-events:none}
+.control input{width:100%;height:50px;padding:0 46px 0 42px;border:1.5px solid var(--line);border-radius:12px;font:500 15px var(--font-b);color:var(--ink);background:#fff;transition:border-color .2s,box-shadow .2s}
+.control input::placeholder{color:#a3b0c7}
+.control input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(31,90,224,.14)}
+.control input.is-invalid{border-color:var(--err);box-shadow:0 0 0 4px rgba(196,50,43,.1)}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:9px;background:transparent;color:#6b7a96;cursor:pointer}
+.eye:hover{background:#f0f4fa}
+.field-error{display:none;margin-top:6px;font-size:12.5px;color:var(--err);font-weight:600}
+.is-invalid~.field-error,.control:has(.is-invalid)+.field-error{display:block}
+.row{display:flex;justify-content:space-between;align-items:center;margin:4px 0 20px}
+.check{display:flex;align-items:center;gap:9px;font-size:14px;color:#3b4b6b;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+.btn{position:relative;width:100%;height:52px;border:0;border-radius:12px;font:700 15.5px var(--font-t);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:background .2s,transform .15s,box-shadow .2s}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 12px 26px -12px rgba(31,90,224,.7)}
+.btn-primary:hover{background:var(--blue-600)}
+.btn-primary:active{transform:scale(.99)}
+.btn-green{background:var(--liasse);color:#fff}
+.btn[aria-busy="true"]{pointer-events:none;opacity:.92}
+.btn[aria-busy="true"] .lbl{opacity:.0}
+.spinner{position:absolute;display:none;align-items:center;gap:10px}
+.btn[aria-busy="true"] .spinner{display:flex}
+.spinner b{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sep{display:flex;align-items:center;gap:12px;margin:20px 0;color:#9aa7bf;font-size:12px;font-weight:700;text-transform:uppercase}
+.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--line)}
+.btn-google{background:#fff;border:1.5px solid var(--line);color:var(--ink);font-family:var(--font-b);font-weight:600;font-size:14.5px}
+.btn-google:hover{background:#f7f9fc}
+.trial{margin-top:24px;padding:14px 16px;border-radius:14px;background:var(--blue-50);border:1px solid #d6e3ff;display:flex;align-items:center;gap:12px;font-size:14px}
+.trial i{color:var(--blue);font-size:18px}
+.trial a{font-weight:700}
+.legal{margin-top:18px;font-size:12px;color:#8190ab;text-align:center}
+.legal a{color:#5a6a86;text-decoration:underline}
+.pane{display:none}
+.pane.on{display:block;animation:fade .35s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+/* Barre de démonstration (à retirer à l'intégration) */
+.demo{position:fixed;right:16px;bottom:16px;z-index:10;display:flex;gap:6px;align-items:center;padding:6px;border-radius:12px;background:#0f1e3d;color:#c7d4ee;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.demo span{padding:0 6px}
+.demo button{border:0;border-radius:8px;padding:7px 10px;background:rgba(255,255,255,.1);color:#fff;font:600 12px var(--font-b);cursor:pointer}
+.demo button[aria-pressed="true"]{background:var(--blue)}
+@media (max-width:900px){
+  .split{grid-template-columns:1fr}
+  .visual{min-height:300px;padding:24px 20px}
+  .v-copy h1{font-size:28px;margin:12px 0 8px}
+  .v-copy p{font-size:14.5px}
+  .v-chips,.v-foot{display:none}
+  .formcol{padding:28px 16px 90px}
+  .back{margin-bottom:18px}
+  .card h2{font-size:26px}
+  .demo{left:16px;right:16px;justify-content:center;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4c91ff"/><stop offset=".5" stop-color="#1760d8"/><stop offset="1" stop-color="#07317e"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 386 386"><rect width="386" height="386" rx="86" fill="url(#lg-logo)"/><g transform="translate(46 76)" fill="none" stroke="#fff" stroke-linecap="round"><path d="M182 23a119 119 0 1 0 0 210" stroke-width="31"/><path d="M126 82v103m52-103v103" stroke-width="29"/><path d="M235 81q35 44 0 88M259 57q55 67 0 136" stroke-width="16"/></g></symbol>
+</defs></svg>
+
+<div class="split">
+  <aside class="visual" aria-label="Présentation de ComptaFlow">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <a class="brand" href="landing.html"><svg aria-hidden="true"><use href="#logo"/></svg>ComptaFlow</a>
+    <div class="v-copy">
+      <span class="kick"><i class="fa-solid fa-shield-halved"></i> Espace sécurisé</span>
+      <h1>Vos comptes vous attendent.</h1>
+      <p>Écritures, rapprochements, états financiers et liasse DGI de l'entreprise ouverte, et d'elle seule.</p>
+      <div class="v-chips"><span><i class="fa-solid fa-wand-magic-sparkles"></i> Scan IA des pièces</span><span><i class="fa-solid fa-file-circle-check"></i> Liasse SN / SMT</span><span><i class="fa-solid fa-right-left"></i> Liaison SELFLOW</span></div>
+    </div>
+    <div class="v-foot">© 2026 ComptaFlow · DC-KNOWING · Assistance : 07 67 13 19 93</div>
+  </aside>
+
+  <main class="formcol">
+    <div class="card" id="card">
+      <a class="back" href="landing.html"><i class="fa-solid fa-arrow-left"></i> Retour à l'accueil</a>
+      <h2>Heureux de vous revoir</h2>
+      <p class="sub">Connectez-vous pour accéder à votre tableau de bord.</p>
+
+      <div class="tabs" role="tablist" aria-label="Type de connexion">
+        <button role="tab" id="tab-espace" aria-selected="true" aria-controls="pane-espace"><i class="fa-solid fa-briefcase"></i> Mon Espace Comptable</button>
+        <button role="tab" id="tab-ent" aria-selected="false" aria-controls="pane-ent" tabindex="-1"><i class="fa-solid fa-building"></i> Mon Entreprise</button>
+      </div>
+
+      <div class="alert" id="alert" role="alert"><i class="fa-solid fa-circle-exclamation"></i><span>Adresse e-mail ou mot de passe incorrect. Vérifiez vos identifiants ou utilisez « Mot de passe oublié ».</span></div>
+
+      <!-- Onglet 1 : action = route('login.post') -->
+      <form class="pane on" id="pane-espace" role="tabpanel" aria-labelledby="tab-espace" novalidate>
+        <div class="field">
+          <label for="email_espace">Adresse e-mail</label>
+          <div class="control"><i class="fa-regular fa-envelope lead"></i><input type="email" id="email_espace" name="email_adresse" placeholder="vous@entreprise.ci" autocomplete="username" required aria-describedby="err-email"></div>
+          <div class="field-error" id="err-email">Ces identifiants ne correspondent à aucun compte.</div>
+        </div>
+        <div class="field">
+          <div class="lab-row"><label for="password_espace">Mot de passe</label><a href="#" id="forgot">Mot de passe oublié ?</a></div>
+          <div class="control"><i class="fa-solid fa-lock lead"></i><input type="password" id="password_espace" name="password" placeholder="Votre mot de passe" autocomplete="current-password" required>
+            <button type="button" class="eye" id="eye" aria-label="Afficher le mot de passe" aria-pressed="false"><i class="fa-regular fa-eye"></i></button></div>
+        </div>
+        <div class="row"><label class="check"><input type="checkbox" name="remember" id="remember_me"> Se souvenir de moi</label></div>
+        <button class="btn btn-primary" type="submit" id="submit"><span class="lbl">Se connecter</span><span class="spinner" aria-hidden="true"><b></b> Connexion…</span></button>
+        <div class="sep">ou</div>
+        <a class="btn btn-google" href="#" role="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continuer avec Google</a>
+      </form>
+
+      <!-- Onglet 2 : action = route('login.company') -->
+      <form class="pane" id="pane-ent" role="tabpanel" aria-labelledby="tab-ent" novalidate>
+        <div class="field">
+          <label for="email_entreprise">Adresse e-mail</label>
+          <div class="control"><i class="fa-regular fa-envelope lead"></i><input type="email" id="email_entreprise" name="email_adresse" placeholder="vous@entreprise.ci" autocomplete="username" required></div>
+        </div>
+        <div class="field">
+          <label for="company_code">Code unique de l'entreprise</label>
+          <div class="control"><i class="fa-solid fa-key lead"></i><input type="text" id="company_code" name="company_code" placeholder="Ex. : ENT-XYZ-1234" required aria-describedby="err-code"></div>
+          <div class="field-error" id="err-code">Ce code ne correspond à aucune entreprise active.</div>
+        </div>
+        <button class="btn btn-green" type="submit"><span class="lbl">Accéder à la comptabilité</span><span class="spinner" aria-hidden="true"><b></b> Vérification…</span></button>
+      </form>
+
+      <div class="trial"><i class="fa-solid fa-gift"></i><span>Pas encore de compte ? <a href="landing.html#essai">Démarrer l'essai gratuit de 7 jours</a></span></div>
+      <p class="legal">En vous connectant, vous acceptez les <a href="politique.html#cgu">Conditions d'utilisation</a> et la <a href="politique.html#confidentialite">Politique de confidentialité</a>.</p>
+    </div>
+  </main>
+</div>
+
+<!-- Barre de démonstration des états : à retirer à l'intégration -->
+<div class="demo" role="group" aria-label="Démonstration des états"><span>Démo :</span><button type="button" data-st="normal" aria-pressed="true">Normal</button><button type="button" data-st="erreur" aria-pressed="false">Erreur</button><button type="button" data-st="chargement" aria-pressed="false">Chargement</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Onglets */
+var tabs=[document.getElementById('tab-espace'),document.getElementById('tab-ent')];
+function select(t){ tabs.forEach(function(x){ var on=x===t; x.setAttribute('aria-selected',on); x.tabIndex=on?0:-1; document.getElementById(x.getAttribute('aria-controls')).classList.toggle('on',on); }); setState('normal'); }
+tabs.forEach(function(t,i){ t.addEventListener('click',function(){select(t);}); t.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){ var n=tabs[(i+1)%2]; n.focus(); select(n);} }); });
+
+/* Afficher le mot de passe */
+var eye=document.getElementById('eye'), pwd=document.getElementById('password_espace');
+eye.addEventListener('click',function(){ var show=pwd.type==='password'; pwd.type=show?'text':'password'; eye.setAttribute('aria-pressed',show); eye.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe'); eye.innerHTML=show?'<i class="fa-regular fa-eye-slash"></i>':'<i class="fa-regular fa-eye"></i>'; });
+
+/* États : normal / erreur / chargement */
+var alertBox=document.getElementById('alert'), card=document.getElementById('card');
+function setState(st){
+  document.querySelectorAll('.demo button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.st===st);});
+  var pane=document.querySelector('.pane.on'), btn=pane.querySelector('button[type=submit]');
+  btn.setAttribute('aria-busy',st==='chargement'); btn.disabled=st==='chargement';
+  pane.querySelectorAll('input:not([type=checkbox])').forEach(function(i){ i.readOnly=st==='chargement'; });
+  alertBox.classList.toggle('show',st==='erreur');
+  pane.querySelectorAll('input[aria-describedby]').forEach(function(i){ i.classList.toggle('is-invalid',st==='erreur'); i.setAttribute('aria-invalid',st==='erreur'); });
+  if(st==='erreur'){ alertBox.querySelector('span').textContent=pane.id==='pane-ent'?"Ce code d'entreprise est inconnu ou l'abonnement est échu. Contactez votre administrateur ou votre cabinet.":"Adresse e-mail ou mot de passe incorrect. Vérifiez vos identifiants ou utilisez « Mot de passe oublié »."; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+}
+document.querySelectorAll('.demo button').forEach(function(b){ b.addEventListener('click',function(){ if(b.dataset.st==='chargement'||b.dataset.st==='erreur'){ document.getElementById('email_espace').value=document.getElementById('email_espace').value||'awa.kone@kadjo-distribution.ci'; pwd.value=pwd.value||'motdepasse'; } setState(b.dataset.st); }); });
+document.querySelectorAll('.pane').forEach(function(f){ f.addEventListener('submit',function(e){ e.preventDefault(); setState('chargement'); setTimeout(function(){ setState('erreur'); },1600); }); });
+document.getElementById('forgot').addEventListener('click',function(e){ e.preventDefault(); alert("Proposition : ouvrir le formulaire de réinitialisation (envoi d'un lien par e-mail). Route à créer."); });
+
+/* Visuel 3D léger : tuile du logo et pièces en orbite */
+var canvas=document.getElementById('scene'), host=canvas.parentElement;
+if(!window.THREE) return;
+var r; try{ r=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true}); }catch(e){ return; }
+r.setPixelRatio(Math.min(devicePixelRatio||1,2));
+var scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,1,.1,100); cam.position.set(0,0,11);
+scene.add(new THREE.AmbientLight(0xffffff,.6)); var d=new THREE.DirectionalLight(0xffffff,.9); d.position.set(3,5,6); scene.add(d);
+var lc=document.createElement('canvas'); lc.width=lc.height=256; var g=lc.getContext('2d');
+var grd=g.createLinearGradient(0,0,256,256); grd.addColorStop(0,'#4c91ff'); grd.addColorStop(.5,'#1760d8'); grd.addColorStop(1,'#07317e');
+g.fillStyle=grd; g.fillRect(0,0,256,256);
+g.strokeStyle='#fff'; g.lineCap='round'; g.translate(28,50); g.scale(.5,.5);
+g.lineWidth=31; g.beginPath(); g.arc(182,128,119,-Math.PI/2.15,Math.PI/2.15,true); g.stroke();
+g.lineWidth=29; g.beginPath(); g.moveTo(126,82); g.lineTo(126,185); g.moveTo(178,82); g.lineTo(178,185); g.stroke();
+g.lineWidth=16; g.beginPath(); g.moveTo(235,81); g.quadraticCurveTo(270,125,235,169); g.moveTo(259,57); g.quadraticCurveTo(314,124,259,193); g.stroke();
+var logoTex=new THREE.CanvasTexture(lc);
+var side=new THREE.MeshStandardMaterial({color:0x123f9e,roughness:.4,metalness:.3});
+var tile=new THREE.Mesh(new THREE.BoxGeometry(2.6,2.6,.35),[side,side,side,side,new THREE.MeshBasicMaterial({map:logoTex}),side]);
+scene.add(tile);
+var orbit=new THREE.Group(); scene.add(orbit);
+var colors=[0xffffff,0xdbe7ff,0x9fd6b4];
+for(var i=0;i<9;i++){
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(.7,.95),new THREE.MeshBasicMaterial({color:colors[i%3],transparent:true,opacity:.4,side:THREE.DoubleSide}));
+  var a=i/9*Math.PI*2; m.position.set(Math.cos(a)*3.6,Math.sin(a*2)*.9,Math.sin(a)*3.6); m.userData.a=a; orbit.add(m);
+}
+var ring=new THREE.Mesh(new THREE.TorusGeometry(3.6,.012,6,160),new THREE.MeshBasicMaterial({color:0x8fb4ff,transparent:true,opacity:.45})); ring.rotation.x=Math.PI/2; orbit.add(ring);
+orbit.rotation.x=.35;
+var tx=0,ty=0,mx=0,my=0;
+host.addEventListener('pointermove',function(e){var b=host.getBoundingClientRect(); tx=(e.clientX-b.left)/b.width-.5; ty=(e.clientY-b.top)/b.height-.5;});
+function size(){ var w=host.clientWidth,h=host.clientHeight; r.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); var small=w<700; tile.position.set(small?2.7:.6,small?1.4:1.9,0); tile.scale.setScalar(small?.55:.85); orbit.position.copy(tile.position); orbit.scale.setScalar(small?.42:.8); }
+addEventListener('resize',size); size();
+var t=0,last=performance.now();
+function draw(dt){ t+=dt; tile.rotation.y=Math.sin(t*.6)*.45+mx*.6; tile.rotation.x=Math.sin(t*.4)*.12-my*.4; orbit.rotation.y+=dt*.25; orbit.children.forEach(function(c){ if(c.userData.a!==undefined) c.lookAt(cam.position); }); mx+=(tx-mx)*.05; my+=(ty-my)*.05; r.render(scene,cam); }
+function loop(now){ draw(Math.min(.05,(now-last)/1000)); last=now; if(!document.hidden) requestAnimationFrame(loop); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!reduce){ last=performance.now(); requestAnimationFrame(loop);} });
+if(reduce) draw(1); else requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

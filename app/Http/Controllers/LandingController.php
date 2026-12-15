@@ -19,7 +19,7 @@ class LandingController extends Controller
      */
     public function index()
     {
-        return view('landing.index');
+        return view('landing.index', ['offres' => $this->offresActives()]);
     }
 
     /**
@@ -27,11 +27,40 @@ class LandingController extends Controller
      */
     public function pricing()
     {
-        $offres = \App\Services\Abonnements\GestionAbonnements::disponible()
-            ? \App\Models\OffreAbonnement::actives()->orderBy('niveau')->orderBy('prix_mensuel')->get()->groupBy('cible')
-            : collect();
+        return view('landing.pricing', ['offres' => $this->offresActives()]);
+    }
 
-        return view('landing.pricing', ['offres' => $offres]);
+    /**
+     * Politique de confidentialité (page publique, ancre #confidentialite).
+     */
+    public function confidentialite()
+    {
+        return view('landing.politique', ['section' => 'confidentialite']);
+    }
+
+    /**
+     * Conditions générales d'utilisation (même page, ouverte sur l'ancre #cgu).
+     */
+    public function conditions()
+    {
+        return view('landing.politique', ['section' => 'cgu']);
+    }
+
+    /**
+     * Offres actives du catalogue du super admin, groupées par cible (entreprise, cabinet).
+     */
+    private function offresActives()
+    {
+        if (! \App\Services\Abonnements\GestionAbonnements::disponible()) {
+            return collect();
+        }
+
+        try {
+            return \App\Models\OffreAbonnement::actives()->orderBy('niveau')->orderBy('prix_mensuel')->get()->groupBy('cible');
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Base pas encore migrée : la page publique reste affichable, sans grille de prix.
+            return collect();
+        }
     }
 
     /**

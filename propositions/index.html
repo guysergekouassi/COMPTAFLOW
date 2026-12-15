@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propositions de design · ComptaFlow</title>
+<!-- Page d'accueil des propositions : renvoie vers les cinq maquettes autonomes de ce dossier. Rien n'est branché sur l'application. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5.0.19/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.18/index.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{--navy:#081a42;--blue:#1f5ae0;--blue-50:#f1f6ff;--ink:#1b2a48;--muted:#5a6a86;--line:#e2e9f5;--liasse:#00602b;
+--font-t:'Manrope Variable',Manrope,system-ui,sans-serif;--font-b:'Inter Variable',Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:400 16px/1.65 var(--font-b);color:var(--ink);background:#f6f8fc}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid #4c86ff;outline-offset:3px;border-radius:10px}
+.wrap{width:min(1160px,calc(100% - 32px));margin:auto}
+header{padding:56px 0 34px;background:radial-gradient(700px 300px at 85% 0,#dbe7ff 0,transparent 70%),#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;font:800 18px var(--font-t);color:var(--navy)}
+.brand svg{width:40px;height:40px}
+.tag{display:inline-block;margin-top:28px;padding:6px 12px;border-radius:99px;background:#fff6e0;color:#8a5a00;font:700 12px var(--font-b);letter-spacing:.06em;text-transform:uppercase;border:1px solid #f1d491}
+h1{font:800 clamp(32px,4.4vw,52px)/1.08 var(--font-t);letter-spacing:-.04em;color:var(--navy);margin:14px 0 12px}
+.lead{color:var(--muted);max-width:720px;font-size:17px;margin:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:36px 0}
+.card{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-6px);box-shadow:0 26px 50px -26px rgba(8,26,66,.4)}
+.card.big{grid-column:span 2}
+.prev{height:180px;position:relative;overflow:hidden}
+.card.big .prev{height:240px}
+.body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h2{font:800 20px var(--font-t);color:var(--navy);margin:0;letter-spacing:-.02em}
+.body p{margin:0;color:var(--muted);font-size:14.5px}
+.body .file{font:600 12.5px ui-monospace,Menlo,monospace;color:#7a88a3}
+.body .go{margin-top:auto;padding-top:10px;color:var(--blue);font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:7px;background:var(--blue-50);color:#3555b5}
+/* Aperçus dessinés en CSS */
+.p-land{background:linear-gradient(135deg,#0d2a66,#1f5ae0)}
+.p-land .h{position:absolute;left:28px;top:34px;width:46%}
+.p-land .h i{display:block;height:16px;border-radius:5px;background:#fff;margin-bottom:10px}
+.p-land .h i:nth-child(2){width:80%}.p-land .h i:nth-child(3){width:55%;background:#7fb0ff}
+.p-land .h b{display:inline-block;margin-top:12px;width:110px;height:30px;border-radius:9px;background:#fff}
+.cube{position:absolute;right:70px;top:46px;width:120px;height:120px;transform-style:preserve-3d;animation:spin 14s linear infinite}
+.cube div{position:absolute;inset:0;border:1.5px solid rgba(255,255,255,.7);background:rgba(76,134,255,.35);border-radius:10px}
+.cube div:nth-child(1){transform:translateZ(60px)}.cube div:nth-child(2){transform:rotateY(90deg) translateZ(60px)}.cube div:nth-child(3){transform:rotateY(180deg) translateZ(60px)}.cube div:nth-child(4){transform:rotateY(-90deg) translateZ(60px)}.cube div:nth-child(5){transform:rotateX(90deg) translateZ(60px)}.cube div:nth-child(6){transform:rotateX(-90deg) translateZ(60px)}
+@keyframes spin{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
+.p-conn{display:grid;grid-template-columns:1fr 1fr}
+.p-conn .l{background:linear-gradient(160deg,#0d2a66,#081a42);display:grid;place-items:center}
+.p-conn .l svg{width:70px;height:70px;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px) rotate(-4deg)}}
+.p-conn .r{padding:30px 22px;background:#fff}
+.p-conn .r i{display:block;height:24px;border-radius:7px;border:1.5px solid var(--line);margin-bottom:10px}
+.p-conn .r b{display:block;height:28px;border-radius:8px;background:var(--blue)}
+.p-guide{background:#fff;display:grid;grid-template-columns:70px 1fr}
+.p-guide .s{background:#fbfcfe;border-right:1px solid var(--line);padding:14px 10px}
+.p-guide .s i{display:block;height:8px;border-radius:4px;background:#dbe3f0;margin-bottom:9px}
+.p-guide .s i:nth-child(2){background:var(--blue)}
+.p-guide .c{padding:18px}
+.p-guide .c i{display:block;height:28px;border-radius:9px;border:1px solid var(--line);margin-bottom:8px;position:relative}
+.p-guide .c i:before{content:"";position:absolute;left:8px;top:7px;width:13px;height:13px;border-radius:50%;background:#dfe9ff}
+.p-tour{background:#f4f7fc;position:relative}
+.p-tour .sb{position:absolute;left:0;top:0;bottom:0;width:60px;background:#0d2a66}
+.p-tour .k{position:absolute;left:78px;right:16px;top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.p-tour .k i{height:46px;border-radius:9px;background:#fff;border:1px solid var(--line)}
+.p-tour .ov{position:absolute;inset:0;background:rgba(8,26,66,.45);-webkit-mask:radial-gradient(60px 34px at 50% 43px,transparent 98%,#000);mask:radial-gradient(60px 34px at 50% 43px,transparent 98%,#000)}
+.p-tour .bub{position:absolute;left:30%;top:82px;width:46%;padding:10px;border-radius:10px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.p-tour .bub i{display:block;height:7px;border-radius:4px;background:#dbe3f0;margin-bottom:6px}
+.p-tour .bub i:first-child{width:60%;background:var(--navy)}
+.p-tour .bub b{display:inline-block;width:46px;height:16px;border-radius:5px;background:var(--blue);float:right}
+.p-pol{background:#fff;padding:22px}
+.p-pol .w{padding:8px 10px;border-radius:8px;background:#fff6e0;border:1px solid #f1d491;font:700 11px var(--font-b);color:#8a5a00;margin-bottom:12px}
+.p-pol i{display:block;height:8px;border-radius:4px;background:#e6ecf6;margin-bottom:8px}
+.p-pol i:nth-child(3n){width:70%}
+section.notes{padding:10px 0 60px}
+.notes h2{font:800 24px var(--font-t);color:var(--navy);margin:0 0 14px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cols div{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.cols h3{font:800 15px var(--font-t);color:var(--navy);margin:0 0 8px}
+.cols ul{margin:0;padding-left:18px;color:#3b4b6b;font-size:14.5px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sw span{display:flex;align-items:center;gap:6px;font:600 12px ui-monospace,monospace;color:#3b4b6b}
+.sw span i{width:22px;height:22px;border-radius:7px;border:1px solid rgba(0,0,0,.08)}
+footer{padding:24px 0 40px;color:var(--muted);font-size:13.5px}
+@media (max-width:900px){.grid{grid-template-columns:1fr 1fr}.card.big{grid-column:span 2}.cols{grid-template-columns:1fr}}
+@media (max-width:620px){.grid{grid-template-columns:1fr}.card.big{grid-column:auto}.card.big .prev{height:200px}.cube{right:26px;width:90px;height:90px}.cube div:nth-child(1){transform:translateZ(45px)}.cube div:nth-child(2){transform:rotateY(90deg) translateZ(45px)}.cube div:nth-child(3){transform:rotateY(180deg) translateZ(45px)}.cube div:nth-child(4){transform:rotateY(-90deg) translateZ(45px)}.cube div:nth-child(5){transform:rotateX(90deg) translateZ(45px)}.cube div:nth-child(6){transform:rotateX(-90deg) translateZ(45px)}.p-land .h{width:50%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4c91ff"/><stop offset=".5" stop-color="#1760d8"/><stop offset="1" stop-color="#07317e"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 386 386"><rect width="386" height="386" rx="86" fill="url(#lg-logo)"/><g transform="translate(46 76)" fill="none" stroke="#fff" stroke-linecap="round"><path d="M182 23a119 119 0 1 0 0 210" stroke-width="31"/><path d="M126 82v103m52-103v103" stroke-width="29"/><path d="M235 81q35 44 0 88M259 57q55 67 0 136" stroke-width="16"/></g></symbol>
+</defs></svg>
+<header><div class="wrap">
+  <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>ComptaFlow · DC-KNOWING</div>
+  <span class="tag">Propositions à valider · décembre 2026</span>
+  <h1>Nouvelle vitrine, connexion, guide et visite guidée</h1>
+  <p class="lead">Cinq maquettes autonomes, à ouvrir dans un navigateur. Rien n'est branché sur l'application : une fois validées, elles seront intégrées dans les vues Blade existantes. Les commentaires en tête de chaque fichier indiquent comment.</p>
+</div></header>
+
+<main class="wrap">
+  <div class="grid">
+    <a class="card big" href="landing.html">
+      <div class="prev p-land" aria-hidden="true"><div class="h"><i></i><i></i><i></i><b></b></div><div class="cube"><div></div><div></div><div></div><div></div><div></div><div></div></div></div>
+      <div class="body"><h2>1. Landing page</h2><p>Héros 3D (three.js) où les pièces convergent vers le registre, puis une section animée par module : saisie et scan IA, liasse SN / SMT et XML DGI, rapprochement, analytique, états, IA, liaisons SELFLOW en flux de données, cabinets, sécurité. Offres, témoignages, FAQ, essai 7 jours.</p>
+        <div class="chips"><span>three.js r128</span><span>parallax</span><span>compteurs</span><span>vidéo placeholder</span><span>reduced-motion</span></div>
+        <span class="file">propositions/landing.html</span><span class="go">Ouvrir la maquette <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
+    <a class="card" href="connexion.html">
+      <div class="prev p-conn" aria-hidden="true"><div class="l"><svg><use href="#logo"/></svg></div><div class="r"><i></i><i></i><b></b></div></div>
+      <div class="body"><h2>2. Connexion</h2><p>Deux colonnes : tuile 3D légère du logo, formulaire avec les mêmes champs qu'aujourd'hui (deux onglets), afficher le mot de passe, erreur et chargement.</p>
+        <span class="file">propositions/connexion.html</span><span class="go">Ouvrir <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
+    <a class="card" href="guide.html">
+      <div class="prev p-guide" aria-hidden="true"><div class="s"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="c"><i></i><i></i><i></i><i></i></div></div>
+      <div class="body"><h2>3. Guide de A à Z</h2><p>15 chapitres pour un débutant, du compte à la clôture : sommaire latéral, recherche, étapes numérotées, captures simulées annotées, astuces et chemins de menus exacts.</p>
+        <span class="file">propositions/guide.html</span><span class="go">Ouvrir <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
+    <a class="card" href="visite-guidee.html">
+      <div class="prev p-tour" aria-hidden="true"><div class="sb"></div><div class="k"><i></i><i></i><i></i></div><div class="ov"></div><div class="bub"><i></i><i></i><i></i><b></b></div></div>
+      <div class="body"><h2>4. Visite guidée</h2><p>Scénario de la première connexion en 11 bulles sur un tableau de bord reproduit, avec Driver.js : surbrillance, suivant, précédent, passer.</p>
+        <span class="file">propositions/visite-guidee.html</span><span class="go">Ouvrir <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
+    <a class="card" href="politique.html">
+      <div class="prev p-pol" aria-hidden="true"><div class="w">À faire relire par un juriste</div><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="body"><h2>5. Confidentialité et CGU</h2><p>Adaptées à la loi ivoirienne n°2013-450 et à l'ARTCI : hébergement, cloisonnement, sous-traitants IA, durées, droits, contact.</p>
+        <span class="file">propositions/politique.html</span><span class="go">Ouvrir <i class="fa-solid fa-arrow-right"></i></span></div>
+    </a>
+  </div>
+
+  <section class="notes">
+    <h2>Choix de design communs</h2>
+    <div class="cols">
+      <div><h3>Couleurs</h3><ul><li>Bleu et blanc de l'application, bleu nuit pour les sections fortes.</li><li>Vert liasse #00602b réservé à la liasse et au XML DGI.</li><li>Jaune du logo en accent rare.</li></ul>
+        <div class="sw"><span><i style="background:#081a42"></i>#081a42</span><span><i style="background:#1f5ae0"></i>#1f5ae0</span><span><i style="background:#f1f6ff"></i>#f1f6ff</span><span><i style="background:#00602b"></i>#00602b</span><span><i style="background:#ffbd16"></i>#ffbd16</span></div></div>
+      <div><h3>Typographie et formes</h3><ul><li>Manrope pour les titres, Inter pour le texte (Fontsource, jsdelivr).</li><li>Coins arrondis 12 à 24 px, ombres bleutées douces.</li><li>Montants en F CFA, chiffres tabulaires.</li></ul></div>
+      <div><h3>Accessibilité et performance</h3><ul><li>Animations coupées avec prefers-reduced-motion.</li><li>Scènes 3D en pause hors de l'écran ; repli sans WebGL.</li><li>Contrastes AA, focus visibles, navigation clavier des onglets.</li></ul></div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">Bibliothèques chargées par CDN avec version exacte : three.js r128 (cdnjs), Driver.js 1.3.1, Fontsource Manrope 5.0.19 et Inter 5.0.18 (jsdelivr), Font Awesome 6.5.1 (cdnjs).</footer>
+</body>
+</html>
