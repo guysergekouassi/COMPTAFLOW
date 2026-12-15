@@ -678,6 +678,7 @@
                 </p>
 
                 <a href="#" class="customer-support">Service client & Contact</a>
+                <a href="{{ route('guide.index') }}" class="customer-support" style="margin-top:.4rem">Guide d'utilisation</a>
 
                 <div class="legal-notice">
                     En vous connectant, vous acceptez nos <a href="#" class="text-secondary text-decoration-underline">Conditions</a> et notre <a href="#" class="text-secondary text-decoration-underline">Politique de confidentialité</a>

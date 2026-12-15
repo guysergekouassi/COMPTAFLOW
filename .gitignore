@@ -34,6 +34,7 @@ phpunit.xml
 *.csv
 *.xml
 *.pdf
+!public/assets/guide/guide-comptaflow.pdf
 *.sql
 *.zip
 *.html

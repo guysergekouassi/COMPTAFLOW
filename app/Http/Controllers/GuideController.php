@@ -2,147 +2,132 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Support\GuideWord;
-use Barryvdh\DomPDF\Facade\Pdf;
 
+/**
+ * Guide d'utilisation de ComptaFlow.
+ *
+ * Une seule page, publique (accessible sans connexion depuis la landing et la
+ * page de connexion, et depuis le menu utilisateur dans l'application).
+ * Le bouton « Télécharger en PDF » sert un fichier statique commité,
+ * public/assets/guide/guide-comptaflow.pdf, produit par Chromium à partir de la vue
+ * guides.guide_pdf : le serveur de production n'a pas besoin de navigateur.
+ * Régénération : php artisan guide:pdf (voir app/Console/Commands/GenererGuidePdf.php).
+ */
 class GuideController extends Controller
 {
+    /** Fichier PDF servi par le bouton « Télécharger en PDF ». */
+    public const FICHIER_PDF = 'assets/guide/guide-comptaflow.pdf';
+
+    /** Nom proposé au téléchargement. */
+    public const NOM_PDF = 'Guide-ComptaFlow.pdf';
+
     /**
-     * Chapitres du guide administrateur (identifiant => titre).
-     * Doit rester aligné avec resources/views/guides/admin_contenu.blade.php.
+     * Parties et chapitres du guide (identifiant d'ancre => titre).
+     * Doit rester aligné avec resources/views/guides/partials/contenu.blade.php.
      */
-    public const CHAPITRES_ADMIN = [
-        'demarrage' => '1. Bienvenue et premiers pas',
-        'parametrage' => '2. Paramétrer la société',
-        'saisie' => '3. Saisir les écritures',
-        'scan' => '4. Scan intelligent des pièces',
-        'import-export' => '5. Importer et exporter des données',
-        'corrections' => '6. Corriger des écritures',
-        'etats' => '7. États comptables et financiers',
-        'analytique' => '8. Comptabilité analytique',
-        'gouvernance' => '9. Gouvernance : équipe, droits et contrôle',
-        'mon-espace' => '10. Mon Espace',
-        'cloture' => "11. Fin d'exercice et bonnes pratiques",
+    public const PARTIES = [
+        'Démarrer' => [
+            'inscription' => "Créer son compte et démarrer l'essai",
+            'connexion' => 'Se connecter, mot de passe oublié',
+            'interface' => "Se repérer dans l'écran",
+            'mon-espace' => 'Mon Espace : choisir sa comptabilité',
+        ],
+        'Configurer le dossier' => [
+            'identification' => "Identifier l'entreprise",
+            'exercice' => "Créer et activer l'exercice",
+            'plan-comptable' => 'Le plan comptable',
+            'plan-tiers' => 'Le plan tiers',
+            'journaux' => 'Les journaux',
+            'postes-tresorerie' => 'Les postes de trésorerie',
+            'analytique' => 'Axes, sections et règles analytiques',
+            'reprise' => "Importer la balance d'ouverture et les données",
+        ],
+        'Travailler au quotidien' => [
+            'saisie' => 'Passer une écriture (Nouvelle saisie)',
+            'ia' => 'Scan IA, imputation par lot et assistants',
+            'consultation' => 'Retrouver, valider et reprendre les écritures',
+            'corrections' => 'Corriger des écritures',
+            'lettrage' => 'Lettrer les tiers',
+            'rapprochement' => 'Rapprocher la banque',
+            'immobilisations' => 'Immobilisations et amortissements',
+        ],
+        'Éditer les états' => [
+            'etats-comptables' => 'Balance et grand livre',
+            'etats-financiers' => 'Bilan, compte de résultat et TFT',
+            'plan-tresorerie' => 'Plan de trésorerie par postes',
+            'etats-analytiques' => 'États analytiques',
+        ],
+        'Liasse fiscale' => [
+            'liasse' => 'Liasse fiscale SN / SMT',
+            'liasse-n1' => "Exercice N-1 absent : reconstruire l'ouverture",
+            'xml-dgi' => 'Fichier XML DGI (e-impots)',
+        ],
+        'Clôturer et organiser' => [
+            'cloture' => "Clôturer l'exercice",
+            'equipe' => 'Équipe & accès, habilitations',
+            'gouvernance' => 'Tâches, audit, corbeille et annulations',
+            'notifications' => 'Notifications et messagerie',
+            'abonnement' => "Abonnement, essai et options d'IA",
+            'cabinet' => 'Cabinet : plusieurs dossiers',
+        ],
+        'Aide' => [
+            'faq' => 'Questions fréquentes et dépannage',
+            'glossaire' => 'Glossaire',
+        ],
     ];
 
-    private function verifierAccesAdmin(): void
+    /** Chapitres numérotés à plat : ancre => [numéro, titre, partie]. */
+    public static function chapitres(): array
     {
-        if (!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
-            abort(403, 'Accès non autorisé');
+        $liste = [];
+        $n = 0;
+        foreach (self::PARTIES as $partie => $chapitres) {
+            foreach ($chapitres as $ancre => $titre) {
+                $liste[$ancre] = [++$n, $titre, $partie];
+            }
         }
+
+        return $liste;
     }
 
     /**
-     * Guide administrateur en PDF paginé (A4, couverture, sommaire, en-têtes et pieds de page).
+     * Le guide, connecté ou non.
      */
-    public function adminPdf()
+    public function index()
     {
-        $this->verifierAccesAdmin();
-
-        $pdf = Pdf::loadView('guides.admin_pdf', [
-            'chapitres' => self::CHAPITRES_ADMIN,
-            'dateEdition' => now()->format('d/m/Y'),
-        ])->setPaper('a4');
-        $pdf->getDomPDF()->getOptions()->setIsPhpEnabled(true);
-        $pdf->render();
-
-        $canvas = $pdf->getDomPDF()->getCanvas();
-        $police = $pdf->getDomPDF()->getFontMetrics()->getFont('DejaVu Sans');
-        $canvas->page_script(function ($numero, $total, $canvas, $metriques) use ($police) {
-            if ($numero === 1) {
-                return; // pas d'en-tête ni de pied sur la couverture
-            }
-            $bleu = [0.12, 0.25, 0.69];
-            $gris = [0.39, 0.45, 0.55];
-            $canvas->text(42, 24, "Flow Compta — Guide d'utilisation", $police, 8, $bleu);
-            $canvas->line(42, 36, 553, 36, $gris, 0.5);
-            $canvas->line(42, 806, 553, 806, $gris, 0.5);
-            $canvas->text(42, 814, 'Guide administrateur', $police, 8, $gris);
-            $canvas->text(500, 814, "Page $numero / $total", $police, 8, $gris);
-        });
-
-        return response($pdf->output(), 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="guide-utilisation-flow-compta.pdf"',
+        return view('guides.guide', [
+            'parties' => self::PARTIES,
+            'chapitres' => self::chapitres(),
+            'pdfDisponible' => is_file(public_path(self::FICHIER_PDF)),
+            'image' => fn (string $nom) => asset('assets/guide/images/' . $nom),
         ]);
     }
 
     /**
-     * Guide administrateur au format Word (.docx), produit à partir du même contenu.
+     * Télécharge le PDF commité (rendu Chromium, fidèle à la page).
      */
-    public function adminWord()
+    public function telecharger()
     {
-        $this->verifierAccesAdmin();
+        $chemin = public_path(self::FICHIER_PDF);
+        abort_unless(is_file($chemin), 404, "Le guide PDF n'est pas encore disponible.");
 
-        $html = view('guides.admin_contenu')->render();
-        $chemin = (new GuideWord())->generer(
-            "Guide d'utilisation — Flow Compta",
-            'Guide administrateur — édition du ' . now()->format('d/m/Y'),
-            $html
-        );
-
-        return response()->download($chemin, 'guide-utilisation-flow-compta.docx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        ])->deleteFileAfterSend(true);
+        return response()->download($chemin, self::NOM_PDF, [
+            'Content-Type' => 'application/pdf',
+        ]);
     }
 
     /**
-     * Redirige vers le guide approprié selon le rôle de l'utilisateur
-     */
-    public function index()
-    {
-        $user = Auth::user();
-
-        if ($user->isSuperAdmin()) {
-            return redirect()->route('guide.superadmin');
-        } elseif ($user->isAdmin()) {
-            return redirect()->route('guide.admin');
-        } else {
-            return redirect()->route('guide.comptable');
-        }
-    }
-
-    /**
-     * Affiche le guide SuperAdmin
+     * Guide du super administrateur (plateforme), inchangé.
      */
     public function superadmin()
     {
-        // Vérifier que l'utilisateur est bien SuperAdmin
         if (!Auth::user()->isSuperAdmin()) {
             abort(403, 'Accès non autorisé');
         }
 
         return view('guides.superadmin', [
-            'page_title' => 'Guide d\'utilisation - Super Administrateur'
-        ]);
-    }
-
-    /**
-     * Affiche le guide Admin
-     */
-    public function admin()
-    {
-        // Vérifier que l'utilisateur est au moins Admin
-        if (!Auth::user()->isAdmin() && !Auth::user()->isSuperAdmin()) {
-            abort(403, 'Accès non autorisé');
-        }
-
-        return view('guides.admin', [
-            'page_title' => 'Guide d\'utilisation - Administrateur',
-            'chapitres' => self::CHAPITRES_ADMIN,
-        ]);
-    }
-
-    /**
-     * Affiche le guide Comptable
-     */
-    public function comptable()
-    {
-        // Tous les utilisateurs authentifiés peuvent voir le guide comptable
-        return view('guides.comptable', [
-            'page_title' => 'Guide d\'utilisation - Comptable'
+            'page_title' => 'Guide d\'utilisation - Super Administrateur',
         ]);
     }
 }

@@ -2,66 +2,96 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\GuideController;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
-use ZipArchive;
 
 /**
- * Guide d'utilisation administrateur : téléchargement PDF paginé et Word (.docx).
+ * Guide d'utilisation : page publique et connectée, PDF commité téléchargeable,
+ * anciennes adresses redirigées.
  */
 class GuideTelechargementTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_pdf_pagine_telechargeable(): void
+    public function test_guide_accessible_sans_connexion(): void
     {
         $this->artisan('migrate');
-        $admin = User::factory()->create(['role' => 'admin']);
 
-        $r = $this->actingAs($admin)->get('/guide/admin/pdf');
-        $r->assertOk();
-        $this->assertSame('application/pdf', $r->headers->get('Content-Type'));
-        $contenu = $r->getContent();
-        $this->assertStringStartsWith('%PDF', $contenu);
-        $this->assertGreaterThan(8, preg_match_all('#/Type\s*/Page[^s]#', $contenu));
-    }
-
-    public function test_word_docx_valide(): void
-    {
-        $this->artisan('migrate');
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        $r = $this->actingAs($admin)->get('/guide/admin/word');
-        $r->assertOk();
-        $fichier = $r->baseResponse->getFile()->getPathname();
-        $zip = new ZipArchive();
-        $this->assertTrue($zip->open($fichier) === true);
-        $doc = $zip->getFromName('word/document.xml');
-        $zip->close();
-        $xml = new \DOMDocument();
-        $this->assertTrue($xml->loadXML($doc));
-        $this->assertStringContainsString('Importer et exporter des données', $doc);
-        $this->assertStringContainsString('N° plan analytique', $doc);
-    }
-
-    public function test_page_guide_affiche_sommaire_et_liens(): void
-    {
-        $this->artisan('migrate');
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        $this->actingAs($admin)->get('/guide/admin')
+        $this->get('/guide')
             ->assertOk()
             ->assertSee('Télécharger en PDF')
-            ->assertSee('/guide/admin/word', false)
-            ->assertSee('Comptabilité analytique');
+            ->assertSee(route('guide.telecharger'), false)
+            ->assertSee('Se connecter')
+            ->assertSee('Liasse fiscale SN / SMT')
+            ->assertSee('Valider &amp; enregistrer', false);
     }
 
-    public function test_comptable_refuse(): void
+    public function test_guide_accessible_connecte(): void
     {
         $this->artisan('migrate');
-        $user = User::factory()->create(['role' => 'comptable']);
+        $admin = User::factory()->create(['role' => 'admin']);
 
-        $this->actingAs($user)->get('/guide/admin/pdf')->assertForbidden();
+        $this->actingAs($admin)->get('/guide')
+            ->assertOk()
+            ->assertSee("Retour à l'application", false)
+            ->assertSee('Mot de passe oublié');
+    }
+
+    public function test_tous_les_chapitres_et_captures_existent(): void
+    {
+        $this->artisan('migrate');
+        $html = $this->get('/guide')->assertOk()->getContent();
+
+        foreach (array_keys(GuideController::chapitres()) as $ancre) {
+            $this->assertStringContainsString('id="' . $ancre . '"', $html, "Chapitre $ancre absent");
+        }
+        preg_match_all('#assets/guide/images/([a-z0-9-]+\.webp)#', $html, $m);
+        $this->assertNotEmpty($m[1]);
+        foreach (array_unique($m[1]) as $image) {
+            $this->assertFileExists(public_path('assets/guide/images/' . $image));
+        }
+    }
+
+    public function test_pdf_commite_present(): void
+    {
+        $chemin = public_path(GuideController::FICHIER_PDF);
+        $this->assertFileExists($chemin);
+        $this->assertStringStartsWith('%PDF', file_get_contents($chemin, false, null, 0, 5));
+    }
+
+    public function test_telechargement_pdf_en_piece_jointe(): void
+    {
+        $this->artisan('migrate');
+
+        $r = $this->get('/guide/telecharger');
+        $r->assertOk();
+        $this->assertSame('application/pdf', $r->headers->get('Content-Type'));
+        $disposition = $r->headers->get('Content-Disposition');
+        $this->assertStringStartsWith('attachment', $disposition);
+        $this->assertStringContainsString('Guide-ComptaFlow.pdf', $disposition);
+        $this->assertSame(
+            filesize(public_path(GuideController::FICHIER_PDF)),
+            filesize($r->baseResponse->getFile()->getPathname())
+        );
+    }
+
+    public function test_anciennes_adresses_redirigees(): void
+    {
+        $this->artisan('migrate');
+
+        $this->get('/guide/admin')->assertRedirect('/guide')->assertStatus(301);
+        $this->get('/guide/comptable')->assertRedirect('/guide');
+        $this->get('/guide/admin/word')->assertRedirect('/guide');
+        $this->get('/guide/admin/pdf')->assertRedirect('/guide/telecharger');
+    }
+
+    public function test_liens_vers_le_guide_sur_la_connexion_et_l_accueil(): void
+    {
+        $this->artisan('migrate');
+
+        $this->get('/login')->assertOk()->assertSee(route('guide.index'), false);
+        $this->get(route('landing.index'))->assertOk()->assertSee(route('guide.index'), false);
     }
 }

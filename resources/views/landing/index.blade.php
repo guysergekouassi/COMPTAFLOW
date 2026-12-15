@@ -17,7 +17,7 @@
 </style>
 </head><body>
 <header class="topbar"><div class="wrap nav"><a class="brand" href="{{ route('landing.index') }}"><img src="data:image/png;base64,{{ trim(file_get_contents(public_path('assets/img/comptaflow-logo.png.b64'))) }}" alt="Logo COMPTAFLOW"><span>COMPTAFLOW</span></a>
-<nav class="navlinks"><a href="#fonctionnalites">Fonctionnalités</a><a href="#solutions">Nos solutions</a><a href="#conformite">Conformité</a><a href="#contact">Contact</a></nav>
+<nav class="navlinks"><a href="#fonctionnalites">Fonctionnalités</a><a href="#solutions">Nos solutions</a><a href="#conformite">Conformité</a><a href="#contact">Contact</a><a href="{{ route('guide.index') }}">Guide d'utilisation</a></nav>
 <div class="navactions"><a class="btn btn-ghost" href="{{ route('login') }}">Connexion</a><a class="btn btn-primary" href="{{ route('landing.pricing') }}">Créer un compte <i class="fa-solid fa-arrow-right"></i></a></div></div></header>
 <main><section class="hero"><div class="wrap hero-grid"><div><span class="eyebrow"><i class="fa-solid fa-circle-check"></i> Gestion comptable nouvelle génération</span>
 <h1>Votre comptabilité.<br><em>Plus claire. Plus fluide.</em></h1><p>Centralisez vos dossiers, simplifiez vos opérations et prenez de meilleures décisions grâce à une plateforme comptable pensée pour les entreprises et les cabinets.</p>
