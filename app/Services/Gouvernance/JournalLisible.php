@@ -46,6 +46,8 @@ class JournalLisible
         'EXPORT'            => ['Exportation', 'a exporté', 'gris'],
         'LOGIN'             => ['Connexion', "s'est connecté(e)", 'gris'],
         'LOGOUT'            => ['Déconnexion', "s'est déconnecté(e)", 'gris'],
+        'PASSWORD_RESET_REQUEST' => ['Mot de passe oublié', 'a demandé la réinitialisation du mot de passe de', 'orange'],
+        'PASSWORD_RESET'    => ['Réinitialisation du mot de passe', 'a réinitialisé le mot de passe de', 'orange'],
     ];
 
     /** Champs techniques jamais montrés. */

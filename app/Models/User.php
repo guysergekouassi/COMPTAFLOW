@@ -62,6 +62,50 @@ class User extends Authenticatable
 
     protected $hidden = ['password'];
 
+    /**
+     * « Mot de passe oublié » : l'adresse du compte est dans `email_adresse`,
+     * pas dans `email` comme le supposent le broker et les notifications.
+     */
+    public function getEmailForPasswordReset()
+    {
+        return $this->email_adresse;
+    }
+
+    public function routeNotificationForMail($notification = null)
+    {
+        return $this->email_adresse;
+    }
+
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new \App\Notifications\ReinitialisationMotDePasse($token));
+    }
+
+    /**
+     * Raison pour laquelle ce compte ne peut pas réinitialiser son mot de
+     * passe (ni se connecter), ou null s'il le peut. Mêmes refus qu'à la
+     * connexion : compte bloqué, désactivé, ou entreprise bloquée (sauf pour
+     * un super administrateur, que CheckBlockedStatus laisse passer).
+     */
+    public function motifBlocageConnexion(): ?string
+    {
+        if ($this->is_blocked) {
+            return 'Ce compte est bloqué' . ($this->block_reason ? ' (raison : ' . $this->block_reason . ')' : '')
+                . '. Son mot de passe ne peut pas être réinitialisé : contactez l\'administrateur de ComptaFlow.';
+        }
+        if (!$this->is_active && !empty($this->activation_token)) {
+            return 'Ce compte n\'est pas encore activé : utilisez le lien d\'activation reçu par email pour choisir votre mot de passe.';
+        }
+        if (!$this->is_active) {
+            return 'Ce compte est désactivé. Son mot de passe ne peut pas être réinitialisé : contactez l\'administrateur de votre entreprise.';
+        }
+        if (!$this->isSuperAdmin() && $this->company && $this->company->is_blocked) {
+            return 'L\'accès de votre entreprise est bloqué. Le mot de passe ne peut pas être réinitialisé tant que le blocage n\'est pas levé.';
+        }
+
+        return null;
+    }
+
     public function company()
     {
         return $this->belongsTo(Company::class, 'company_id');

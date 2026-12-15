@@ -620,7 +620,7 @@
                             <input type="checkbox" name="remember" id="remember_me">
                             <span>Se souvenir de moi</span>
                         </label>
-                        <a href="#" class="link-forgot">Mot de passe oublié ?</a>
+                        <a href="{{ route('password.request') }}" class="link-forgot">Mot de passe oublié ?</a>
                     </div>
 
                     <div class="mb-3">

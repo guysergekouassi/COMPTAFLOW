@@ -94,6 +94,17 @@ Route::get('/cga_connect/{userId}', [CgaController::class, 'connexion'])
 
 Route::post('/login/company', [AuthController::class, 'loginCompany'])->name('login.company');
 
+// Mot de passe oublié : demande d'un lien par email, puis nouveau mot de passe.
+// Le contrôleur limite finement (IP, adresse) ; throttle en filet de sécurité.
+Route::get('/mot-de-passe/oublie', [\App\Http\Controllers\Auth\MotDePasseOublieController::class, 'demande'])
+    ->name('password.request');
+Route::post('/mot-de-passe/oublie', [\App\Http\Controllers\Auth\MotDePasseOublieController::class, 'envoyer'])
+    ->middleware('throttle:20,1')->name('password.email');
+Route::get('/mot-de-passe/reinitialiser/{token}', [\App\Http\Controllers\Auth\MotDePasseOublieController::class, 'formulaire'])
+    ->name('password.reset');
+Route::post('/mot-de-passe/reinitialiser', [\App\Http\Controllers\Auth\MotDePasseOublieController::class, 'reinitialiser'])
+    ->middleware('throttle:20,1')->name('password.update');
+
 // L'activation d'un compte ouvert par `companies/provision`.
 //
 // Selflow ne transmet aucun mot de passe — l'ancienne route
