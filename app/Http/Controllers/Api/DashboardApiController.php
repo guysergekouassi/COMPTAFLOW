@@ -3,52 +3,154 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Hub\PerimetreComptable;
+use Carbon\Carbon;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 
 /**
- * DashboardApiController
+ * DashboardApiController — les indicateurs de ComptaFlow pour le FlowHub.
  *
- * Expose les KPIs financiers de ComptaFlow au FlowHub via l'API.
- * Sécurisé par le middleware VerifyHubToken.
+ * Sécurisé par le middleware VerifyHubToken (en-tête X-Hub-Token).
  *
- * Endpoint : GET /api/dashboard/kpis?company_id={id}
+ *   GET /api/dashboard/kpis?company_id={id}&exercice_id={id}
+ *   GET /api/dashboard/exercices?company_id={id}
+ *   GET /api/companies
  *
- * Format de réponse attendu par le Hub :
- * {
- *   "status": "success",
- *   "data": {
- *     "company_name":        string,
- *     "solde_banque":        float,   // Comptes Classe 52x
- *     "solde_caisse":        float,   // Comptes Classe 57x
- *     "chiffre_affaires":    float,   // Comptes Classe 70x (Crédits)
- *     "depenses":            float,   // Comptes Classe 60x–65x (Débits)
- *     "creances_clients":    float,   // Compte 411xxx (Débit net)
- *     "dettes_fournisseurs": float,   // Compte 401xxx (Crédit net)
- *     "tva_a_declarer":      float,   // Compte 443xxx (Crédit net)
- *     "provisions_sociales": float,   // Compte 431xxx (Crédit net)
- *     "chart_flux":          object,  // Encaissements/Décaissements 6 mois
- *     "chart_charges":       object,  // Répartition charges OPEX
- *   }
- * }
+ * Version du 23/11/2026. Ce qui a changé, et pourquoi :
+ *
+ *  - PLAN SYSCOHADA. Le graphique des charges suivait la numérotation du plan
+ *    français (« Impôts (63) », « Personnel (64) »). En SYSCOHADA révisé, 63
+ *    est « Autres services extérieurs », 64 « Impôts et taxes », et le
+ *    personnel est en 66. Les comptes 66 à 69 n'apparaissaient nulle part.
+ *  - RÉSULTAT. Le Hub calculait « revenus − dépenses », sans les comptes HAO
+ *    (classe 8) ni l'impôt sur le résultat (89). `resultat_net` est désormais
+ *    fourni, avec `resultat_activites_ordinaires` (classe 7 − classe 6).
+ *  - PÉRIMÈTRE. Les produits et charges se lisent sur les écritures de
+ *    l'exercice (exercices_comptables_id), comme la balance et le bilan de
+ *    ComptaFlow, et non plus sur une fourchette de dates.
+ *  - SOLDES DE BILAN. Ils cumulaient toutes les écritures jusqu'à la fin de
+ *    l'exercice. Après une clôture, l'exercice suivant porte un report à
+ *    nouveau (is_ran) qui reprend déjà ces soldes : créances, dettes, banque
+ *    et TVA étaient comptées deux fois. On part maintenant du dernier report
+ *    à nouveau ; sans report, on cumule les exercices précédents et on le dit.
+ *  - FLUX DE TRÉSORERIE. Le graphique portait sur les six derniers mois du
+ *    calendrier, quel que soit l'exercice choisi : un exercice passé, ou une
+ *    activité saisie en début d'année, donnait six zéros. Il couvre désormais
+ *    les mois de l'exercice (douze au plus), sans le report à nouveau ni les
+ *    virements internes, comme le tableau des flux de ComptaFlow.
+ *  - TVA. Seul le compte 443 était lu. La position vis-à-vis de l'État
+ *    combine 443 (collectée), 444 (due ou crédit) et 445 (récupérable).
+ *  - Les écritures rejetées sont exclues ; celles en attente sont comptées et
+ *    signalées.
+ *  - `avertissements` : toujours présent, il dit ce qui rend un chiffre
+ *    fragile (exercice introuvable, données manquantes, incohérences).
+ *
+ * Toutes les clés des versions précédentes sont conservées.
  */
 class DashboardApiController extends Controller
 {
+    private const VERSION = '2026-11-23';
+
+    private const TOLERANCE = 0.01;
+
+    /** Familles de charges, SYSCOHADA révisé. */
+    private const FAMILLES_CHARGES = [
+        '60' => 'Achats et variations de stocks (60)',
+        '61' => 'Transports (61)',
+        '62' => 'Services extérieurs (62)',
+        '63' => 'Autres services extérieurs (63)',
+        '64' => 'Impôts et taxes (64)',
+        '65' => 'Autres charges (65)',
+        '66' => 'Charges de personnel (66)',
+        '67' => 'Frais financiers (67)',
+        '68' => 'Dotations aux amortissements (68)',
+        '69' => 'Dotations aux provisions (69)',
+    ];
+
+    private const MOIS_COURTS = [
+        1 => 'Jan', 2 => 'Fév', 3 => 'Mar', 4 => 'Avr', 5 => 'Mai', 6 => 'Juin',
+        7 => 'Juil', 8 => 'Aoû', 9 => 'Sep', 10 => 'Oct', 11 => 'Nov', 12 => 'Déc',
+    ];
+
+    /** Règles de périmètre partagées avec les rapports du Hub (HubRapportsController). */
+    private ?PerimetreComptable $perimetre = null;
+
+    private function perimetre(): PerimetreComptable
+    {
+        return $this->perimetre ??= new PerimetreComptable();
+    }
+
     /**
-     * Retourne la liste simplifiée des entreprises pour le Hub
+     * Liste des exercices d'une entreprise (du plus récent au plus ancien).
+     */
+    public function getExercices(Request $request)
+    {
+        try {
+            $companyId = $request->input('company_id');
+            if (!$companyId) {
+                return response()->json(['status' => 'error', 'message' => 'company_id requis'], 400);
+            }
+
+            $colonnes = ['id', 'intitule as name', 'date_debut', 'date_fin'];
+            if ($this->aColonne('exercices_comptables', 'cloturer')) {
+                $colonnes[] = 'cloturer';
+            }
+            if ($this->aColonne('exercices_comptables', 'is_active')) {
+                $colonnes[] = 'is_active';
+            }
+
+            $exercices = DB::table('exercices_comptables')
+                ->where('company_id', $companyId)
+                ->select($colonnes)
+                ->orderBy('date_debut', 'desc')
+                ->get()
+                ->map(function ($e) {
+                    $ligne = [
+                        'id'         => $e->id,
+                        'name'       => $e->name,
+                        'date_debut' => $this->jour($e->date_debut),
+                        'date_fin'   => $this->jour($e->date_fin),
+                    ];
+                    if (property_exists($e, 'cloturer')) {
+                        $ligne['cloture'] = (bool) $e->cloturer;
+                    }
+                    if (property_exists($e, 'is_active')) {
+                        $ligne['actif'] = (bool) $e->is_active;
+                    }
+
+                    return $ligne;
+                });
+
+            return response()->json([
+                'status' => 'success',
+                'data'   => $exercices,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Liste simplifiée des entreprises pour le Hub.
      */
     public function companies(Request $request)
     {
         try {
-            $companies = DB::table('companies')
+            $query = DB::table('companies')
                 ->select('id', 'company_name as name')
-                ->orderBy('company_name')
-                ->get();
+                ->orderBy('company_name');
+
+            // Une entreprise en corbeille ne se propose plus.
+            if ($this->aColonne('companies', 'deleted_at')) {
+                $query->whereNull('deleted_at');
+            }
 
             return response()->json([
                 'status' => 'success',
-                'data'   => $companies,
+                'data'   => $query->get(),
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -59,124 +161,165 @@ class DashboardApiController extends Controller
     }
 
     /**
-     * Point d'entrée principal - retourne tous les KPIs pour le Hub
+     * Tous les indicateurs de l'exercice pour le Hub.
      */
     public function kpis(Request $request)
     {
         try {
-            $companyId = $request->input('company_id', 1);
+            $avertissements = [];
 
-            // Vérification que la société existe
-            $company = DB::table('companies')
-                ->where('id', $companyId)
-                ->first();
+            $companyIdDemande = $request->input('company_id');
+            if ($companyIdDemande === null || $companyIdDemande === '') {
+                $companyIdDemande = 1;
+                $avertissements[] = 'company_id absent : la société n°1 est utilisée par défaut.';
+            }
 
+            $company = DB::table('companies')->where('id', $companyIdDemande)->first();
             if (!$company) {
                 return response()->json([
                     'status'  => 'error',
-                    'message' => "Société introuvable (ID: {$companyId})",
+                    'message' => "Société introuvable (ID: {$companyIdDemande})",
                 ], 404);
             }
+            $companyId = (int) $company->id;
 
-            // Exercice comptable actif (non clôturé)
-            $exercice = DB::table('exercices_comptables')
-                ->where('company_id', $companyId)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
+            $exercice  = $this->resoudreExercice($companyId, $request->input('exercice_id'), $avertissements);
+            $dateDebut = $exercice ? $this->jour($exercice->date_debut) : Carbon::now()->startOfYear()->toDateString();
+            $dateFin   = $exercice ? $this->jour($exercice->date_fin) : Carbon::now()->toDateString();
 
-            // Période de l'exercice actif (ou année courante par défaut)
-            $dateDebut = $exercice ? $exercice->date_debut : Carbon::now()->startOfYear()->toDateString();
-            $dateFin   = $exercice ? $exercice->date_fin   : Carbon::now()->toDateString();
+            // Produits, charges et mouvements : les écritures de l'exercice.
+            $surExercice = fn (Builder $q) => $this->surExercice($q, $exercice, $dateDebut, $dateFin);
+            // Comptes de bilan : le solde à la fin de l'exercice.
+            [$surBilan, $exercicesBilan] = $this->perimetreBilan($companyId, $exercice, $dateFin, $avertissements);
 
-            // =========================================================
-            // 1. TRÉSORERIE (Classe 5 SYSCOHADA)
-            //    Banque = 52xxxxxx | Caisse = 57xxxxxx
-            // =========================================================
-            $soldeBanque = $this->calculerSoldeCompte($companyId, '52', $dateDebut, $dateFin);
-            $soldeCaisse = $this->calculerSoldeCompte($companyId, '57', $dateDebut, $dateFin);
+            // ---------------------------------------------------------------
+            // Trésorerie (classe 5)
+            // ---------------------------------------------------------------
+            $soldeBanque     = $this->solde($companyId, ['52'], $surBilan);
+            $soldeCaisse     = $this->solde($companyId, ['57'], $surBilan);
+            $tresorerieNette = $this->solde($companyId, ['5'], $surBilan, ['59']);
 
-            // =========================================================
-            // 2. CHIFFRE D'AFFAIRES (Classe 70 SYSCOHADA — Ventes)
-            //    Les produits s'accumulent en CRÉDIT
-            // =========================================================
-            $chiffreAffaires = $this->calculerMontant($companyId, '70', 'credit', $dateDebut, $dateFin);
+            // ---------------------------------------------------------------
+            // Résultat (classes 6, 7 et 8)
+            // ---------------------------------------------------------------
+            $revenus         = -$this->solde($companyId, ['7'], $surExercice);
+            $chiffreAffaires = -$this->solde($companyId, ['70'], $surExercice);
+            $depenses        = $this->solde($companyId, ['6'], $surExercice);
+            $chargesHao      = $this->solde($companyId, ['81', '83', '85'], $surExercice);
+            $produitsHao     = -$this->solde($companyId, ['82', '84', '86', '88'], $surExercice);
+            $participation   = $this->solde($companyId, ['87'], $surExercice);
+            $impotResultat   = $this->solde($companyId, ['89'], $surExercice);
 
-            // =========================================================
-            // 3. DÉPENSES / CHARGES (Classes 60–65 SYSCOHADA)
-            //    Les charges s'accumulent en DÉBIT
-            // =========================================================
-            $depenses = $this->calculerCharges($companyId, $dateDebut, $dateFin);
+            $resultatAo  = $revenus - $depenses;
+            $resultatHao = $produitsHao - $chargesHao;
+            $resultatNet = $resultatAo + $resultatHao - $participation - $impotResultat;
 
-            // =========================================================
-            // 4. CRÉANCES CLIENTS (Compte 411xxx — Débit net)
-            //    Solde débiteur = montant dû par les clients
-            // =========================================================
-            $creancesClients = $this->calculerSoldeCompte($companyId, '411', $dateDebut, $dateFin);
-            $creancesClients = max(0, $creancesClients); // Ne peut être négatif
+            // ---------------------------------------------------------------
+            // Tiers (classe 4)
+            // ---------------------------------------------------------------
+            // 41 sauf 419 (clients créditeurs) ; 40 sauf 409 (fournisseurs débiteurs).
+            $creancesClients    = max(0, $this->solde($companyId, ['41'], $surBilan, ['419']));
+            $dettesFournisseurs = max(0, -$this->solde($companyId, ['40'], $surBilan, ['409']));
 
-            // =========================================================
-            // 5. DETTES FOURNISSEURS (Compte 401xxx — Crédit net)
-            //    Solde créditeur = montant dû aux fournisseurs
-            // =========================================================
-            $rawDettes = $this->calculerSoldeCompte($companyId, '401', $dateDebut, $dateFin);
-            $dettesFournisseurs = max(0, -$rawDettes); // Inversé car créditeur
+            // TVA : 443 collectée, 444 due ou crédit, 445 récupérable.
+            $positionTva  = $this->solde($companyId, ['443', '444', '445'], $surBilan);
+            $tvaADeclarer = max(0, -$positionTva);
+            $creditDeTva  = max(0, $positionTva);
+            [, $tvaCollecteeBrute]  = $this->totaux($companyId, ['443'], $surExercice);
+            [$tvaDeductibleBrute, ] = $this->totaux($companyId, ['445'], $surExercice);
 
-            // =========================================================
-            // 6. TVA À DÉCLARER (Compte 443xxx — Crédit net)
-            //    TVA collectée sur les ventes
-            // =========================================================
-            $rawTva = $this->calculerSoldeCompte($companyId, '443', $dateDebut, $dateFin);
-            $tvaDeclarer = max(0, -$rawTva);
+            $cnps                = max(0, -$this->solde($companyId, ['431'], $surBilan));
+            $autresOrganismes    = max(0, -$this->solde($companyId, ['432', '433', '438'], $surBilan));
+            $impotsRetenus       = max(0, -$this->solde($companyId, ['447'], $surBilan));
+            $remunerationsDues   = max(0, -$this->solde($companyId, ['422'], $surBilan));
 
-            // =========================================================
-            // 7. PROVISIONS SOCIALES (Compte 431xxx — Crédit net)
-            //    CNPS et charges sociales
-            // =========================================================
-            $rawProvisions = $this->calculerSoldeCompte($companyId, '431', $dateDebut, $dateFin);
-            $provisionsSociales = max(0, -$rawProvisions);
+            // ---------------------------------------------------------------
+            // Graphiques
+            // ---------------------------------------------------------------
+            $methodeFlux = null;
+            try {
+                [$chartFlux, $methodeFlux] = $this->fluxMensuels($companyId, $exercice, $dateDebut, $dateFin);
+            } catch (\Throwable $e) {
+                Log::warning('[ComptaFlow Hub KPI] flux de trésorerie : ' . $e->getMessage());
+                $chartFlux = ['labels' => [], 'encaissements' => [], 'decaissements' => [], 'unite' => 'K FCFA'];
+                $avertissements[] = 'Flux de trésorerie indisponibles : ' . $e->getMessage();
+            }
 
-            // =========================================================
-            // 8. GRAPHIQUE FLUX (Encaissements vs Décaissements)
-            //    6 derniers mois glissants
-            // =========================================================
-            $chartFlux = $this->calculerFluxMensuels($companyId, 6);
+            $chartCharges = $this->repartitionCharges($companyId, $surExercice);
 
-            // =========================================================
-            // 9. GRAPHIQUE RÉPARTITION CHARGES (OPEX)
-            // =========================================================
-            $chartCharges = $this->calculerRepartitionCharges($companyId, $dateDebut, $dateFin);
+            // ---------------------------------------------------------------
+            // Contrôles de vraisemblance
+            // ---------------------------------------------------------------
+            try {
+                $this->controler($companyId, $exercice, $dateDebut, $dateFin, $surExercice, [
+                    'revenus'           => $revenus,
+                    'depenses'          => $depenses,
+                    'creances'          => $creancesClients,
+                    'tva_collectee'     => $tvaCollecteeBrute,
+                    'position_tva'      => $positionTva,
+                    'flux_total'        => array_sum($chartFlux['encaissements']) + array_sum($chartFlux['decaissements']),
+                ], $avertissements);
+            } catch (\Throwable $e) {
+                Log::warning('[ComptaFlow Hub KPI] contrôles : ' . $e->getMessage());
+            }
 
             return response()->json([
                 'status' => 'success',
                 'data'   => [
-                    'company_name'        => $company->company_name,
-                    'exercice'            => $exercice ? $exercice->intitule : 'Exercice courant',
-                    'periode'             => [
+                    'company_name' => $company->company_name,
+                    'exercice'     => $exercice ? $exercice->intitule : 'Exercice courant',
+                    'exercice_id'  => $exercice->id ?? null,
+                    'periode'      => [
                         'debut' => $dateDebut,
                         'fin'   => $dateFin,
                     ],
-                    // KPIs principaux
+
+                    // Indicateurs historiques (clés conservées)
                     'solde_banque'        => round($soldeBanque, 2),
                     'solde_caisse'        => round($soldeCaisse, 2),
-                    'chiffre_affaires'    => round($chiffreAffaires, 2),
+                    'revenus'             => round($revenus, 2),
                     'depenses'            => round($depenses, 2),
                     'creances_clients'    => round($creancesClients, 2),
                     'dettes_fournisseurs' => round($dettesFournisseurs, 2),
-                    'tva_a_declarer'      => round($tvaDeclarer, 2),
-                    'provisions_sociales' => round($provisionsSociales, 2),
-                    // Données graphiques
-                    'chart_flux'          => $chartFlux,
-                    'chart_charges'       => $chartCharges,
+                    'tva_a_declarer'      => round($tvaADeclarer, 2),
+                    'provisions_sociales' => round($cnps, 2),
+
+                    // Nouveaux indicateurs
+                    'chiffre_affaires'              => round($chiffreAffaires, 2),
+                    'resultat_activites_ordinaires' => round($resultatAo, 2),
+                    'resultat_hao'                  => round($resultatHao, 2),
+                    'impot_sur_resultat'            => round($impotResultat, 2),
+                    'resultat_net'                  => round($resultatNet, 2),
+                    'tresorerie_nette'              => round($tresorerieNette, 2),
+                    'fiscalite' => [
+                        'tva_a_declarer'       => round($tvaADeclarer, 2),
+                        'credit_de_tva'        => round($creditDeTva, 2),
+                        'tva_collectee_brute'  => round($tvaCollecteeBrute, 2),
+                        'tva_deductible_brute' => round($tvaDeductibleBrute, 2),
+                    ],
+                    'dettes_sociales' => [
+                        'cnps'                    => round($cnps, 2),
+                        'autres_organismes'       => round($autresOrganismes, 2),
+                        'impots_retenus_salaires' => round($impotsRetenus, 2),
+                        'remunerations_dues'      => round($remunerationsDues, 2),
+                    ],
+
+                    'chart_flux'    => $chartFlux,
+                    'chart_charges' => $chartCharges,
+
+                    'avertissements' => array_values(array_unique($avertissements)),
                 ],
                 'meta' => [
-                    'generated_at' => Carbon::now()->toIso8601String(),
-                    'company_id'   => $companyId,
+                    'generated_at'    => Carbon::now()->toIso8601String(),
+                    'company_id'      => $request->input('company_id', $companyId),
+                    'exercice_id'     => $exercice->id ?? null,
+                    'version'         => self::VERSION,
+                    'methode_flux'    => $methodeFlux,
+                    'exercices_bilan' => $exercicesBilan,
                 ],
             ]);
-
         } catch (\Throwable $e) {
-            \Log::error('[ComptaFlow Hub KPI Error] ' . $e->getMessage(), [
+            Log::error('[ComptaFlow Hub KPI Error] ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString(),
             ]);
 
@@ -187,201 +330,301 @@ class DashboardApiController extends Controller
         }
     }
 
-    // =========================================================
-    // MÉTHODES PRIVÉES DE CALCUL
-    // =========================================================
+    // =====================================================================
+    // Périmètres
+    // =====================================================================
 
     /**
-     * Calcule le solde net (Débit - Crédit) d'un groupe de comptes
-     * identifié par son préfixe SYSCOHADA.
+     * Périmètres : voir App\Services\Hub\PerimetreComptable (règles partagées
+     * avec les rapports du Hub).
+     */
+    private function resoudreExercice(int $companyId, $exerciceId, array &$avertissements): ?object
+    {
+        return $this->perimetre()->resoudreExercice($companyId, $exerciceId, $avertissements);
+    }
+
+    private function surExercice(Builder $q, ?object $exercice, string $dateDebut, string $dateFin): Builder
+    {
+        return $this->perimetre()->surExercice($q, $exercice, $dateDebut, $dateFin);
+    }
+
+    /**
+     * @return array{0: \Closure, 1: array<int, int>}
+     */
+    private function perimetreBilan(int $companyId, ?object $exercice, string $dateFin, array &$avertissements): array
+    {
+        return $this->perimetre()->perimetreBilan($companyId, $exercice, $dateFin, $avertissements);
+    }
+
+    // =====================================================================
+    // Calculs
+    // =====================================================================
+
+    /**
+     * Les lignes d'écriture de la société, rejets exclus.
+     */
+    private function lignes(int $companyId): Builder
+    {
+        return $this->perimetre()->lignes($companyId);
+    }
+
+    private function surComptes(Builder $q, array $prefixes, array $exclus = []): Builder
+    {
+        return $this->perimetre()->surComptes($q, $prefixes, $exclus);
+    }
+
+    /**
+     * Total des débits et des crédits.
      *
-     * @param int    $companyId  ID de la société
-     * @param string $prefix     Préfixe du numéro de compte (ex: '52', '411')
-     * @param string $dateDebut  Date de début (Y-m-d)
-     * @param string $dateFin    Date de fin (Y-m-d)
-     * @return float Solde net positif = débiteur, négatif = créditeur
+     * @return array{0: float, 1: float}
      */
-    private function calculerSoldeCompte(int $companyId, string $prefix, string $dateDebut, string $dateFin): float
+    private function totaux(int $companyId, array $prefixes, \Closure $perimetre, array $exclus = []): array
     {
-        $result = DB::table('ecriture_comptables as e')
-            ->join('plan_comptables as p', 'e.plan_comptable_id', '=', 'p.id')
-            ->where('e.company_id', $companyId)
-            ->where('p.numero_de_compte', 'like', $prefix . '%')
-            ->whereBetween('e.date', [$dateDebut, $dateFin])
-            ->selectRaw('
-                COALESCE(SUM(e.debit), 0)  as total_debit,
-                COALESCE(SUM(e.credit), 0) as total_credit
-            ')
-            ->first();
+        $q = $this->surComptes($this->lignes($companyId), $prefixes, $exclus);
+        $perimetre($q);
 
-        if (!$result) {
-            return 0.0;
-        }
+        $r = $q->selectRaw('COALESCE(SUM(e.debit), 0) as d, COALESCE(SUM(e.credit), 0) as c')->first();
 
-        return (float) $result->total_debit - (float) $result->total_credit;
+        return [(float) ($r->d ?? 0), (float) ($r->c ?? 0)];
     }
 
     /**
-     * Calcule le total d'un type de mouvement (débit ou crédit)
-     * pour un groupe de comptes.
-     *
-     * @param string $type 'debit' ou 'credit'
+     * Solde débit − crédit : positif = débiteur, négatif = créditeur.
      */
-    private function calculerMontant(int $companyId, string $prefix, string $type, string $dateDebut, string $dateFin): float
+    private function solde(int $companyId, array $prefixes, \Closure $perimetre, array $exclus = []): float
     {
-        $result = DB::table('ecriture_comptables as e')
-            ->join('plan_comptables as p', 'e.plan_comptable_id', '=', 'p.id')
-            ->where('e.company_id', $companyId)
-            ->where('p.numero_de_compte', 'like', $prefix . '%')
-            ->whereBetween('e.date', [$dateDebut, $dateFin])
-            ->selectRaw("COALESCE(SUM(e.{$type}), 0) as total")
-            ->first();
+        [$debit, $credit] = $this->totaux($companyId, $prefixes, $perimetre, $exclus);
 
-        return $result ? (float) $result->total : 0.0;
+        return $debit - $credit;
     }
 
     /**
-     * Calcule le total des charges d'exploitation.
-     * Classes 60 (Achats), 61 (Transport), 62 (Services ext.),
-     * 63 (Impôts/taxes), 64 (Personnel), 65 (Autres charges).
+     * Charges de l'exercice par famille SYSCOHADA (montant net, familles positives).
      */
-    private function calculerCharges(int $companyId, string $dateDebut, string $dateFin): float
+    private function repartitionCharges(int $companyId, \Closure $surExercice): array
     {
-        $result = DB::table('ecriture_comptables as e')
-            ->join('plan_comptables as p', 'e.plan_comptable_id', '=', 'p.id')
-            ->where('e.company_id', $companyId)
-            ->where(function ($query) {
-                $query->where('p.numero_de_compte', 'like', '60%')
-                      ->orWhere('p.numero_de_compte', 'like', '61%')
-                      ->orWhere('p.numero_de_compte', 'like', '62%')
-                      ->orWhere('p.numero_de_compte', 'like', '63%')
-                      ->orWhere('p.numero_de_compte', 'like', '64%')
-                      ->orWhere('p.numero_de_compte', 'like', '65%');
-            })
-            ->whereBetween('e.date', [$dateDebut, $dateFin])
-            ->selectRaw('COALESCE(SUM(e.debit), 0) as total')
-            ->first();
-
-        return $result ? (float) $result->total : 0.0;
-    }
-
-    /**
-     * Calcule les flux mensuels (encaissements/décaissements)
-     * sur les N derniers mois glissants, basés sur la Classe 5.
-     */
-    private function calculerFluxMensuels(int $companyId, int $nombreMois = 6): array
-    {
-        $labels        = [];
-        $encaissements = [];
-        $decaissements = [];
-
-        $moisFr = [
-            1  => 'Jan', 2  => 'Fév', 3  => 'Mar',
-            4  => 'Avr', 5  => 'Mai', 6  => 'Juin',
-            7  => 'Juil', 8 => 'Aoû', 9  => 'Sep',
-            10 => 'Oct', 11 => 'Nov', 12 => 'Déc',
-        ];
-
-        for ($i = $nombreMois - 1; $i >= 0; $i--) {
-            $moisDate  = Carbon::now()->subMonths($i);
-            $annee     = $moisDate->year;
-            $mois      = $moisDate->month;
-            $dateDebut = $moisDate->startOfMonth()->toDateString();
-            $dateFin   = $moisDate->copy()->endOfMonth()->toDateString();
-
-            $labels[] = ($moisFr[$mois] ?? $mois) . ' ' . substr($annee, 2);
-
-            // Encaissements = Crédits sur les comptes de trésorerie (Classe 5)
-            // = de l'argent qui ENTRE dans la tréso
-            $encaissement = DB::table('ecriture_comptables as e')
-                ->join('plan_comptables as p', 'e.plan_comptable_id', '=', 'p.id')
-                ->where('e.company_id', $companyId)
-                ->where(function ($q) {
-                    $q->where('p.numero_de_compte', 'like', '52%')
-                      ->orWhere('p.numero_de_compte', 'like', '57%');
-                })
-                ->whereBetween('e.date', [$dateDebut, $dateFin])
-                ->selectRaw('COALESCE(SUM(e.debit), 0) as total')
-                ->first();
-
-            // Décaissements = Débits sur les comptes de trésorerie
-            // = de l'argent qui SORT de la tréso
-            $decaissement = DB::table('ecriture_comptables as e')
-                ->join('plan_comptables as p', 'e.plan_comptable_id', '=', 'p.id')
-                ->where('e.company_id', $companyId)
-                ->where(function ($q) {
-                    $q->where('p.numero_de_compte', 'like', '52%')
-                      ->orWhere('p.numero_de_compte', 'like', '57%');
-                })
-                ->whereBetween('e.date', [$dateDebut, $dateFin])
-                ->selectRaw('COALESCE(SUM(e.credit), 0) as total')
-                ->first();
-
-            $encaissements[] = round((float) ($encaissement->total ?? 0) / 1000, 2); // En milliers FCFA
-            $decaissements[] = round((float) ($decaissement->total ?? 0) / 1000, 2);
-        }
-
-        return [
-            'labels'        => $labels,
-            'encaissements' => $encaissements,
-            'decaissements' => $decaissements,
-            'unite'         => 'K FCFA',
-        ];
-    }
-
-    /**
-     * Calcule la répartition des charges par grande famille OPEX (SYSCOHADA).
-     * Pour le graphique doughnut du Hub.
-     */
-    private function calculerRepartitionCharges(int $companyId, string $dateDebut, string $dateFin): array
-    {
-        $categories = [
-            ['label' => 'Achats (60)',      'prefix' => '60'],
-            ['label' => 'Services ext. (61-62)', 'prefix' => null, 'prefixes' => ['61', '62']],
-            ['label' => 'Personnel (64)',   'prefix' => '64'],
-            ['label' => 'Impôts (63)',      'prefix' => '63'],
-            ['label' => 'Autres (65)',      'prefix' => '65'],
-        ];
-
         $labels = [];
+        $codes  = [];
         $data   = [];
 
-        foreach ($categories as $cat) {
-            $query = DB::table('ecriture_comptables as e')
-                ->join('plan_comptables as p', 'e.plan_comptable_id', '=', 'p.id')
-                ->where('e.company_id', $companyId)
-                ->whereBetween('e.date', [$dateDebut, $dateFin]);
-
-            if (isset($cat['prefixes'])) {
-                $query->where(function ($q) use ($cat) {
-                    foreach ($cat['prefixes'] as $pref) {
-                        $q->orWhere('p.numero_de_compte', 'like', $pref . '%');
-                    }
-                });
-            } else {
-                $query->where('p.numero_de_compte', 'like', $cat['prefix'] . '%');
-            }
-
-            $total = $query->selectRaw('COALESCE(SUM(e.debit), 0) as total')->first();
-            $montant = round((float) ($total->total ?? 0));
-
+        foreach (self::FAMILLES_CHARGES as $code => $libelle) {
+            $montant = round($this->solde($companyId, [$code], $surExercice));
             if ($montant > 0) {
-                $labels[] = $cat['label'];
+                $labels[] = $libelle;
+                $codes[]  = $code;
                 $data[]   = $montant;
             }
         }
 
-        // Si aucune donnée réelle, retourner des données placeholder pour le graphique
         if (empty($data)) {
+            // Même forme qu'avant pour les écrans qui attendent quatre parts.
             return [
-                'labels' => ['Achats (60)', 'Personnel (64)', 'Impôts (63)', 'Autres'],
+                'labels' => [self::FAMILLES_CHARGES['60'], self::FAMILLES_CHARGES['66'], self::FAMILLES_CHARGES['64'], 'Autres charges'],
+                'codes'  => ['60', '66', '64', 'autres'],
                 'data'   => [0, 0, 0, 0],
             ];
         }
 
-        return [
-            'labels' => $labels,
-            'data'   => $data,
-        ];
+        return ['labels' => $labels, 'codes' => $codes, 'data' => $data];
+    }
+
+    /**
+     * Encaissements et décaissements par mois de l'exercice (douze derniers mois au plus).
+     *
+     * Les montants se lisent comme dans le tableau des flux de ComptaFlow
+     * (App\Services\AnalyseFluxTresorerie) : brut, ligne par ligne, report à
+     * nouveau et virements internes exclus. Si ce service n'existe pas sur le
+     * serveur, un calcul simplifié prend le relais : lignes de classe 5, hors
+     * pièces qui ne mouvementent que la classe 5.
+     *
+     * @return array{0: array, 1: string}
+     */
+    private function fluxMensuels(int $companyId, ?object $exercice, string $dateDebut, string $dateFin, ?bool $avecServiceTft = null): array
+    {
+        $debut = Carbon::parse($dateDebut)->startOfMonth();
+        $fin   = Carbon::parse($dateFin)->startOfMonth();
+        $maintenant = Carbon::now()->startOfMonth();
+
+        // Un exercice en cours s'arrête au mois courant.
+        if ($maintenant->betweenIncluded($debut, $fin)) {
+            $fin = $maintenant->copy();
+        }
+        if ($debut->diffInMonths($fin) >= 12) {
+            $debut = $fin->copy()->subMonths(11);
+        }
+
+        $mois = [];
+        for ($m = $debut->copy(); $m->lte($fin); $m->addMonth()) {
+            $mois[$m->format('Y-m')] = ['label' => self::MOIS_COURTS[$m->month] . ' ' . $m->format('y'), 'enc' => 0.0, 'dec' => 0.0];
+        }
+
+        $avecServiceTft ??= class_exists(\App\Services\AnalyseFluxTresorerie::class)
+            && class_exists(\App\Models\EcritureComptable::class);
+
+        $mouvements = $avecServiceTft
+            ? $this->mouvementsTft($companyId, $exercice, $dateDebut, $dateFin)
+            : $this->mouvementsSimplifies($companyId, $exercice, $dateDebut, $dateFin);
+
+        foreach ($mouvements as [$date, $sens, $montant]) {
+            $cle = Carbon::parse($date)->format('Y-m');
+            if (!isset($mois[$cle])) {
+                continue;
+            }
+            $mois[$cle][$sens === 'encaissements' ? 'enc' : 'dec'] += $montant;
+        }
+
+        return [[
+            'labels'        => array_column($mois, 'label'),
+            'encaissements' => array_map(fn ($m) => round($m['enc'] / 1000, 2), array_values($mois)),
+            'decaissements' => array_map(fn ($m) => round($m['dec'] / 1000, 2), array_values($mois)),
+            'unite'         => 'K FCFA',
+        ], $avecServiceTft ? 'tft' : 'simplifiee'];
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: float}>
+     */
+    private function mouvementsTft(int $companyId, ?object $exercice, string $dateDebut, string $dateFin): array
+    {
+        $relations = ['planComptable' => fn ($q) => $q->withoutGlobalScopes()->select('id', 'numero_de_compte', 'intitule')];
+        // Le service lit le poste de trésorerie de chaque ligne : le charger d'avance
+        // évite une requête par mouvement.
+        if (method_exists(\App\Models\EcritureComptable::class, 'posteTresorerie')
+            && $this->aColonne('ecriture_comptables', 'poste_tresorerie_id')) {
+            $relations['posteTresorerie'] = fn ($q) => $q->withoutGlobalScopes();
+        }
+
+        $query = \App\Models\EcritureComptable::withoutGlobalScopes()
+            ->with($relations)
+            ->where('company_id', $companyId);
+
+        if ($exercice) {
+            $query->where('exercices_comptables_id', $exercice->id);
+        } else {
+            $query->whereBetween('date', [$dateDebut, $dateFin]);
+        }
+        if ($this->aColonne('ecriture_comptables', 'is_ran')) {
+            $query->where(fn ($w) => $w->whereNull('is_ran')->orWhere('is_ran', false));
+        }
+        if ($this->aColonne('ecriture_comptables', 'statut')) {
+            $query->where(fn ($w) => $w->whereNull('statut')->orWhere('statut', '!=', 'rejected'));
+        }
+
+        // Seules les pièces qui touchent la trésorerie.
+        $pieces = $this->lignes($companyId);
+        $this->surExercice($pieces, $exercice, $dateDebut, $dateFin);
+        $this->surComptes($pieces, ['5']);
+        $query->whereIn('n_saisie', $pieces->select('e.n_saisie')->distinct());
+
+        return \App\Services\AnalyseFluxTresorerie::mouvements($query->get())
+            ->map(fn ($m) => [(string) $m->date, $m->sens, (float) $m->montant])
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string, 2: float}>
+     */
+    private function mouvementsSimplifies(int $companyId, ?object $exercice, string $dateDebut, string $dateFin): array
+    {
+        $tresorerie = $this->surComptes($this->lignes($companyId), ['5']);
+        $this->surExercice($tresorerie, $exercice, $dateDebut, $dateFin);
+        $lignes = $tresorerie->get(['e.date', 'e.n_saisie', 'e.debit', 'e.credit']);
+
+        // Pièces qui touchent autre chose que la classe 5 : les autres sont des virements internes.
+        $autres = $this->lignes($companyId)->where('p.numero_de_compte', 'not like', '5%');
+        $this->surExercice($autres, $exercice, $dateDebut, $dateFin);
+        $avecContrepartie = array_flip($autres->distinct()->pluck('e.n_saisie')->map(fn ($n) => (string) $n)->all());
+
+        $mouvements = [];
+        foreach ($lignes as $ligne) {
+            if (!isset($avecContrepartie[(string) $ligne->n_saisie])) {
+                continue;
+            }
+            if ((float) $ligne->debit > self::TOLERANCE) {
+                $mouvements[] = [(string) $ligne->date, 'encaissements', (float) $ligne->debit];
+            }
+            if ((float) $ligne->credit > self::TOLERANCE) {
+                $mouvements[] = [(string) $ligne->date, 'decaissements', (float) $ligne->credit];
+            }
+        }
+
+        return $mouvements;
+    }
+
+    /**
+     * Ce qui rend les chiffres fragiles, dit en clair pour le DG.
+     */
+    private function controler(int $companyId, ?object $exercice, string $dateDebut, string $dateFin, \Closure $surExercice, array $v, array &$avertissements): void
+    {
+        $fcfa = fn (float $n) => number_format($n, 0, ',', ' ') . ' FCFA';
+
+        if ($this->aColonne('ecriture_comptables', 'statut')) {
+            $q = $this->lignes($companyId)->where('e.statut', 'pending');
+            $surExercice($q);
+            $enAttente = $q->count();
+            if ($enAttente > 0) {
+                $avertissements[] = "{$enAttente} ligne(s) d'écriture en attente de validation sont incluses dans les chiffres.";
+            }
+        }
+
+        if ($exercice) {
+            $horsBornes = $this->lignes($companyId)
+                ->where('e.exercices_comptables_id', $exercice->id)
+                ->where(fn ($w) => $w->where('e.date', '<', $dateDebut)->orWhere('e.date', '>', $dateFin))
+                ->count();
+            if ($horsBornes > 0) {
+                $avertissements[] = "{$horsBornes} ligne(s) rattachée(s) à l'exercice sont datées hors de ses bornes ({$dateDebut} – {$dateFin}).";
+            }
+        }
+
+        if ($v['revenus'] > self::TOLERANCE && $v['depenses'] == 0.0) {
+            $avertissements[] = "Aucune charge comptabilisée sur l'exercice : le résultat n'est pas significatif.";
+        }
+
+        if ($v['depenses'] < -self::TOLERANCE) {
+            $avertissements[] = 'Total des charges créditeur (' . $fcfa($v['depenses']) . ') : écritures au crédit de comptes de charges (avoirs, variation de stock, extournes) sans les charges correspondantes. À vérifier.';
+        }
+
+        if ($v['revenus'] > self::TOLERANCE && $v['tva_collectee'] < self::TOLERANCE && abs($v['position_tva']) < self::TOLERANCE) {
+            $avertissements[] = 'Aucune TVA collectée (443) malgré ' . $fcfa($v['revenus']) . " de produits : activité exonérée, ou TVA non comptabilisée.";
+        }
+
+        if (($v['revenus'] > self::TOLERANCE || $v['depenses'] > self::TOLERANCE) && $v['flux_total'] == 0.0) {
+            $avertissements[] = "Aucun encaissement ni décaissement (classe 5) sur la période affichée : les règlements ne sont peut-être pas saisis, et la trésorerie, les créances et les dettes ne les reflètent pas.";
+        }
+
+        if ($v['revenus'] > self::TOLERANCE && $v['creances'] > $v['revenus']) {
+            $avertissements[] = 'Créances clients (' . $fcfa($v['creances']) . ') supérieures aux produits de l\'exercice (' . $fcfa($v['revenus']) . ') : règlements clients non saisis, ou créances anciennes à apurer.';
+        }
+
+        // Charges recopiées à l'identique d'un exercice à l'autre : doublon d'import probable.
+        if ($exercice && abs($v['depenses']) > self::TOLERANCE) {
+            $precedent = DB::table('exercices_comptables')
+                ->where('company_id', $companyId)
+                ->where('date_fin', '<', $exercice->date_debut)
+                ->orderBy('date_fin', 'desc')
+                ->first();
+            if ($precedent) {
+                $chargesPrecedentes = $this->solde($companyId, ['6'], fn (Builder $q) => $this->surExercice($q, $precedent, $this->jour($precedent->date_debut), $this->jour($precedent->date_fin)));
+                if (abs($chargesPrecedentes - $v['depenses']) < self::TOLERANCE) {
+                    $avertissements[] = 'Charges strictement identiques à celles de ' . ($precedent->intitule ?: "l'exercice précédent") . ' (' . $fcfa($v['depenses']) . ') : écritures probablement importées deux fois.';
+                }
+            }
+        }
+    }
+
+    // =====================================================================
+    // Outils
+    // =====================================================================
+
+    private function aColonne(string $table, string $colonne): bool
+    {
+        return $this->perimetre()->aColonne($table, $colonne);
+    }
+
+    /** « 2026-01-01 00:00:00 » ou « 2026-01-01 » → « 2026-01-01 ». */
+    private function jour($date): string
+    {
+        return PerimetreComptable::jour($date);
     }
 }
