@@ -386,7 +386,8 @@
         $pdf->page_text($x, $y, $text, $font, $size, [0,0,0]);
 
         // 2. Impression générée par... à gauche
-        $user_name = "{{ $user->name ?? 'Utilisateur inconnu' }}";
+        // Le nom arrive encodé : une chaîne PHP entre guillemets l'aurait exécuté ({${...}}).
+        $user_name = base64_decode('{{ base64_encode((string) ($user->name ?? 'Utilisateur inconnu')) }}');
         $date_tirage = "{{ \Carbon\Carbon::now()->format('d/m/Y à H:i') }}";
         $leftText = "© ComptaFlow | Impression générée par " . $user_name . " le " . $date_tirage;
         $pdf->page_text(20, $y, $leftText, $font, 7, [0,0,0]);

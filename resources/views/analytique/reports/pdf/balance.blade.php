@@ -212,7 +212,7 @@
         $textWidth = $fontMetrics->get_text_width($text, $font, $size);
         $pdf->page_text($w - $textWidth - 20, $y, $text, $font, $size, [0,0,0]);
 
-        $leftText = "© ComptaFlow | Impression générée par {{ addslashes($user_name) }} le {{ now()->format('d/m/Y à H:i') }}";
+        $leftText = "© ComptaFlow | Impression générée par " . base64_decode('{{ base64_encode((string) $user_name) }}') . " le {{ now()->format('d/m/Y à H:i') }}";
         $pdf->page_text(20, $y, $leftText, $font, 7, [0,0,0]);
     }
     </script>
