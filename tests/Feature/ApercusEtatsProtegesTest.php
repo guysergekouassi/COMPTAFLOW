@@ -117,11 +117,12 @@ class ApercusEtatsProtegesTest extends TestCase
         $this->actingAs($this->admin)->withSession($this->sessionSociete())
             ->get($chemin)->assertOk()->assertHeader('Content-Type', $type);
 
-        // Un utilisateur sans lien avec la société, même en forçant la session : refusé.
+        // Un utilisateur sans lien avec la société, même en forçant la session : refusé
+        // (la session forcée est ramenée à sa propre société, où le fichier n'existe pas).
         $etranger = User::factory()->create(['role' => 'admin']);
         $sienne = Company::create(['company_name' => 'SOC X', 'activity' => 'Test', 'juridique_form' => 'SA', 'email_adresse' => 'x@test.ci', 'user_id' => $etranger->id]);
         $etranger->update(['company_id' => $sienne->id]);
-        $this->actingAs($etranger)->withSession($this->sessionSociete())->get($chemin)->assertForbidden();
+        $this->assertContains($this->actingAs($etranger)->withSession($this->sessionSociete())->get($chemin)->status(), [403, 404]);
 
         // Depuis sa propre société : le fichier n'existe pas pour lui.
         $this->actingAs($etranger)->withSession(['current_company_id' => $sienne->id])->get($chemin)->assertNotFound();
