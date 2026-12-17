@@ -92,9 +92,8 @@ class ApercusEtatsProtegesTest extends TestCase
             'balance PDF' => ['accounting_balance.previewBalance', ['type' => '4'], 'application/pdf'],
             'balance Excel (aperçu HTML)' => ['accounting_balance.previewBalance', ['type' => '4', 'format_fichier' => 'excel'], 'text/html; charset=UTF-8'],
             'grand livre PDF' => ['accounting_ledger.previewGrandLivre', [], 'application/pdf'],
-            // L'aperçu Excel du grand livre n'est pas testé ici : sur main,
-            // GrandLivreReportExport déclare deux fois formatDate() (erreur
-            // fatale à part, hors de cette correction).
+            // GrandLivreReportExport déclarait deux fois formatDate() : erreur fatale.
+            'grand livre Excel (aperçu HTML)' => ['accounting_ledger.previewGrandLivre', ['format_fichier' => 'excel'], 'text/html; charset=UTF-8'],
         ];
     }
 
