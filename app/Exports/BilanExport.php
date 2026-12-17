@@ -38,12 +38,15 @@ class BilanExport implements FromCollection, WithHeadings, WithMapping, WithStyl
     /** Construit une ligne, avec sa contrepartie N-1 et l'écart. */
     private function ligne($section, $libelle, $montant, $montantN1 = null)
     {
+        // Montants au centime : seul le bruit des flottants est neutralisé.
+        $c = fn ($v) => is_numeric($v) ? round((float) $v, 2) : $v;
+
         return (object) [
             'section'    => $section,
             'libelle'    => $libelle,
-            'montant'    => $montant,
-            'montant_n1' => $this->cmp() ? $montantN1 : null,
-            'variation'  => ($this->cmp() && is_numeric($montant) && is_numeric($montantN1)) ? $montant - $montantN1 : null,
+            'montant'    => $c($montant),
+            'montant_n1' => $this->cmp() ? $c($montantN1) : null,
+            'variation'  => ($this->cmp() && is_numeric($montant) && is_numeric($montantN1)) ? round((float) $montant - (float) $montantN1, 2) : null,
         ];
     }
 
@@ -191,6 +194,9 @@ class BilanExport implements FromCollection, WithHeadings, WithMapping, WithStyl
 
     public function styles(Worksheet $sheet)
     {
+        // Affichage au centime, format français assuré par Excel (séparateurs régionaux).
+        $sheet->getStyle($this->cmp() ? 'C:E' : 'C')->getNumberFormat()->setFormatCode('#,##0.00');
+
         return [
             1 => ['font' => ['bold' => true, 'size' => 14]],
             3 => [

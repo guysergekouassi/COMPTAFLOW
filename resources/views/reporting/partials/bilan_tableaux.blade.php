@@ -18,11 +18,12 @@
     $cote   = $cote ?? true;
     $libN   = $libN ?? 'Net N';
     $libN1  = $libN1 ?? 'Net N-1';
+    // Montants au centime (règle : aucun arrondi, les montants de fin sont ceux de départ).
     $nf = function ($v) {
-        $v = round((float) $v);
-        return $v == 0 ? '—' : ($v < 0 ? '-' : '') . number_format(abs($v), 0, ',', ' ');
+        $v = round((float) $v, 2);
+        return $v == 0 ? '—' : ($v < 0 ? '-' : '') . number_format(abs($v), 2, ',', ' ');
     };
-    $neg = fn ($v) => round((float) $v) < 0 ? ' bl-neg' : '';
+    $neg = fn ($v) => round((float) $v, 2) < 0 ? ' bl-neg' : '';
 
     $massesActif = [
         'immobilise' => ['A', 'Actif immobilisé'],
@@ -43,7 +44,8 @@
 @php
     $capitaux = $data['passif']['capitaux']['total'] ?? 0;
     $resultat = $data['passif']['capitaux']['subcategories']['resultat']['total'] ?? 0;
-    $ecart    = ($data['actif']['total_net'] ?? 0) - ($data['passif']['total'] ?? 0);
+    // Contrôle d'équilibre au centime (et non plus à 1 FCFA près).
+    $ecart    = round(($data['actif']['total_net'] ?? 0) - ($data['passif']['total'] ?? 0), 2);
 @endphp
 <table class="bl-synthese">
     <tr>
@@ -51,7 +53,7 @@
         <td><div class="bl-k">Capitaux propres</div><div class="bl-v{{ $neg($capitaux) }}">{{ $nf($capitaux) }}</div></td>
         <td><div class="bl-k">Résultat de l'exercice</div><div class="bl-v {{ $resultat < 0 ? 'bl-ko' : 'bl-ok' }}">{{ $nf($resultat) }}</div></td>
         <td><div class="bl-k">Équilibre actif / passif</div>
-            <div class="bl-v {{ abs($ecart) < 1 ? 'bl-ok' : 'bl-ko' }}">{{ abs($ecart) < 1 ? '✓ Équilibré' : 'Écart ' . $nf($ecart) }}</div></td>
+            <div class="bl-v {{ $ecart == 0 ? 'bl-ok' : 'bl-ko' }}">{{ $ecart == 0 ? '✓ Équilibré' : 'Écart ' . $nf($ecart) }}</div></td>
     </tr>
 </table>
 @endif
@@ -77,7 +79,7 @@
             <td class="bl-lib" colspan="{{ $colsActif }}"><span class="bl-lettre">{{ $lettre }}</span> {{ $titre }}</td>
         </tr>
         @foreach($m['subcategories'] as $sk => $s)
-            @if(round($s['net']) != 0 || round($s['brut']) != 0 || ($cmp && round($m1['subcategories'][$sk]['net'] ?? 0) != 0))
+            @if(round($s['net'], 2) != 0 || round($s['brut'], 2) != 0 || ($cmp && round($m1['subcategories'][$sk]['net'] ?? 0, 2) != 0))
             <tr class="bl-poste">
                 <td class="bl-lib">{{ $s['label'] }}</td>
                 <td class="bl-num{{ $neg($s['brut']) }}">{{ $nf($s['brut']) }}</td>
@@ -146,7 +148,7 @@
             <td class="bl-lib" colspan="{{ $colsPassif }}"><span class="bl-lettre">{{ $lettre }}</span> {{ $titre }}</td>
         </tr>
         @foreach($m['subcategories'] as $sk => $s)
-            @if(round($s['total']) != 0 || ($cmp && round($m1['subcategories'][$sk]['total'] ?? 0) != 0))
+            @if(round($s['total'], 2) != 0 || ($cmp && round($m1['subcategories'][$sk]['total'] ?? 0, 2) != 0))
             <tr class="bl-poste">
                 <td class="bl-lib">{{ $sk === 'resultat' ? 'Résultat net de l\'exercice' : $s['label'] }}</td>
                 <td class="bl-num bl-fort{{ $neg($s['total']) }}">{{ $nf($s['total']) }}</td>

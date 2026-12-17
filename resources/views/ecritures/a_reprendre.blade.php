@@ -99,7 +99,7 @@
                                     <span class="ar-meta"><i class="bx bx-calendar"></i>{{ \Carbon\Carbon::parse($first->date)->format('d/m/Y') }}</span>
                                     <span class="ar-meta"><i class="bx bx-book-open"></i>{{ $first->codeJournal->code_journal ?? '-' }}</span>
                                     @if($first->user)<span class="ar-meta"><i class="bx bx-user"></i>{{ trim($first->user->name . ' ' . $first->user->last_name) }}</span>@endif
-                                    <span class="ar-meta"><i class="bx bx-coin-stack"></i>{{ number_format($lignes->sum('debit'), 0, ',', ' ') }} FCFA</span>
+                                    <span class="ar-meta"><i class="bx bx-coin-stack"></i>{{ number_format((float) $lignes->sum('debit'), 2, ',', ' ') }} FCFA</span>
                                     <span class="ar-grow"></span>
                                     <div class="ar-actions">
                                         <a href="{{ route('accounting_entry_real', ['n_saisie' => $nSaisie, 'action' => 'edit_rejected']) }}" class="ar-btn primaire"><i class="bx bx-edit-alt"></i> Corriger</a>

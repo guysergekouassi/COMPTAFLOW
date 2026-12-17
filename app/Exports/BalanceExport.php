@@ -51,11 +51,13 @@ class BalanceExport implements FromCollection, WithHeadings, WithMapping
             }
 
             // Totaux du compte
-            $totalDebit = $operations->sum('debit');
-            $totalCredit = $operations->sum('credit');
+            // Montants au centime : on neutralise seulement le bruit des flottants
+            // (jamais d'arrondi à l'unité).
+            $totalDebit = round((float) $operations->sum('debit'), 2);
+            $totalCredit = round((float) $operations->sum('credit'), 2);
 
             // Solde calculé
-            $solde = $totalDebit - $totalCredit;
+            $solde = round($totalDebit - $totalCredit, 2);
             $soldeDebit = $solde > 0 ? $solde : 0;
             $soldeCredit = $solde < 0 ? abs($solde) : 0;
 
@@ -80,10 +82,10 @@ class BalanceExport implements FromCollection, WithHeadings, WithMapping
         $rows->push((object)[
             'compte' => '',
             'intitule' => 'Totaux généraux',
-            'mouvement_debit' => $this->totauxGeneraux['mouvement_debit'],
-            'mouvement_credit' => $this->totauxGeneraux['mouvement_credit'],
-            'solde_debit' => $this->totauxGeneraux['solde_debit'],
-            'solde_credit' => $this->totauxGeneraux['solde_credit'],
+            'mouvement_debit' => round($this->totauxGeneraux['mouvement_debit'], 2),
+            'mouvement_credit' => round($this->totauxGeneraux['mouvement_credit'], 2),
+            'solde_debit' => round($this->totauxGeneraux['solde_debit'], 2),
+            'solde_credit' => round($this->totauxGeneraux['solde_credit'], 2),
         ]);
 
         return $rows;
