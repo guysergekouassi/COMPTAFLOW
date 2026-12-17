@@ -162,6 +162,8 @@ class GrandLivreTiersController extends Controller
 
             return response()->json(['success' => true, 'url' => \App\Support\RapportPrive::url($fileName)]);
 
+        } catch (\Illuminate\Validation\ValidationException|\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e; // 422 ou 404 : saisie refusée, tiers d'un autre dossier
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

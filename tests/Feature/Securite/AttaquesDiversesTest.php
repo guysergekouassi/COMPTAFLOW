@@ -87,4 +87,28 @@ class AttaquesDiversesTest extends TestCase
         $a->postJson('/admin/import/delete-errors/' . self::B)->assertNotFound();
         $this->assertSame($avant, $this->empreinteDeB());
     }
+
+    public function test_apercus_tiers_avec_le_tiers_d_un_autre_dossier_ou_sans_donnees(): void
+    {
+        $periode = ['date_debut' => '2026-01-01', 'date_fin' => '2026-12-31'];
+        foreach (['/accounting_ledger_tiers/previsualisation', '/accounting_balance_tiers/previsualisation'] as $adresse) {
+            $this->enSociete($this->adminA, self::A)->postJson($adresse, [])->assertStatus(422);
+            $this->enSociete($this->adminA, self::A)->postJson($adresse, $periode + ['plan_tiers_id_1' => self::B, 'plan_tiers_id_2' => self::B])
+                ->assertNotFound();
+        }
+    }
+
+    public function test_journaux_de_tresorerie_par_defaut_sur_les_comptes_de_la_societe(): void
+    {
+        \Illuminate\Support\Facades\DB::table('plan_comptables')->insert(['id' => self::A + 10, 'company_id' => self::A, 'user_id' => self::A,
+            'numero_de_compte' => '512000', 'intitule' => 'Banque', 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->enSociete($this->adminA, self::A)->post('/journal-tresorerie/defaut')->assertRedirect();
+
+        $bq = \App\Models\tresoreries\Tresoreries::withoutGlobalScopes()->where('company_id', self::A)->where('code_journal', 'BQ')->first();
+        $this->assertNotNull($bq);
+        $this->assertSame(self::A + 10, (int) $bq->compte_de_contrepartie);
+        // Pas de compte 530 dans le plan : le journal de caisse n'est pas créé sur un compte au hasard.
+        $this->assertFalse(\App\Models\tresoreries\Tresoreries::withoutGlobalScopes()->where('company_id', self::A)->where('code_journal', 'CS')->exists());
+    }
 }

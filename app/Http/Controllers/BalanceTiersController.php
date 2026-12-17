@@ -368,6 +368,8 @@ class BalanceTiersController extends Controller
                 'success' => true,
                 'url' => $url
             ]);
+        } catch (\Illuminate\Validation\ValidationException|\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e; // 422 ou 404 : saisie refusée, tiers d'un autre dossier
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

@@ -246,6 +246,19 @@ public function generateCashFlowPlan(Request $request)
                                  ->where('code_journal', $journalData['code_journal'])
                                  ->exists();
 
+            // compte_de_contrepartie est l'identifiant d'un compte : on prend
+            // celui de cette société (le numéro brut servait d'identifiant et
+            // pouvait désigner le compte d'une autre société, ou aucun : 500).
+            $compte = \App\Models\PlanComptable::withoutGlobalScopes()
+                ->where('company_id', $currentCompanyId)
+                ->where('numero_de_compte', 'like', substr($journalData['compte_de_contrepartie'], 0, 3) . '%')
+                ->orderBy('numero_de_compte')
+                ->first();
+            if (!$compte) {
+                continue;
+            }
+            $journalData['compte_de_contrepartie'] = $compte->id;
+
             if (!$exists) {
                 Tresoreries::create([
                     'company_id' => $currentCompanyId,
