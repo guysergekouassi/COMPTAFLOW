@@ -715,6 +715,17 @@ class AdminConfigController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
+    /** Messages de validation des tiers, en français et compréhensibles. */
+    private const MESSAGES_TIERS = [
+        'numero_de_tiers.required' => "Le numéro du tiers est obligatoire.",
+        'numero_de_tiers.max'      => "Le numéro du tiers est trop long.",
+        'intitule.required'        => "Le nom du tiers est obligatoire.",
+        'intitule.max'             => "Le nom du tiers ne doit pas dépasser 255 caractères.",
+        'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
+        'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
+        'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de ce dossier.",
+    ];
+
     /**
      * Enregistrer un nouveau Tiers Master
      */
@@ -722,20 +733,19 @@ class AdminConfigController extends Controller
     {
         // Le compte collectif est demandé ici : un tiers saisi à la main sans
         // compte de rattachement ne sert à rien, et la base le refuse.
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+
+        // Le compte de rattachement doit appartenir au plan de CE dossier : un
+        // identifiant d'une autre société était accepté.
         $request->validate([
             'numero_de_tiers' => 'required|string|max:20',
             'intitule' => 'required|string|max:255',
             'type_de_tiers' => 'required|string', // On laisse plus souple pour les nouvelles catégories
-            'compte_general' => 'required|exists:plan_comptables,id',
-        ], [
-            'intitule.required'        => "Le nom du tiers est obligatoire.",
-            'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
-            'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
-            'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable.",
-        ]);
+            'compte_general' => ['required', \Illuminate\Validation\Rule::exists('plan_comptables', 'id')->where('company_id', $companyId)],
+        ], self::MESSAGES_TIERS);
 
-        $user = Auth::user();
-        $company = Company::findOrFail(session('current_company_id', $user->company_id));
+        $company = Company::findOrFail($companyId);
         $digits = $company->tier_digits ?? 8;
 
         $num = strtoupper($request->numero_de_tiers);
@@ -1084,14 +1094,16 @@ class AdminConfigController extends Controller
      */
     public function updateTier(Request $request, $id)
     {
+        $user = Auth::user();
         $request->validate([
             'numero_de_tiers' => 'required|string',
             'intitule' => 'required|string',
             'type_de_tiers' => 'required|string',
-        ]);
+            'compte_general' => ['required', \Illuminate\Validation\Rule::exists('plan_comptables', 'id')
+                ->where('company_id', session('current_company_id', $user->company_id))],
+        ], self::MESSAGES_TIERS);
 
         try {
-            $user = Auth::user();
             $tier = PlanTiers::where('company_id', session('current_company_id', $user->company_id))->findOrFail($id);
             $tier->update([
                 'numero_de_tiers' => $request->numero_de_tiers,

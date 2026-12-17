@@ -124,7 +124,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="master-header shadow-2xl">
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
@@ -299,9 +301,9 @@
                                 <input type="text" name="numero_de_tiers" id="create_numero_tiers" class="form-control border-slate-100 py-3 rounded-xl bg-slate-100 font-black text-primary" placeholder="Généré automatiquement" readonly required>
                             </div>
                             <div class="col-12">
-                                <label class="form-label font-black text-slate-400 text-xs uppercase tracking-wider mb-2">Compte général (Optionnel)</label>
+                                <label class="form-label font-black text-slate-400 text-xs uppercase tracking-wider mb-2">Compte général de rattachement</label>
                                 <div class="d-flex gap-2">
-                                    <select name="compte_general" id="create_compte_general" class="form-select border-slate-100 py-3 rounded-xl bg-slate-50 focus:bg-white transition-all font-bold" style="flex: 1;">
+                                    <select name="compte_general" id="create_compte_general" class="form-select border-slate-100 py-3 rounded-xl bg-slate-50 focus:bg-white transition-all font-bold" style="flex: 1;" required>
                                         <option value="">-- Sélectionnez un compte --</option>
                                         @foreach($plansComptables as $acc)
                                             {{-- On stocke toutes les options, mais on ne les affiche pas toutes par défaut --}}
@@ -445,9 +447,9 @@
                                 <p class="text-[10px] text-slate-400 mt-2"><i class="fa-solid fa-lock me-1"></i> Ce numéro est l'identifiant unique du tiers et ne peut être modifié.</p>
                             </div>
                             <div class="col-12">
-                                <label class="form-label font-black text-slate-400 text-xs uppercase tracking-wider mb-2">Compte général (Optionnel)</label>
+                                <label class="form-label font-black text-slate-400 text-xs uppercase tracking-wider mb-2">Compte général de rattachement</label>
                                 <div class="input-group">
-                                    <select name="compte_general" id="edit_compte_general" class="form-select border-slate-100 py-3 rounded-s-xl bg-slate-50 focus:bg-white transition-all font-bold">
+                                    <select name="compte_general" id="edit_compte_general" class="form-select border-slate-100 py-3 rounded-s-xl bg-slate-50 focus:bg-white transition-all font-bold" required>
                                         <option value="">-- Sélectionnez un compte --</option>
                                         @foreach($plansComptables as $acc)
                                             <option value="{{ $acc->id }}" data-numero="{{ $acc->numero_de_compte }}" class="acc-option-edit">{{ $acc->numero_de_compte }} - {{ $acc->intitule }}</option>

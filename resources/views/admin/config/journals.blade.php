@@ -147,7 +147,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="master-header shadow-2xl">
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
