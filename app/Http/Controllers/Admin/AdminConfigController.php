@@ -218,6 +218,13 @@ class AdminConfigController extends Controller
             $longueurs = ['sage_6' => 6, 'dc_knowing_8' => 8];
             $longueur = $longueurs[$mode] ?? null; // SYSCOHADA (2-4) : numéros tels quels
 
+            // Le dossier a une longueur de compte : on ne mélange pas deux longueurs.
+            if ($longueur !== null && !empty($company?->account_digits) && (int) $company->account_digits !== $longueur) {
+                return redirect()->back()->with('error', "Ce dossier est configuré avec des comptes à {$company->account_digits} chiffres : chargez le modèle à {$company->account_digits} chiffres ou changez d'abord la longueur.");
+            }
+
+            $dejaPresents = PlanComptable::where('company_id', $companyId)->count();
+
             DB::beginTransaction();
             // Complète le plan : les comptes déjà présents ne sont ni écrasés ni dupliqués.
             $count = PlanSyscohada::completer($companyId, (int) $user->id, $longueur);
@@ -230,7 +237,11 @@ class AdminConfigController extends Controller
             ];
             $modeName = $modeNames[$mode] ?? 'SYSCOHADA';
 
-            return redirect()->back()->with('success', "$count comptes chargés avec succès dans le format $modeName.");
+            $message = $dejaPresents > 0
+                ? "Plan complété : $count comptes ajoutés au format $modeName, les $dejaPresents comptes existants sont conservés."
+                : "$count comptes chargés avec succès dans le format $modeName.";
+
+            return redirect()->back()->with('success', $message);
 
         } catch (\Exception $e) {
             DB::rollBack();
