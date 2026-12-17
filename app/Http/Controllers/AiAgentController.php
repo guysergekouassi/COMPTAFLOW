@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\VerifierEntrepriseApi;
 use Illuminate\Http\Request;
 use App\Models\Company;
 use App\Models\PlanComptable;
 use App\Models\EcritureComptable;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class AiAgentController extends Controller
 {
@@ -15,49 +17,76 @@ class AiAgentController extends Controller
      */
     public function executeAction(Request $request)
     {
-        $action = $request->input('action');
+        $action = (string) $request->input('action');
         $payload = $request->input('payload', []);
+        if (!is_array($payload)) {
+            $payload = [];
+        }
 
-        Log::info("🤖 Agent IA demande l'action: " . $action, $payload);
+        // La société vient du contexte de l'utilisateur connecté : l'en-tête
+        // X-Company-Id (déjà vérifié par VerifierEntrepriseApi), sinon la
+        // société de son compte. Jamais d'un paramètre libre de la requête.
+        $user = $request->user();
+        $companyId = (int) ($request->header('X-Company-Id') ?: $user?->company_id);
+        if ($companyId <= 0 || !VerifierEntrepriseApi::autorise($user, $companyId)) {
+            return response()->json(['success' => false, 'error' => 'Accès refusé à cette entreprise.'], 403);
+        }
+
+        $company = Company::find($companyId);
+        if (!$company) {
+            return response()->json(['success' => false, 'error' => 'Entreprise introuvable.'], 404);
+        }
+
+        // Une société demandée dans la requête doit être celle du contexte :
+        // on refuse plutôt que de répondre pour une autre.
+        $demandeeId = $payload['company_id'] ?? null;
+        $demandeeNom = $payload['company_name'] ?? null;
+        if (($demandeeId !== null && $demandeeId !== '' && (int) $demandeeId !== $company->id)
+            || ($demandeeNom !== null && $demandeeNom !== ''
+                && mb_stripos((string) $company->company_name, (string) $demandeeNom) === false)) {
+            return response()->json(['success' => false, 'error' => 'Accès refusé à cette entreprise.'], 403);
+        }
+
+        $validation = Validator::make($payload, [
+            'date_debut' => 'required|date',
+            'date_fin' => 'required|date|after_or_equal:date_debut',
+        ], [
+            'date_debut.required' => 'La date de début est obligatoire.',
+            'date_fin.required' => 'La date de fin est obligatoire.',
+            'date_debut.date' => 'La date de début est invalide.',
+            'date_fin.date' => 'La date de fin est invalide.',
+            'date_fin.after_or_equal' => 'La date de fin doit suivre la date de début.',
+        ]);
+        if (in_array($action, ['generate_grand_livre', 'generate_balance'], true) && $validation->fails()) {
+            return response()->json(['success' => false, 'error' => $validation->errors()->first()], 422);
+        }
+
+        // Les modèles filtrés par société (TenantScope) suivent la société du contexte.
+        session(['current_company_id' => $company->id]);
+
+        Log::info("Agent IA : action demandée", ['action' => $action, 'company_id' => $company->id, 'user_id' => $user?->id]);
 
         try {
             switch ($action) {
                 case 'generate_grand_livre':
-                    return $this->generateGrandLivre($payload);
+                    return $this->generateGrandLivre($company, $payload, $user);
                 case 'generate_balance':
-                    return $this->generateBalance($payload);
+                    return $this->generateBalance($company, $payload, $user);
                 // D'autres actions pourront être ajoutées ici (ex: cloturer_exercice, etc.)
                 default:
-                    return response()->json(['success' => false, 'error' => 'Action inconnue : ' . $action], 400);
+                    return response()->json(['success' => false, 'error' => 'Action inconnue.'], 400);
             }
         } catch (\Exception $e) {
-            Log::error('Erreur IA Agent: ' . $e->getMessage());
-            return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
+            Log::error('Erreur IA Agent: ' . $e->getMessage(), ['company_id' => $company->id]);
+            return response()->json(['success' => false, 'error' => 'Le document n\'a pas pu être généré.'], 500);
         }
     }
 
     /**
      * Génère un aperçu du Grand Livre pour l'IA
      */
-    private function generateGrandLivre($payload)
+    private function generateGrandLivre(Company $company, array $payload, $user)
     {
-        $companyName = $payload['company_name'] ?? null;
-        $companyId = $payload['company_id'] ?? null;
-
-        if (!$companyName && !$companyId) {
-            return response()->json(['success' => false, 'error' => 'Nom ou ID de l\'entreprise requis.'], 400);
-        }
-
-        if ($companyId) {
-            $company = Company::find($companyId);
-        } else {
-            $company = Company::where('company_name', 'LIKE', '%' . $companyName . '%')->first();
-        }
-
-        if (!$company) {
-            return response()->json(['success' => false, 'error' => "Entreprise introuvable."], 404);
-        }
-
         $date_debut = $payload['date_debut'];
         $date_fin = $payload['date_fin'];
 
@@ -122,8 +151,8 @@ class AiAgentController extends Controller
         $pdf = app('dompdf.wrapper');
         $pdf->getDomPDF()->set_option('isPhpEnabled', true);
 
-        // Simulation d'un user
-        $adminUser = \App\Models\User::where('company_id', $company->id)->first();
+        // L'utilisateur connecté signe le document.
+        $adminUser = $user;
 
         $pdf->loadView('grand_livre', [
             'company_name' => $company->company_name,
@@ -155,25 +184,8 @@ class AiAgentController extends Controller
     /**
      * Génère un aperçu de la Balance pour l'IA
      */
-    private function generateBalance($payload)
+    private function generateBalance(Company $company, array $payload, $user)
     {
-        $companyName = $payload['company_name'] ?? null;
-        $companyId = $payload['company_id'] ?? null;
-
-        if (!$companyName && !$companyId) {
-            return response()->json(['success' => false, 'error' => 'Nom ou ID de l\'entreprise requis.'], 400);
-        }
-
-        if ($companyId) {
-            $company = Company::find($companyId);
-        } else {
-            $company = Company::where('company_name', 'LIKE', '%' . $companyName . '%')->first();
-        }
-
-        if (!$company) {
-            return response()->json(['success' => false, 'error' => "Entreprise introuvable."], 404);
-        }
-
         $date_debut = $payload['date_debut'];
         $date_fin = $payload['date_fin'];
 
@@ -213,7 +225,7 @@ class AiAgentController extends Controller
         $pdf = app('dompdf.wrapper');
         $pdf->getDomPDF()->set_option('isPhpEnabled', true);
 
-        $adminUser = \App\Models\User::where('company_id', $company->id)->first();
+        $adminUser = $user;
 
         $pdf->loadView('balance', [
             'company_name' => $company->company_name,
