@@ -235,13 +235,29 @@ class AccountingController extends Controller
 
         if (!$model) return response()->json(['message' => 'Type invalide'], 400);
 
-        $item = $model::findOrFail($id);
+        // Même habilitation que l'écran de paramétrage de l'élément supprimé.
+        $habilitation = match($type) {
+            'plan-comptable' => 'admin.config.plan_comptable',
+            'plan-tiers' => 'admin.config.plan_tiers',
+            'journal' => 'admin.config.journals',
+            default => 'admin.config.tresorerie_posts',
+        };
+        if (!$request->user()->hasPermission($habilitation)) {
+            return response()->json(['message' => "Vous n'avez pas l'habilitation requise pour cette action."], 403);
+        }
+
+        // Seulement un élément de l'entreprise consultée : 404 sinon.
+        $companyId = $request->header('X-Company-Id', $request->user()->company_id);
+        $item = $model::where('company_id', $companyId)->findOrFail($id);
 
         // Vérification si utilisé dans des écritures
+        $ecritures = EcritureComptable::withoutGlobalScopes()->where('company_id', $companyId);
         $count = match($type) {
-            'plan-comptable' => EcritureComptable::where('plan_comptable_id', $id)->count(),
-            'plan-tiers' => EcritureComptable::where('plan_tiers_id', $id)->count(),
-            'journal' => EcritureComptable::where('code_journal_id', $id)->count(),
+            'plan-comptable' => $ecritures->where('plan_comptable_id', $id)->count(),
+            'plan-tiers' => $ecritures->where('plan_tiers_id', $id)->count(),
+            'journal' => $ecritures->where('code_journal_id', $id)->count(),
+            'treasury-post' => $ecritures->where('compte_tresorerie_id', $id)->count(),
+            default => 0,
         };
 
         if ($count > 0) {
