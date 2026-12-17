@@ -31,6 +31,14 @@ class CheckBlockedStatus
         }
         
         // Vérifier si l'entreprise est bloquée
+        // Compte désactivé pendant qu'il était connecté : la session ouverte
+        // ne doit pas survivre à la désactivation.
+        if ($user && !$user->is_active) {
+            Auth::logout();
+            return redirect()->route('login')
+                ->with('error', 'Ce compte est désactivé. Contactez l\'administrateur de votre entreprise.');
+        }
+
         if ($user && $user->company && $user->company->is_blocked) {
             Auth::logout();
             return redirect()->route('login')

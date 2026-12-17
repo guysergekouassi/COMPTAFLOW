@@ -49,10 +49,16 @@ class AuthController extends Controller
         ]);
 
         $cle = self::cleLimiteConnexion('web', $request->email_adresse, (string) $request->ip());
+        // Par adresse IP seule aussi : sinon, en changeant d'email à chaque
+        // essai, on essaie un mot de passe courant sur tous les comptes.
+        $cleIp = 'connexion:web-ip:' . $request->ip();
 
-        if (RateLimiter::tooManyAttempts($cle, self::ESSAIS_MAX)) {
+        if (RateLimiter::tooManyAttempts($cle, self::ESSAIS_MAX)
+            || RateLimiter::tooManyAttempts($cleIp, self::ESSAIS_MAX_PAR_IP)) {
+            $secondes = max(RateLimiter::availableIn($cle), RateLimiter::availableIn($cleIp));
+
             return back()->withErrors([
-                'email_adresse' => self::messageTropDEssais(RateLimiter::availableIn($cle)),
+                'email_adresse' => self::messageTropDEssais($secondes),
             ])->withInput($request->only('email_adresse'));
         }
 
@@ -61,6 +67,7 @@ class AuthController extends Controller
 
         if (!$user || !Hash::check($request->password, $user->password)) {
             RateLimiter::hit($cle, self::DUREE_BLOCAGE);
+            RateLimiter::hit($cleIp, self::DUREE_BLOCAGE);
 
             return back()->withErrors(['email_adresse' => 'Identifiants incorrects'])->withInput();
         }
@@ -160,6 +167,14 @@ class AuthController extends Controller
 
         if (!$user->is_active) {
             return back()->withErrors(['email_adresse' => 'Ce compte utilisateur est désactivé.'])->withInput()->with('active_tab', 'entreprise');
+        }
+
+        // Le super administrateur ouvre toute la plateforme : il se connecte
+        // avec son mot de passe, jamais avec un code d'entreprise et un email.
+        if ($user->isSuperAdmin()) {
+            $echec();
+
+            return back()->withErrors(['email_adresse' => 'Ce compte se connecte avec son mot de passe.'])->withInput()->with('active_tab', 'entreprise');
         }
 
         RateLimiter::clear($cle);

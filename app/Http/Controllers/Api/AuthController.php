@@ -37,9 +37,11 @@ class AuthController extends Controller
         ]);
 
         $cle = WebAuthController::cleLimiteConnexion('api', $request->email, (string) $request->ip());
+        $cleIp = 'connexion:api-ip:' . $request->ip();
 
-        if (RateLimiter::tooManyAttempts($cle, WebAuthController::ESSAIS_MAX)) {
-            $secondes = RateLimiter::availableIn($cle);
+        if (RateLimiter::tooManyAttempts($cle, WebAuthController::ESSAIS_MAX)
+            || RateLimiter::tooManyAttempts($cleIp, WebAuthController::ESSAIS_MAX_PAR_IP)) {
+            $secondes = max(RateLimiter::availableIn($cle), RateLimiter::availableIn($cleIp));
 
             return response()->json([
                 'message' => WebAuthController::messageTropDEssais($secondes),
@@ -51,6 +53,7 @@ class AuthController extends Controller
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
             RateLimiter::hit($cle, WebAuthController::DUREE_BLOCAGE);
+            RateLimiter::hit($cleIp, WebAuthController::DUREE_BLOCAGE);
 
             throw ValidationException::withMessages([
                 'email' => ['Les identifiants sont incorrects.'],
@@ -64,6 +67,12 @@ class AuthController extends Controller
                 'message' => 'Votre compte est bloqué.',
                 'reason' => $user->block_reason
             ], 403);
+        }
+
+        // Mêmes refus qu'à la connexion web : compte désactivé (ou pas encore
+        // activé), entreprise bloquée. Un jeton n'était refusé qu'au blocage.
+        if ($motif = $user->motifBlocageConnexion()) {
+            return response()->json(['message' => $motif], 403);
         }
 
         $token = $user->createToken($request->device_name)->plainTextToken;
