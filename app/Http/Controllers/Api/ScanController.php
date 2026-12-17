@@ -131,6 +131,8 @@ class ScanController extends Controller
                 'data' => $data
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e; // 422 : le fichier est refusé (type, taille), pas une panne.
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }

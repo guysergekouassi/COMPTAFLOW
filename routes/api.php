@@ -103,11 +103,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/entries', [EntryController::class, 'store'])->middleware('permission:modal_saisie_direct');
         Route::get('/entries/{n_saisie}', [EntryController::class, 'loadBySaisie']);
         Route::delete('/entries/{n_saisie}', [EntryController::class, 'destroy'])->middleware('permission:accounting_entry_list,modal_saisie_direct');
-        Route::post('/scan', [EntryController::class, 'scan']);
+        Route::post('/scan', [EntryController::class, 'scan'])->middleware('ia.active');
         
-        // Nouveau Scan par lot Mobile
+        // Nouveau Scan par lot Mobile (l'analyse appelle le fournisseur d'IA :
+        // IA activée et quota, comme le scan de l'écran)
         Route::get('/scan/context', [ScanController::class, 'getContext']);
-        Route::post('/scan/upload', [ScanController::class, 'upload']);
+        Route::post('/scan/upload', [ScanController::class, 'upload'])->middleware('ia.active');
         Route::post('/scan/batch-store', [ScanController::class, 'storeBatch'])->middleware('permission:modal_saisie_direct');
 
         
