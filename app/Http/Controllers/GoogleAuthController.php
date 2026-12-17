@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
-use Illuminate\Support\Str;
 
 class GoogleAuthController extends Controller
 {
@@ -37,39 +36,41 @@ class GoogleAuthController extends Controller
         session()->forget('google_register_type');
 
         // Split Google name into name / last_name
-        $nameParts = explode(' ', trim($googleUser->getName()), 2);
-        $name      = strtoupper($nameParts[0] ?? '');
-        $lastName  = $nameParts[1] ?? '';
+        $nameParts = explode(' ', trim((string) $googleUser->getName()), 2);
+        $prenom    = $nameParts[0] ?? '';
+        $nom       = $nameParts[1] ?? '';
 
         // Try to find an existing user by google_id or email
         $user = User::where('google_id', $googleUser->getId())->first()
              ?? User::where('email_adresse', $googleUser->getEmail())->first();
 
-        if ($user) {
-            $user->update([
-                'google_id' => $googleUser->getId(),
+        if (!$user) {
+            // Nouveau venu : même parcours que l'inscription classique. On ne
+            // crée rien et on n'envoie aucun courriel avant qu'il ait donné le
+            // nom de son entreprise et choisi son pack.
+            session([\App\Services\Inscription\InscriptionGoogle::SESSION => [
+                'google_id' => (string) $googleUser->getId(),
+                'email'     => (string) $googleUser->getEmail(),
                 'avatar'    => $googleUser->getAvatar(),
-                'is_online' => 1,
-            ]);
-        } else {
-            // Le Pack Entreprise ouvre sa comptabilite unique dans la foulee :
-            // il en est l'administrateur. Les autres n'ont encore aucun dossier,
-            // donc aucun role : ils le deviendront en ouvrant le leur.
-            $role = $type === 'entreprise' ? 'admin' : null;
+                'prenom'    => $prenom,
+                'nom'       => $nom,
+                'type'      => $type,
+            ]]);
 
-            $user = User::create([
-                'name'          => $name,
-                'last_name'     => $lastName,
-                'email_adresse' => $googleUser->getEmail(),
-                'google_id'     => $googleUser->getId(),
-                'avatar'        => $googleUser->getAvatar(),
-                'password'      => bcrypt(Str::random(24)),
-                'role'          => $role,
-                'company_id'    => null,
-                'is_active'     => true,
-                'is_online'     => 1,
+            return redirect()->route('inscription.google.entreprise');
+        }
+
+        if (!$user->is_active && $user->inscription_en_attente_at) {
+            return redirect()->route('login')->withErrors([
+                'google' => 'Votre inscription est bien prise en compte et en cours de validation. Vous recevrez un email dès que votre accès sera ouvert.',
             ]);
         }
+
+        $user->update([
+            'google_id' => $googleUser->getId(),
+            'avatar'    => $googleUser->getAvatar(),
+            'is_online' => 1,
+        ]);
 
         if (!$user->is_active) {
             return redirect()->route('login')->withErrors(['google' => 'Votre compte est desactive.']);

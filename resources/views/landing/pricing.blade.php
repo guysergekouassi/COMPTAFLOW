@@ -181,6 +181,16 @@
         <a class="cf-pricing-brand" href="{{ route('landing.index') }}"><img src="data:image/png;base64,{{ trim(file_get_contents(public_path('assets/img/comptaflow-logo.png.b64'))) }}" alt="Logo COMPTAFLOW"><span>COMPTAFLOW</span></a>
 
         <div class="text-center mb-5">
+            @isset($inscriptionGoogle)
+                {{-- Inscription par Google : étape 2 sur 2, après le nom de l'entreprise. --}}
+                <a href="{{ route('inscription.google.entreprise') }}" class="btn btn-label-secondary btn-sm mb-4 rounded-pill">
+                    <i class="fa-solid fa-arrow-left me-2"></i> Modifier le nom
+                </a>
+                <div class="text-uppercase fw-bold small text-primary mb-2" style="letter-spacing:.08em;">Étape 2 sur 2</div>
+                <h1 class="display-6 fw-bolder text-dark mb-3">Choisissez le pack de <span class="text-primary">{{ $inscriptionGoogle['entreprise'] }}</span></h1>
+                <p class="lead text-muted mx-auto" style="max-width: 600px;">Votre demande sera envoyée à notre équipe pour validation dès que vous aurez choisi.</p>
+                <div class="lp-essai"><i class="fa-solid fa-gift"></i> Essai gratuit de 7 jours dès la validation, sans engagement</div>
+            @else
             <a href="{{ route('landing.index') }}" class="btn btn-label-secondary btn-sm mb-4 rounded-pill">
                 <i class="fa-solid fa-arrow-left me-2"></i> Retour à l'accueil
             </a>
@@ -189,6 +199,7 @@
             <p class="lead text-muted mx-auto" style="max-width: 600px;">Choisissez le pack qui correspond parfaitement
                 à la nature de votre activité.</p>
             <div class="lp-essai"><i class="fa-solid fa-gift"></i> Essai gratuit de 7 jours à l'inscription, sans engagement</div>
+            @endisset
         </div>
 
         <div class="row g-4 px-3 px-md-0 justify-content-center">
@@ -218,10 +229,20 @@
                         <li><i class="fa-solid fa-arrow-up text-primary"></i> Évolutif vers le Pack Cabinet à tout moment</li>
                     </ul>
 
+                    @isset($inscriptionGoogle)
+                        <form method="POST" action="{{ route('inscription.google.pack.choisir') }}" class="mt-auto">
+                            @csrf
+                            <input type="hidden" name="pack" value="entreprise">
+                            <button type="submit" class="btn btn-primary btn-lg rounded-pill w-100 shadow-sm">
+                                Choisir le Pack Entreprise <i class="fa-solid fa-arrow-right ms-2 opacity-75"></i>
+                            </button>
+                        </form>
+                    @else
                     <a href="{{ route('landing.register_form', 'entreprise') }}"
                         class="btn btn-primary btn-lg rounded-pill w-100 mt-auto shadow-sm">
                         S'inscrire comme Entreprise <i class="fa-solid fa-arrow-right ms-2 opacity-75"></i>
                     </a>
+                    @endisset
                 </div>
             </div>
 
@@ -246,10 +267,20 @@
                         <li><i class="fa-solid fa-check text-violet" style="color: #8b5cf6;"></i> Outils collaboratifs et de messagerie</li>
                     </ul>
 
+                    @isset($inscriptionGoogle)
+                        <form method="POST" action="{{ route('inscription.google.pack.choisir') }}" class="mt-auto">
+                            @csrf
+                            <input type="hidden" name="pack" value="cabinet">
+                            <button type="submit" class="btn btn-cabinet btn-lg rounded-pill w-100 shadow-sm">
+                                Choisir le Pack Cabinet <i class="fa-solid fa-arrow-right ms-2 opacity-75"></i>
+                            </button>
+                        </form>
+                    @else
                     <a href="{{ route('landing.register_form', 'cabinet') }}"
                         class="btn btn-cabinet btn-lg rounded-pill w-100 mt-auto shadow-sm">
                         Créer mon Espace <i class="fa-solid fa-arrow-right ms-2 opacity-75"></i>
                     </a>
+                    @endisset
                 </div>
             </div>
 

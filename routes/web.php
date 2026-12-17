@@ -140,6 +140,14 @@ Route::get('/auth/google/callback', [App\Http\Controllers\GoogleAuthController::
 Route::get('/auth/callback', [App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback'])->name('google.callback.court');
 Route::get('/auth/google/{type}', [App\Http\Controllers\GoogleAuthController::class, 'redirectToGoogle'])->name('google.redirect');
 
+// Suite d'une inscription par Google : nom de l'entreprise, puis choix du pack,
+// puis « inscription prise en compte, en cours de validation ».
+Route::get('/inscription/google/entreprise', [App\Http\Controllers\InscriptionGoogleController::class, 'entreprise'])->name('inscription.google.entreprise');
+Route::post('/inscription/google/entreprise', [App\Http\Controllers\InscriptionGoogleController::class, 'enregistrerEntreprise'])->middleware('throttle:20,1')->name('inscription.google.entreprise.enregistrer');
+Route::get('/inscription/google/pack', [App\Http\Controllers\InscriptionGoogleController::class, 'pack'])->name('inscription.google.pack');
+Route::post('/inscription/google/pack', [App\Http\Controllers\InscriptionGoogleController::class, 'choisirPack'])->middleware('throttle:10,1')->name('inscription.google.pack.choisir');
+Route::get('/inscription/google/recue', [App\Http\Controllers\InscriptionGoogleController::class, 'recue'])->name('inscription.google.recue');
+
 // **********************************************
 // ROUTES DE L'ESPACE COMPTABLE (MIDDLEWARE 'auth' uniquement)
 // **********************************************

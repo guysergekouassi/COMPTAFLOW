@@ -16,13 +16,13 @@
     <title>@yield('titre', 'ComptaFlow')</title>
 </head>
 <body style="margin:0;padding:0;background:#f5f8fd;font-family:'Plus Jakarta Sans',Arial,Helvetica,sans-serif;color:#1e293b;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f8fd;padding:32px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;background:#f5f8fd;padding:32px 12px;">
     <tr>
-        <td align="center">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+        <td align="center" style="text-align:center;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:560px;margin:0 auto;text-align:left;">
                 <tr>
-                    <td align="center" style="padding:0 0 20px;">
-                        <table role="presentation" cellpadding="0" cellspacing="0">
+                    <td align="center" style="text-align:center;padding:0 0 20px;">
+                        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
                             <tr>
                                 @if ($logoSrc)
                                     <td style="padding-right:10px;vertical-align:middle;">
@@ -38,12 +38,12 @@
                 </tr>
                 <tr>
                     <td style="background:#ffffff;border:1px solid #e4eaf4;border-radius:16px;overflow:hidden;">
-                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;">
                             <tr>
                                 <td style="height:6px;background:#1554c8;background-image:linear-gradient(100deg,#1554c8,#071f4d);font-size:0;line-height:0;">&nbsp;</td>
                             </tr>
                             <tr>
-                                <td style="padding:32px 36px 30px;">
+                                <td style="padding:32px 36px 30px;text-align:left;">
                                     @yield('contenu')
                                 </td>
                             </tr>
@@ -51,7 +51,7 @@
                     </td>
                 </tr>
                 <tr>
-                    <td align="center" style="padding:18px 24px 0;font-size:12px;line-height:1.6;color:#71819a;">
+                    <td align="center" style="text-align:center;padding:18px 24px 0;font-size:12px;line-height:1.6;color:#71819a;">
                         Cet email vous a été envoyé automatiquement par ComptaFlow. Merci de ne pas y répondre.<br>
                         © {{ date('Y') }} ComptaFlow — Gestion &amp; pilotage comptable
                     </td>
