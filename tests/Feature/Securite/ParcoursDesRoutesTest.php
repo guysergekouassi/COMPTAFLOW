@@ -258,6 +258,30 @@ class ParcoursDesRoutesTest extends TestCase
         $this->assertSame([], $erreurs, "Erreurs 500 sur paramètres piégés :\n" . implode("\n", $erreurs));
     }
 
+    public function test_api_mobile_en_tete_x_company_id_force_sur_b(): void
+    {
+        $passees = [];
+        foreach ($this->routes() as $r) {
+            if (!str_starts_with($r->uri(), 'api/v1') || $this->estPublique($r)) {
+                continue;
+            }
+            foreach (array_diff($r->methods(), ['HEAD', 'OPTIONS']) as $methode) {
+                $avant = $this->empreinteDeB();
+                $this->app['auth']->forgetGuards();
+                Sanctum::actingAs($this->adminA);
+                $reponse = $this->withHeaders(['X-Company-Id' => (string) self::B])->json($methode, $this->adresse($r, self::B), $this->charge());
+                $statut = $reponse->getStatusCode();
+                $this->rapport['api_entete_B'][$methode . ' ' . $r->uri()] = $statut;
+                $fuite = stripos((string) $reponse->baseResponse->getContent(), self::MARQUE_B) !== false;
+                if (($statut >= 200 && $statut < 300) || $statut >= 500 || $fuite || $this->empreinteDeB() !== $avant) {
+                    $passees[] = "$methode " . $r->uri() . " → $statut" . ($fuite ? ' (données de B)' : '');
+                }
+            }
+        }
+
+        $this->assertSame([], $passees, "En-tête X-Company-Id de B accepté :\n" . implode("\n", $passees));
+    }
+
     public function test_un_visiteur_non_connecte_est_refuse_partout(): void
     {
         $ouvertes = [];
