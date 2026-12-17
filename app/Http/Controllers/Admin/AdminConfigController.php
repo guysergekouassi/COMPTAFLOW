@@ -11,6 +11,7 @@ use App\Models\Company;
 use App\Models\EcritureComptable;
 use App\Models\ExerciceComptable;
 use App\Models\ImportStaging;
+use App\Services\PlanSyscohada;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -206,58 +207,20 @@ class AdminConfigController extends Controller
     {
         try {
             $user = Auth::user();
-            $digits = 8; // Default for other logic if needed
+            $companyId = (int) session('current_company_id', $user->company_id);
+            $company = Company::find($companyId);
 
-            // CHARGEMENT DU PLAN COMPTABLE SYSCOHADA COMPLET
-            // Source: config/syscohada_complet.php (870 comptes extraits de syscohada.txt)
-            $syscohadaComplet = require config_path('syscohada_complet.php');
-
-            if (empty($syscohadaComplet)) {
+            // Source unique : config/syscohada_complet.php (voir PlanSyscohada).
+            if (empty(PlanSyscohada::referentiel())) {
                 return redirect()->back()->with('error', 'Erreur: Le fichier SYSCOHADA complet est introuvable ou vide.');
             }
 
-            // Utiliser directement le référentiel complet
-            $templates = $syscohadaComplet;
-
-            // Tri par ordre croissant des clés (numéros de comptes)
-            ksort($templates);
+            $longueurs = ['sage_6' => 6, 'dc_knowing_8' => 8];
+            $longueur = $longueurs[$mode] ?? null; // SYSCOHADA (2-4) : numéros tels quels
 
             DB::beginTransaction();
-            $count = 0;
-            foreach ($templates as $prefix => $intitule) {
-                $numero = $prefix;
-
-                if ($mode === 'sage_6') {
-                    $numero = str_pad($prefix, 6, '0', STR_PAD_RIGHT);
-                } elseif ($mode === 'dc_knowing_8') {
-                    // Règle DC-KNOWING : padding à 8 chiffres avec des zéros
-                    $numero = str_pad($prefix, 8, '0', STR_PAD_RIGHT);
-                } else {
-                    // Mode SYSCOHADA (2-4) : on garde le numéro tel quel (longueur 2, 3 ou 4)
-                    $numero = $prefix;
-                }
-
-                // Détection intelligente de la classe et du type
-                $classe = (int)substr($prefix, 0, 1);
-                $type = in_array($classe, [1, 2, 3, 4, 5, 9]) ? 'Bilan' : 'Compte de résultat';
-
-                $exists = PlanComptable::where('company_id', session('current_company_id', $user->company_id))
-                    ->where('numero_de_compte', $numero)
-                    ->exists();
-
-                if (!$exists) {
-                    PlanComptable::create([
-                        'numero_de_compte' => $numero,
-                        'intitule' => mb_strtoupper($intitule),
-                        'type_de_compte' => $type,
-                        'classe' => $classe,
-                        'user_id' => $user->id,
-                        'company_id' => session('current_company_id', $user->company_id),
-                        'adding_strategy' => 'auto'
-                    ]);
-                    $count++;
-                }
-            }
+            // Complète le plan : les comptes déjà présents ne sont ni écrasés ni dupliqués.
+            $count = PlanSyscohada::completer($companyId, (int) $user->id, $longueur);
             DB::commit();
 
             $modeNames = [
