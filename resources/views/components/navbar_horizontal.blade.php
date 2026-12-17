@@ -165,50 +165,33 @@
     <div class="nav-h-brand">
         <!-- Sidebar Toggle Button -->
         <button id="sidebarToggleBtn" type="button" class="btn btn-icon btn-light rounded-circle" aria-label="Fermer le menu latéral" aria-expanded="true" aria-controls="sidebar-navigation" title="Fermer ou ouvrir le menu" style="border:1px solid #e2e8f0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:white;transition:all .2s;">
-            <i class="fa-solid fa-bars" id="sidebarToggleIcon" aria-hidden="true"></i>
+            <i class="fa-solid fa-xmark" id="sidebarToggleIcon" aria-hidden="true"></i>
         </button>
 
     </div>
     
-    <div class="nav-h-links" id="horizontalNavLinks">
-        <div class="nav-h-item" data-target="pilotage">
-            <i class="fa-solid fa-rocket"></i> Pilotage
-        </div>
-        <div class="nav-h-item" data-target="traitement">
-            <i class="fa-solid fa-layer-group"></i> Traitement
-        </div>
-        <div class="nav-h-item" data-target="analytique">
-            <i class="fa-solid fa-chart-line"></i> Analytique
-        </div>
-        <div class="nav-h-item" data-target="configuration">
-            <i class="fa-solid fa-gears"></i> Configuration Entreprise
-        </div>
-        <div class="nav-h-item" data-target="import_export">
-            <i class="fa-solid fa-right-left"></i> Import / Export
-        </div>
-        <div class="nav-h-item" data-target="gouvernance">
-            <i class="fa-solid fa-sitemap"></i> Gouvernance
-        </div>
-        <div class="nav-h-item" data-target="tasks">
-            <i class="fa-solid fa-list-check"></i> Gestion des Tâches
-        </div>
-        <div class="nav-h-item" data-target="fusion">
-            <i class="fa-solid fa-bolt"></i> Fusion & Démarrage
-        </div>
-        <div class="nav-h-item" data-target="correction_ecriture">
-            <i class="fa-solid fa-screwdriver-wrench"></i> Correction Écriture
-        </div>
-        <div class="nav-h-item" data-target="admin_interne">
-            <i class="fa-solid fa-user-tie"></i> Administration Interne
-        </div>
-    </div>
+    {{-- Onglets décidés par le serveur (App\Support\MenuLateral) : seuls ceux qui ont
+         une rubrique pour cette personne existent, et l'onglet actif est celui de la
+         page ouverte. Rien n'est masqué ni réactivé après coup. --}}
+    <nav class="nav-h-links" id="horizontalNavLinks" aria-label="Rubriques">
+        @foreach(\App\Support\MenuLateral::ONGLETS as $idOnglet => [$iconeOnglet, $libelleOnglet])
+            @if(isset($rubriquesMenu[$idOnglet]))
+                <a href="{{ $rubriquesMenu[$idOnglet] }}"
+                   class="nav-h-item {{ ($rubriqueCourante ?? null) === $idOnglet ? 'active' : '' }}"
+                   data-target="{{ $idOnglet }}"
+                   @if(($rubriqueCourante ?? null) === $idOnglet) aria-current="page" @endif>
+                    <i class="fa-solid {{ $iconeOnglet }}"></i> {{ $libelleOnglet }}
+                </a>
+            @endif
+        @endforeach
+    </nav>
 </div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Sidebar toggle logic
+    // Ouverture / fermeture du menu latéral. L'état mémorisé est déjà appliqué
+    // avant l'affichage (script en tête du menu) : ici on ne fait que le suivre.
     const toggleBtn = document.getElementById('sidebarToggleBtn');
-    const isSidebarCollapsed = localStorage.getItem('flowcompta_sidebar_collapsed') === 'true';
     const toggleIcon = document.getElementById('sidebarToggleIcon');
     const syncSidebarToggle = () => {
         const collapsed = document.body.classList.contains('sidebar-collapsed');
@@ -222,141 +205,22 @@ document.addEventListener('DOMContentLoaded', function() {
             toggleIcon.classList.toggle('fa-xmark', !collapsed);
         }
     };
-    if (isSidebarCollapsed) document.body.classList.add('sidebar-collapsed');
     syncSidebarToggle();
     if (toggleBtn) {
         toggleBtn.addEventListener('click', function() {
             document.body.classList.toggle('sidebar-collapsed');
             const collapsed = document.body.classList.contains('sidebar-collapsed');
-            localStorage.setItem('flowcompta_sidebar_collapsed', String(collapsed));
+            try { localStorage.setItem('flowcompta_sidebar_collapsed', String(collapsed)); } catch (e) {}
             syncSidebarToggle();
         });
     }
 
-    const navItems = document.querySelectorAll('.nav-h-item');
-    const verticalSections = document.querySelectorAll('.sidebar-new .menu-section');
-    
-    // Nettoyer et lier les sections verticales aux cibles horizontales
-    verticalSections.forEach(section => {
-        const header = section.querySelector('.menu-section-header');
-        if (header && !section.hasAttribute('data-section-id')) {
-            let text = header.innerText.toLowerCase().trim();
-            let sectionId = 'pilotage'; // défaut
-            
-            if (text.includes('pilotage')) sectionId = 'pilotage';
-            else if (text.includes('configuration entreprise')) sectionId = 'configuration';
-            else if (text.includes('import / export') || text.includes('importation') || text.includes('exportation')) sectionId = 'import_export';
-            else if (text.includes('fusion & démarrage') || text.includes('fusion')) sectionId = 'fusion';
-            else if (text.includes('gouvernance') && !text.includes('rapide')) sectionId = 'gouvernance';
-            else if (text.includes('création rapide')) sectionId = 'creation_rapide';
-            else if (text.includes('gestion des tâches') || text.includes('validation')) sectionId = 'tasks';
-            else if (text.includes('traitement')) sectionId = 'traitement';
-            else if (text.includes('analytique')) sectionId = 'analytique';
-            else if (text.includes('administration interne')) sectionId = 'admin_interne';
-            else if (text.includes('correction écriture') || text.includes('correction')) sectionId = 'correction_ecriture';
-            
-            section.setAttribute('data-section-id', sectionId);
-        }
-    });
-
-    // Cacher les onglets horizontaux qui n'ont pas de menu-section correspondante (droits insuffisants)
-    navItems.forEach(item => {
-        const target = item.getAttribute('data-target');
-        const hasMatchingSection = document.querySelector(`.sidebar-new .menu-section[data-section-id="${target}"]`);
-        if (!hasMatchingSection) {
-            item.style.display = 'none';
-        }
-    });
-
-    // Fonction pour activer une section
-    function activateSection(sectionId) {
-        // Mettre à jour les boutons horizontaux
-        navItems.forEach(item => {
-            if (item.getAttribute('data-target') === sectionId) {
-                item.classList.add('active');
-            } else {
-                item.classList.remove('active');
-            }
-        });
-
-        // Mettre à jour les sections verticales
-        let hasVisibleSubMenu = false;
-        verticalSections.forEach(section => {
-            if (section.getAttribute('data-section-id') === sectionId) {
-                section.style.display = 'block';
-                hasVisibleSubMenu = true;
-            } else {
-                section.style.display = 'none';
-            }
-        });
-
-        // Afficher/Cacher le sélecteur d'exercice seulement si on est dans Traitement/Paramétrage
-        const exoSelector = document.querySelector('.sidebar-new .px-3.mb-4');
-        if (exoSelector) {
-            // Le sélecteur d'exercice est généralement utile partout, ou on peut le laisser toujours visible
-            // exoSelector.style.display = 'block'; 
-        }
-
-        // Sauvegarder dans le localStorage
-        localStorage.setItem('flowcompta_active_section', sectionId);
-    }
-
-    // Gérer le clic
-    navItems.forEach(item => {
-        item.addEventListener('click', () => {
-            const sectionId = item.getAttribute('data-target');
-            activateSection(sectionId);
-
-            // Naviguer vers le 1er lien réel de la section
-            const section = document.querySelector(`.sidebar-new .menu-section[data-section-id="${sectionId}"]`);
-            if (section) {
-                if (sectionId === 'traitement') {
-                    const listLink = Array.from(section.querySelectorAll('a[href]')).find(function(a) {
-                        const href = a.getAttribute('href');
-                        return href && href.includes('accounting_entry_list');
-                    });
-                    if (listLink) {
-                        window.location.href = listLink.getAttribute('href');
-                        return;
-                    }
-                }
-                // Chercher le premier <a> avec un vrai href (pas modal, pas #)
-                const firstLink = Array.from(section.querySelectorAll('a[href]')).find(function(a) {
-                    const href = a.getAttribute('href');
-                    return href && href !== '#' && !a.hasAttribute('data-bs-toggle');
-                });
-                if (firstLink) {
-                    window.location.href = firstLink.getAttribute('href');
-                }
-            }
+    // L'onglet cliqué répond tout de suite ; la page suit normalement.
+    document.querySelectorAll('.nav-h-item').forEach(function (onglet) {
+        onglet.addEventListener('click', function () {
+            document.querySelectorAll('.nav-h-item.active').forEach(o => o.classList.remove('active'));
+            onglet.classList.add('active');
         });
     });
-
-    // Initialisation au chargement
-    const savedSection = localStorage.getItem('flowcompta_active_section');
-    
-    // Vérifier si la section sauvegardée existe bien pour cet utilisateur (permission)
-    let sectionToActivate = 'pilotage'; 
-
-    // La page ouverte décide de l'onglet : une page analytique reste sous
-    // « Analytique », quel que soit l'onglet consulté auparavant.
-    const lienCourant = document.querySelector('.sidebar-new .menu-section .menu-link-new.active');
-    const sectionCourante = lienCourant ? lienCourant.closest('.menu-section')?.getAttribute('data-section-id') : null;
-
-    if (sectionCourante && document.querySelector(`.nav-h-item[data-target="${sectionCourante}"]`)) {
-        sectionToActivate = sectionCourante;
-    } else if (savedSection && document.querySelector(`.nav-h-item[data-target="${savedSection}"]`) && document.querySelector(`.nav-h-item[data-target="${savedSection}"]`).style.display !== 'none') {
-        sectionToActivate = savedSection;
-    } else {
-        // Trouver la première section visible
-        for (let item of navItems) {
-            if (item.style.display !== 'none') {
-                sectionToActivate = item.getAttribute('data-target');
-                break;
-            }
-        }
-    }
-
-    activateSection(sectionToActivate);
 });
 </script>

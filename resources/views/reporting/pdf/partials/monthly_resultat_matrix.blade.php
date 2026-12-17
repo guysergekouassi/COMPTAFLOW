@@ -32,18 +32,18 @@
                     <tr>
                         <td class="label-col">{{ $row['label'] }}</td>
                         @foreach($visibleMonths as $i => $m)
-                            <td>{{ number_format($row['data'][$i], 0, ',', ' ') }}</td>
+                            <td>{{ number_format($row['data'][$i], 2, ',', ' ') }}</td>
                         @endforeach
-                        <td>{{ number_format($sumVisible($row['data']), 0, ',', ' ') }}</td>
+                        <td>{{ number_format($sumVisible($row['data']), 2, ',', ' ') }}</td>
                     </tr>
                     @if(isset($detailed) && $detailed && !empty($row['details']))
                         @foreach($row['details'] as $compte)
                         <tr class="detail-row">
                             <td class="label-col" style="padding-left: 20px;">{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                             @foreach($visibleMonths as $i => $m)
-                                <td>{{ isset($compte['data'][$i]) ? number_format($compte['data'][$i], 0, ',', ' ') : '-' }}</td>
+                                <td>{{ isset($compte['data'][$i]) ? number_format($compte['data'][$i], 2, ',', ' ') : '-' }}</td>
                             @endforeach
-                            <td>{{ number_format($sumVisible($compte['data']), 0, ',', ' ') }}</td>
+                            <td>{{ number_format($sumVisible($compte['data']), 2, ',', ' ') }}</td>
                         </tr>
                         @endforeach
                     @endif
@@ -53,9 +53,9 @@
             <tr class="total-row">
                 <td class="label-col">TOTAL PRODUITS</td>
                 @foreach($visibleMonths as $i => $m)
-                    <td>{{ number_format($data['data']['produits']['total'][$i], 0, ',', ' ') }}</td>
+                    <td>{{ number_format($data['data']['produits']['total'][$i], 2, ',', ' ') }}</td>
                 @endforeach
-                <td>{{ number_format($sumVisible($data['data']['produits']['total']), 0, ',', ' ') }}</td>
+                <td>{{ number_format($sumVisible($data['data']['produits']['total']), 2, ',', ' ') }}</td>
             </tr>
 
             <!-- CHARGES -->
@@ -68,18 +68,18 @@
                     <tr>
                         <td class="label-col">{{ $row['label'] }}</td>
                         @foreach($visibleMonths as $i => $m)
-                            <td>{{ number_format($row['data'][$i], 0, ',', ' ') }}</td>
+                            <td>{{ number_format($row['data'][$i], 2, ',', ' ') }}</td>
                         @endforeach
-                        <td>{{ number_format($sumVisible($row['data']), 0, ',', ' ') }}</td>
+                        <td>{{ number_format($sumVisible($row['data']), 2, ',', ' ') }}</td>
                     </tr>
                     @if(isset($detailed) && $detailed && !empty($row['details']))
                         @foreach($row['details'] as $compte)
                         <tr class="detail-row">
                             <td class="label-col" style="padding-left: 20px;">{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                             @foreach($visibleMonths as $i => $m)
-                                <td>{{ isset($compte['data'][$i]) ? number_format($compte['data'][$i], 0, ',', ' ') : '-' }}</td>
+                                <td>{{ isset($compte['data'][$i]) ? number_format($compte['data'][$i], 2, ',', ' ') : '-' }}</td>
                             @endforeach
-                            <td>{{ number_format($sumVisible($compte['data']), 0, ',', ' ') }}</td>
+                            <td>{{ number_format($sumVisible($compte['data']), 2, ',', ' ') }}</td>
                         </tr>
                         @endforeach
                     @endif
@@ -89,18 +89,18 @@
             <tr class="total-row">
                 <td class="label-col">TOTAL CHARGES</td>
                 @foreach($visibleMonths as $i => $m)
-                    <td>{{ number_format($data['data']['charges']['total'][$i], 0, ',', ' ') }}</td>
+                    <td>{{ number_format($data['data']['charges']['total'][$i], 2, ',', ' ') }}</td>
                 @endforeach
-                <td>{{ number_format($sumVisible($data['data']['charges']['total']), 0, ',', ' ') }}</td>
+                <td>{{ number_format($sumVisible($data['data']['charges']['total']), 2, ',', ' ') }}</td>
             </tr>
 
             <!-- RÉSULTAT -->
             <tr class="main-total">
                 <td class="label-col">RÉSULTAT D'EXPLOITATION</td>
                 @foreach($visibleMonths as $i => $m)
-                    <td>{{ number_format($data['data']['resultat'][$i], 0, ',', ' ') }}</td>
+                    <td>{{ number_format($data['data']['resultat'][$i], 2, ',', ' ') }}</td>
                 @endforeach
-                <td>{{ number_format($sumVisible($data['data']['resultat']), 0, ',', ' ') }}</td>
+                <td>{{ number_format($sumVisible($data['data']['resultat']), 2, ',', ' ') }}</td>
             </tr>
 
         </tbody>

@@ -34,6 +34,7 @@ phpunit.xml
 *.csv
 *.xml
 *.pdf
+!public/assets/guide/guide-comptaflow.pdf
 *.sql
 *.zip
 *.html
@@ -134,3 +135,29 @@ PLAN/
 !modele_plan_comptable.xlsx
 !modele_codes_journaux.xlsx
 !modele_ecritures.xlsx
+# Cache de polices généré par dompdf (régénéré automatiquement)
+/storage/fonts/carlito_*
+
+# Contrats de payload publiés par le Super Admin
+!/docs/integrations/*.txt
+
+# --- Données des dossiers clients et fichiers générés (jamais dans le dépôt) ---
+/CLIENT/
+/public/justificatifs/*
+!/public/justificatifs/.gitkeep
+!/public/justificatifs/.htaccess
+/public/balances/*
+!/public/balances/.gitkeep
+/public/balances_tiers/*
+!/public/balances_tiers/.gitkeep
+/public/grand_livres/*
+!/public/grand_livres/.gitkeep
+/public/grand_livres_tiers/*
+!/public/grand_livres_tiers/.gitkeep
+/public/previews/
+/public/rapports_analytiques/
+
+# --- Scripts de test et de débogage : jamais servis par le web ---
+/public/*.php
+!/public/index.php
+/*.php

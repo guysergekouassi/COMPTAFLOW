@@ -94,6 +94,7 @@ class AnalyticalReportController extends Controller
                 [
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -103,7 +104,7 @@ class AnalyticalReportController extends Controller
             }
 
             // ── Stockage ────────────────────────────────────────────────────
-            $dir = public_path('rapports_analytiques');
+            $dir = \App\Support\RapportsEnregistres::dossier('rapports_analytiques');
             if (!file_exists($dir)) {
                 mkdir($dir, 0777, true);
             }
@@ -169,6 +170,7 @@ class AnalyticalReportController extends Controller
                 [
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -178,14 +180,10 @@ class AnalyticalReportController extends Controller
 
             $pdf = $this->pdfAnalytique('balance', $results, $request, $companyId, $exerciceId, $dateDebut, $dateFin);
 
-            $fileName = 'preview_balance_' . time() . '.pdf';
-            $filePath = public_path('previews/' . $fileName);
-            if (!file_exists(public_path('previews'))) {
-                mkdir(public_path('previews'), 0777, true);
-            }
-            $pdf->save($filePath);
+            // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+            $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $companyId, 'pdf');
 
-            return response()->json(['success' => true, 'url' => asset('previews/' . $fileName)]);
+            return response()->json(['success' => true, 'url' => \App\Support\RapportPrive::url($fileName)]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
@@ -212,6 +210,7 @@ class AnalyticalReportController extends Controller
         $results = $this->reportingService->getBalanceData($companyId, $axeId, $exercice?->id, [
             'date_debut' => $dateDebut,
             'date_fin' => $dateFin,
+            'detail' => $request->boolean('detail'),
         ]);
         if ($sectionId) {
             $results = $results->filter(fn ($r) => $r->section_id == $sectionId)->values();
@@ -294,9 +293,12 @@ class AnalyticalReportController extends Controller
      */
     public function destroyBalance($id)
     {
+        // Un rapport d'une autre société : 404, rien n'est supprimé.
+        $companyId = session('current_company_id', Auth::user()->company_id);
+        $rapport = RapportBalanceAnalytique::where('company_id', $companyId)->findOrFail($id);
+
         try {
-            $rapport = RapportBalanceAnalytique::findOrFail($id);
-            $path    = public_path('rapports_analytiques/' . $rapport->fichier);
+            $path    = \App\Support\RapportsEnregistres::dossier('rapports_analytiques') . '/' . $rapport->fichier;
             if (File::exists($path)) {
                 File::delete($path);
             }
@@ -389,6 +391,7 @@ class AnalyticalReportController extends Controller
                     'axe_id'     => $tousAxes ? null : $axeId,
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -407,7 +410,7 @@ class AnalyticalReportController extends Controller
             $nbMouvements = $results->count();
 
             // ── Stockage ────────────────────────────────────────────────────
-            $dir = public_path('rapports_analytiques');
+            $dir = \App\Support\RapportsEnregistres::dossier('rapports_analytiques');
             if (!file_exists($dir)) {
                 mkdir($dir, 0777, true);
             }
@@ -488,6 +491,7 @@ class AnalyticalReportController extends Controller
                     'axe_id'     => $tousAxes ? null : $axeId,
                     'date_debut' => $dateDebut,
                     'date_fin'   => $dateFin,
+                    'detail'     => $request->boolean('detail'),
                 ]
             );
 
@@ -504,14 +508,10 @@ class AnalyticalReportController extends Controller
 
             $pdf = $this->pdfAnalytique('grand_livre', $results, $request, $companyId, $exerciceId, $dateDebut, $dateFin);
 
-            $fileName = 'preview_gl_' . time() . '.pdf';
-            $filePath = public_path('previews/' . $fileName);
-            if (!file_exists(public_path('previews'))) {
-                mkdir(public_path('previews'), 0777, true);
-            }
-            $pdf->save($filePath);
+            // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+            $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $companyId, 'pdf');
 
-            return response()->json(['success' => true, 'url' => asset('previews/' . $fileName)]);
+            return response()->json(['success' => true, 'url' => \App\Support\RapportPrive::url($fileName)]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()], 500);
         }
@@ -522,9 +522,12 @@ class AnalyticalReportController extends Controller
      */
     public function destroyGrandLivre($id)
     {
+        // Un rapport d'une autre société : 404, rien n'est supprimé.
+        $companyId = session('current_company_id', Auth::user()->company_id);
+        $rapport = RapportGrandLivreAnalytique::where('company_id', $companyId)->findOrFail($id);
+
         try {
-            $rapport = RapportGrandLivreAnalytique::findOrFail($id);
-            $path    = public_path('rapports_analytiques/' . $rapport->fichier);
+            $path    = \App\Support\RapportsEnregistres::dossier('rapports_analytiques') . '/' . $rapport->fichier;
             if (File::exists($path)) {
                 File::delete($path);
             }
@@ -545,6 +548,8 @@ class AnalyticalReportController extends Controller
      */
     public function resultat(Request $request)
     {
+        // Dates du filtre : une date invalide est refusée (et non une erreur 500).
+        $request->validate(['date_debut' => 'nullable|date', 'date_fin' => 'nullable|date']);
         $user      = Auth::user();
         $companyId = session('current_company_id', $user->company_id);
 
@@ -634,6 +639,7 @@ class AnalyticalReportController extends Controller
             'section_libelle' => $sections,
             'date_debut' => $dateDebut,
             'date_fin' => $dateFin,
+            'detail' => $request->boolean('detail'),
         ])->setPaper('A4', 'portrait');
         $pdf->getDomPDF()->set_option('isPhpEnabled', true);
 

@@ -15,8 +15,7 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
                         <div>
                             <a href="{{ route('superadmin.integration-docs.index') }}" class="text-muted"><i class="fa-solid fa-arrow-left me-1"></i> Documentation des intégrations</a>
-                            <h3 class="fw-bold mt-2 mb-1">{{ $document['title'] }}</h3>
-                            <p class="text-muted mb-0">{{ $document['description'] }}</p>
+                            <p class="text-muted mt-2 mb-0">{{ $document['description'] }}</p>
                         </div>
                         <a href="{{ route('superadmin.integration-docs.download', $slug) }}" class="btn btn-primary"><i class="fa-solid fa-download me-1"></i> Télécharger le Markdown</a>
                     </div>

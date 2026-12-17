@@ -77,7 +77,16 @@ class PosteTresorController extends Controller
         }
 
         // 5. Passer toutes les listes à la vue
-        return view('Poste.posteTresor' , compact('comptes', 'postesTresorerie', 'comptes5', 'categories'));
+        // Lignes de trésorerie sans poste sur l'exercice : la ligne « Non affecté » du plan mensuel.
+        [$naDebut, $naFin] = $this->periodeDemandee(request(), $companyId);
+        $nonAffectes = [
+            'nombre' => $this->nonAffectesQuery($companyId, $naDebut, $naFin)->count(),
+            'debut' => $naDebut,
+            'fin' => $naFin,
+            'url' => route('postetresorerie.non_affectes', ['start_date' => $naDebut, 'end_date' => $naFin]),
+        ];
+
+        return view('Poste.posteTresor' , compact('comptes', 'postesTresorerie', 'comptes5', 'categories', 'nonAffectes'));
     }
 
 
@@ -415,357 +424,220 @@ class PosteTresorController extends Controller
 
 
 
-//generation de fichier
+// ─── Tableau mensuel des flux par poste : CSV, aperçu, PDF ───────────────────
+
+private function entrepriseCourante(): ?int
+{
+    $user = Auth::user();
+    $id = session('current_company_id', $user->company_id);
+    return $id ? (int) $id : null;
+}
+
 public function exportCashFlowCsv(Request $request)
 {
-    // 1. Récupérer les informations de la compagnie et de l'utilisateur
-    $user = Auth::user();
-    $companyId = ($user->role === 'super_admin') ? session('active_company_id') : $user->company_id;
-
+    $companyId = $this->entrepriseCourante();
     if (is_null($companyId)) {
-        return back()->with('error', 'Veuillez sélectionner une compagnie active avant d\'exporter.');
+        return back()->with('error', 'Veuillez sélectionner une entreprise avant d\'exporter.');
     }
 
-    // Récupérer les dates de la requête ou définir une période par défaut
-    // Assurez-vous que ces paramètres correspondent à ceux utilisés pour générer le PDF/HTML
-    $startDate = $request->input('start_date', Carbon::now()->startOfYear()->format('Y-m-d'));
-    $endDate = $request->input('end_date', Carbon::now()->endOfYear()->format('Y-m-d'));
-
-    // 2. Appel de la logique de calcul des données de flux de trésorerie mensuel
-    // (Cette méthode est supposée retourner les données structurées: periods, incomes, etc.)
+    [$startDate, $endDate] = $this->periodeDemandee($request, $companyId);
     $data = $this->getMonthlyCashFlowData($companyId, $startDate, $endDate);
-
     $periods = $data['periods'];
 
-    // 3. Préparation des En-têtes du CSV
-    // Correspond à l'en-tête du <thead> du modèle Blade
-    $headers = array_merge(
-        ['Flux de Trésorerie'],
-        $periods,
-        ['Total Global']
-    );
-
     $rows = [];
-
-    // Fonction utilitaire pour ajouter une ligne de données (totaux)
-    $formatRow = function($name, $dataArray, $total) use (&$rows) {
-        $row = [$name];
-        foreach ($dataArray as $value) {
-            $row[] = $value;
-        }
-        $row[] = $total;
-        $rows[] = $row;
+    $ligne = function ($nom, $valeurs = [], $total = '') use (&$rows, $periods) {
+        $rows[] = array_merge([$nom], $valeurs ?: array_fill(0, count($periods), ''), [$total]);
+    };
+    $details = function (array $flux) use ($ligne) {
+        foreach ($flux as $f) $ligne($f['name'], $f['data'], $f['total']);
     };
 
-    // Fonction utilitaire pour extraire les lignes de détail des flux
-    $extractFlowRows = function($flowArray) use (&$rows) {
-        foreach ($flowArray as $flow) {
-            $row = [$flow['name']];
-            foreach ($flow['data'] as $value) {
-                $row[] = $value;
-            }
-            $row[] = $flow['total'];
-            $rows[] = $row;
-        }
-    };
+    $ligne('1. Flux de trésorerie des activités opérationnelles');
+    $details($data['incomes']);
+    $ligne('Total des encaissements', $data['totalEncaissementsByPeriod'], $data['grandTotalEncaissements']);
+    $ligne('Décaissements');
+    $details($data['productionExpenses']);
+    $details($data['otherExpenses']);
+    $ligne('Total des décaissements', $data['totalDecaissementsByPeriod'], $data['grandTotalDecaissements']);
+    $ligne('Solde net des opérations', $data['netCashFlowByPeriod'], $data['grandNetCashFlow']);
 
-    // Fonction utilitaire pour ajouter une ligne de titre/séparation (simule le <td> colspan du HTML)
-    $addTitleRow = function($title) use (&$rows, $periods) {
-        // La colonne 'Flux de Trésorerie' contient le titre, les autres sont vides
-        $row = [$title];
-        // Ajouter une cellule vide pour chaque période + la colonne Total Global
-        for($i=0; $i <= count($periods); $i++) {
-            $row[] = '';
-        }
-        $rows[] = $row;
-    };
+    $ligne('2. Flux de trésorerie des activités d\'investissement');
+    $details($data['investmentFlow']['incomes']);
+    $details($data['investmentFlow']['expenses']);
+    $ligne('Solde net d\'investissement', $data['investmentTotals']['netByPeriod'], $data['investmentTotals']['grandNet']);
 
-    // 4. Construction des Lignes du CSV (calquée exactement sur la structure du Blade)
+    $ligne('3. Flux de trésorerie des activités de financement');
+    $details($data['financingFlow']['incomes']);
+    $details($data['financingFlow']['expenses']);
+    $ligne('Solde net de financement', $data['financingTotals']['netByPeriod'], $data['financingTotals']['grandNet']);
 
-    // SECTION 1 (Titre H2 - .group-header)
-    $addTitleRow('1. Flux de trésorerie des activités opérationnelles');
+    $na = $data['nonAffecte'];
+    $ligne('Mouvements de trésorerie sans poste');
+    $ligne('Non affecté - encaissements', $na['encaissements'], $na['total_encaissements']);
+    $ligne('Non affecté - décaissements', $na['decaissements'], $na['total_decaissements']);
+    $ligne('Non affecté', $na['net'], $na['total_net']);
 
-    // Lignes de DÉTAIL des Encaissements (@foreach($incomes))
-    $extractFlowRows($data['incomes']);
-
-    // Ligne Total des Encaissements (@tr.total-line)
-    $formatRow(
-        'Total des encaissements',
-        $data['totalEncaissementsByPeriod'],
-        $data['grandTotalEncaissements']
-    );
-
-    // Décaissements - Ligne de Titre (Simule la ligne <tr class="group-header"> Décaissements)
-    $addTitleRow('Décaissements');
-
-    // GROUPE : Dépenses de production (Simule la ligne <tr class="sub-group-header">)
-    $rows[] = ['Dépenses de production'];
-    $extractFlowRows($data['productionExpenses']);
-
-    // GROUPE : Autres achats (Simule la ligne <tr class="sub-group-header">)
-    $rows[] = ['Autres achats'];
-    $extractFlowRows($data['otherExpenses']);
-
-    // Ligne Total des Décaissements (@tr.total-line)
-    $formatRow(
-        'Total des décaissements',
-        $data['totalDecaissementsByPeriod'],
-        $data['grandTotalDecaissements']
-    );
-
-    // SOLDE NET DE TRÉSORERIE D'EXPLOITATION (@tr.grand-total-line)
-    $formatRow(
-        'Solde Net des Opérations (Encaissements - Décaissements)',
-        $data['netCashFlowByPeriod'],
-        $data['grandNetCashFlow']
-    );
-
-    // SECTION 2 (Titre H2 - .group-header)
-    $addTitleRow('2. Flux de trésorerie des activités D\'INVESTISSEMENT');
-    $rows[] = ['Données à implémenter pour l\'investissement...'];
-
-    // SECTION 3 (Titre H2 - .group-header)
-    $addTitleRow('3. Flux de trésorerie des activités FINANCEMENT');
-    $rows[] = ['Données à implémenter pour le financement...'];
-
-
-    // 5. Création du fichier CSV
-    $filename = 'Flux_Tresorerie_Mensuel_' . now()->format('Ymd_His') . '.csv';
+    $ligne('Variation nette de trésorerie (1+2+3+non affecté)', $data['formattedVariationGlobale'], number_format($data['grandVariationGlobale'], 2, ',', ' '));
 
     $handle = fopen('php://temp', 'r+');
-    fputcsv($handle, $headers, ';'); // Utilisation du point-virgule (convention française)
-
+    fwrite($handle, "\xEF\xBB\xBF");
+    fputcsv($handle, array_merge(['Flux de trésorerie'], $periods, ['Total']), ';');
     foreach ($rows as $row) {
-        // Nettoyage des données formatées par getMonthlyCashFlowData (ex: "1 000,00" -> "1000.00")
-        $cleanedRow = array_map(function($value) {
-            // Remplacer les espaces (séparateurs de milliers) et le tiret '—' par rien
-            $cleaned = str_replace([' ', '—'], ['', ''], $value);
-
-            // Si la valeur est un nombre décimal en format FR (avec virgule), la convertir en format US (avec point)
-            if (strpos($cleaned, ',') !== false && is_numeric(str_replace(',', '.', $cleaned))) {
-                return str_replace(',', '.', $cleaned);
-            }
-
-            // Retourner les autres valeurs (descriptions, titres vides)
-            return $cleaned;
-        }, $row);
-
-        fputcsv($handle, $cleanedRow, ';');
+        // « 1 000,00 » -> « 1000.00 », « — » -> vide : nombres lisibles par un tableur.
+        fputcsv($handle, array_map(function ($v) {
+            $v = str_replace(["\u{202F}", "\u{00A0}", '—'], ['', '', ''], (string) $v);
+            $n = str_replace([' ', ','], ['', '.'], $v);
+            return is_numeric($n) ? $n : $v;
+        }, $row), ';');
     }
-
     rewind($handle);
-    $csv_content = stream_get_contents($handle);
+    $csv = stream_get_contents($handle);
     fclose($handle);
 
-    // 6. Retourner la réponse téléchargeable
-    return response($csv_content, 200, [
+    return response($csv, 200, [
         'Content-Type' => 'text/csv; charset=UTF-8',
-        'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        'Content-Disposition' => 'attachment; filename="Flux_Tresorerie_Mensuel_' . now()->format('Ymd_His') . '.csv"',
     ]);
 }
-
-private function getCashFlowCalculation($companyId, Request $request)
-{
-
-
-    // 1. Définition des Dates (Utilise Carbon)
-
-    $startDate = $request->input('start_date')
-    ? Carbon::parse($request->input('start_date'))->startOfDay()
-    : Carbon::now()->startOfMonth()->startOfDay();
-
-    // Date de fin du rapport : Dernier jour du mois en cours
-    // Utilise la date fournie, ou la fin du mois courant si vide.
-    $endDate = $request->input('end_date')
-    ? Carbon::parse($request->input('end_date'))->endOfDay()
-    : Carbon::now()->endOfMonth()->endOfDay();
-
-    // debug (à retirer plus tard)
-    //  dd($startDate->toDateString(), $endDate->toDateString());
-
-
-    // 2. Récupérer TOUS les Comptes de Trésorerie (Classe 5) pour cette compagnie.
-    $comptesTresorerie = PlanComptable::where('company_id', $companyId)
-        ->where('numero_de_compte', 'like', '5%')
-        ->orderBy('numero_de_compte')
-        ->pluck('numero_de_compte','id')
-        ->toArray();
-
-    $cashFlowData = [];
-    $totalSoldeInitial = 0;
-    $totalEncaissements = 0;
-    $totalDecaissements = 0;
-    $totalSoldeFinal = 0;
-
-    // Si des comptes sont trouvés, exécute la logique réelle
-    if (!empty($comptesTresorerie)) {
-
-        // 3. Calculer les flux pour chaque compte de trésorerie
-        foreach ($comptesTresorerie as $compteId => $compteNumero) {
-
-            // Calcul du Solde Initial (Débit - Crédit AVANT la date de début)
-            $soldeInitialDebit = EcritureComptable::where('plan_comptable_id', $compteId)
-                ->where('date', '<', $startDate)
-                ->sum('debit');
-
-            $soldeInitialCredit = EcritureComptable::where('plan_comptable_id', $compteId)
-                ->where('date', '<', $startDate)
-                ->sum('credit');
-
-            $soldeInitial = $soldeInitialDebit - $soldeInitialCredit;
-
-
-            // Calcul des Encaissements (Débits PENDANT la période de rapport)
-            $encaissements = EcritureComptable::where('plan_comptable_id', $compteId)
-                ->whereBetween('date', [$startDate, $endDate])
-                ->sum('debit');
-
-            // Calcul des Décaissements (Crédits PENDANT la période de rapport)
-            $decaissements = EcritureComptable::where('plan_comptable_id', $compteId)
-                ->whereBetween('date', [$startDate, $endDate])
-                ->sum('credit');
-
-            // Calcul du Solde Final
-            $soldeFinal = $soldeInitial + $encaissements - $decaissements;
-
-            $cashFlowData[] = [
-                'compte' => $compteNumero,
-                // Assurez-vous d'utiliser number_format pour le formatage
-                'solde_initial' => number_format($soldeInitial, 2, ',', ' ') . ' F',
-                'encaissements' => number_format($encaissements, 2, ',', ' ') . ' F',
-                'decaissements' => number_format($decaissements, 2, ',', ' ') . ' F',
-                'solde_final' => number_format($soldeFinal, 2, ',', ' ') . ' F',
-            ];
-
-            // Agrégation pour le Total
-            $totalSoldeInitial += $soldeInitial;
-            $totalEncaissements += $encaissements;
-            $totalDecaissements += $decaissements;
-            $totalSoldeFinal += $soldeFinal;
-        }
-
-    } else {
-        // Gestion du cas où aucun compte Trésorerie n'est trouvé
-        $cashFlowData[] = [
-            'compte' => 'Aucun compte Trésorerie (Classe 5) trouvé',
-            'solde_initial' => '0,00 F',
-            'encaissements' => '0,00 F',
-            'decaissements' => '0,00 F',
-            'solde_final' => '0,00 F',
-        ];
-    }
-
-    // Initialisation et formatage des totaux
-    $totals = [
-        'total_solde_initial' => number_format($totalSoldeInitial, 2, ',', ' ') . ' F',
-        'total_encaissements' => number_format($totalEncaissements, 2, ',', ' ') . ' F',
-        'total_decaissements' => number_format($totalDecaissements, 2, ',', ' ') . ' F',
-        'total_solde_final' => number_format($totalSoldeFinal, 2, ',', ' ') . ' F',
-    ];
-
-    // Retourne les données de flux et les totaux
-    return [$cashFlowData, $totals];
-}
-
-
-
-
-
-// Fichier : TresorerieController.php
 
 public function previewCashFlowPdf(Request $request)
 {
     ini_set('max_execution_time', 300);
     ini_set('memory_limit', '512M');
 
-    $user = Auth::user();
-    $companyId = ($user->role === 'super_admin') ? session('active_company_id') : $user->company_id;
-
+    $companyId = $this->entrepriseCourante();
     if (is_null($companyId)) {
-        return response('Veuillez sélectionner une compagnie active.', 400);
+        return response()->json(['success' => false, 'error' => 'Veuillez sélectionner une entreprise.'], 400);
     }
 
-    list($cashFlowData, $totals) = $this->getCashFlowCalculation($companyId, $request);
-
-    $startDate = $request->input('start_date');
-    $endDate = $request->input('end_date');
-
-    // 3. Charger la vue Blade pour le PDF
-    $data = compact('cashFlowData', 'totals', 'startDate', 'endDate');
-
-    // Décommenter et utiliser la logique PDF ci-dessous :
     try {
-        // Assurez-vous d'utiliser la bonne vue (Tresor.plan_tresorerie_pdf semble correct)
-        $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data);
+        [$startDate, $endDate] = $this->periodeDemandee($request, $companyId);
+        $data = $this->getMonthlyCashFlowData($companyId, $startDate, $endDate);
+        $data['companyName'] = Company::find($companyId)->company_name ?? null;
+        $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data)->setPaper('a4', 'landscape');
 
+        // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+        $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $companyId, 'pdf');
 
-        $fileName = 'preview_tresorerie_' . time() . '.pdf';
-        $directory = public_path('previews');
-        $filePath = $directory . '/' . $fileName;
-
-        if (!file_exists($directory)) {
-            mkdir($directory, 0777, true);
-        }
-
-        $pdf->save($filePath);
-
-
-        $url = asset('previews/' . $fileName);
-
-        return response()->json([
-            'success' => true,
-            'url' => $url
-        ]);
-
+        return response()->json(['success' => true, 'url' => \App\Support\RapportPrive::url($fileName)]);
     } catch (\Exception $e) {
-
-        // Loggez l'erreur pour la déboguer si elle survient après ce changement
-        Log::error("Erreur lors de la génération du PDF (Trésorerie): " . $e->getMessage());
-
-
-        return response()->json(['error' => 'Erreur serveur lors de la génération du PDF: ' . $e->getMessage()], 500);
+        Log::error('Aperçu du plan de trésorerie : ' . $e->getMessage());
+        return response()->json(['success' => false, 'error' => 'Erreur lors de la génération de l\'aperçu.'], 500);
     }
 }
+
 public function generatePdf(Request $request)
-    {
-        ini_set('max_execution_time', 300);
-        ini_set('memory_limit', '512M');
+{
+    ini_set('max_execution_time', 300);
+    ini_set('memory_limit', '512M');
 
-        $user = Auth::user();
-        $companyId = ($user->role === 'super_admin') ? session('active_company_id') : $user->company_id;
-
-        if (is_null($companyId)) {
-            return back()->with('error', 'Veuillez sélectionner une compagnie active.');
-        }
-
-        try {
-            $startDate = $request->input('start_date');
-            $endDate = $request->input('end_date');
-
-            // 1. Appel de la nouvelle fonction pour obtenir les données au format mensuel détaillé
-            $data = $this->getMonthlyCashFlowData($companyId, $startDate, $endDate);
-
-            // 2. Charger la vue Blade avec toutes les données
-            // La variable $data contient maintenant TOUTES les variables nécessaires.
-            $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data);
-
-            // 3. Retourner la réponse en streaming
-            $fileName = 'plan_tresorerie_' . Carbon::now()->format('Ymd') . '.pdf';
-
-            return $pdf->stream($fileName);
-
-        } catch (\Exception $e) {
-            Log::error("Erreur lors du streaming du PDF (Trésorerie): " . $e->getMessage());
-            return back()->with('error', 'Erreur lors de la génération du PDF: ' . $e->getMessage());
-        }
+    $companyId = $this->entrepriseCourante();
+    if (is_null($companyId)) {
+        return back()->with('error', 'Veuillez sélectionner une entreprise.');
     }
 
+    try {
+        [$startDate, $endDate] = $this->periodeDemandee($request, $companyId);
+        $data = $this->getMonthlyCashFlowData($companyId, $startDate, $endDate);
+        $data['companyName'] = Company::find($companyId)->company_name ?? null;
+        $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data)->setPaper('a4', 'landscape');
 
+        return $pdf->stream('plan_tresorerie_' . Carbon::now()->format('Ymd') . '.pdf');
+    } catch (\Exception $e) {
+        Log::error('PDF du plan de trésorerie : ' . $e->getMessage());
+        return back()->with('error', 'Erreur lors de la génération du PDF.');
+    }
+}
+
+/**
+ * Lignes de trésorerie (classe 5) de la période sans poste : la ligne
+ * « Non affecté » du tableau mensuel, à affecter ici.
+ */
+public function nonAffectes(Request $request)
+{
+    $companyId = $this->entrepriseCourante();
+    abort_if(is_null($companyId), 403);
+
+    [$startDate, $endDate] = $this->periodeDemandee($request, $companyId);
+    $base = $this->nonAffectesQuery($companyId, $startDate, $endDate);
+
+    $totaux = (clone $base)->selectRaw('COUNT(*) as n, COALESCE(SUM(debit),0) as d, COALESCE(SUM(credit),0) as c')->first();
+    $lignes = (clone $base)
+        ->with(['planComptable:id,numero_de_compte,intitule', 'codeJournal:id,code_journal'])
+        ->orderBy('date')->orderBy('id')
+        ->paginate(50)
+        ->withQueryString();
+
+    $postes = CompteTresorerie::with('category')->where('company_id', $companyId)->orderBy('name')->get();
+    $categories = \App\Models\TreasuryCategory::where('company_id', $companyId)->orderBy('name')->get();
+    $peutAffecter = Auth::user()->hasPermission('admin.config.tresorerie_posts');
+
+    return view('Poste.non_affectes', compact('lignes', 'totaux', 'postes', 'categories', 'startDate', 'endDate', 'peutAffecter'));
+}
+
+/**
+ * Lignes de trésorerie retenues par le tableau mensuel : les lignes des comptes
+ * de classe 5 de l'entreprise sur la période, hors 58 (virements internes, qui
+ * ne sont ni des entrées ni des sorties) et 59 (dépréciations) — la même règle
+ * que pour la création automatique des postes.
+ */
+private function lignesTresorerieQuery($companyId, $start, $end)
+{
+    return EcritureComptable::query()
+        ->where('ecriture_comptables.company_id', $companyId)
+        ->whereBetween('ecriture_comptables.date', [
+            Carbon::parse($start)->toDateString(),
+            Carbon::parse($end)->toDateString(),
+        ])
+        ->whereHas('planComptable', function ($q) use ($companyId) {
+            $q->where('company_id', $companyId)
+              ->where('numero_de_compte', 'like', '5%')
+              ->where('numero_de_compte', 'not like', '58%')
+              ->where('numero_de_compte', 'not like', '59%');
+        });
+}
+
+/**
+ * Lignes « non affectées » : classe 5, sans poste ni compte de trésorerie.
+ */
+private function nonAffectesQuery($companyId, $start, $end)
+{
+    return $this->lignesTresorerieQuery($companyId, $start, $end)
+        ->whereNull('ecriture_comptables.poste_tresorerie_id')
+        ->whereNull('ecriture_comptables.compte_tresorerie_id');
+}
+
+/**
+ * Dates de la période demandée, par défaut l'exercice en cours de l'entreprise
+ * (sinon l'année civile).
+ */
+private function periodeDemandee(Request $request, $companyId): array
+{
+    $exercice = null;
+    if (session('current_exercice_id')) {
+        $exercice = ExerciceComptable::where('company_id', $companyId)->find(session('current_exercice_id'));
+    }
+    $exercice ??= ExerciceComptable::where('company_id', $companyId)->where('is_active', 1)->first();
+
+    $debut = $request->input('start_date') ?: ($exercice ? $exercice->date_debut : now()->startOfYear());
+    $fin = $request->input('end_date') ?: ($exercice ? $exercice->date_fin : now()->endOfYear());
+
+    try {
+        $debut = Carbon::parse($debut)->toDateString();
+        $fin = Carbon::parse($fin)->toDateString();
+    } catch (\Throwable $e) {
+        $debut = now()->startOfYear()->toDateString();
+        $fin = now()->endOfYear()->toDateString();
+    }
+    if ($debut > $fin) {
+        [$debut, $fin] = [$fin, $debut];
+    }
+    return [$debut, $fin];
+}
 
 private function getMonthlyCashFlowData($companyId, $startDate, $endDate)
 {
-    // ... (Étape 1 : Génération des Périodes, PériodMap, NumPeriods)
-
+    // 1. Périodes mensuelles
     $start = Carbon::parse($startDate)->startOfDay();
     $end = Carbon::parse($endDate)->endOfDay();
     $periods = [];
@@ -773,191 +645,181 @@ private function getMonthlyCashFlowData($companyId, $startDate, $endDate)
     $current = $start->clone()->startOfMonth();
     $index = 0;
     while ($current->lte($end)) {
-        $periodName = $current->isoFormat('MMM-YY');
-        $periods[] = $periodName;
-        $periodMap[$periodName] = $index++;
+        $periodMap[$current->format('Y-m')] = $index++;
+        $periods[] = $current->locale('fr')->isoFormat('MMM-YY');
         $current->addMonth();
     }
     $numPeriods = count($periods);
+    $zeros = array_fill(0, $numPeriods, 0.0);
 
-    // 2. INTERROGER LES DONNÉES BRUTES ET LES POSTES
-
-    // Récupérer les noms et types des postes de trésorerie
-    $tresoreriePostes = CompteTresorerie::select('id', 'name', 'type')
+    // 2. Postes de l'entreprise et lignes de trésorerie de la période.
+    //    Une ligne appartient au poste qu'on lui a affecté (poste_tresorerie_id),
+    //    à défaut à son compte de trésorerie (compte_tresorerie_id). Sans l'un ni
+    //    l'autre, elle va dans la ligne « Non affecté ».
+    $tresoreriePostes = CompteTresorerie::with('category')
         ->where('company_id', $companyId)
         ->get()
         ->keyBy('id');
 
-    // Récupérer TOUTES les écritures concernées (pas d'agrégation SQL ici)
-    $rawEntries = EcritureComptable::where('company_id', $companyId)
-        ->whereNotNull('compte_tresorerie_id')
-        ->whereBetween('date', [$start, $end])
-        ->get();
+    $lignes = $this->lignesTresorerieQuery($companyId, $start, $end)
+        ->get(['ecriture_comptables.id', 'date', 'debit', 'credit', 'description_operation', 'reference_piece',
+               'poste_tresorerie_id', 'compte_tresorerie_id']);
 
-    // 3. TRAITER ET STRUCTURER LES DONNÉES
-
-    // ... (Initialisation des groupes $operationalFlow, $investmentFlow, $financingFlow)
-    $operationalFlow = ['incomes' => [], 'expenses' => []];
-    $investmentFlow = ['incomes' => [], 'expenses' => []];
-    $financingFlow = ['incomes' => [], 'expenses' => []];
-
-    // ... (Initialisation des totaux généraux)
-    $totalEncaissementsByPeriod = array_fill(0, $numPeriods, 0.0);
-    $totalDecaissementsByPeriod = array_fill(0, $numPeriods, 0.0);
-    $grandTotalEncaissements = 0.0;
-    $grandTotalDecaissements = 0.0;
-
-    // MAPPING pour diriger les postes vers les variables correctes
-    $flowMap = [
-        'Flux Des Activités Operationnelles' => &$operationalFlow,
-        'Flux Des Activités Investissement'  => &$investmentFlow,
-        'Flux Des Activités de Financement'  => &$financingFlow,
+    $flows = [
+        'operational' => ['incomes' => [], 'expenses' => []],
+        'investment'  => ['incomes' => [], 'expenses' => []],
+        'financing'   => ['incomes' => [], 'expenses' => []],
     ];
+    $parPoste = [];
+    $nonAffecte = ['enc' => $zeros, 'dec' => $zeros, 'nombre' => 0];
 
-    $groupedByFluxAndCompte = $rawEntries->groupBy(['type_flux', 'compte_tresorerie_id']);
+    foreach ($lignes as $ligne) {
+        $periodKey = $periodMap[Carbon::parse($ligne->date)->format('Y-m')] ?? null;
+        if ($periodKey === null) continue;
+        $debit = (float) $ligne->debit;
+        $credit = (float) $ligne->credit;
 
-    foreach (['encaissement', 'decaissement'] as $fluxType) {
-        $isIncome = ($fluxType === 'encaissement');
-        $entriesByPoste = $groupedByFluxAndCompte->get($fluxType) ?? collect();
+        $posteId = $ligne->poste_tresorerie_id ?: $ligne->compte_tresorerie_id;
+        $poste = $posteId ? $tresoreriePostes->get($posteId) : null;
+        if (!$poste) {
+            // Sans poste (ou poste d'une autre entreprise / supprimé) : non affecté.
+            $nonAffecte['enc'][$periodKey] += $debit;
+            $nonAffecte['dec'][$periodKey] += $credit;
+            $nonAffecte['nombre']++;
+            continue;
+        }
 
-        foreach ($entriesByPoste as $compteId => $entries) {
-            $poste = $tresoreriePostes->get($compteId);
-            if (!$poste) continue;
-
-            $flowType = $poste->type;
-
-            $monthlyTotals = array_fill(0, $numPeriods, 0.0);
-            $detailsList = []; // Liste pour stocker les transactions détaillées
-            $totalCompte = 0.0;
-foreach ($entries as $entry) {
-    $periodName = Carbon::parse($entry->date)->isoFormat('MMM-YY');
-    $periodKey = $periodMap[$periodName] ?? null;
-
-    if (is_int($periodKey)) {
-        // RÉPARATION : On extrait le montant positif peu importe la colonne (débit ou crédit)
-        $debitVal = (float) $entry->debit;
-        $creditVal = (float) $entry->credit;
-
-        // On prend la valeur qui n'est pas nulle
-        $value = ($debitVal > 0) ? $debitVal : $creditVal;
-
-        $monthlyTotals[$periodKey] += $value;
-        $totalCompte += $value;
-
-        // Structure pour le tableau de détails
-        $detailsList[] = [
-            'date' => Carbon::parse($entry->date)->format('d/m'),
-            'description' => $entry->description_operation,
-            'reference' => $entry->reference_piece,
-            // On affiche fidèlement ce qui est en base pour le débit/crédit
-            'debit' => $debitVal > 0 ? number_format($debitVal, 2, ',', ' ') : '0,00',
-            'credit' => $creditVal > 0 ? number_format($creditVal, 2, ',', ' ') : '0,00',
-        ];
-
-                    // Mise à jour des totaux généraux
-                    if ($isIncome) {
-                        $totalEncaissementsByPeriod[$periodKey] += $value;
-                        $grandTotalEncaissements += $value;
-                    } else {
-                        $totalDecaissementsByPeriod[$periodKey] += $value;
-                        $grandTotalDecaissements += $value;
-                    }
-                }
-            }
-
-            $dataRow = [
-                'name' => $poste->name,
-                'type' => $flowType,
-                'data' => $this->formatMonthlyData($monthlyTotals),
-                'total' => number_format($totalCompte, 2, ',', ' '),
-                'raw_totals' => $monthlyTotals,
-                'details' => $detailsList, // NOUVEAU: Le tableau de transactions
-                'raw_total' => $totalCompte, // NOUVEAU: Total global BRUT
+        // Débit d'un compte de trésorerie = encaissement, crédit = décaissement.
+        foreach (['incomes' => $debit, 'expenses' => $credit] as $sens => $montant) {
+            if ($montant <= 0) continue;
+            $cle = $poste->id . '|' . $sens;
+            $parPoste[$cle] ??= ['poste' => $poste, 'sens' => $sens, 'totaux' => $zeros, 'details' => []];
+            $parPoste[$cle]['totaux'][$periodKey] += $montant;
+            $parPoste[$cle]['details'][] = [
+                'date' => Carbon::parse($ligne->date)->format('d/m'),
+                'description' => $ligne->description_operation,
+                'reference' => $ligne->reference_piece,
+                'debit' => $debit > 0 ? number_format($debit, 2, ',', ' ') : '0,00',
+                'credit' => $credit > 0 ? number_format($credit, 2, ',', ' ') : '0,00',
             ];
-
-            if (isset($flowMap[$flowType])) {
-                if ($isIncome) {
-                    $flowMap[$flowType]['incomes'][] = $dataRow;
-                } else {
-                    $flowMap[$flowType]['expenses'][] = $dataRow;
-                }
-            }
         }
     }
 
-        // 5. CLASSIFICATION DÉTAILLÉE DES DÉCAISSEMENTS OPÉRATIONNELS (pour la vue Blade)
-        // La vue Blade attend les variables 'incomes', 'productionExpenses', 'otherExpenses'.
-        $incomes = $operationalFlow['incomes']; // Encaissements Opérationnels
-        $tempExpenses = $operationalFlow['expenses']; // Décaissements Opérationnels bruts
+    foreach ($parPoste as $groupe) {
+        $total = array_sum($groupe['totaux']);
+        $flows[$this->familleDuPoste($groupe['poste'])][$groupe['sens']][] = [
+            'name' => $groupe['poste']->name,
+            'type' => $groupe['poste']->type,
+            'data' => $this->formatMonthlyData($groupe['totaux']),
+            'total' => number_format($total, 2, ',', ' '),
+            'raw_totals' => $groupe['totaux'],
+            'details' => $groupe['details'],
+            'raw_total' => $total,
+        ];
+    }
+    foreach ($flows as &$famille) {
+        usort($famille['incomes'], fn ($a, $b) => strcmp($a['name'], $b['name']));
+        usort($famille['expenses'], fn ($a, $b) => strcmp($a['name'], $b['name']));
+    }
+    unset($famille);
 
-        // LOGIQUE À PERSONNALISER : Ici, simple répartition des décaissements opérationnels
-        if (count($tempExpenses) > 2) {
-            // Séparation en 70% pour 'Production' et 30% pour 'Autres'
-            $splitPoint = (int) ceil(count($tempExpenses) * 0.7);
-            $productionExpenses = array_slice($tempExpenses, 0, $splitPoint);
-            $otherExpenses = array_slice($tempExpenses, $splitPoint);
-        } else {
-            $productionExpenses = $tempExpenses;
-            $otherExpenses = [];
-        }
+    // 3. Flux opérationnels (présentation détaillée attendue par la vue)
+    $incomes = $flows['operational']['incomes'];
+    $tempExpenses = $flows['operational']['expenses'];
+    if (count($tempExpenses) > 2) {
+        $splitPoint = (int) ceil(count($tempExpenses) * 0.7);
+        $productionExpenses = array_slice($tempExpenses, 0, $splitPoint);
+        $otherExpenses = array_slice($tempExpenses, $splitPoint);
+    } else {
+        $productionExpenses = $tempExpenses;
+        $otherExpenses = [];
+    }
 
-        // 6. CALCULER ET FORMATER LES SOLDES NETS OPÉRATIONNELS
-        $netCashFlowByPeriod = $this->calculateAndFormatNet($totalEncaissementsByPeriod, $totalDecaissementsByPeriod, $numPeriods);
-        $grandNetCashFlow = number_format($grandTotalEncaissements - $grandTotalDecaissements, 2, ',', ' ');
+    $somme = function (array $rows) use ($zeros) {
+        $t = $zeros;
+        foreach ($rows as $r) foreach ($r['raw_totals'] as $i => $v) $t[$i] += $v;
+        return $t;
+    };
+    $encOp = $somme($incomes);
+    $decOp = $somme($tempExpenses);
+    $netOp = array_map(fn ($a, $b) => $a - $b, $encOp, $decOp);
 
-        // 7. CALCULER LES SOLDES NETS ET LA VARIATION TOTALE
-     $variationGlobaleByPeriod = array_fill(0, $numPeriods, 0.0);
-
-        for ($i = 0; $i < $numPeriods; $i++) {
-    // Récupération des valeurs brutes (raw) pour les calculs mathématiques
-    $opNet = ($operationalFlow['totalEncaissementsRaw'][$i] ?? 0) - ($operationalFlow['totalDecaissementsRaw'][$i] ?? 0);
-    $invNet = $investmentTotals['raw_net_by_period'][$i] ?? 0;
-    $finNet = $financingTotals['raw_net_by_period'][$i] ?? 0;
-
-    // Variation mensuelle globale
-    $variationGlobaleByPeriod[$i] = $opNet + $invNet + $finNet;
-}
-
-// 7. FORMATAGE POUR LA VUE PDF
-$grandVariationGlobale = array_sum($variationGlobaleByPeriod);
-$formattedVariationGlobale = $this->formatTotals($variationGlobaleByPeriod);
-
-
-
-
-        // 8. FORMATAGE DES TOTAUX RESTANTS (Encaissements et Décaissements Totaux)
-        $totalEncaissementsByPeriod = $this->formatTotals($totalEncaissementsByPeriod);
-        $totalDecaissementsByPeriod = $this->formatTotals($totalDecaissementsByPeriod);
-        $grandTotalEncaissements = number_format($grandTotalEncaissements, 2, ',', ' ');
-        $grandTotalDecaissements = number_format($grandTotalDecaissements, 2, ',', ' ');
-
-    // Calcul des totaux spécifiques pour l'Investissement et le Financement
+    $investmentFlow = $flows['investment'];
+    $financingFlow = $flows['financing'];
     $investmentTotals = $this->calculateFlowTotals($investmentFlow, $numPeriods);
     $financingTotals = $this->calculateFlowTotals($financingFlow, $numPeriods);
+    $netInv = array_map(fn ($a, $b) => $a - $b, $somme($investmentFlow['incomes']), $somme($investmentFlow['expenses']));
+    $netFin = array_map(fn ($a, $b) => $a - $b, $somme($financingFlow['incomes']), $somme($financingFlow['expenses']));
+
+    // 4. Ligne « Non affecté » : mouvements de classe 5 sans poste.
+    $netNa = array_map(fn ($a, $b) => $a - $b, $nonAffecte['enc'], $nonAffecte['dec']);
+    $nonAffecte = [
+        'nombre' => $nonAffecte['nombre'],
+        'encaissements' => $this->formatMonthlyData($nonAffecte['enc']),
+        'decaissements' => $this->formatMonthlyData($nonAffecte['dec']),
+        'net' => $this->formatMonthlyData($netNa),
+        'raw_encaissements' => $nonAffecte['enc'],
+        'raw_decaissements' => $nonAffecte['dec'],
+        'raw_net' => $netNa,
+        'total_encaissements' => number_format(array_sum($nonAffecte['enc']), 2, ',', ' '),
+        'total_decaissements' => number_format(array_sum($nonAffecte['dec']), 2, ',', ' '),
+        'total_net' => number_format(array_sum($netNa), 2, ',', ' '),
+        'url' => route('postetresorerie.non_affectes', [
+            'start_date' => $start->toDateString(),
+            'end_date' => $end->toDateString(),
+        ]),
+    ];
+
+    // 5. Variation nette : les trois familles plus le non affecté, pour que le
+    //    tableau retombe sur le mouvement réel des comptes de trésorerie.
+    $variationGlobaleByPeriod = [];
+    for ($i = 0; $i < $numPeriods; $i++) {
+        $variationGlobaleByPeriod[$i] = $netOp[$i] + $netInv[$i] + $netFin[$i] + $netNa[$i];
+    }
+    $grandVariationGlobale = array_sum($variationGlobaleByPeriod);
+    $formattedVariationGlobale = $this->formatTotals($variationGlobaleByPeriod);
+
+    $netCashFlowByPeriod = $this->formatTotals($netOp);
+    $grandNetCashFlow = number_format(array_sum($netOp), 2, ',', ' ');
+    $totalEncaissementsByPeriod = $this->formatTotals($encOp);
+    $totalDecaissementsByPeriod = $this->formatTotals($decOp);
+    $grandTotalEncaissements = number_format(array_sum($encOp), 2, ',', ' ');
+    $grandTotalDecaissements = number_format(array_sum($decOp), 2, ',', ' ');
+
+    $startDate = $start->toDateString();
+    $endDate = $end->toDateString();
 
     return compact(
-        'startDate',
-        'endDate',
-        'periods',
-        // Flux Opérationnels (détaillés)
-        'incomes',
-        'productionExpenses',
-        'otherExpenses',
-        'totalEncaissementsByPeriod', // Totaux Opérationnels
-        'totalDecaissementsByPeriod', // Totaux Opérationnels
-        'grandTotalEncaissements',    // Total Global Opérationnel
-        'grandTotalDecaissements',    // Total Global Opérationnel
-        'netCashFlowByPeriod',
-        'grandNetCashFlow',
-        // Flux d'Investissement
-        'investmentFlow',
-        'investmentTotals', // NOUVEAU
-        // Flux de Financement
-        'financingFlow',
-        'financingTotals', // NOUVEAU
-        'formattedVariationGlobale', // La variation totale de la période
-        'grandVariationGlobale'      // Total global de la variation
+        'startDate', 'endDate', 'periods',
+        'incomes', 'productionExpenses', 'otherExpenses',
+        'totalEncaissementsByPeriod', 'totalDecaissementsByPeriod',
+        'grandTotalEncaissements', 'grandTotalDecaissements',
+        'netCashFlowByPeriod', 'grandNetCashFlow',
+        'investmentFlow', 'investmentTotals',
+        'financingFlow', 'financingTotals',
+        'nonAffecte',
+        'formattedVariationGlobale', 'grandVariationGlobale'
     );
+}
+
+/**
+ * Famille de flux d'un poste : son type s'il en porte un (anciens postes),
+ * sinon sa catégorie (I. opérationnel, II. investissement, III. financement).
+ */
+private function familleDuPoste($poste): string
+{
+    $types = [
+        'Flux Des Activités Operationnelles' => 'operational',
+        'Flux Des Activités Investissement'  => 'investment',
+        'Flux Des Activités de Financement'  => 'financing',
+    ];
+    if (isset($types[$poste->type])) {
+        return $types[$poste->type];
+    }
+    $categorie = trim((string) ($poste->category->name ?? ''));
+    if (str_starts_with($categorie, 'III')) return 'financing';
+    if (str_starts_with($categorie, 'II')) return 'investment';
+    return 'operational';
 }
 
     protected function formatMonthlyData($monthlyData)

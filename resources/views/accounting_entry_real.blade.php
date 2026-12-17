@@ -411,7 +411,7 @@
                             </div>
                         </div>
 
-                        {{-- ===================== BARRE DE SWITCH ENTRE TABLEAUX (GRILLE SAGE vs LISTE CONSULTATION)
+                        {{-- ===================== BARRE DE SWITCH ENTRE TABLEAUX (GRILLE DE SAISIE vs LISTE CONSULTATION)
                         ===================== --}}
                         <div class="d-flex align-items-center justify-content-between mb-3 px-1">
                             <div class="btn-group shadow-sm" role="group" style="border-radius:12px;overflow:hidden">
@@ -490,7 +490,7 @@
                                             <th style="width:80px" class="text-center">Actions</th>
                                         </tr>
                                     </thead>
-                                    <!-- Ligne de saisie unique (Style SAGE) -->
+                                    <!-- Ligne de saisie unique -->
                                     <tbody id="inputRowContainer">
                                         <tr id="inputRow" data-ventilations="[]">
                                             <td>
@@ -638,7 +638,7 @@
                                 </button>
                             </div>
 
-                            {{-- Conteneur Sage scrollable --}}
+                            {{-- Conteneur de saisie scrollable --}}
                             <div id="sageScrollContainer" class="fc-table-responsive"
                                 style="max-height:480px;overflow:auto;scroll-behavior:smooth;">
                                 <table class="table table-sm align-middle table-hover">
@@ -1093,6 +1093,15 @@
                             </div>
                         </div>
 
+                        <style>
+                            /* Compte en saisie analytique : le bouton de ventilation le signale */
+                            #input_btn_analytique.btn-analytique-requis {
+                                background: #4f46e5 !important; color: #fff !important;
+                                box-shadow: 0 0 0 3px rgba(79, 70, 229, .25);
+                                animation: anaPulse 1.6s ease-in-out infinite;
+                            }
+                            @keyframes anaPulse { 50% { box-shadow: 0 0 0 6px rgba(79, 70, 229, .08); } }
+                        </style>
                         {{-- Include Modal Ventilation Analytique --}}
                         @include('accounting.partials.modal_ventilation_analytique')
 
@@ -1140,6 +1149,8 @@
                 window.SAISIE_DATA = {
                     plansComptables: @json($plansComptables),
                     plansTiers: @json($plansTiers),
+                    // compte id -> règle de ventilation ([] si le compte est analytique sans règle)
+                    comptesAnalytiques: @json((object) ($comptesAnalytiques ?? [])),
                     comptesTresorerie: @json($comptesTresorerie),
                     idExercice: {{ $exerciceActif->id ?? 'null' }},
                     csrfToken: '{{ csrf_token() }}',

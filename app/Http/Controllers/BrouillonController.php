@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Brouillon;
+use App\Support\PieceJustificative;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -10,15 +11,14 @@ use Illuminate\Support\Str;
 
 class BrouillonController extends Controller
 {
-    public function index()
+    /**
+     * La liste des brouillons est affichée par la page « À reprendre »
+     * (EcrituresAReprendreController). Toutes les actions ci-dessous sont
+     * cloisonnées sur la société ouverte en session (mode switch compris).
+     */
+    private function societeCourante(): int
     {
-        $companyId = Auth::user()->company_id;
-        $drafts = Brouillon::where('company_id', $companyId)
-            ->with(['planComptable', 'planTiers'])
-            ->get()
-            ->groupBy('batch_id');
-
-        return view('accounting.brouillons', compact('drafts'));
+        return (int) session('current_company_id', Auth::user()->company_id);
     }
 
     public function store(Request $request)
@@ -57,11 +57,16 @@ class BrouillonController extends Controller
                 return response()->json(['error' => 'Aucun exercice comptable actif trouvé.'], 400);
             }
 
+            // Pièce justificative : PDF ou image seulement, rangée hors du
+            // dossier public et servie par la route authentifiée.
             $pieceFilename = null;
             if ($request->hasFile('piece_justificatif')) {
                 $file = $request->file('piece_justificatif');
-                $pieceFilename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    DB::rollBack();
+                    return response()->json(['success' => false, 'error' => $erreurPiece, 'message' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $companyId);
             }
 
             foreach ($ecritures as $ecriture) {
@@ -85,7 +90,7 @@ class BrouillonController extends Controller
                     'credit' => $ecriture['credit'] ?? 0,
                     'piece_justificatif' => $pieceFilename ?? $ecriture['piece_justificatif'] ?? null,
                     'user_id' => $user->id,
-                    'company_id' => $user->company_id,
+                    'company_id' => $companyId,
                 ]);
             }
 
@@ -106,8 +111,7 @@ class BrouillonController extends Controller
     public function destroy($batchId)
     {
         try {
-            $companyId = Auth::user()->company_id;
-            Brouillon::where('batch_id', $batchId)->where('company_id', $companyId)->delete();
+            Brouillon::where('batch_id', $batchId)->where('company_id', $this->societeCourante())->delete();
             return redirect()->back()->with('success', 'Brouillon supprimé avec succès.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Erreur lors de la suppression du brouillon.');
@@ -118,7 +122,7 @@ class BrouillonController extends Controller
     {
         $brouillons = Brouillon::with(['planComptable', 'planTiers', 'codeJournal'])
             ->where('batch_id', $batchId)
-            ->where('company_id', Auth::user()->company_id)
+            ->where('company_id', $this->societeCourante())
             ->get();
 
         if ($brouillons->isEmpty()) {

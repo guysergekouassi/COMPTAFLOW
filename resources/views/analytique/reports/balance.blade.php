@@ -20,7 +20,7 @@
             @include('components.sidebar')
 
             <div class="layout-page">
-                @include('components.header', ['page_title' => 'Balance <span class="text-gradient">Analytique</span> <span class="inline-block px-3 py-0.5 text-xs font-bold tracking-widest text-blue-700 uppercase bg-blue-50 rounded-full ml-3">États analytiques</span>'])
+                @include('components.header', ['page_title' => 'Balance <span class="text-gradient">Analytique</span> <a href="' . route('analytique.etats', ['onglet' => 'balance']) . '" class="inline-block px-3 py-0.5 text-xs font-bold tracking-widest text-blue-700 uppercase bg-blue-50 rounded-full ml-3" style="text-decoration:none;">États analytiques</a>'])
 
                 <div class="content-wrapper">
                     <div class="container-fluid flex-grow-1 container-p-y">
@@ -207,7 +207,8 @@
                             <div class="col-12"><div class="card border-0 shadow-sm bloc-param"><div class="card-body p-4">
                                 <div class="d-flex align-items-center mb-3"><div class="bloc-ic me-3"><i class="bx bx-cog"></i></div><h6 class="mb-0" style="font-weight:700">Options de génération</h6></div>
                                 <div class="row g-3"><div class="col-md-6"><label class="input-label-premium" for="format">Format de sortie</label>
-                                    <select id="format" name="format" class="input-field-premium"><option value="pdf">📄 PDF</option><option value="excel">📊 EXCEL</option></select></div></div>
+                                    <select id="format" name="format" class="input-field-premium"><option value="pdf">📄 PDF</option><option value="excel">📊 EXCEL</option></select></div>
+                                    <div class="col-md-6 d-flex align-items-end"><label class="bascule form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="detail" value="1" id="avecDetail"> Détail des écritures sous chaque compte</label></div></div>
                             </div></div></div>
                         </div>
                     </div>

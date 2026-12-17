@@ -19,7 +19,7 @@ class LandingController extends Controller
      */
     public function index()
     {
-        return view('landing.index');
+        return view('landing.index', ['offres' => $this->offresActives()]);
     }
 
     /**
@@ -27,7 +27,40 @@ class LandingController extends Controller
      */
     public function pricing()
     {
-        return view('landing.pricing');
+        return view('landing.pricing', ['offres' => $this->offresActives()]);
+    }
+
+    /**
+     * Politique de confidentialité (page publique, ancre #confidentialite).
+     */
+    public function confidentialite()
+    {
+        return view('landing.politique', ['section' => 'confidentialite']);
+    }
+
+    /**
+     * Conditions générales d'utilisation (même page, ouverte sur l'ancre #cgu).
+     */
+    public function conditions()
+    {
+        return view('landing.politique', ['section' => 'cgu']);
+    }
+
+    /**
+     * Offres actives du catalogue du super admin, groupées par cible (entreprise, cabinet).
+     */
+    private function offresActives()
+    {
+        if (! \App\Services\Abonnements\GestionAbonnements::disponible()) {
+            return collect();
+        }
+
+        try {
+            return \App\Models\OffreAbonnement::actives()->orderBy('niveau')->orderBy('prix_mensuel')->get()->groupBy('cible');
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Base pas encore migrée : la page publique reste affichable, sans grille de prix.
+            return collect();
+        }
     }
 
     /**
@@ -189,6 +222,15 @@ class LandingController extends Controller
                 ]);
             }
 
+            // Essai gratuit de 7 jours : le cabinet (pour tous ses dossiers) ou
+            // l'entreprise. À la fin, l'accès est coupé jusqu'au choix d'une offre.
+            $essais = app(\App\Services\Abonnements\GestionAbonnements::class);
+            if ($cabinet) {
+                $essais->demarrerEssai(\App\Models\Abonnement::TITULAIRE_CABINET, (int) $cabinet->id);
+            } elseif ($company) {
+                $essais->demarrerEssai(\App\Models\Abonnement::TITULAIRE_ENTREPRISE, (int) $company->id);
+            }
+
             DB::commit();
 
             // 6. Connecter l'utilisateur automatiquement
@@ -215,7 +257,7 @@ class LandingController extends Controller
                 }
             })->afterResponse();
 
-            return redirect()->route('app.dashboard')->with('success', 'Votre compte a été créé avec succès.');
+            return redirect()->route('app.dashboard')->with('success', 'Votre compte a été créé avec succès : votre essai gratuit de 7 jours commence aujourd\'hui.');
 
         } catch (\Exception $e) {
             DB::rollBack();

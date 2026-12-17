@@ -52,6 +52,8 @@ class AuditLog extends Model
         'IMPORT'        => 'Importation',
         'EXPORT'        => 'Exportation',
         'RESTORE'       => 'Restauration',
+        'PASSWORD_RESET_REQUEST' => 'Demande de réinitialisation du mot de passe',
+        'PASSWORD_RESET'         => 'Réinitialisation du mot de passe',
     ];
 
     /** Libellés lisibles des modules (modèles) tracés. */

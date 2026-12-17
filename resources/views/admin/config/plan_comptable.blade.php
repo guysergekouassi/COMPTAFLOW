@@ -1,3 +1,8 @@
+{{-- Sans déclaration de type, le navigateur passait en mode « quirks » : le corps de page
+     devenait lui-même la zone de défilement et la page longue ne défilait plus. --}}
+<!DOCTYPE html>
+<html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
+
 @include('components.head')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.4/css/boxicons.min.css" />
 
@@ -120,7 +125,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="master-header shadow-2xl">
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
@@ -144,9 +151,9 @@
                                                 <form action="{{ route('admin.config.load_syscohada6') }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="btn btn-outline-light w-100 border-2 font-bold text-[9px] px-1 py-2" 
-                                                        {{ $hasAccounts || ($mainCompany->account_digits != 6 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
-                                                        title="Comptes à 6 chiffres avec padding">
-                                                       COMPTES À 6 CHIFFRES
+                                                        {{ ($mainCompany->account_digits != 6 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
+                                                        title="{{ $hasAccounts ? 'Ajoute les comptes SYSCOHADA à 6 chiffres qui manquent : les comptes existants ne sont ni écrasés ni dupliqués' : 'Comptes à 6 chiffres avec padding' }}">
+                                                       {{ $hasAccounts ? 'COMPLÉTER LE PLAN EXISTANT (6 CHIFFRES)' : 'COMPTES À 6 CHIFFRES' }}
                                                     </button>
                                                 </form>
                                             </div>
@@ -154,9 +161,9 @@
                                                 <form action="{{ route('admin.config.load_syscohada8') }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="btn btn-outline-light w-100 border-2 font-bold text-[9px] px-1 py-2" 
-                                                        {{ $hasAccounts || ($mainCompany->account_digits != 8 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
-                                                        title="Comptes à 8 chiffres avec préfixe">
-                                                       COMPTES À 8 CHIFFRES
+                                                        {{ ($mainCompany->account_digits != 8 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
+                                                        title="{{ $hasAccounts ? 'Ajoute les comptes SYSCOHADA à 8 chiffres qui manquent : les comptes existants ne sont ni écrasés ni dupliqués' : 'Comptes à 8 chiffres avec préfixe' }}">
+                                                       {{ $hasAccounts ? 'COMPLÉTER LE PLAN EXISTANT (8 CHIFFRES)' : 'COMPTES À 8 CHIFFRES' }}
                                                     </button>
                                                 </form>
                                             </div>
@@ -166,8 +173,9 @@
                                         </button>
                                     </div>
 
-                                    <button class="btn btn-outline-light w-100 border-2 font-black rounded-xl" data-bs-toggle="modal" data-bs-target="#modalImportAccounts" {{ $hasAccounts ? 'disabled' : '' }}>
-                                        <i class="fa-solid fa-file-import me-2"></i> Importer Comptes (Excel/CSV)
+                                    <button class="btn btn-outline-light w-100 border-2 font-black rounded-xl" data-bs-toggle="modal" data-bs-target="#modalImportAccounts"
+                                        title="{{ $hasAccounts ? 'Les comptes déjà présents sont conservés : seuls les nouveaux numéros sont ajoutés' : '' }}">
+                                        <i class="fa-solid fa-file-import me-2"></i> {{ $hasAccounts ? 'Compléter par import (Excel/CSV)' : 'Importer Comptes (Excel/CSV)' }}
                                     </button>
                                 </div>
                             </div>
@@ -182,6 +190,12 @@
                                     <h4 class="font-black mb-0">Nomenclature de Référence</h4>
                                     <p class="text-slate-400 text-sm mb-0">Basé sur les normes SYSCOHADA en vigueur.</p>
                                 </div>
+                                <form method="POST" action="{{ route('plan_comptable.analytique.deduire') }}" class="m-0">
+                                    @csrf
+                                    <button type="submit" class="btn btn-sm rounded-pill font-bold" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;" title="Marque « Saisie analytique » les comptes qui ont déjà été ventilés dans les écritures">
+                                        <i class="fa-solid fa-chart-pie me-1"></i> Marquer les comptes déjà ventilés
+                                    </button>
+                                </form>
                             </div>
 
                             @include('components.filtre_colonnes', [
@@ -228,10 +242,13 @@
                                             </td>
                                             <td class="py-6 text-center">
                                                 <span class="badge bg-slate-100 text-slate-600 rounded-pill font-bold">Standard</span>
+                                                @if(!empty($plan->saisie_analytique))
+                                                    <span class="badge rounded-pill font-bold" style="background:#eef2ff;color:#4338ca;" title="La ventilation s'ouvre dès que le compte est choisi en saisie"><i class="fa-solid fa-chart-pie me-1"></i>Saisie analytique</span>
+                                                @endif
                                             </td>
                                             <td class="pe-8 py-6 text-end">
                                                 <div class="btn-group">
-                                                    <button class="btn btn-icon btn-sm btn-outline-primary border-0 rounded-circle" onclick="editAccount({{ $plan->id }}, '{{ $plan->numero_de_compte }}', '{{ addslashes($plan->intitule) }}')" title="Modifier"><i class="fa-solid fa-pen-to-square"></i></button>
+                                                    <button class="btn btn-icon btn-sm btn-outline-primary border-0 rounded-circle" onclick="editAccount({{ $plan->id }}, '{{ $plan->numero_de_compte }}', '{{ addslashes($plan->intitule) }}', {{ !empty($plan->saisie_analytique) ? 'true' : 'false' }})" title="Modifier"><i class="fa-solid fa-pen-to-square"></i></button>
                                                      <button type="button" class="btn btn-icon btn-sm btn-outline-danger border-0 rounded-circle" 
                                                          title="Supprimer"
                                                          data-bs-toggle="modal" 
@@ -346,7 +363,7 @@
                 <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="type" value="initial">
-                    <input type="hidden" name="source" value="excel">
+                    <input type="hidden" name="source" value="auto">
                     <div class="modal-header bg-slate-900 p-6">
                         <h5 class="modal-title text-white font-black">Importer des Comptes</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -400,6 +417,15 @@
                                 <label class="form-label font-black text-slate-700">Intitulé du compte</label>
                                 <input type="text" name="intitule" id="edit_intitule" class="form-control border-slate-200 py-3 rounded-xl shadow-none focus:border-primary" required>
                             </div>
+                            @if(\App\Services\Analytique\ComptesAnalytiques::colonnePresente())
+                            <div class="col-12">
+                                <label class="form-label font-black text-slate-700">Saisie analytique</label>
+                                <select name="saisie_analytique" id="edit_saisie_analytique" class="form-select border-slate-200 py-3 rounded-xl shadow-none">
+                                    <option value="non">Non : ventilation libre</option>
+                                    <option value="oui">Oui : la ventilation s'ouvre dès que le compte est choisi en saisie</option>
+                                </select>
+                            </div>
+                            @endif
                         </div>
                     </div>
                     <div class="modal-footer bg-slate-50 p-6 border-0">
@@ -507,12 +533,14 @@
         });
 
         // Fonction pour éditer un compte
-        function editAccount(id, numero, intitule) {
+        function editAccount(id, numero, intitule, analytique) {
             const form = document.getElementById('editAccountForm');
             form.action = `/admin/config/update-account/${id}`;
             
             document.getElementById('edit_numero_de_compte').value = numero;
             document.getElementById('edit_intitule').value = intitule;
+            const ana = document.getElementById('edit_saisie_analytique');
+            if (ana) ana.value = analytique ? 'oui' : 'non';
             
             new bootstrap.Modal(document.getElementById('modalEditAccount')).show();
         }

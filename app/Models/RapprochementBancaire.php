@@ -27,6 +27,7 @@ class RapprochementBancaire extends Model
         'statut',
         'note',
         'created_by',
+        'tolerance_jours',
     ];
 
     protected $casts = [
@@ -35,6 +36,7 @@ class RapprochementBancaire extends Model
         'solde_initial_banque' => 'decimal:2',
         'solde_final_banque'   => 'decimal:2',
         'solde_initial_compta' => 'decimal:2',
+        'tolerance_jours'      => 'integer',
     ];
 
     // ── Relations ──────────────────────────────────────────────────────────
@@ -73,25 +75,5 @@ class RapprochementBancaire extends Model
     public function pointages(): HasMany
     {
         return $this->hasMany(PointageRapprochement::class, 'rapprochement_id');
-    }
-
-    // ── Accesseurs utiles ──────────────────────────────────────────────────
-
-    /** Nombre de lignes relevé pointées */
-    public function getNbPointesAttribute(): int
-    {
-        return $this->lignesReleve()->where('statut', 'pointe')->count();
-    }
-
-    /** Nombre de lignes relevé non pointées */
-    public function getNbNonPointesAttribute(): int
-    {
-        return $this->lignesReleve()->where('statut', 'non_pointe')->count();
-    }
-
-    /** Écart résiduel total = solde banque - solde compta (devrait être 0) */
-    public function getEcartAttribute(): float
-    {
-        return (float) $this->solde_final_banque - (float) $this->solde_initial_compta;
     }
 }

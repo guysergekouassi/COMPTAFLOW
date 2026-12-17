@@ -130,18 +130,6 @@
 
             $('.selectpicker').selectpicker();
 
-            // Événement de rafraîchissement pour le modal
-            const modal = document.getElementById('saisieRedirectModal');
-            if (modal) {
-                modal.addEventListener('shown.bs.modal', function () {
-                    const exerciceSelect = $('#exercice_id');
-                    const exerciceActifId = exerciceSelect.data('exercice-actif');
-                    if (exerciceActifId) {
-                        exerciceSelect.val(exerciceActifId);
-                    }
-                    $('.selectpicker').selectpicker('refresh');
-                });
-            }
         } else {
              console.warn("Info: Le plugin Bootstrap-Select n'est pas utilisé ou chargé.");
         }

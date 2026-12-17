@@ -91,7 +91,7 @@ class LesPagesDisentLaMemeChoseTest extends TestCase
             'users.company_id ne dit rien : la page annonçait donc zéro.');
         $this->assertSame(1, Rattachements::personnesDe($dossier)->count());
 
-        $this->actingAs($this->superAdmin)->get(route('superadmin.entities'))
+        $this->actingAs($this->superAdmin)->get(route('superadmin.entreprises.index'))
             ->assertOk()
             ->assertSee($createur->email_adresse, false);
     }

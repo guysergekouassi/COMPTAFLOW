@@ -222,6 +222,8 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
+
+                        @include('components.messages_session')
                         
                         <!-- Header Immersif -->
                         <div class="header-immersive">
@@ -601,7 +603,7 @@
                         <div>
                             <label class="input-label-premium">Compte de Rattachement</label>
                             <select name="compte_general" class="form-select input-premium w-full" required>
-                                @foreach (\App\Models\PlanComptable::where('numero_de_compte', 'LIKE', '4%')->orderByRaw("LPAD(numero_de_compte, 20, '0')")->get() as $compte)
+                                @foreach (\App\Models\PlanComptable::where('company_id', $tier->company_id)->where('numero_de_compte', 'LIKE', '4%')->orderByRaw('LENGTH(numero_de_compte)')->orderBy('numero_de_compte')->get() as $compte)
                                     <option value="{{ $compte->id }}" {{ $tier->compte_general == $compte->id ? 'selected' : '' }}>
                                         {{ $compte->numero_de_compte }} - {{ $compte->intitule }}
                                     </option>

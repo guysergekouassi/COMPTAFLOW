@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\IA\ConfigurationIa;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -13,12 +14,10 @@ use App\Models\Company;
 
 class IaController extends Controller
 {
-    private \App\Services\PythonAiService $pythonAiService;
 
     public function __construct()
     {
         $this->middleware('auth');
-        $this->pythonAiService = new \App\Services\PythonAiService();
     }
 
     public function dashboard(Request $request)
@@ -101,69 +100,28 @@ class IaController extends Controller
             ]);
 
 
-            // 2. Récupération du contexte métier
+            // 2. Contexte métier et consignes (plateforme + entreprise) pour l'usage demandé
+            $usage = $request->input('usage') === 'scan_lot' ? 'scan_lot' : 'scan';
             $planComptableContext = $this->buildPlanComptableContext($companyId);
             $tiersContext = $this->buildTiersContext($companyId);
             $mappingsContext = $this->buildMappingsContext($companyId);
-            $companyName = Company::whereKey($companyId)->value('raison_sociale') ?: 'Mon Entreprise';
+            $journauxContext = $this->buildJournauxContext($companyId);
+            $companyName = Company::whereKey($companyId)->value('company_name') ?: 'Mon Entreprise';
+            $journalCode = (string) $request->input('journal_code', '');
+            $prompt = $this->buildPrompt($planComptableContext, $tiersContext, $mappingsContext, $journauxContext, $companyName, $journalCode, $usage);
+            $consignes = trim(app(\App\Services\IA\ConfigurationIa::class)->instructions($companyId, $usage));
 
-            \Illuminate\Support\Facades\Log::info("Contexte métier récupéré");
-
-
-            // 3. Construction du prompt enrichi (Master Prompt preservé)
-            $journalCode = $request->input('journal_code', 'AC'); // Défaut à AC si non fourni
-            $prompt = $this->buildPrompt($planComptableContext, $tiersContext, $mappingsContext, $companyName, $journalCode);
-
-            // 4. Appel de l'API Python via le Service
-            \Illuminate\Support\Facades\Log::info("Appel Python AI Service...");
-            $result = $this->pythonAiService->analyzeInvoice($image, $prompt);
-            
-            if (!$result['success']) {
-                $errorMsg = $result['error'] ?? 'Le service IA n’a pas pu traiter le document.';
-                $errorType = $result['error_type'] ?? 'api_unavailable';
-
-                IaLog::create([
-                    'company_id' => $companyId,
-                    'user_id' => $user->id,
-                    'image_hash' => $image_hash,
-                    'image_nom' => $image->getClientOriginalName(),
-                    'status' => 'error',
-                    'erreur_message' => substr($errorMsg, 0, 250),
-                    'json_brut' => json_encode(['error_type' => $errorType, 'message' => $errorMsg]),
-                ]);
-
-                $httpStatus = (int) ($result['http_code'] ?? 502);
-                $httpStatus = in_array($httpStatus, [422, 429, 503], true) ? $httpStatus : 502;
-
-                $apiFailureTypes = ['api_quota', 'api_key', 'api_not_configured', 'api_provider', 'api_transport_security', 'api_unavailable'];
-                $publicError = in_array($errorType, $apiFailureTypes, true)
-                    ? "Le service de traitement intelligent rencontre actuellement une difficulté. Nous vous prions de contacter le support technique DC-KNOWING pour obtenir de l'assistance. Nous sommes désolés pour ce désagrément."
-                    : $errorMsg;
-
-                return response()->json([
-                    'success' => false,
-                    'error_type' => $errorType,
-                    'error' => $publicError,
-                    'support' => in_array($errorType, $apiFailureTypes, true) ? [
-                        'email' => 'it.dcknowing@gmail.com',
-                        'whatsapp' => 'https://wa.me/2250767131993',
-                        'phone_display' => '07 67 13 19 93',
-                    ] : null,
-                    'http_code' => $httpStatus,
-                ], $httpStatus);
+            // 3. Appel au modèle configuré pour l'entreprise (lecture directe du document)
+            try {
+                $extraction = app(\App\Services\IA\AgentComptable::class)->extraireJson(
+                    $companyId, $user, $usage, $consignes, $prompt,
+                    [['mime' => $mime_type, 'base64' => $image_data, 'nom' => $image->getClientOriginalName()]]
+                );
+            } catch (\App\Services\IA\ErreurIa $e) {
+                return response()->json($e->versTableau(), $e->statutHttp());
             }
-
-
-
-            if (!isset($result['data'])) {
-                \Illuminate\Support\Facades\Log::error('IA Result missing data key', ['result' => $result]);
-                return response()->json([
-                    'success' => false,
-                    'error' => "Données IA manquantes dans la réponse"
-                ], 500);
-            }
-
-            $data = $result['data'];
+            $data = $extraction['donnees'];
+            $iaLogId = $extraction['ia_log_id'] ?? null;
 
             if (($data['statut_lecture'] ?? null) === 'illisible') {
                 return response()->json([
@@ -224,23 +182,12 @@ class IaController extends Controller
                 }
             }
 
-            $json_brut = json_encode($data);
-
-            // Log du succès
-            IaLog::create([
-                'company_id' => $companyId,
-                'user_id' => $user->id,
-                'image_hash' => $image_hash,
-                'image_nom' => $image->getClientOriginalName(),
-                'json_brut' => $json_brut,
-                'status' => 'success',
-            ]);
-
             Cache::put($cache_key, $data, 3600);
 
             return response()->json([
                 'success' => true,
-                'data' => $data
+                'data' => $data,
+                'ia_log_id' => $iaLogId,
             ]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
@@ -261,39 +208,6 @@ class IaController extends Controller
         }
 
     }
-
-    /**
-     * Test de connectivité Vertex AI
-     */
-    public function testVertexAiConnection()
-    {
-        $test = \App\Services\VertexAiService::testConnection();
-        $config = \App\Services\VertexAiService::getConfig();
-        $credsPath = env('GOOGLE_APPLICATION_CREDENTIALS');
-        $fallbackExists = file_exists(base_path('credentials.json'));
-        
-        $env = [
-            'php_version' => PHP_VERSION,
-            'extensions' => [
-                'gd' => extension_loaded('gd'),
-                'curl' => extension_loaded('curl'),
-                'fileinfo' => extension_loaded('fileinfo'),
-            ],
-            'google_creds_env' => $credsPath,
-            'google_creds_env_exists' => $credsPath ? file_exists(base_path($credsPath)) : false,
-            'google_creds_fallback_exists' => $fallbackExists,
-        ];
-
-
-
-        return response()->json([
-            'status' => $test['status'],
-            'vertex_test' => $test,
-            'config' => $config,
-            'env' => $env
-        ]);
-    }
-
 
     /**
      * Enregistre les corrections apportées par l'utilisateur (apprentissage).
@@ -332,6 +246,22 @@ class IaController extends Controller
      * Construit le contexte du Plan Comptable pour le prompt.
      * Limite aux comptes de niveau 4+ pour éviter la surcharge.
      */
+    /** Lignes corrigées par le comptable sur une analyse consignée (taux de précision). */
+    public function enregistrerLignesCorrigees(Request $request, int $usage)
+    {
+        $data = $request->validate([
+            'lignes_corrigees' => 'required|integer|min:0|max:10000',
+            'lignes_proposees' => 'nullable|integer|min:0|max:10000',
+        ]);
+        $companyId = (int) ConfigurationIa::entrepriseCourante();
+
+        if (!ConfigurationIa::enregistrerCorrections($companyId, $usage, (int) $data['lignes_corrigees'], isset($data['lignes_proposees']) ? (int) $data['lignes_proposees'] : null)) {
+            return response()->json(['success' => false, 'error' => 'Analyse IA introuvable.'], 404);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
     private function buildPlanComptableContext(int $companyId): string
     {
         // On récupère en priorité les comptes de charges (6), tiers (4) et immo (2)
@@ -395,47 +325,58 @@ class IaController extends Controller
         return "ASSOCIATIONS APPRISES (priorité haute) :\n{$lines}";
     }
 
-    private function buildPrompt(string $planComptable, string $tiers, string $mappings, string $companyName, string $journalCode = 'AC'): string
+    private function buildJournauxContext(int $companyId): string
     {
+        $journaux = \App\Models\CodeJournal::where('company_id', $companyId)->orderBy('code_journal')->get(['code_journal', 'intitule', 'type']);
+
+        return $journaux->isEmpty() ? '' : "JOURNAUX DU DOSSIER :\n" . $journaux->map(fn ($j) => "- {$j->code_journal} : {$j->intitule}" . ($j->type ? " ({$j->type})" : ''))->join("\n");
+    }
+
+    private function buildPrompt(string $planComptable, string $tiers, string $mappings, string $journaux, string $companyName, string $journalCode, string $usage): string
+    {
+        $journal = $journalCode !== ''
+            ? "Le journal de saisie choisi est \"{$journalCode}\" : ne le change pas."
+            : "Choisis le journal d'achats ou de ventes adapté parmi les journaux du dossier.";
+
         return <<<PROMPT
-Tu es un expert-comptable SYSCOHADA pour "$companyName".
-Analyse ce document (PDF/Image) avec une précision chirurgicale.
+Tu es un expert-comptable SYSCOHADA pour "{$companyName}". Analyse le document joint (facture, PDF ou image).
 
-CONSIGNES RELATIVES AUX DONNÉES (CRITIQUE) :
-1. RÉFÉRENCE : Le champ "reference" DOIT être au format "FACT N°" suivi du numéro (ex: FACT N° 12345). Si aucun numéro n'est trouvé, mets "FACT N° - ".
-2. LIBELLÉS (intitule) - FORMAT STRICT : 
-   - Pour les Factures/Charges : Préfixe "FACT N° {numéro}/" suivi du libellé OCR LITTÉRAL.
-   - Pour les Règlements/Paiements : Préfixe "FACT N° {numéro}/RGLT/" suivi du libellé OCR LITTÉRAL.
-   - Pour les Opérations Diverses (OD) : Préfixe "FACT N° {numéro}/OD/" suivi du libellé OCR LITTÉRAL.
-   - Remplace "{numéro}" par le numéro réel de la facture trouvé dans le document.
-   - LITTÉRALITÉ ABSOLUE : Le texte doit être EXACTEMENT celui écrit sur le document. NE PAS RÉSUMER. NE PAS INVENTER.
-   - CASSE DU LIBELLÉ : Le libellé après le "/" doit être en **Sentence case** (Première lettre en majuscule, le reste en minuscule).
-   - Ne mets PAS de code journal dans l'intitulé.
-   - Exemple Charge : "FACT N° 1334/Achat de viande"
-   - Exemple Règlement : "FACT N° 456/RGLT/Paiement facture"
-   - Exemple OD : "FACT N° 789/OD/Salaire Axel"
-3. PLUSIEURS LIGNES D'ÉCRITURE : Si le document comporte plusieurs lignes de dépenses/opérations distinctes, tu DOIS créer une ligne d'écriture pour chaque opération réelle avec son montant et son libellé LITTÉRAL respectif.
-4. AUCUNE REFORMULATION : Si le document dit "Achat de consommables divers", utilise ce texte exact, ne résume pas en "Divers achats".
-5. JOURNAL À UTILISER : le journal de saisie sélectionné est "$journalCode". Ne change pas ce code.
-6. RÉPONDS UNIQUEMENT EN JSON PUR (PAS DE MARKDOWN).
+RÈGLES :
+- Une ligne d'écriture par opération réelle du document, libellés littéraux.
+- Comptes : uniquement ceux du plan comptable du dossier ci-dessous ; la ligne fournisseur/client utilise le compte collectif (401…/411…) et le nom exact du tiers.
+- L'écriture doit être équilibrée (débit = crédit), TVA récupérable sur 445… le cas échéant.
+- {$journal}
+- PAIEMENT : regarde si la facture montre qu'elle est déjà payée (mention « payé », « acquitté », « réglé », ticket de caisse, cachet de paiement, mode de règlement espèces / chèque / virement / mobile money avec montant versé, reste à payer nul). Si oui, renseigne "paiement" avec "paye": true, le mode, la date et le montant ; sinon "paye": false. N'invente jamais un paiement.
+- Réponds UNIQUEMENT par un objet JSON, sans Markdown.
 
-Schema JSON attendu :
+{$planComptable}
+
+{$tiers}
+
+{$journaux}
+
+{$mappings}
+
+SCHÉMA JSON ATTENDU :
 {
   "est_facture": true,
   "statut_lecture": "lisible",
-  "tiers": "Nom Exact",
+  "tiers": "Nom exact",
+  "type_tiers": "FOURNISSEUR",
   "date": "AAAA-MM-JJ",
   "reference": "FACT N° 000",
   "montant_ht": 0,
   "montant_tva": 0,
   "montant_ttc": 0,
   "devise": "XOF",
+  "journal": "code du journal",
   "ecriture": [
-    {"compte": "601100", "intitule": "Fact N°/libellé exact", "debit": 100, "credit": 0},
-    {"compte": "401100", "intitule": "Fact N°/nom du tiers", "debit": 0, "credit": 100}
+    {"compte": "601100", "intitule": "FACT N° 000/Libellé exact", "debit": 100, "credit": 0},
+    {"compte": "401100", "intitule": "FACT N° 000/Nom du tiers", "debit": 0, "credit": 100}
   ],
+  "paiement": {"paye": false, "mode": null, "date": null, "montant": 0, "preuve": "élément du document qui montre le paiement"},
   "confiance": 0.95,
-  "analyse": "..."
+  "analyse": "explication courte"
 }
 PROMPT;
     }

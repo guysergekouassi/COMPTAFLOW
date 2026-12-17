@@ -156,16 +156,14 @@ async function envoyerMessage() {
         const formData = new FormData();
         formData.append('_token', csrfToken);
         formData.append('message', msg);
+        formData.append('espace', 'excel_ia');
         formData.append('projet_id', projetId);
-        
-        // On envoie l'historique (sans le message actuel en cours)
-        historique.slice(0, -1).forEach((h, index) => {
-            formData.append(`historique[${index}][role]`, h.role);
-            formData.append(`historique[${index}][content]`, h.content);
-        });
+        const convId = localStorage.getItem(storageKey + '_conversation');
+        if (convId) formData.append('conversation_id', convId);
 
-        const response = await fetch("{{ route('excel_ia.chat') }}", {
+        const response = await fetch("{{ route('ia.messages') }}", {
             method: 'POST',
+            headers: { 'Accept': 'application/json' },
             body: formData
         });
 
@@ -176,14 +174,16 @@ async function envoyerMessage() {
         btn.style.opacity = '1';
 
         if (data.success) {
-            ajouterMessageUI('ai', data.reponse);
-            historique.push({ role: 'model', content: data.reponse });
+            localStorage.setItem(storageKey + '_conversation', data.conversation_id);
+            let texte = data.message.contenu || '';
+            if ((data.message.propositions || []).length) {
+                texte += "\n\n**Écritures proposées** : ouvrez la conversation dans l'Analyse IA Comptable (onglet Historique) pour les vérifier et les valider.";
+            }
+            ajouterMessageUI('ai', texte);
+            historique.push({ role: 'model', content: texte });
             saveHistorique();
         } else {
-            let errorMsg = '<span style="color:#ef4444"><i class="fas fa-exclamation-triangle"></i> ' + (data.error || 'Erreur serveur') + '</span><br><br><i>Note : La clé API a probablement épuisé les requêtes de son quota gratuit pour lire un fichier de cette taille aujourd\'hui.</i>';
-            ajouterMessageUI('ai', errorMsg);
-            historique.push({ role: 'model', content: "Erreur technique du modèle AI (Quota ou Fichier trop gros)." });
-            saveHistorique();
+            ajouterMessageUI('ai', '<span style="color:#dc2626"><i class="fas fa-exclamation-triangle"></i> ' + (data.error || 'Erreur serveur') + '</span>');
         }
 
     } catch (err) {
@@ -198,6 +198,7 @@ function viderConversation() {
     if (!confirm('Vider tout l\'historique de cette discussion ?')) return;
     historique = [];
     saveHistorique();
+    localStorage.removeItem(storageKey + '_conversation');
     // Recharger la page ou vider l'UI proprement
     window.location.reload();
 }
@@ -244,49 +245,11 @@ document.getElementById('chat-input').addEventListener('keypress', function (e) 
                 <div style="font-size:12px;color:var(--eia-text);font-weight:600">Génération en cours...</div>
                 <div style="font-size:10px;color:var(--eia-muted);text-align:center;padding:0 10px">L'IA parcourt tous vos fichiers (jusqu'à 1 min)</div>
             </div>
-            <form id="genererEcrituresForm" onsubmit="event.preventDefault(); lancerAnalyse();">
-                @csrf
-                <input type="hidden" name="projet_id" value="{{ $projet->id }}">
-                <input type="hidden" name="mois_cible" value="TOUS">
-                <button type="submit" style="width:100%; padding:15px; background:linear-gradient(135deg,var(--eia-accent),#8b5cf6); color:white; border:none; border-radius:10px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; transition:0.2s">
-                    <i class="fas fa-magic"></i> Générer les Écritures Comptables
-                </button>
-                <div style="font-size:11px; text-align:center; color:var(--eia-muted); margin-top:8px">Traite le centre de dépôt pour préparer l'export.</div>
-            </form>
+            <a href="{{ route('excel_ia.index', ['projet' => $projet->id, 'generer' => 1]) }}" style="width:100%; padding:15px; background:linear-gradient(135deg,#1e40af,#2563eb); color:white; border:none; border-radius:10px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:10px; font-size:14px; text-decoration:none">
+                <i class="fas fa-magic"></i> Générer les écritures comptables
+            </a>
+            <div style="font-size:11px; text-align:center; color:var(--eia-muted); margin-top:8px">L'IA lit le centre de dépôt et propose des écritures à valider.</div>
         </div>
-
-        <script>
-        function lancerAnalyse() {
-            document.getElementById('generate-loader').style.display = 'flex';
-            const formData = new FormData(document.getElementById('genererEcrituresForm'));
-            
-            // On ajoute l'historique local du chat au formulaire pour que l'IA respecte la conversation
-            if (typeof historique !== 'undefined' && historique.length > 0) {
-                historique.forEach((h, index) => {
-                    formData.append(`historique[${index}][role]`, h.role);
-                    formData.append(`historique[${index}][content]`, h.content);
-                });
-            }
-
-            fetch("{{ route('excel_ia.analyser') }}", {
-                method: 'POST',
-                body: formData
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (data.success) {
-                    window.location.href = "{{ url('/excel-ia/historique') }}/" + data.analyse_id;
-                } else {
-                    alert("Erreur de génération : " + data.error);
-                    document.getElementById('generate-loader').style.display = 'none';
-                }
-            })
-            .catch(err => {
-                alert("Erreur réseau requise trop longue.");
-                document.getElementById('generate-loader').style.display = 'none';
-            });
-        }
-        </script>
 
         <!-- Instructions -->
         <div class="s-card">

@@ -88,7 +88,7 @@
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label">Catégorie <span class="text-danger">*</span></label>
-                                                <select class="form-select" name="categorie" required>
+                                                <select class="form-select" name="categorie" id="categorie" required>
                                                     <option value="corporelle">Corporelle</option>
                                                     <option value="incorporelle">Incorporelle</option>
                                                     <option value="financiere">Financière</option>
@@ -101,7 +101,7 @@
                                         <div class="row g-3 mb-4">
                                             <div class="col-md-4">
                                                 <label class="form-label">Compte Immo (Cl. 2) <span class="text-danger">*</span></label>
-                                                <select class="form-select" name="compte_immobilisation_id" required>
+                                                <select class="form-select" name="compte_immobilisation_id" id="compte_immo" required>
                                                     <option value="">Sélectionner...</option>
                                                     @foreach($comptesImmobilisation as $compte)
                                                         <option value="{{ $compte->id }}" 
@@ -113,7 +113,7 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Compte Amort. (Cl. 28) <span class="text-danger">*</span></label>
-                                                <select class="form-select" name="compte_amortissement_id" required>
+                                                <select class="form-select" name="compte_amortissement_id" id="compte_amort" required>
                                                     <option value="">Sélectionner...</option>
                                                     @foreach($comptesAmortissement as $compte)
                                                         <option value="{{ $compte->id }}" {{ old('compte_amortissement_id') == $compte->id ? 'selected' : '' }}>
@@ -124,7 +124,7 @@
                                             </div>
                                             <div class="col-md-4">
                                                 <label class="form-label">Compte Dotation (Cl. 68) <span class="text-danger">*</span></label>
-                                                <select class="form-select" name="compte_dotation_id" required>
+                                                <select class="form-select" name="compte_dotation_id" id="compte_dot" required>
                                                     <option value="">Sélectionner...</option>
                                                     @foreach($comptesDotation as $compte)
                                                         <option value="{{ $compte->id }}" {{ old('compte_dotation_id') == $compte->id ? 'selected' : '' }}>
@@ -177,6 +177,7 @@
                                                 <div class="d-flex flex-column">
                                                     <span class="text-muted small">Taux calculé :</span>
                                                     <span class="fs-4 fw-bold text-primary" id="taux_visuel">20%</span>
+                                                    <span class="small text-muted" id="bareme_info"></span>
                                                 </div>
                                             </div>
                                         </div>
@@ -214,7 +215,37 @@
         }
         document.getElementById('taux_visuel').innerText = t.toFixed(2) + '%';
     }
-    document.addEventListener('DOMContentLoaded', calcTaux);
+    // Barème indicatif SYSCOHADA : durée, catégorie et comptes 28x / 681x proposés d'après le compte 2x.
+    const BAREME = @json(\App\Services\Immobilisations\BaremeAmortissement::BAREME);
+    function numeroDe(opt) { return opt ? (opt.textContent.trim().split(/\s+/)[0] || '') : ''; }
+    function choisirParPrefixe(select, prefixe) {
+        if (!select || select.value) return;
+        let best = null;
+        Array.from(select.options).forEach(o => { const n = numeroDe(o); if (o.value && n.startsWith(prefixe) && (!best || n.length < numeroDe(best).length)) best = o; });
+        if (!best) Array.from(select.options).forEach(o => { const n = numeroDe(o); if (!best && o.value && prefixe.startsWith(n.slice(0, prefixe.length))) best = o; });
+        if (best) select.value = best.value;
+    }
+    function suggerer() {
+        const numero = numeroDe(document.getElementById('compte_immo').selectedOptions[0]).replace(/\D/g, '');
+        if (!numero) return;
+        let regle = null;
+        for (let l = Math.min(4, numero.length); l >= 2 && !regle; l--) if (BAREME[numero.slice(0, l)]) regle = BAREME[numero.slice(0, l)];
+        const info = document.getElementById('bareme_info');
+        if (regle) {
+            if (regle[1]) { document.getElementById('duree').value = regle[1]; info.textContent = 'Barème usuel : ' + regle[0] + ' — ' + regle[1] + ' ans'; }
+            else { info.textContent = regle[0] + ' : non amortissable en principe'; }
+        }
+        const r2 = numero.slice(0, 2);
+        document.getElementById('categorie').value = r2 === '21' ? 'incorporelle' : (['26', '27'].includes(r2) ? 'financiere' : 'corporelle');
+        choisirParPrefixe(document.getElementById('compte_amort'), '28' + numero.slice(1, 3));
+        choisirParPrefixe(document.getElementById('compte_dot'), r2 === '21' ? '6812' : '6813');
+        calcTaux();
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('compte_immo').addEventListener('change', suggerer);
+        if (document.getElementById('compte_immo').value) suggerer();
+        calcTaux();
+    });
 </script>
 </body>
 </html>

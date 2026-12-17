@@ -48,7 +48,7 @@ class CorrespondanceSections
             $this->axes += [SectionAnalytique::cleDeCorrespondance($axe->libelle) => $axe->id];
         }
 
-        foreach (SectionAnalytique::where('company_id', $companyId)->get(['id', 'axe_id', 'code', 'abrege']) as $s) {
+        foreach (SectionAnalytique::where('company_id', $companyId)->get(SectionAnalytique::abregeDisponible() ? ['id', 'axe_id', 'code', 'abrege'] : ['id', 'axe_id', 'code']) as $s) {
             $this->axeDe[$s->id] = $nomsAxes[$s->axe_id] ?? '?';
             $abrege = SectionAnalytique::cleDeCorrespondance($s->abrege);
             if ($abrege !== '') {

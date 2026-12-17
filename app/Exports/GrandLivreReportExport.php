@@ -137,12 +137,6 @@ class GrandLivreReportExport implements FromArray, WithEvents, WithColumnWidths,
         catch (\Throwable) { return $value; }
     }
 
-    private function formatDate(string $value): string
-    {
-        try { return \Carbon\Carbon::parse($value)->format('d/m/Y'); }
-        catch (\Throwable) { return $value; }
-    }
-
     public function array(): array { return $this->rows; }
     public function title(): string { return 'Grand Livre'; }
     public function columnWidths(): array
@@ -192,7 +186,7 @@ class GrandLivreReportExport implements FromArray, WithEvents, WithColumnWidths,
                 $sheet->getPageMargins()->setTop(0.55)->setBottom(0.55)->setLeft(0.2)->setRight(0.2);
                 $sheet->getHeaderFooter()->setOddHeader('&C&"Arial,Bold"&16COMPTAFLOW');
                 $sheet->getHeaderFooter()->setOddFooter('&L© ComptaFlow&CImprimé le &D à &T&RPage &P / &N');
-                $sheet->getSheetView()->setShowGridLines(false);
+                $sheet->setShowGridlines(false);
             },
         ];
     }

@@ -64,6 +64,9 @@
     <script src="{{ asset('assets/vendor/js/helpers.js') }}"></script>
     <script src="{{ asset('assets/js/config.js') }}"></script>
 
+    {{-- Coupures réseau, session expirée, erreurs serveur : messages clairs partout. --}}
+    @include('components.connexion_instable')
+
     @vite(['resources/css/app.css'])
 
     <style>
@@ -78,6 +81,9 @@
     </style>
 
     @include('components.echelle_affichage')
+
+    {{-- Animation saisonnière (décembre) : tout est dans ce fichier, facile à retirer. --}}
+    @include('components.noel')
 
     <style>
         /* Styles globaux pour le nouveau design */

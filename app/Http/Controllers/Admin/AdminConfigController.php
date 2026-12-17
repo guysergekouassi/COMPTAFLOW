@@ -11,9 +11,9 @@ use App\Models\Company;
 use App\Models\EcritureComptable;
 use App\Models\ExerciceComptable;
 use App\Models\ImportStaging;
+use App\Services\PlanSyscohada;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Str;
@@ -24,56 +24,36 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 class AdminConfigController extends Controller
 {
     /**
-     * Dashboard de configuration pour l'Administrateur
+     * Formats proposés dans « Importation de données » et extensions acceptées.
+     * L'ancienne valeur « sage » désigne le format Texte (.txt).
      */
-    public function hub()
+    public const FORMATS_IMPORT = [
+        'txt' => ['libelle' => 'Texte (.txt)', 'extensions' => ['txt', 'csv', 'prn']],
+        'excel' => ['libelle' => 'Excel/CSV', 'extensions' => ['xlsx', 'xls', 'xlsm', 'ods', 'csv']],
+        'xml' => ['libelle' => 'XML', 'extensions' => ['xml']],
+        'html' => ['libelle' => 'HTML', 'extensions' => ['html', 'htm']],
+    ];
+
+    /** Un import de l'entreprise courante, jamais celui d'une autre (404 sinon). */
+    private function importDeLEntreprise($id): ImportStaging
     {
-        $user = Auth::user();
-        $companyId = session('current_company_id', $user->company_id);
-        $mainCompany = Company::where('id', $companyId)->first();
+        return ImportStaging::where('company_id', session('current_company_id', Auth::user()->company_id))->findOrFail($id);
+    }
 
-        // Statistiques du modèle de référence
-        $stats = [
-            'accounts' => PlanComptable::where('company_id', $companyId)->count(),
-            'tiers' => PlanTiers::where('company_id', $companyId)->count(),
-            'journals' => CodeJournal::where('company_id', $companyId)->count(),
-            'imported' => EcritureComptable::where('company_id', $companyId)
-                ->where('statut', 'imported')
-                ->count(),
-            'treasury_categories' => \App\Models\TreasuryCategory::where('company_id', $companyId)->count(),
-        ];
-
-        // Récupération de l'exercice actif
-        $exerciceActif = \App\Models\ExerciceComptable::where('company_id', $companyId)
-            ->where('is_active', 1)
-            ->first();
-
-        // Récupérer les informations de l'entreprise Selflow liée (si liaison active)
-        $selflowCompanyInfo = null;
-        if ($mainCompany && $mainCompany->selflow_company_id && $mainCompany->selflow_sync_status === 'active') {
-            try {
-                $selflowUrl = config('app.selflow_api_url', 'http://127.0.0.1:8003');
-                $secret = config('external_sync.external_sync_secret');
-                // `company-info` de Selflow exige `X-Company-Key` : 403 si la
-                // clé désigne un autre dossier, 401 si elle est absente,
-                // inconnue ou révoquée. Sa tolérance de transition est tombée
-                // avec les nôtres.
-                $response = \Illuminate\Support\Facades\Http::timeout(5)
-                    ->withHeaders($mainCompany->enTeteDeLiaison())
-                    ->post($selflowUrl . '/api/external/company-info', [
-                        'secret'             => $secret,
-                        'selflow_company_id' => $mainCompany->selflow_company_id,
-                    ]);
-                if ($response->successful() && $response->json('success')) {
-                    $selflowCompanyInfo = $response->json('company');
-                }
-            } catch (\Exception $e) {
-                Log::warning('Impossible de récupérer les infos Selflow: ' . $e->getMessage());
-            }
+    /**
+     * Le fichier d'un import déjà validé ou annulé n'est plus conservé
+     * (raw_data vidé) : ses écrans de correspondance et d'aperçu n'ont plus
+     * rien à montrer. On revient au centre d'import avec un message, au lieu
+     * d'une erreur serveur.
+     */
+    private function importSansFichier(ImportStaging $import): ?\Illuminate\Http\RedirectResponse
+    {
+        if (is_array($import->raw_data) && $import->raw_data !== []) {
+            return null;
         }
 
-        $user = auth()->user();
-        return view('admin.config.hub', compact('mainCompany', 'stats', 'exerciceActif', 'user', 'selflowCompanyInfo'));
+        return redirect()->route('admin.import.hub')->with('error',
+            "Le fichier de cet import n'est plus disponible (import validé, annulé ou expiré). Relancez un nouvel import si nécessaire.");
     }
 
     /**
@@ -227,58 +207,27 @@ class AdminConfigController extends Controller
     {
         try {
             $user = Auth::user();
-            $digits = 8; // Default for other logic if needed
+            $companyId = (int) session('current_company_id', $user->company_id);
+            $company = Company::find($companyId);
 
-            // CHARGEMENT DU PLAN COMPTABLE SYSCOHADA COMPLET
-            // Source: config/syscohada_complet.php (870 comptes extraits de syscohada.txt)
-            $syscohadaComplet = require config_path('syscohada_complet.php');
-
-            if (empty($syscohadaComplet)) {
+            // Source unique : config/syscohada_complet.php (voir PlanSyscohada).
+            if (empty(PlanSyscohada::referentiel())) {
                 return redirect()->back()->with('error', 'Erreur: Le fichier SYSCOHADA complet est introuvable ou vide.');
             }
 
-            // Utiliser directement le référentiel complet
-            $templates = $syscohadaComplet;
+            $longueurs = ['sage_6' => 6, 'dc_knowing_8' => 8];
+            $longueur = $longueurs[$mode] ?? null; // SYSCOHADA (2-4) : numéros tels quels
 
-            // Tri par ordre croissant des clés (numéros de comptes)
-            ksort($templates);
+            // Le dossier a une longueur de compte : on ne mélange pas deux longueurs.
+            if ($longueur !== null && !empty($company?->account_digits) && (int) $company->account_digits !== $longueur) {
+                return redirect()->back()->with('error', "Ce dossier est configuré avec des comptes à {$company->account_digits} chiffres : chargez le modèle à {$company->account_digits} chiffres ou changez d'abord la longueur.");
+            }
+
+            $dejaPresents = PlanComptable::where('company_id', $companyId)->count();
 
             DB::beginTransaction();
-            $count = 0;
-            foreach ($templates as $prefix => $intitule) {
-                $numero = $prefix;
-
-                if ($mode === 'sage_6') {
-                    $numero = str_pad($prefix, 6, '0', STR_PAD_RIGHT);
-                } elseif ($mode === 'dc_knowing_8') {
-                    // Règle DC-KNOWING : padding à 8 chiffres avec des zéros
-                    $numero = str_pad($prefix, 8, '0', STR_PAD_RIGHT);
-                } else {
-                    // Mode SYSCOHADA (2-4) : on garde le numéro tel quel (longueur 2, 3 ou 4)
-                    $numero = $prefix;
-                }
-
-                // Détection intelligente de la classe et du type
-                $classe = (int)substr($prefix, 0, 1);
-                $type = in_array($classe, [1, 2, 3, 4, 5, 9]) ? 'Bilan' : 'Compte de résultat';
-
-                $exists = PlanComptable::where('company_id', session('current_company_id', $user->company_id))
-                    ->where('numero_de_compte', $numero)
-                    ->exists();
-
-                if (!$exists) {
-                    PlanComptable::create([
-                        'numero_de_compte' => $numero,
-                        'intitule' => mb_strtoupper($intitule),
-                        'type_de_compte' => $type,
-                        'classe' => $classe,
-                        'user_id' => $user->id,
-                        'company_id' => session('current_company_id', $user->company_id),
-                        'adding_strategy' => 'auto'
-                    ]);
-                    $count++;
-                }
-            }
+            // Complète le plan : les comptes déjà présents ne sont ni écrasés ni dupliqués.
+            $count = PlanSyscohada::completer($companyId, (int) $user->id, $longueur);
             DB::commit();
 
             $modeNames = [
@@ -288,7 +237,11 @@ class AdminConfigController extends Controller
             ];
             $modeName = $modeNames[$mode] ?? 'SYSCOHADA';
 
-            return redirect()->back()->with('success', "$count comptes chargés avec succès dans le format $modeName.");
+            $message = $dejaPresents > 0
+                ? "Plan complété : $count comptes ajoutés au format $modeName, les $dejaPresents comptes existants sont conservés."
+                : "$count comptes chargés avec succès dans le format $modeName.";
+
+            return redirect()->back()->with('success', $message);
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -762,6 +715,17 @@ class AdminConfigController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
+    /** Messages de validation des tiers, en français et compréhensibles. */
+    private const MESSAGES_TIERS = [
+        'numero_de_tiers.required' => "Le numéro du tiers est obligatoire.",
+        'numero_de_tiers.max'      => "Le numéro du tiers est trop long.",
+        'intitule.required'        => "Le nom du tiers est obligatoire.",
+        'intitule.max'             => "Le nom du tiers ne doit pas dépasser 255 caractères.",
+        'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
+        'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
+        'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de ce dossier.",
+    ];
+
     /**
      * Enregistrer un nouveau Tiers Master
      */
@@ -769,20 +733,19 @@ class AdminConfigController extends Controller
     {
         // Le compte collectif est demandé ici : un tiers saisi à la main sans
         // compte de rattachement ne sert à rien, et la base le refuse.
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+
+        // Le compte de rattachement doit appartenir au plan de CE dossier : un
+        // identifiant d'une autre société était accepté.
         $request->validate([
             'numero_de_tiers' => 'required|string|max:20',
             'intitule' => 'required|string|max:255',
             'type_de_tiers' => 'required|string', // On laisse plus souple pour les nouvelles catégories
-            'compte_general' => 'required|exists:plan_comptables,id',
-        ], [
-            'intitule.required'        => "Le nom du tiers est obligatoire.",
-            'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
-            'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
-            'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable.",
-        ]);
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte($companyId)],
+        ], self::MESSAGES_TIERS);
 
-        $user = Auth::user();
-        $company = Company::findOrFail(session('current_company_id', $user->company_id));
+        $company = Company::findOrFail($companyId);
         $digits = $company->tier_digits ?? 8;
 
         $num = strtoupper($request->numero_de_tiers);
@@ -810,7 +773,7 @@ class AdminConfigController extends Controller
 
         PlanTiers::create([
             'numero_de_tiers' => $num,
-            'intitule' => strtoupper($request->intitule),
+            'intitule' => mb_strtoupper($request->intitule),
             'type_de_tiers' => $request->type_de_tiers,
             'compte_general' => $request->compte_general,
             'user_id' => $user->id,
@@ -871,7 +834,7 @@ class AdminConfigController extends Controller
 
         CodeJournal::create([
             'code_journal' => $code,
-            'intitule' => strtoupper($request->intitule),
+            'intitule' => mb_strtoupper($request->intitule),
             'type' => $request->type,
             'compte_de_tresorerie' => $compteId,
             'compte_de_contrepartie' => $request->compte_de_contrepartie,
@@ -1111,10 +1074,15 @@ class AdminConfigController extends Controller
             }
 
             $account = PlanComptable::where('company_id', session('current_company_id', $user->company_id))->findOrFail($id);
-            $account->update([
+            $maj = [
                 'numero_de_compte' => $request->numero_de_compte,
                 'intitule' => mb_strtoupper($request->intitule),
-            ]);
+            ];
+            $account->update($maj);
+            if ($request->has('saisie_analytique') && \App\Services\Analytique\ComptesAnalytiques::colonnePresente()) {
+                \Illuminate\Support\Facades\DB::table('plan_comptables')->where('id', $account->id)
+                    ->update(['saisie_analytique' => $request->input('saisie_analytique') === 'oui']);
+            }
             return redirect()->back()->with('success', 'Compte mis à jour avec succès.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Erreur lors de la mise à jour : ' . $e->getMessage());
@@ -1126,14 +1094,16 @@ class AdminConfigController extends Controller
      */
     public function updateTier(Request $request, $id)
     {
+        $user = Auth::user();
         $request->validate([
             'numero_de_tiers' => 'required|string',
             'intitule' => 'required|string',
             'type_de_tiers' => 'required|string',
-        ]);
+            // Compte collectif de la société consultée uniquement.
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
+        ], self::MESSAGES_TIERS);
 
         try {
-            $user = Auth::user();
             $tier = PlanTiers::where('company_id', session('current_company_id', $user->company_id))->findOrFail($id);
             $tier->update([
                 'numero_de_tiers' => $request->numero_de_tiers,
@@ -1237,14 +1207,12 @@ class AdminConfigController extends Controller
      */
     public function importUpload(Request $request)
     {
-        file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] START UPLOAD\n", FILE_APPEND);
 
         try {
             $user = Auth::user();
             $file = $request->file('file');
 
             if (!$file) {
-                file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] NO FILE RECEIVED\n", FILE_APPEND);
                 return redirect()->back()->with('error', "Aucun fichier n'a été reçu.");
             }
 
@@ -1253,7 +1221,47 @@ class AdminConfigController extends Controller
 
             $targetCompanyId = session('current_company_id', $user->company_id);
 
-            file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] FILE: " . $file->getClientOriginalName() . " EXT: $extension TYPE: $type TARGET_CO: $targetCompanyId\n", FILE_APPEND);
+            // Le format choisi dans la liste doit être celui du fichier : un
+            // .xlsx chargé en « XML » est refusé avec un message clair au lieu
+            // d'un aperçu vide.
+            $formats = self::FORMATS_IMPORT;
+            $demande = $request->source === 'sage' ? 'txt' : (string) $request->source;
+            $source = array_key_exists($demande, $formats) ? $demande : null;
+            if ($request->source === 'auto') {
+                // Formulaires des pages Plan comptable / Tiers / Journaux : le format suit l'extension.
+                foreach ($formats as $cle => $format) {
+                    if (in_array($extension, $format['extensions'], true)) {
+                        $source = $cle;
+                        break;
+                    }
+                }
+                $source ??= 'excel';
+            }
+            if ($source === null) {
+                return redirect()->back()->with('error', 'Choisissez le format du fichier : Texte (.txt), Excel/CSV, XML ou HTML.');
+            }
+            if (!in_array($extension, $formats[$source]['extensions'], true)) {
+                return redirect()->back()->with('error', sprintf(
+                    'Le fichier « %s » ne correspond pas au format choisi (%s). Extensions acceptées pour ce format : %s.',
+                    $file->getClientOriginalName(),
+                    $formats[$source]['libelle'],
+                    '.' . implode(', .', $formats[$source]['extensions'])
+                ));
+            }
+            // Certains logiciels exportent en « .xls » une simple page HTML.
+            if ($extension === 'xls' && str_starts_with(ltrim((string) @file_get_contents($file->getRealPath(), false, null, 0, 512)), '<')) {
+                $extension = 'html';
+            }
+
+            // L'exercice cible doit appartenir à l'entreprise courante et être ouvert.
+            if ($type === 'courant') {
+                $exerciceOk = \App\Models\ExerciceComptable::where('company_id', $targetCompanyId)
+                    ->where('id', $request->exercice)->where('cloturer', 0)->exists();
+                if (!$exerciceOk) {
+                    return redirect()->back()->with('error', "Choisissez un exercice ouvert de l'entreprise pour recevoir les écritures.");
+                }
+            }
+
 
             ImportStaging::where('user_id', $user->id)
                 ->where('company_id', $targetCompanyId)
@@ -1263,7 +1271,6 @@ class AdminConfigController extends Controller
 
             $sheetData = [];
 
-            file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] PRE-PARSING\n", FILE_APPEND);
 
             if ($extension === 'xml') {
                 // --- PARSEUR XML INTELLIGENT & RECURSIF ---
@@ -1341,6 +1348,10 @@ class AdminConfigController extends Controller
             } elseif ($extension === 'txt' || $extension === 'csv') {
                 // --- ANALYSEUR TXT ULTRA-ROBUSTE (ENCODING + FIXED/DELIM) ---
                 $rawContent = file_get_contents($file->getRealPath());
+                // Marque d'ordre des octets (BOM) des CSV Excel : sinon le 1er en-tête devient « \u{FEFF}Date ».
+                if (str_starts_with($rawContent, "\xEF\xBB\xBF")) {
+                    $rawContent = substr($rawContent, 3);
+                }
 
                 // 1. DÉTECTION & CONVERSION ENCODING (Export souvent ANSI/ISO)
                 $enc = mb_detect_encoding($rawContent, ['UTF-8', 'ISO-8859-1', 'Windows-1252', 'ASCII']);
@@ -1428,11 +1439,9 @@ class AdminConfigController extends Controller
             }
 
             if (empty($sheetData) || count($sheetData) < 1) {
-                file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] NO DATA EXTRACTED\n", FILE_APPEND);
                 return redirect()->back()->with('error', "Aucune donnée n'a pu être extraite.");
             }
 
-            file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] DATA EXTRACTED: " . count($sheetData) . " lines\n", FILE_APPEND);
 
             Log::info("IMPORT UPLOAD: Data extracted", [
                 'rows_count' => count($sheetData),
@@ -1445,7 +1454,7 @@ class AdminConfigController extends Controller
                 'company_id' => session('current_company_id', $user->company_id),
                 'user_id' => $user->id,
                 'exercice_id' => ($request->type === 'courant') ? $request->exercice : null,
-                'source' => $request->source,
+                'source' => $source,
                 'type' => $request->type,
                 'file_name' => $file->getClientOriginalName(),
                 'raw_data' => $sheetData,
@@ -1453,11 +1462,9 @@ class AdminConfigController extends Controller
             ]);
 
             Log::info("IMPORT UPLOAD: Redirecting to mapping", ['import_id' => $import->id]);
-            file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] REDIRECTING TO MAPPING: ID=" . $import->id . "\n", FILE_APPEND);
             return redirect()->route('admin.import.mapping', $import->id);
 
         } catch (\Exception $e) {
-            file_put_contents(base_path('debug_import.txt'), "[" . date('H:i:s') . "] CRITICAL ERROR: " . $e->getMessage() . "\n", FILE_APPEND);
             return redirect()->back()->with('error', 'Erreur critique : ' . $e->getMessage());
         }
     }
@@ -1468,7 +1475,10 @@ class AdminConfigController extends Controller
     public function importMapping($id)
     {
         Log::info("IMPORT MAPPING START", ['import_id' => $id]);
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
+        if ($retour = $this->importSansFichier($import)) {
+            return $retour;
+        }
         // Définition exhaustive des champs et de leurs synonymes pour le mappage intelligent
         $fieldsDictionary = [
             'initial' => [
@@ -1487,6 +1497,13 @@ class AdminConfigController extends Controller
                     'icon' => 'fa-font',
                     'match' => ['intitule', 'libelle', 'nom', 'desc', 'label', 'designation', 'intitule_compte', 'label_compte', 'accountname', 'libelledelasaisie', 'description', 'nomcompte', 'compte_intitule'],
                     'pattern' => '/^[a-zA-Z]/i'
+                ],
+                'saisie_analytique' => [
+                    'label' => 'Saisie analytique (Oui / Non)',
+                    'required' => false,
+                    'icon' => 'fa-chart-pie',
+                    'match' => ['saisie_analytique', 'saisieanalytique', 'saisie_analytiq', 'compte_analytique', 'gestion_analytique', 'analytique_oui_non'],
+                    'info' => 'Oui : la ventilation analytique sera proposée d\'office quand ce compte est saisi. Les comptes ventilés dans les écritures importées sont aussi marqués.'
                 ],
                 // Export Sage « Comptes généraux/analytiques » : une ligne qui porte
                 // un N° de plan est une section analytique de cet axe.
@@ -1631,42 +1648,42 @@ class AdminConfigController extends Controller
                 // être ventilée sur plusieurs axes en parallèle (ex: Point de vente + Projet en même temps),
                 // chaque axe étant ventilé indépendamment à 100% du montant de la ligne.
                 'axe_analytique' => [
-                    'label' => 'N° Plan Analytique (Axe 1)',
+                    'label' => 'N° Plan Analytique',
                     'required' => false,
                     'icon' => 'fa-sitemap',
                     'match' => ['plan_analytique', 'axe', 'n_plan_analytique', 'plananalytique'],
                     'info' => 'Optionnel : code de l\'axe, utile seulement si plusieurs axes existent en base.'
                 ],
                 'section_analytique' => [
-                    'label' => 'N° Section (Axe 1)',
+                    'label' => 'N° Section',
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section', 'n_section', 'nsection', 'section_analytique', 'centre_cout', 'pdv', 'point_vente'],
-                    'info' => 'Code de la section (doit exister dans Analytique > Sections). Format Sage : choisir la colonne « N° section 1 » ; les colonnes « N° section 2, 3… » qui la suivent sont lues d\'elles-mêmes, quel que soit le nombre de plans.'
+                    'info' => 'Code de la section (doit exister dans Analytique > Sections). Fichier avec un « N° section » par plan : choisir la première de ces colonnes ; les suivantes sont lues d\'elles-mêmes, quel que soit le nombre de plans.'
                 ],
                 'axe_analytique_2' => [
-                    'label' => 'N° Plan Analytique (Axe 2)',
+                    'label' => 'N° Plan Analytique — 2e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-sitemap',
                     'match' => ['plan_analytique_2', 'axe_2', 'axe2'],
                     'info' => 'Optionnel : uniquement si un 2ème axe doit être ventilé en parallèle sur la même ligne.'
                 ],
                 'section_analytique_2' => [
-                    'label' => 'N° Section (Axe 2)',
+                    'label' => 'N° Section — 2e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section_2', 'n_section_2', 'section2'],
                     'info' => 'Code de section pour le 2ème axe. Crée une ventilation supplémentaire, indépendante de l\'Axe 1.'
                 ],
                 'axe_analytique_3' => [
-                    'label' => 'N° Plan Analytique (Axe 3)',
+                    'label' => 'N° Plan Analytique — 3e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-sitemap',
                     'match' => ['plan_analytique_3', 'axe_3', 'axe3'],
                     'info' => 'Optionnel : uniquement si un 3ème axe doit être ventilé en parallèle sur la même ligne.'
                 ],
                 'section_analytique_3' => [
-                    'label' => 'N° Section (Axe 3)',
+                    'label' => 'N° Section — 3e axe sur la même ligne (facultatif)',
                     'required' => false,
                     'icon' => 'fa-chart-pie',
                     'match' => ['section_3', 'n_section_3', 'section3'],
@@ -1708,7 +1725,7 @@ class AdminConfigController extends Controller
 
                 // 2. Détection de MOTS-CLÉS d'en-tête
                 try {
-                    $cleanCell = strtolower(preg_replace('/[^a-z]/', '', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $cell)));
+                    $cleanCell = preg_replace('/[^a-z]/', '', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $cell)));
                 } catch (\Exception $e) { $cleanCell = ''; }
 
                 if (empty($cleanCell) || strlen($cleanCell) < 3) continue;
@@ -1716,7 +1733,7 @@ class AdminConfigController extends Controller
                 foreach ($fields as $field) {
                     foreach ($field['match'] as $m) {
                         try {
-                            $cleanM = strtolower(preg_replace('/[^a-z]/', '', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $m)));
+                            $cleanM = preg_replace('/[^a-z]/', '', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $m)));
                         } catch (\Exception $e) { $cleanM = ''; }
 
                         if ($cleanCell === $cleanM || (strlen($cleanCell) > 3 && str_contains($cleanCell, $cleanM))) {
@@ -1757,19 +1774,19 @@ class AdminConfigController extends Controller
         // MOTEUR DE CORRESPONDANCE "INFAILLIBLE" : Multicritère
         // 1. Dictionnaire étendu, 2. Regex Pattern, 3. Analyse statistique
         $dataSamples = array_slice($import->raw_data, $dataStartIndex, 20);
+        $scoresParChamp = [];
 
         foreach ($fields as $fieldKey => &$field) {
             $field['suggested_col'] = null;
-            $bestScore = 0;
 
             foreach ($headers as $colIdx => $header) {
                 $score = 0;
 
                 // --- CRITÈRE 1 : CORRESPONDANCE SÉMANTIQUE (NOM DE COLONNE) ---
                 if ($header) {
-                    $cleanHeader = strtolower(preg_replace('/[^a-z0-9]/', '', iconv('UTF-8', 'ASCII//TRANSLIT', $header)));
+                    $cleanHeader = preg_replace('/[^a-z0-9]/', '', strtolower((string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', (string) $header)));
                     foreach ($field['match'] as $m) {
-                        $cleanM = strtolower(preg_replace('/[^a-z0-9]/', '', iconv('UTF-8', 'ASCII//TRANSLIT', $m)));
+                        $cleanM = preg_replace('/[^a-z0-9]/', '', strtolower((string) iconv('UTF-8', 'ASCII//TRANSLIT', $m)));
                         if ($cleanHeader === $cleanM) { $score += 120; break; }
                         elseif (str_contains($cleanHeader, $cleanM)) { $score += 60; }
                     }
@@ -1809,6 +1826,14 @@ class AdminConfigController extends Controller
                     // Si la colonne ressemble à un tiers (commence par 401 ou 411)
                     if ($fieldKey == 'compte_general' && collect($sampleValues)->every(fn($v) => str_starts_with($v, '401') || str_starts_with($v, '411'))) $score += 80;
 
+                    // Une colonne de dates (020126, 02/01/2026, 2026-01-02) est la date de l'écriture.
+                    $estDate = fn ($v) => (bool) preg_match('/^(\d{6}|\d{8}|\d{1,2}[\/\-.]\d{1,2}[\/\-.]\d{2,4}|\d{4}-\d{2}-\d{2}.*)$/', $v);
+                    if ($fieldKey === 'jour' && collect($sampleValues)->every($estDate)) $score += 90;
+                    // Un libellé : du texte avec des espaces, pas un code.
+                    if (in_array($fieldKey, ['libelle', 'intitule'], true)
+                        && collect($sampleValues)->filter(fn ($v) => preg_match('/[a-zA-Z]{2,}/', $v) && mb_strlen($v) > 6)->count() >= count($sampleValues) * 0.8
+                        && collect($sampleValues)->filter(fn ($v) => str_contains($v, ' '))->count() >= count($sampleValues) * 0.4) $score += 70;
+
                     // Si la colonne contient des montants avec décimales
                     if (($fieldKey == 'debit' || $fieldKey == 'credit') && collect($sampleValues)->contains(fn($v) => str_contains($v, ',') || str_contains($v, '.'))) $score += 40;
 
@@ -1845,17 +1870,45 @@ class AdminConfigController extends Controller
                     }
                 } // end if (count($sampleValues) > 0)
 
-                if ($score > $bestScore && $score > 35) {
-                    $bestScore = $score;
-                    $field['suggested_col'] = $colIdx;
+                if ($score > 35) {
+                    $scoresParChamp[] = [$score, $fieldKey, $colIdx];
                 }
             } // end foreach headers
         } // end foreach fields
+        unset($field);
+
+        // Attribution une colonne = un champ : les meilleurs scores d'abord
+        // (« Journal » prend la colonne Journal, « Tiers » ne peut plus la
+        // reprendre faute de mieux).
+        usort($scoresParChamp, fn ($a, $b) => $b[0] <=> $a[0]);
+        $colonnesPrises = [];
+        foreach ($scoresParChamp as [$score, $fieldKey, $colIdx]) {
+            if ($fields[$fieldKey]['suggested_col'] !== null || isset($colonnesPrises[$colIdx])) {
+                continue;
+            }
+            $fields[$fieldKey]['suggested_col'] = $colIdx;
+            $colonnesPrises[$colIdx] = true;
+        }
 
 
         // Enregistrer l'index de l'en-tête SANS écraser le mapping existant
         $currentMapping = $import->mapping ?? [];
         $currentMapping['_header_index'] = $headerIndex;
+
+        // Mapping proposé d'office (écritures, premier passage) : celui du
+        // dernier import de l'entreprise, ou le format standard dans l'ordre
+        // A, B, C… Chaque liste reste modifiable.
+        $mappingPropose = null;
+        $dejaMappe = count(array_diff(array_keys($currentMapping), ['_header_index'])) > 0;
+        if ($typeKey === 'courant' && !$dejaMappe) {
+            $mappingPropose = \App\Services\Import\MappingEcritures::proposer($import, $headerIndex);
+            if ($mappingPropose) {
+                foreach (array_keys($fields) as $champ) {
+                    $c = $mappingPropose['mapping'][$champ] ?? '';
+                    $currentMapping[$champ] = is_numeric($c) ? (string) $c : $c;
+                }
+            }
+        }
         $import->update([
             'mapping' => $currentMapping
         ]);
@@ -1917,7 +1970,9 @@ class AdminConfigController extends Controller
             }
         }
 
-        return view($viewName, compact('import', 'headers', 'fields', 'importTitle', 'user', 'potentialDuplicates'));
+        $import->refresh();
+
+        return view($viewName, compact('import', 'headers', 'fields', 'importTitle', 'user', 'potentialDuplicates', 'mappingPropose'));
     }
 
     /**
@@ -1925,7 +1980,7 @@ class AdminConfigController extends Controller
      */
     public function processMapping(Request $request, $id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $mapping = $request->input('mapping'); // Array: ['date' => 0, 'compte' => 2, ...]
         $fixedValues = $request->input('fixed_value', []);
 
@@ -1944,6 +1999,17 @@ class AdminConfigController extends Controller
         $headerIndex = $existingMapping['_header_index'] ?? 0;
         $cleanMapping['_header_index'] = $headerIndex;
 
+        // Contrôle du contenu des colonnes choisies : un message clair plutôt
+        // que des centaines d'erreurs à l'aperçu. « Continuer quand même » passe outre.
+        if ($import->type === 'courant' && !$request->boolean('forcer')) {
+            $problemes = \App\Services\Import\MappingEcritures::controler($cleanMapping, $import->raw_data ?? [], (int) $headerIndex);
+            if ($problemes) {
+                $import->update(['mapping' => $cleanMapping]);
+
+                return redirect()->route('admin.import.mapping', $import->id)->with('erreurs_mapping', $problemes);
+            }
+        }
+
         $import->update([
             'mapping' => $cleanMapping,
             'status' => 'staging'
@@ -1960,7 +2026,15 @@ class AdminConfigController extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '2G');
 
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
+        if (!is_array($import->raw_data) || $import->raw_data === [] || !is_array($import->mapping)) {
+            if ($returnData) {
+                return ['rowsWithStatus' => []];
+            }
+
+            return $this->importSansFichier($import)
+                ?? redirect()->route('admin.import.mapping', $import->id)->with('error', 'Indiquez d\'abord la correspondance des colonnes.');
+        }
         $user = Auth::user();
         $targetCompanyId = $import->company_id ?: session('current_company_id', $user->company_id);
 
@@ -2305,7 +2379,7 @@ class AdminConfigController extends Controller
             return $viewStats;
         };
 
-        $cacheKey = 'import_staging_v4_' . $import->id . '_' . $import->updated_at->timestamp;
+        $cacheKey = 'import_staging_v5_' . $import->id . '_' . $import->updated_at->timestamp;
         $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
 
         if ($cachedData) {
@@ -2317,6 +2391,7 @@ class AdminConfigController extends Controller
             $missingJournals = $cachedData['missingJournals'];
             $missingTiers = $cachedData['missingTiers'];
             $viewStats = $cachedData['viewStats'] ?? $computeStats($rowsWithStatus, $import->type, $errorCount);
+            $piecesReunies = $cachedData['piecesReunies'] ?? [];
         } else {
             $existingEcrituresDbHashes = [];
             if ($import->type === 'courant') {
@@ -3669,6 +3744,7 @@ class AdminConfigController extends Controller
         }
 
         // --- VALIDATION GLOBALE & PAR GROUPE (Équilibre) ---
+        $piecesReunies = [];
         if ($import->type == 'courant') {
             // 1. Contrôle de l'équilibre par Journal
             $journalBalances = [];
@@ -3700,6 +3776,8 @@ class AdminConfigController extends Controller
 
             // 2. Contrôle de l'équilibre par Pièce (Groupe Journal + Référence / N° Saisie + Date)
             $balances = [];
+            $piecesApercu = [];
+            $libellePiece = [];
             foreach ($rowsWithStatus as &$r) {
                 if ($r['status'] === 'duplicate') {
                     continue;
@@ -3749,6 +3827,25 @@ class AdminConfigController extends Controller
                 $balances[$ref]['d'] += round((float)$r['debit'], 2);
                 $balances[$ref]['c'] += round((float)$r['credit'], 2);
                 $balances[$ref]['rows'][] = &$r;
+                $libellePiece[$ref] ??= trim(($nSaisie !== '' ? 'n° ' . $nSaisie : '') . ($reference !== '' ? ' (' . $reference . ')' : '')) . ' du ' . ($parsedDate ? $parsedDate->format('d/m/Y') : $jour);
+                \App\Services\Import\PiecesAReunir::ajouter($piecesApercu, $ref, $journal . '|' . $monthYear, (float) $r['debit'], (float) $r['credit'], $normalizedNS, $normalizedRef);
+            }
+            unset($r);
+
+            // Une faute de frappe sur la référence ou le n° d'une ligne la sépare
+            // de sa pièce : ces pièces, déséquilibrées seules, s'équilibrent ensemble.
+            $piecesReunies = [];
+            $versPiece = \App\Services\Import\PiecesAReunir::reunir($piecesApercu);
+            foreach ($versPiece as $de => $vers) {
+                $balances[$vers]['d'] += $balances[$de]['d'];
+                $balances[$vers]['c'] += $balances[$de]['c'];
+                foreach ($balances[$de]['rows'] as &$rowReunie) {
+                    $balances[$vers]['rows'][] = &$rowReunie;
+                }
+                unset($rowReunie);
+                $piecesReunies[$vers] ??= ['journal' => explode('|', $vers)[0], 'pieces' => [$libellePiece[$vers] ?? $vers]];
+                $piecesReunies[$vers]['pieces'][] = $libellePiece[$de] ?? $de;
+                unset($balances[$de]);
             }
 
             // Résumé par groupe pour affichage (débit/crédit/diff par n_saisie)
@@ -3766,10 +3863,16 @@ class AdminConfigController extends Controller
                     $diff = round(abs($b['d'] - $b['c']), 2);
                     $parts = explode('|', $ref);
                     $refLabel = isset($parts[1]) ? str_replace(['REF_', 'NS_'], '', $parts[1]) : $ref;
+                    $fr = fn ($v) => number_format((float) $v, 0, ',', ' ');
+                    $message = sprintf(
+                        "DÉSÉQUILIBRE PIÈCE '%s' (journal %s, %s) : débit %s, crédit %s, écart %s. Aucune autre pièce du même journal et du même mois ne la compense : vérifiez le montant, le sens (débit/crédit) ou la référence de ses lignes dans le fichier.",
+                        $refLabel, $parts[0] ?? '?', $parts[2] ?? '?', $fr($b['d']), $fr($b['c']), $fr($diff)
+                    );
                     foreach ($b['rows'] as &$rowError) {
                         $rowError['status'] = 'error';
-                        $rowError['errors'][] = "DÉSÉQUILIBRE PIÈCE '$refLabel' : Différence $diff";
+                        $rowError['errors'][] = $message;
                     }
+                    unset($rowError);
                 }
             }
 
@@ -3814,6 +3917,7 @@ class AdminConfigController extends Controller
                 $monthYear = $parsedDate ? $parsedDate->format('Y-m') : $jour;
 
                 $ref = $journal . '|' . $keyPart . '|' . $monthYear;
+                $ref = $versPiece[$ref] ?? $ref;
 
                 $r['group_key'] = $ref;
                 $r['group_debit'] = $groupSummary[$ref]['debit'] ?? null;
@@ -3853,6 +3957,7 @@ class AdminConfigController extends Controller
             'missingJournals' => $missingJournals,
             'missingTiers' => $missingTiers,
             'viewStats' => $viewStats,
+            'piecesReunies' => $piecesReunies,
         ], 3600);
     }
 
@@ -3931,6 +4036,10 @@ class AdminConfigController extends Controller
         $offset = ($currentPage - 1) * $perPage;
         $rowsWithStatusPaged = array_slice(array_values($rowsWithStatusFiltered), $offset, $perPage);
 
+        $resumeErreurs = $errorCount > 0
+            ? \App\Services\Import\ResumeErreursImport::construire($rowsWithStatus, is_array($mapping ?? null) ? $mapping : ($import->mapping ?? []))
+            : [];
+
         if ($returnData) {
             return [
                 'rowsWithStatus' => $rowsWithStatus,
@@ -3952,7 +4061,7 @@ class AdminConfigController extends Controller
                 'currentPage', 'totalPages', 'totalRows', 'perPage',
                 'statusFilter', 'searchFilter', 'mapping',
                 'missingAccounts', 'missingJournals', 'missingTiers',
-                'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
+                'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu', 'piecesReunies', 'resumeErreurs'
             ));
         }
 
@@ -3963,7 +4072,7 @@ class AdminConfigController extends Controller
             'currentPage', 'totalPages', 'totalRows', 'perPage',
             'statusFilter', 'searchFilter', 'mapping',
             'missingAccounts', 'missingJournals', 'missingTiers',
-            'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu'
+            'viewStats', 'lignesAnalytiquesRattachees', 'lignesAnalytiquesSansSection', 'sectionsDuPlanApercu', 'piecesReunies', 'resumeErreurs'
         ));
     }
 
@@ -3972,7 +4081,7 @@ class AdminConfigController extends Controller
      */
     public function commitImport(Request $request, $id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $user   = Auth::user();
 
         // Si déjà committed, afficher le rapport existant
@@ -4027,7 +4136,7 @@ class AdminConfigController extends Controller
      */
     public function importJobStatus(Request $request, $id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $meta   = $import->metadata ?? [];
 
         return response()->json([
@@ -4043,7 +4152,7 @@ class AdminConfigController extends Controller
      */
     public function importReportView(Request $request, $id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $report = ($import->metadata ?? [])['commit_report']
                ?? ['status' => $import->status, 'processed_g' => 0, 'errors' => [], 'error_log' => $import->error_log];
 
@@ -4163,7 +4272,7 @@ class AdminConfigController extends Controller
                 $nouveau = $request->numero_compte;
 
                 if ($original !== $nouveau) {
-                    $import = ImportStaging::find($importId);
+                    $import = ImportStaging::where('company_id', session('current_company_id', Auth::user()->company_id))->find($importId);
                     if ($import) {
                         $data = $import->raw_data;
                         $mapping = $import->mapping;
@@ -4236,7 +4345,7 @@ class AdminConfigController extends Controller
                 $nouveau = $request->numero_tiers;
 
                 if ($original !== $nouveau) {
-                    $import = ImportStaging::find($importId);
+                    $import = ImportStaging::where('company_id', session('current_company_id', Auth::user()->company_id))->find($importId);
                     if ($import) {
                         $data = $import->raw_data;
                         if (is_array($data)) {
@@ -4307,7 +4416,7 @@ class AdminConfigController extends Controller
                 $nouveau = strtoupper($request->code_journal);
 
                 if ($original !== $nouveau) {
-                    $import = ImportStaging::find($importId);
+                    $import = ImportStaging::where('company_id', session('current_company_id', Auth::user()->company_id))->find($importId);
                     if ($import) {
                         $data = $import->raw_data;
                         $mapping = $import->mapping;
@@ -4342,8 +4451,9 @@ class AdminConfigController extends Controller
      */
     public function cancelImport($id)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = ImportStaging::findOrFail($id);
             $import->delete();
             return redirect()->route('admin.import.hub')->with('success', 'Importation annulée avec succès.');
         } catch (\Exception $e) {
@@ -4357,8 +4467,9 @@ class AdminConfigController extends Controller
     public function updateRow(Request $request, $id, $index)
     {
         Log::info("STAGING UPDATE ATTEMPT: ID=$id, Index=$index");
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = ImportStaging::findOrFail($id);
             $data = $import->raw_data;
 
             // L'index passé ici est l'index original dans le tableau $data
@@ -4406,8 +4517,9 @@ class AdminConfigController extends Controller
      */
     public function deleteRow($id, $index)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = ImportStaging::findOrFail($id);
             $data = $import->raw_data;
 
             if (!isset($data[$index])) {
@@ -4433,8 +4545,9 @@ class AdminConfigController extends Controller
      */
     public function addRow(Request $request, $id)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = ImportStaging::findOrFail($id);
             $data = $import->raw_data;
 
             $newValues = $request->input('values', []);
@@ -4473,8 +4586,9 @@ class AdminConfigController extends Controller
      */
     public function deleteMultipleRows($id, Request $request)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = ImportStaging::findOrFail($id);
             $indices = $request->input('indices', []);
 
             if (empty($indices)) {
@@ -4512,193 +4626,223 @@ class AdminConfigController extends Controller
 
     /**
      * Module d'Exportation - Traitement de la génération
+     *
+     * Formats : Excel (.xlsx), CSV (;) et Texte (.txt, tabulations). Les
+     * colonnes reprennent celles de l'import : un fichier exporté se
+     * réimporte tel quel. Pour les écritures, le format Texte est celui des
+     * logiciels comptables (date JJMMAA, sans en-tête, N° plan analytique et
+     * N° section, une ligne analytique sous chaque ligne ventilée).
      */
     public function exportProcess(Request $request)
     {
-        $type = $request->input('type'); // plan_comptable, plan_tiers, journals, ecritures
-        $format = $request->input('format'); // excel, csv, sage, fec
-        $user = Auth::user();
+        $type = (string) $request->input('type');
+        $format = (string) $request->input('format', 'excel');
+        if ($format === 'sage') {
+            $format = 'txt'; // ancienne valeur du format Texte
+        }
+        if (!in_array($type, ['plan_comptable', 'plan_tiers', 'journals', 'ecritures'], true)
+            || !in_array($format, ['excel', 'csv', 'txt'], true)) {
+            return redirect()->back()->with('error', "Type d'export ou format inconnu.");
+        }
 
-        // Récupération des données selon le type
-        $data = [];
-        $filename = "export_" . $type . "_" . date('Ymd_His');
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+        $enTetes = [];
+        $lignes = [];
+        $sansEnTete = false;
+        $nom = [
+            'plan_comptable' => 'plan_comptable', 'plan_tiers' => 'plan_tiers',
+            'journals' => 'journaux', 'ecritures' => 'ecritures',
+        ][$type];
 
         switch ($type) {
             case 'plan_comptable':
-                $data = PlanComptable::where('company_id', session('current_company_id', $user->company_id))->orderBy('numero_de_compte')->get();
-                $headers = ['numero_de_compte', 'intitule'];
-                $callback = function($file) use ($data) {
-                    foreach ($data as $row) {
-                        fwrite($file, implode(';', [
-                            str_replace('"', '', $row->numero_de_compte),
-                            str_replace('"', '', $row->intitule),
-                        ]) . "\r\n");
-                    }
-                };
+                $enTetes = ['Numéro de compte', 'Intitulé du compte'];
+                foreach (PlanComptable::where('company_id', $companyId)->orderBy('numero_de_compte')->get() as $c) {
+                    $lignes[] = [(string) $c->numero_de_compte, (string) $c->intitule];
+                }
                 break;
 
             case 'plan_tiers':
-                // Colonnes identiques à l'import : numero_de_tiers, intitule, type_de_tiers, compte_general
-                $data = PlanTiers::with('compte')->where('company_id', session('current_company_id', $user->company_id))->orderBy('numero_de_tiers')->get();
-                $headers = [
-                    'numero_de_tiers',
-                    'intitule',
-                    'type_de_tiers',
-                    'compte_general',
-                ];
-                $callback = function($file) use ($data) {
-                    foreach ($data as $row) {
-                        fwrite($file, implode(';', [
-                            str_replace('"', '', $row->numero_de_tiers),
-                            str_replace('"', '', $row->intitule),
-                            str_replace('"', '', $row->type_de_tiers ?? ''),
-                            // Numéro de compte (pas l'ID FK) pour permettre la réimportation
-                            str_replace('"', '', $row->compte?->numero_de_compte ?? ''),
-                        ]) . "\r\n");
-                    }
-                };
+                $enTetes = ['N° tiers', 'Intitulé', 'Type', 'Compte général'];
+                foreach (PlanTiers::with('compte')->where('company_id', $companyId)->orderBy('numero_de_tiers')->get() as $t) {
+                    $lignes[] = [(string) $t->numero_de_tiers, (string) $t->intitule, (string) ($t->type_de_tiers ?? ''), (string) ($t->compte?->numero_de_compte ?? '')];
+                }
                 break;
 
             case 'journals':
-                $data = CodeJournal::with('account')->where('company_id', session('current_company_id', $user->company_id))->orderBy('code_journal')->get();
-                $headers = ['code_journal', 'intitule', 'type', 'compte_de_tresorerie'];
-                $callback = function($file) use ($data) {
-                    foreach ($data as $row) {
-                        fwrite($file, implode(';', [
-                            str_replace('"', '', $row->code_journal),
-                            str_replace('"', '', $row->intitule),
-                            str_replace('"', '', $row->type ?? ''),
-                            str_replace('"', '', $row->account?->numero_de_compte ?? ''),
-                        ]) . "\r\n");
-                    }
-                };
+                $enTetes = ['Code journal', 'Intitulé', 'Type', 'Compte de trésorerie'];
+                foreach (CodeJournal::with('account')->where('company_id', $companyId)->orderBy('code_journal')->get() as $j) {
+                    $lignes[] = [(string) $j->code_journal, (string) $j->intitule, (string) ($j->type ?? ''), (string) ($j->account?->numero_de_compte ?? '')];
+                }
                 break;
 
             case 'ecritures':
                 $query = EcritureComptable::with(['planComptable', 'planTiers', 'codeJournal'])
-                    ->where('company_id', session('current_company_id', $user->company_id));
+                    ->where('company_id', $companyId);
 
-                if ($request->input('status') == 'validated') {
+                // Période : l'exercice en cours, ou les dates choisies.
+                $exerciceId = session('current_exercice_id') ?: session('exercice_actif_id');
+                $exercice = $exerciceId ? ExerciceComptable::where('company_id', $companyId)->find($exerciceId) : null;
+                if ($request->input('periode') === 'custom') {
+                    $du = $this->dateSaisie($request->input('date_debut'));
+                    $au = $this->dateSaisie($request->input('date_fin'));
+                    if (!$du || !$au || $du > $au) {
+                        return redirect()->back()->with('error', 'Indiquez une période valide (du … au …, au format jj/mm/aaaa).');
+                    }
+                    $query->whereBetween('date', [$du, $au]);
+                    $nom .= '_' . str_replace('-', '', $du) . '_' . str_replace('-', '', $au);
+                } elseif ($exercice) {
+                    $query->where('exercices_comptables_id', $exercice->id);
+                    $nom .= '_' . Str::slug($exercice->intitule, '_');
+                }
+
+                if ($request->input('status', 'validated') === 'validated') {
                     $query->where('statut', 'approved');
                 }
-
-                if ($request->input('journal') && $request->input('journal') != 'all') {
-                    $query->where('code_journal_id', $request->input('journal'));
+                if ($request->filled('journal') && $request->input('journal') !== 'all') {
+                    $journal = CodeJournal::where('company_id', $companyId)->find($request->input('journal'));
+                    if (!$journal) {
+                        return redirect()->back()->with('error', "Ce journal n'appartient pas à l'entreprise.");
+                    }
+                    $query->where('code_journal_id', $journal->id);
+                    $nom .= '_' . Str::slug($journal->code_journal, '_');
                 }
 
-                $data = $query->orderBy('date')->orderBy('n_saisie')->get();
+                $ecritures = $query->orderBy('date')->orderBy('n_saisie')->orderBy('id')->get();
+                $avecAnalytique = $request->boolean('analytique', $format === 'txt');
+                $ventilations = $avecAnalytique
+                    ? \App\Models\VentilationAnalytique::with('section.axe')->whereIn('ecriture_id', $ecritures->pluck('id'))->orderBy('id')->get()->groupBy('ecriture_id')
+                    : collect();
 
-                if ($format == 'fec') {
-                    $headers = ['JournalCode', 'JournalLib', 'EcritureNum', 'EcritureDate', 'CompteNum', 'CompteLib', 'CompAuxNum', 'CompAuxLib', 'PieceRef', 'PieceDate', 'EcritureLib', 'Debit', 'Credit', 'EcritureLet', 'DateLet', 'ValidDate', 'Montantdevise', 'Idevise'];
-                    $callback = function($file) use ($data) {
-                        foreach ($data as $row) {
-                            fputcsv($file, [
-                                $row->codeJournal?->code_journal ?? '',
-                                $row->codeJournal?->intitule ?? '',
-                                $row->id,
-                                $row->date ? Carbon::parse($row->date)->format('Ymd') : '',
-                                $row->planComptable?->numero_de_compte ?? '',
-                                $row->planComptable?->intitule ?? '',
-                                $row->planTiers?->numero_de_tiers ?? '',
-                                $row->planTiers?->intitule ?? '',
-                                $row->reference_piece ?? '',
-                                $row->date ? Carbon::parse($row->date)->format('Ymd') : '',
-                                $row->description_operation,
-                                number_format($row->debit, 2, ',', ''),
-                                number_format($row->credit, 2, ',', ''),
-                                '', '',
-                                $row->updated_at?->format('Ymd') ?? '',
-                                '', ''
-                            ], "\t");
-                        }
-                    };
-                    $filename .= ".txt";
-                    $contentType = 'text/plain';
-                } elseif ($format == 'sage') {
-                    $headers = [];
-                    $callback = function($file) use ($data) {
-                        foreach ($data as $row) {
-                            $line = implode("\t", [
-                                $row->date ? Carbon::parse($row->date)->format('dmy') : '',
-                                $row->codeJournal?->code_journal ?? '',
-                                $row->planComptable?->numero_de_compte ?? '',
-                                '',
-                                $row->reference_piece ?? '',
-                                $row->description_operation,
-                                $row->debit > 0 ? 'D' : 'C',
-                                number_format(max($row->debit, $row->credit), 2, '.', '')
-                            ]);
-                            fwrite($file, $line . "\r\n");
-                        }
-                    };
-                    $filename .= ".txt";
-                    $contentType = 'text/plain';
-                } else {
-                    // Colonnes dans l'ordre exact de l'import écritures :
-                    // n_saisie_user (numéro de saisie utilisateur), code_journal, date_ecriture,
-                    // numero_de_compte, numero_de_tiers, piece_ref, libelle, debit, credit
-                    $headers = [
-                        'n_saisie',
-                        'code_journal',
-                        'date_ecriture',
-                        'numero_de_compte',
-                        'numero_de_tiers',
-                        'piece_ref',
-                        'libelle',
-                        'debit',
-                        'credit',
+                // Colonnes du format standard de l'import (A → K).
+                $enTetes = ['Date', 'N° saisie', 'Journal', 'Référence', 'Compte', 'Libellé', 'Débit', 'Crédit', 'Tiers', 'N° plan analytique', 'N° section'];
+                $sansEnTete = $format === 'txt';
+                foreach ($ecritures as $e) {
+                    $base = [
+                        $e->date ? Carbon::parse($e->date) : null,
+                        (string) ($e->n_saisie_user ?: $e->n_saisie),
+                        (string) ($e->codeJournal?->code_journal ?? ''),
+                        (string) ($e->reference_piece ?? ''),
+                        (string) ($e->planComptable?->numero_de_compte ?? ''),
+                        (string) ($e->description_operation ?? ''),
                     ];
-                    $callback = function($file) use ($data) {
-                        foreach ($data as $row) {
-                            fwrite($file, implode(';', [
-                                str_replace('"', '', $row->n_saisie_user ?? $row->n_saisie ?? ''),
-                                str_replace('"', '', $row->codeJournal?->code_journal ?? ''),
-                                $row->date ? Carbon::parse($row->date)->format('dmy') : '',
-                                str_replace('"', '', $row->planComptable?->numero_de_compte ?? ''),
-                                str_replace('"', '', $row->planTiers?->numero_de_tiers ?? ''),
-                                str_replace('"', '', $row->reference_piece ?? ''),
-                                str_replace('"', '', $row->description_operation ?? ''),
-                                str_replace('"', '', $row->debit ?? 0),
-                                str_replace('"', '', $row->credit ?? 0),
-                            ]) . "\r\n");
-                        }
-                    };
+                    $lignes[] = array_merge($base, [(float) $e->debit, (float) $e->credit, (string) ($e->planTiers?->numero_de_tiers ?? ''), $avecAnalytique ? '0' : '', '']);
+                    foreach ($ventilations->get($e->id, collect()) as $v) {
+                        $montant = (float) $v->montant;
+                        $lignes[] = array_merge($base, [
+                            (float) $e->debit > 0 ? $montant : 0.0,
+                            (float) $e->debit > 0 ? 0.0 : $montant,
+                            '',
+                            (string) ($v->section?->axe?->code ?? ''),
+                            (string) ($v->section?->code ?? ''),
+                        ]);
+                    }
                 }
                 break;
         }
 
-        $extension = ($format == 'excel' || $format == 'csv') ? '.csv' : '';
-        if (!empty($extension)) {
-            $filename .= $extension;
+        $nomFichier = 'export_' . $nom . '_' . date('Ymd_His');
+
+        if ($format === 'excel') {
+            return $this->exportExcel($enTetes, $lignes, $nomFichier . '.xlsx', $type === 'ecritures' ? 'Écritures' : 'Export');
         }
 
-        $headers_res = [
-            "Content-type"        => $contentType ?? 'text/csv',
-            "Content-Disposition" => "attachment; filename=$filename",
-            "Pragma"              => "no-cache",
-            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-            "Expires"             => "0"
-        ];
+        $separateur = $format === 'txt' ? "\t" : ';';
+        $texte = '';
+        if (!$sansEnTete) {
+            $texte .= implode($separateur, $enTetes) . "\r\n";
+        }
+        foreach ($lignes as $ligne) {
+            $cellules = array_map(function ($v, $i) use ($format, $type) {
+                if ($v instanceof Carbon) {
+                    return $format === 'txt' ? $v->format('dmy') : $v->format('d/m/Y');
+                }
+                if (is_float($v)) {
+                    return $this->montantTexte($v);
+                }
 
-        return new StreamedResponse(function() use ($headers, $callback, $format) {
-            $file = fopen('php://output', 'w');
+                return str_replace(["\t", "\r", "\n", ';'], [' ', ' ', ' ', ','], (string) $v);
+            }, $ligne, array_keys($ligne));
+            $texte .= implode($separateur, $cellules) . "\r\n";
+        }
 
-            if ($format != 'sage' && $format != 'fec') {
-                fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-            }
+        if ($format === 'txt') {
+            // Fichier texte ANSI, comme les exports des logiciels comptables.
+            $contenu = mb_convert_encoding($texte, 'Windows-1252', 'UTF-8');
+            $typeMime = 'text/plain; charset=windows-1252';
+            $nomFichier .= '.txt';
+        } else {
+            $contenu = "\xEF\xBB\xBF" . $texte; // BOM : Excel lit les accents
+            $typeMime = 'text/csv; charset=UTF-8';
+            $nomFichier .= '.csv';
+        }
 
-            if (!empty($headers)) {
-                $separator = ($format == 'fec') ? "\t" : ';';
-                if ($format == 'fec') {
-                    fputcsv($file, $headers, $separator);
+        return response($contenu, 200, [
+            'Content-Type' => $typeMime,
+            'Content-Disposition' => 'attachment; filename="' . $nomFichier . '"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /** Un vrai classeur .xlsx : en-tête en gras, dates et montants typés. */
+    private function exportExcel(array $enTetes, array $lignes, string $nomFichier, string $titre)
+    {
+        $classeur = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $feuille = $classeur->getActiveSheet();
+        $feuille->setTitle(mb_substr($titre, 0, 31));
+        $feuille->fromArray($enTetes, null, 'A1');
+        $derniere = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(max(1, count($enTetes)));
+        $feuille->getStyle("A1:{$derniere}1")->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $feuille->getStyle("A1:{$derniere}1")->getFill()->setFillType(\PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID)->getStartColor()->setRGB('1E40AF');
+
+        foreach ($lignes as $i => $ligne) {
+            $r = $i + 2;
+            foreach (array_values($ligne) as $j => $v) {
+                $col = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($j + 1);
+                if ($v instanceof Carbon) {
+                    $feuille->setCellValue("$col$r", ExcelDate::PHPToExcel($v->copy()->startOfDay()));
+                    $feuille->getStyle("$col$r")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+                } elseif (is_float($v)) {
+                    $feuille->setCellValue("$col$r", $v);
+                    $feuille->getStyle("$col$r")->getNumberFormat()->setFormatCode('#,##0.##');
                 } else {
-                    fwrite($file, implode($separator, $headers) . "\r\n");
+                    // Texte explicite : les numéros de compte gardent leurs zéros.
+                    $feuille->setCellValueExplicit("$col$r", (string) $v, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
                 }
             }
+        }
+        foreach (range(1, count($enTetes)) as $j) {
+            $feuille->getColumnDimension(\PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($j))->setAutoSize(true);
+        }
+        $feuille->freezePane('A2');
 
-            $callback($file);
-            fclose($file);
-        }, 200, $headers_res);
+        $chemin = tempnam(sys_get_temp_dir(), 'cfx');
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($classeur))->save($chemin);
+
+        return response()->download($chemin, $nomFichier, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /** 185609 → « 185609 », 12.5 → « 12,50 » (lu par l'import et par Excel). */
+    private function montantTexte(float $montant): string
+    {
+        return floor($montant) == $montant ? number_format($montant, 0, '', '') : number_format($montant, 2, ',', '');
+    }
+
+    /** « 31/01/2026 », « 31012026 » ou « 2026-01-31 » → « 2026-01-31 ». */
+    private function dateSaisie($valeur): ?string
+    {
+        $v = trim((string) $valeur);
+        if (preg_match('/^(\d{2})\/?(\d{2})\/?(\d{4})$/', $v, $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return "$m[3]-$m[2]-$m[1]";
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return $v;
+        }
+
+        return null;
     }
     /**
      * Génère un numéro de saisie global séquentiel au format ECR_000000000001
@@ -4709,7 +4853,7 @@ class AdminConfigController extends Controller
      */
     public function standardizeImportAccounts($id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $user = Auth::user();
         $accountDigits = $user->company->account_digits ?? 8;
 
@@ -5059,7 +5203,7 @@ class AdminConfigController extends Controller
      */
     public function exportErrors($id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $data = $this->importStaging($import->id, true);
         $rowsWithStatus = $data['rowsWithStatus'] ?? [];
 
@@ -5106,7 +5250,7 @@ class AdminConfigController extends Controller
      */
     public function exportExisting($id)
     {
-        $import = ImportStaging::findOrFail($id);
+        $import = $this->importDeLEntreprise($id);
         $data   = $this->importStaging($import->id, true);
         $rowsWithStatus = $data['rowsWithStatus'] ?? [];
 
@@ -5213,8 +5357,9 @@ class AdminConfigController extends Controller
      */
     public function bulkDeleteErrors($id)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = ImportStaging::findOrFail($id);
             $data = $this->importStaging($import->id, true);
             $rowsWithStatus = $data['rowsWithStatus'] ?? [];
 

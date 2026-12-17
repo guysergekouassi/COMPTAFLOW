@@ -151,7 +151,7 @@
                             <!-- Section table -->
                             <div class="card">
                                 <div class="card-header d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0">Listing des ecritures du N°{{ $data['n_saisie'] }}</h5>
+                                    <h5 class="mb-0">Listing des ecritures du N°{{ $data['n_saisie'] ?? '' }}</h5>
                                     <div>
                                         {{-- <button class="btn btn-outline-primary me-2 btn-sm" data-bs-toggle="collapse"
                                             data-bs-target="#filterPanel">
@@ -287,9 +287,9 @@
 
 
                                                 {{-- <tr class="clickable-row {{ $rowClass }}"
-                                                    data-id="{{ $ecriture->planComptable->id }}" 
-                                                    data-intitule="{{ $ecriture->planComptable->intitule }}" 
-                                                    data-numero_de_compte="{{ $ecriture->planComptable->numero_de_compte }}" 
+                                                    data-id="{{ $ecriture->planComptable?->id }}" 
+                                                    data-intitule="{{ $ecriture->planComptable?->intitule }}" 
+                                                    data-numero_de_compte="{{ $ecriture->planComptable?->numero_de_compte }}" 
                                                     data-n_saisie="{{ $ecriture->n_saisie }}" 
                                                     > --}}
 
@@ -314,10 +314,10 @@
                                                     </td>
 
                                                     <td>
-                                                        {{ $ecriture->planComptable ? $ecriture->planComptable->numero_de_compte . ' - ' . $ecriture->planComptable->intitule : '-' }}
+                                                        {{ $ecriture->planComptable ? $ecriture->planComptable?->numero_de_compte . ' - ' . $ecriture->planComptable?->intitule : '-' }}
                                                     </td>
                                                     <td>
-                                                        {{ $ecriture->planTiers ? $ecriture->planTiers->numero_de_tiers . ' - ' . $ecriture->planTiers->intitule : '-' }}
+                                                        {{ $ecriture->planTiers ? $ecriture->planTiers?->numero_de_tiers . ' - ' . $ecriture->planTiers?->intitule : '-' }}
                                                     </td>
                                                     <td>
                                                         {{ fmod($ecriture->debit, 1) == 0 ? number_format($ecriture->debit, 0, ',', ' ') : number_format($ecriture->debit, 2, ',', ' ') }}
@@ -361,11 +361,11 @@
                                                             data-reference_piece="{{ $ecriture->reference_piece }}"
                                                             data-description_operation="{{ $ecriture->description_operation }}"
                                                             data-compte_general_id="{{ $ecriture->plan_comptable_id }}"
-                                                            data-compte_general_intitule="{{ $ecriture->planComptable->numero_de_compte . ' - ' . $ecriture->planComptable->intitule }}"
+                                                            data-compte_general_intitule="{{ $ecriture->planComptable?->numero_de_compte . ' - ' . $ecriture->planComptable?->intitule }}"
                                                             data-compte_tiers_id="{{ $ecriture->plan_tiers_id }}"
-                                                            data-compte_tiers_intitule="{{ $ecriture->planTiers->numero_de_tiers . ' - ' . $ecriture->planTiers->intitule }}"
+                                                            data-compte_tiers_intitule="{{ $ecriture->planTiers?->numero_de_tiers . ' - ' . $ecriture->planTiers?->intitule }}"
                                                             data-code_journal_id="{{ $ecriture->code_journal_id }}"
-                                                            data-code_journal_code="{{ $ecriture->codeJournal->code_journal }}"
+                                                            data-code_journal_code="{{ $ecriture->codeJournal?->code_journal }}"
                                                             data-debit="{{ $ecriture->debit }}"
                                                             data-credit="{{ $ecriture->credit }}"
                                                             data-plan_analytique="{{ $ecriture->plan_analytique }}"
@@ -432,137 +432,9 @@
                                 }
                             </style>
 
-                            <!-- MODAL HTML -->
-
-
-                            <div class="modal fade" id="modalCenterUpdate" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered modal-xl-custom" role="document">
-                                    <div class="modal-content">
-                                        <div class="modal-header">
-                                            <h5 class="modal-title">Mise à jour de l’écriture comptable</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"
-                                                aria-label="Fermer"></button>
-                                        </div>
-
-                                        <form id="formEcritureUpdate" method="POST" action=""
-                                            enctype="multipart/form-data">
-
-                                            @csrf
-                                            @method('PUT')
-                                            <div class="modal-body">
-                                                <input type="hidden" id="ecriture_id" name="ecriture_id" />
-
-                                                <div class="row g-3">
-                                                    <!-- Ligne 1 -->
-                                                    <div class="col-md-4">
-                                                        <label for="date_update" class="form-label">Date</label>
-                                                        <input type="date" id="date_update" name="date"
-                                                            class="form-control" readonly />
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <label for="n_saisie_update" class="form-label">N° de
-                                                            saisie</label>
-                                                        <input type="text" id="n_saisie_update" name="n_saisie"
-                                                            class="form-control" readonly />
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <label for="code_journal_id_update"
-                                                            class="form-label">Journal</label>
-                                                        <input type="hidden" id="code_journal_id_update"
-                                                            name="code_journal_id" />
-                                                        <input type="text" id="code_journal_id_update_code"
-                                                            class="form-control" readonly />
-                                                    </div>
-
-                                                    <!-- Ligne 2 -->
-                                                    <div class="col-md-6">
-                                                        <label for="reference_piece_update"
-                                                            class="form-label">Référence pièce</label>
-                                                        <input type="text" id="reference_piece_update"
-                                                            name="reference_piece" class="form-control" />
-                                                    </div>
-                                                    <div class="col-md-6">
-                                                        <label for="description_operation_update"
-                                                            class="form-label">Description de l'opération</label>
-                                                        <input type="text" id="description_operation_update"
-                                                            name="description_operation" class="form-control" />
-                                                    </div>
-
-                                                    <!-- Ligne 3 -->
-                                                    <div class="col-md-6">
-                                                        <label for="compte_general_update" class="form-label">Compte
-                                                            Général</label>
-
-                                                        <input type="hidden" id="compte_general_update"
-                                                            name="compte_general" />
-
-                                                        <input type="text" id="compte_general_update_intitule"
-                                                            class="form-control" readonly />
-                                                    </div>
-
-                                                    <div class="col-md-6">
-                                                        <label for="compte_tiers_update" class="form-label">Compte
-                                                            Tiers</label>
-
-                                                        <input type="hidden" id="compte_tiers_update"
-                                                            name="plan_tiers_id" />
-
-                                                        <input type="text" id="compte_tiers_update_intitule"
-                                                            class="form-control" readonly />
-                                                    </div>
-
-                                                    <!-- Ligne 4 -->
-                                                    <div class="col-md-6">
-                                                        <label for="plan_analytique_update" class="form-label">Plan
-                                                            Analytique</label>
-                                                        <select id="plan_analytique_update" name="plan_analytique"
-                                                            class="form-select">
-                                                            <option value="1">Oui</option>
-                                                            <option value="0">Non</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-3">
-                                                        <label for="debit_update" class="form-label">Débit</label>
-                                                        <input type="number" id="debit_update" name="debit"
-                                                            class="form-control" placeholder="0.00" step="0.01"
-                                                            min="0" />
-                                                    </div>
-                                                    <div class="col-md-3">
-                                                        <label for="credit_update" class="form-label">Crédit</label>
-                                                        <input type="number" id="credit_update" name="credit"
-                                                            class="form-control" placeholder="0.00" step="0.01"
-                                                            min="0" />
-                                                    </div>
-
-                                                    <!-- Ligne 5 -->
-                                                    <div class="col-md-12">
-                                                        <label for="piece_justificatif_update"
-                                                            class="form-label">Pièce justificative</label>
-
-                                                        <!-- Zone pour afficher dynamiquement soit l'input text soit l'input file -->
-                                                        <div id="pieceJustificatifContainer">
-                                                            <!-- Par défaut, on affiche le file input -->
-                                                            <input type="file" id="piece_justificatif_update"
-                                                                name="piece_justificatif" class="form-control"
-                                                                accept=".pdf,.jpg,.jpeg,.png" />
-                                                        </div>
-                                                    </div>
-
-                                                </div>
-
-
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary"
-                                                    data-bs-dismiss="modal">Fermer</button>
-                                                <button type="submit" class="btn btn-primary"
-                                                    id="btnUpdateEcriture">Mettre à jour</button>
-                                            </div>
-                                        </form>
-
-                                    </div>
-                                </div>
-                            </div>
+                            {{-- Fenêtre « Mise à jour de l'écriture » retirée : son bouton d'ouverture
+                                 était déjà commenté et sa route PUT visait une méthode absente (erreur 500).
+                                 La modification passe par « Enregistrer » du tableau (mise à jour groupée). --}}
 
 
                             <style>
@@ -633,7 +505,7 @@
                                                                         data-width="auto" data-live-search="true">
                                                                         @foreach ($JournauxSaisi as $journalS)
                                                                             <option value="{{ $journalS->id }}"
-                                                                                {{ $ecriture->JournauxSaisis->id == $journalS->id ? 'selected' : '' }}>
+                                                                                {{ $ecriture->JournauxSaisis?->id == $journalS->id ? 'selected' : '' }}>
                                                                                 {{ $journalS->mois }}/
                                                                                 {{ $journalS->annee }}-
                                                                                 {{ $journalS->codeJournal->code_journal }}

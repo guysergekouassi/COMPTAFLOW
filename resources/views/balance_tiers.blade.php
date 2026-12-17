@@ -236,7 +236,7 @@
                     $totalDebit = $operations->sum('debit');
                     $totalCredit = $operations->sum('credit');
 
-                    $solde = $totalDebit - $totalCredit;
+                    $solde = round($totalDebit - $totalCredit, 2); // au centime, jamais à l'unité
                     $soldeDebit = $solde > 0 ? $solde : 0;
                     $soldeCredit = $solde < 0 ? abs($solde) : 0;
 
@@ -248,20 +248,20 @@
                 <tr>
                     <td class="col-compte">{{ $numeroTiers }}</td>
                     <td class="col-intitule">{{ $intitule }}</td>
-                    <td class="col-montant nowrap">{{ number_format($totalDebit, 0, ',', ' ') }}</td>
-                    <td class="col-montant nowrap">{{ number_format($totalCredit, 0, ',', ' ') }}</td>
-                    <td class="col-montant nowrap">{{ number_format($soldeDebit, 0, ',', ' ') }}</td>
-                    <td class="col-montant nowrap">{{ number_format($soldeCredit, 0, ',', ' ') }}</td>
+                    <td class="col-montant nowrap">{{ number_format($totalDebit, 2, ',', ' ') }}</td>
+                    <td class="col-montant nowrap">{{ number_format($totalCredit, 2, ',', ' ') }}</td>
+                    <td class="col-montant nowrap">{{ number_format($soldeDebit, 2, ',', ' ') }}</td>
+                    <td class="col-montant nowrap">{{ number_format($soldeCredit, 2, ',', ' ') }}</td>
                 </tr>
             @endforeach
         </tbody>
         <tfoot>
             <tr class="total-row">
                 <td colspan="2" class="right bold">Totaux généraux</td>
-                <td class="col-montant nowrap">{{ number_format($totalMouvementDebit, 0, ',', ' ') }}</td>
-                <td class="col-montant nowrap">{{ number_format($totalMouvementCredit, 0, ',', ' ') }}</td>
-                <td class="col-montant nowrap">{{ number_format($totalSoldeDebit, 0, ',', ' ') }}</td>
-                <td class="col-montant nowrap">{{ number_format($totalSoldeCredit, 0, ',', ' ') }}</td>
+                <td class="col-montant nowrap">{{ number_format($totalMouvementDebit, 2, ',', ' ') }}</td>
+                <td class="col-montant nowrap">{{ number_format($totalMouvementCredit, 2, ',', ' ') }}</td>
+                <td class="col-montant nowrap">{{ number_format($totalSoldeDebit, 2, ',', ' ') }}</td>
+                <td class="col-montant nowrap">{{ number_format($totalSoldeCredit, 2, ',', ' ') }}</td>
             </tr>
         </tfoot>
     </table>

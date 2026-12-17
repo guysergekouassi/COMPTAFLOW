@@ -108,6 +108,33 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         $this->assertSame([], LignesAnalytiquesSage::sansSection($regroupees));
     }
 
+    public function test_les_champs_du_2e_et_3e_axe_associes_aux_colonnes_de_section_ne_les_masquent_pas(): void
+    {
+        // Import NEYD du 08/12/2026 : « 2e / 3e axe » associés aux colonnes
+        // L, M, O, P (sections des plans 2, 3, 5, 6). Les plans 2 et 5
+        // sortaient sans section.
+        $mapping = ['_header_index' => -1, 'jour' => 0, 'n_saisie' => 1, 'journal' => 2, 'compte' => 3,
+            'debit' => 4, 'credit' => 5, 'axe_analytique' => 6, 'section_analytique' => 7,
+            'axe_analytique_2' => 8, 'section_analytique_2' => 9, 'axe_analytique_3' => 11, 'section_analytique_3' => 12];
+        $ligne = function (string $plan, ?string $section = null) {
+            $l = array_merge(['010926', '1771', 'ACH', '605810', '600', '0', $plan], array_fill(0, 6, ''));
+            if ($section !== null) {
+                $l[6 + (int) $plan] = $section;
+            }
+
+            return $l;
+        };
+        $lignes = [$ligne('0')];
+        foreach (range(1, 6) as $plan) {
+            $lignes[] = $ligne((string) $plan, 'S' . $plan);
+        }
+
+        $regroupees = LignesAnalytiquesSage::regrouper($lignes, $mapping);
+
+        $this->assertSame(['S1', 'S2', 'S3', 'S4', 'S5', 'S6'], array_column($regroupees[0][LignesAnalytiquesSage::CLE], 'section'));
+        $this->assertSame([], LignesAnalytiquesSage::sansSection($regroupees));
+    }
+
     public function test_une_ligne_qui_porte_sa_section_seule_reste_une_ecriture(): void
     {
         $lignes = [
@@ -156,5 +183,23 @@ class ImportLignesAnalytiquesSageTest extends TestCase
         $ventilations = VentilationAnalytique::where('ecriture_id', $eau->id)->orderBy('montant', 'desc')->get();
         $this->assertSame([$mag1->id, $mag2->id], $ventilations->pluck('section_id')->all());
         $this->assertEquals([60, 40], $ventilations->pluck('pourcentage')->map(fn ($p) => (float) $p)->all());
+
+        // Annuler l'import : ses écritures et ventilations partent, une écriture
+        // enregistrée avant lui (un report à nouveau) reste.
+        $ran = EcritureComptable::withoutGlobalScopes()->forceCreate([
+            'date' => '2026-01-01', 'n_saisie' => 'RAN001', 'reference_piece' => 'RAN', 'plan_comptable_id' => PlanComptable::where('numero_de_compte', '401002')->value('id'),
+            'code_journal_id' => CodeJournal::where('company_id', $company->id)->value('id'), 'description_operation' => 'Report à nouveau',
+            'debit' => 0, 'credit' => 1000, 'exercices_comptables_id' => $exercice->id, 'company_id' => $company->id, 'user_id' => $user->id,
+            'statut' => 'approved', 'created_at' => now()->subDays(3), 'updated_at' => now()->subDays(3),
+        ]);
+        $import->forceFill(['created_at' => now()->subMinutes(5)])->saveQuietly();
+
+        $this->artisan('imports:annuler', ['imports' => [$import->id]])->expectsOutputToContain('Simulation')->assertSuccessful();
+        $this->assertSame(5, EcritureComptable::withoutGlobalScopes()->where('company_id', $company->id)->count());
+
+        $this->artisan('imports:annuler', ['imports' => [$import->id], '--appliquer' => true])->assertSuccessful();
+        $this->assertSame([$ran->id], EcritureComptable::withoutGlobalScopes()->where('company_id', $company->id)->pluck('id')->all());
+        $this->assertSame(0, VentilationAnalytique::whereIn('section_id', [$mag1->id, $mag2->id])->count());
+        $this->assertSame('annule', $import->fresh()->status);
     }
 }

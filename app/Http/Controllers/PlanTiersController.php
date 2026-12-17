@@ -17,98 +17,34 @@ class PlanTiersController extends Controller
         $this->middleware('auth');
     }
 
-    public function index()
+    /** Messages de validation en français, affichés tels quels à l'utilisateur. */
+    private const MESSAGES = [
+        'numero_de_tiers.required' => "Le numéro du tiers est obligatoire.",
+        'numero_de_tiers.max'      => "Le numéro du tiers est trop long.",
+        'intitule.required'        => "Le nom du tiers est obligatoire.",
+        'intitule.max'             => "Le nom du tiers ne doit pas dépasser 255 caractères.",
+        'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
+        'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
+        'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de ce dossier.",
+        'email.email'              => "L'adresse e-mail du tiers n'est pas valide.",
+    ];
+
+    /**
+     * Refus de validation : 422 avec les messages pour un appel JSON (la saisie
+     * lit `error`), retour au formulaire avec les erreurs sinon.
+     */
+    private function refusDeValidation(Request $request, \Illuminate\Validation\ValidationException $e)
     {
-        $user = Auth::user();
-        
-        if (!$user) {
-            return redirect()->route('login');
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => false,
+                'error'   => implode(' ', $e->validator->errors()->all()),
+                'errors'  => $e->errors(),
+            ], 422);
         }
-        
-        try {
-            // Debug: Afficher les informations de l'utilisateur et de la société
-            Log::info('User ID: ' . $user->id);
-            Log::info('User Company ID: ' . $user->company_id);
-            Log::info('Session Company ID: ' . session('current_company_id'));
 
-            $comptesGeneraux = PlanComptable::where('numero_de_compte', 'LIKE', '4%')
-                ->orderByRaw("LPAD(numero_de_compte, 20, '0')")
-                ->get();
-
-            // Récupère les plans tiers avec leurs comptes associés, triés par numero_de_tiers
-            $currentCompanyId = session('current_company_id', $user->company_id);
-            $tiers = PlanTiers::with('compte')
-                ->where('company_id', $currentCompanyId)
-                ->orderBy('numero_de_tiers')
-                ->get();
-                
-            // Debug: Afficher le nombre de tiers trouvés
-            Log::info('Nombre de tiers trouvés: ' . $tiers->count());
-            Log::info('Tiers: ' . $tiers->toJson());
-
-            // Statistiques
-            $totalPlanTiers = $tiers->count();
-            $userCreatedTiers = $tiers->where('user_id', $user->id)->count();
-
-            // Compter le nombre de plan tiers par type
-            $tiersParType = $tiers->groupBy('type_de_tiers')->map(fn($group) => $group->count());
-
-            $correspondances = [];
-
-            $typesPrefixes = [
-                'Fournisseur' => '40',
-                'Client' => '41',
-                'Personnel' => '42',
-                'CNPS' => '43',
-                'Impots' => '44',
-                'Associé' => '45',
-            ];
-
-            $autres = []; // Pour Divers Tiers
-
-            foreach ($typesPrefixes as $type => $prefix) {
-                $correspondances[$type] = $comptesGeneraux->filter(function ($compte) use ($prefix) {
-                    return str_starts_with($compte->numero_de_compte, $prefix);
-                })->map(function ($compte) {
-                    return [
-                        'id' => $compte->id,
-                        'numero' => $compte->numero_de_compte,
-                        'intitule' => $compte->intitule,
-                    ];
-                })->values()->toArray();
-            }
-
-            // Gérer "Divers Tiers" = tous les comptes ne correspondant à aucun des types ci-dessus
-            $correspondances['Divers Tiers'] = $comptesGeneraux->filter(function ($compte) use ($typesPrefixes) {
-                foreach ($typesPrefixes as $prefix) {
-                    if (str_starts_with($compte->numero_de_compte, $prefix)) {
-                        return false;
-                    }
-                }
-                return true;
-            })->map(function ($compte) {
-                return [
-                    'id' => $compte->id,
-                    'numero' => $compte->numero_de_compte,
-                    'intitule' => $compte->intitule,
-                ];
-            })->values()->toArray();
-
-
-
-            return view('plan_tiers', compact(
-                'comptesGeneraux',
-                'tiers',
-                'totalPlanTiers',
-                'userCreatedTiers',
-                'correspondances',
-                'tiersParType'
-            ));
-        } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Erreur lors du chargement des plans tiers : ' . $e->getMessage());
-        }
+        throw $e;
     }
-
 
     public function getDernierNumero($racine)
 {
@@ -186,7 +122,7 @@ class PlanTiersController extends Controller
                 ],
                 'intitule' => 'required|string',
                 'type_de_tiers' => 'required',
-            ]);
+            ], self::MESSAGES);
 
             // Vérifier si le numéro de tiers existe déjà pour cette société
             $numeroExiste = PlanTiers::where('company_id', $currentCompanyId)
@@ -242,6 +178,9 @@ class PlanTiersController extends Controller
             }
 
             return redirect()->back()->with('success', 'Plan Tiers créé avec succès')->with('reload', true);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // La vraie raison du refus, et non « Une erreur est survenue ».
+            return $this->refusDeValidation($request, $e);
         } catch (\Exception $e) {
             Log::error('Échec de création du plan tiers', [
                 'company_id' => $currentCompanyId ?? null,
@@ -282,7 +221,7 @@ class PlanTiersController extends Controller
                 'email'               => 'nullable|email|max:191',
                 'telephone'           => 'nullable|string|max:50',
                 'adresse'             => 'nullable|string|max:255',
-            ]);
+            ], self::MESSAGES);
 
             $tiers = PlanTiers::where('company_id', $companyId)->findOrFail($id);
             
@@ -302,6 +241,8 @@ class PlanTiersController extends Controller
             $tiers->save();
 
             return redirect()->back()->with('success', 'Plan de tiers mis à jour avec succès.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return $this->refusDeValidation($request, $e);
         } catch (\Exception $e) {
             Log::error('Échec de mise à jour du plan tiers', ['exception' => $e]);
             return redirect()->back()->with('error', 'Une erreur est survenue lors de la mise à jour du tiers. Veuillez réessayer.');
@@ -413,52 +354,29 @@ class PlanTiersController extends Controller
         if (!$user) return redirect()->route('login');
 
         $activeCompanyId = session('current_company_id', $user->company_id);
-        $exerciceId = session('current_exercice_id');
+        $exerciceActif = \App\Support\ListeEcritures::exerciceCourant($activeCompanyId);
 
-        if (!$exerciceId) {
-            $exerciceActif = \App\Models\ExerciceComptable::where('company_id', $activeCompanyId)->where('is_active', 1)->first();
-            $exerciceId = $exerciceActif ? $exerciceActif->id : null;
+        $tiers = PlanTiers::with('compte')->where('company_id', $activeCompanyId)->orderBy('numero_de_tiers')->get();
+
+        // Compteurs : même exercice et même règle de visibilité que la liste
+        // des écritures, pour qu'un tiers annoncé actif ne s'ouvre pas sur une
+        // liste vide.
+        $counts = collect();
+        if ($exerciceActif) {
+            $counts = \App\Support\ListeEcritures::visibles(
+                \App\Models\EcritureComptable::where('company_id', $activeCompanyId)
+                    ->where('exercices_comptables_id', $exerciceActif->id)
+                    ->whereNotNull('plan_tiers_id'),
+                $user
+            )
+                ->select('plan_tiers_id', DB::raw('count(distinct n_saisie) as total_entries'))
+                ->groupBy('plan_tiers_id')
+                ->pluck('total_entries', 'plan_tiers_id');
         }
 
-        $exerciceActif = \App\Models\ExerciceComptable::find($exerciceId);
-
-        // Récupérer les tiers avec leurs catégories
-        $tiers = PlanTiers::where('company_id', $activeCompanyId)->get();
-
-        // Calculer le nombre d'écritures par tiers pour l'exercice en cours
-        $counts = \App\Models\EcritureComptable::where('company_id', $activeCompanyId)
-            ->where('exercices_comptables_id', $exerciceId)
-            ->whereNotNull('plan_tiers_id')
-            ->select('plan_tiers_id', DB::raw('count(distinct n_saisie) as total_entries'))
-            ->groupBy('plan_tiers_id')
-            ->get()
-            ->pluck('total_entries', 'plan_tiers_id');
-
-        // Groupement dynamique par préfixe de compte (Priorité)
-        $groupedTiers = $tiers->groupBy(function ($item) {
-            $num = $item->numero_de_tiers;
-            $prefix2 = substr($num, 0, 2);
-            
-            $cats = [
-                '40' => 'FOURNISSEURS',
-                '41' => 'CLIENTS',
-                '42' => 'PERSONNEL',
-                '43' => 'ORGANISMES SOCIAUX',
-                '44' => 'ÉTAT & IMPÔTS',
-                '45' => 'ASSOCIÉS',
-                '46' => 'DÉBITEURS & CRÉDITEURS DIVERS',
-                '47' => 'COMPTES TRANSITOIRES',
-                '48' => 'DETTES SUR IMMO',
-                '49' => 'DÉPRÉCIATION'
-            ];
-            
-            if (isset($cats[$prefix2])) return $cats[$prefix2];
-            
-            // Si pas de préfixe reconnu, on utilise le type_de_tiers s'il existe
-            if (!empty($item->type_de_tiers)) return strtoupper($item->type_de_tiers);
-            
-            return 'DIVERS';
-        });
+        // Groupement par racine de compte (40 fournisseurs, 41 clients…),
+        // sinon par type de tiers : la liste filtre avec la même règle.
+        $groupedTiers = $tiers->groupBy(fn ($item) => \App\Support\ListeEcritures::categorieTiers($item));
 
         return view('plan_tiers_hub', compact('groupedTiers', 'exerciceActif', 'counts'));
     }

@@ -534,21 +534,6 @@
                     <span>Guide d'utilisation</span>
                 </a>
 
-                @php
-                    $canSeeAdminOptions = auth()->user()->isAdmin() || 
-                                          auth()->user()->isSuperAdmin() ||
-                                          auth()->user()->hasPermission('admin.config.hub') || 
-                                          auth()->user()->hasPermission('user_management');
-                    $isAdminHidden = session('sidebar_admin_hidden', false);
-                @endphp
-
-                @if($canSeeAdminOptions)
-                <a href="javascript:void(0)" class="dropdown-link" onclick="toggleSidebarSection('admin')">
-                    <i class="fa-solid {{ $isAdminHidden ? 'fa-eye' : 'fa-eye-slash' }}"></i>
-                    <span>{{ $isAdminHidden ? 'Afficher les options' : 'Masquer les options' }}</span>
-                </a>
-                @endif
-
                 <div class="h-px bg-slate-100 my-1"></div>
                 <a href="#" class="dropdown-link logout" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
                     <i class="fa-solid fa-sign-out-alt"></i>
@@ -559,6 +544,32 @@
         @endauth
     </div>
 </div>
+
+{{-- Abonnement : essai gratuit ou échéance proche (côté entreprise et cabinet) --}}
+@include('abonnements.partials.bandeau')
+
+@if(auth()->check() && auth()->user()->isSuperAdmin() && !session('switched_company_id') && !session('is_super_admin_bypassing'))
+{{-- Espace Super Admin : le titre n'est montré qu'une fois. Beaucoup de pages
+     répètent dans leur contenu le titre déjà affiché ici (« Gouvernance / Switch
+     Entreprise » deux fois) : ce premier titre en double est retiré. --}}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var h = document.querySelector('.global-header-minimal .header-dynamic-title h1');
+    var zone = document.querySelector('.content-wrapper');
+    if (!h || !zone) return;
+    var norm = function (t) { return (t || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('fr'); };
+    var titre = norm(h.textContent);
+    if (!titre) return;
+    var morceaux = titre.split('/').map(function (m) { return m.trim(); });
+    var dernier = morceaux[morceaux.length - 1];
+    var candidats = zone.querySelectorAll('h1, h2, h3, h4, h5');
+    for (var i = 0; i < candidats.length && i < 3; i++) {
+        var t = norm(candidats[i].textContent);
+        if (t && (t === titre || t === dernier)) { candidats[i].style.display = 'none'; break; }
+    }
+});
+</script>
+@endif
 
 <div style="display: none;">
     @auth
@@ -583,38 +594,26 @@ document.addEventListener('click', function(event) {
     }
 });
 
-function toggleSidebarSection(section) {
-    fetch("{{ route('ui.toggle_sidebar') }}", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ section: section })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            window.location.reload();
-        }
-    })
-    .catch(error => console.error('Error:', error));
-}
-
-// Charger le compteur de notifications au chargement de la page
+// Compteur de la cloche : au chargement puis toutes les 20 s (nouveaux messages
+// visibles sur toutes les pages, sans rechargement).
 document.addEventListener('DOMContentLoaded', function() {
-    fetch("{{ route('api.notifications.unread_count') }}")
-        .then(response => response.json())
-        .then(data => {
-            const badge = document.getElementById('unreadNotificationsCount');
-            if (data.count > 0) {
-                badge.innerText = data.count > 99 ? '99+' : data.count;
-                badge.style.display = 'block';
-            } else {
-                badge.style.display = 'none';
-            }
-        })
-        .catch(error => console.error('Error fetching unread count:', error));
+    function majCloche() {
+        fetch("{{ route('api.notifications.unread_count') }}", { headers: { 'Accept': 'application/json' } })
+            .then(response => response.json())
+            .then(data => {
+                const badge = document.getElementById('unreadNotificationsCount');
+                if (!badge) return;
+                if (data.count > 0) {
+                    badge.innerText = data.count > 99 ? '99+' : data.count;
+                    badge.style.display = 'block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            })
+            .catch(() => {});
+    }
+    majCloche();
+    setInterval(function () { if (!document.hidden) majCloche(); }, 20000);
 });
 </script>
 

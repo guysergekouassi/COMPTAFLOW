@@ -1,390 +1,180 @@
 @include('components.head')
+@include('admin.config.partials.ie_styles')
 
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700;800&display=swap');
-
-    body {
-        background-color: #f8fafc;
-        font-family: 'Outfit', sans-serif;
-    }
-
-    .master-header {
-        background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
-        border-radius: 24px;
-        padding: 3rem;
-        color: white;
-        margin-bottom: 2rem;
-        position: relative;
-        overflow: hidden;
-    }
-
-    .glass-card {
-        background: white;
-        border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        transition: transform 0.2s;
-    }
-
-    .nav-tabs-premium .nav-link {
-        border: none;
-        color: #64748b;
-        font-weight: 600;
-        padding: 1rem 1.5rem;
-        border-radius: 12px;
-        transition: all 0.3s ease;
-    }
-
-    .nav-tabs-premium .nav-link.active {
-        background-color: #eff6ff;
-        color: #2563eb;
-    }
-
-    .import-option-card {
-        cursor: pointer;
-        border: 2px solid transparent;
-        transition: all 0.2s;
-    }
-    
-    .import-option-card:hover {
-        border-color: #bfdbfe;
-        transform: translateY(-2px);
-    }
-</style>
+@php
+    $ieSociete = session('current_company_id', auth()->user()->company_id);
+    $ieAxes = \App\Models\AxeAnalytique::where('company_id', $ieSociete)->orderBy('code')->get();
+    $ieExercices = \App\Models\ExerciceComptable::where('company_id', $ieSociete)->where('cloturer', 0)->orderByDesc('date_debut')->get();
+    $ieFormats = \App\Http\Controllers\Admin\AdminConfigController::FORMATS_IMPORT;
+@endphp
 
 <body>
     <div class="layout-wrapper layout-content-navbar">
         <div class="layout-container">
             @include('components.sidebar')
             <div class="layout-page">
-                @include('components.header', ['page_title' => 'Centre d\'<span class="text-blue-600">Importation</span>'])
+                @include('components.header', ['page_title' => 'Importation <span class="text-gradient">de données</span>'])
 
                 <div class="content-wrapper">
-                    <div class="container-xxl flex-grow-1 container-p-y">
-                        
-                        {{-- Affichage des Alertes --}}
-                        @if(session('success'))
-                            <div class="alert alert-success border-0 shadow-sm rounded-xl mb-6 d-flex align-items-center" role="alert">
-                                <i class="fa-solid fa-circle-check me-3 fa-lg"></i>
-                                <div>
-                                    <h6 class="alert-heading mb-1 font-bold text-success">Succès !</h6>
-                                    <span>{{ session('success') }}</span>
+                    <div class="container-xxl flex-grow-1 container-p-y ie-page">
+
+                        @foreach(['success' => ['success', 'fa-circle-check'], 'error' => ['danger', 'fa-circle-xmark'], 'info' => ['info', 'fa-circle-info']] as $cle => [$classe, $icone])
+                            @if(session($cle))
+                                <div class="alert alert-{{ $classe }} border-0 shadow-sm rounded-xl mb-4 d-flex align-items-center" role="alert">
+                                    <i class="fa-solid {{ $icone }} me-3 fa-lg"></i><span>{{ session($cle) }}</span>
                                 </div>
-                            </div>
+                            @endif
+                        @endforeach
+                        @if(session('erreurs_import'))
+                            <div class="alert alert-warning border-0 shadow-sm rounded-xl mb-4"><ul class="mb-0 small">@foreach(session('erreurs_import') as $e)<li>{{ $e }}</li>@endforeach</ul></div>
                         @endif
 
-                        @if(session('error'))
-                            <div class="alert alert-danger border-0 shadow-sm rounded-xl mb-6 d-flex align-items-center" role="alert">
-                                <i class="fa-solid fa-circle-xmark me-3 fa-lg"></i>
-                                <div>
-                                    <h6 class="alert-heading mb-1 font-bold text-danger">Erreur</h6>
-                                    <span>{{ session('error') }}</span>
-                                </div>
+                        <div class="ie-hero">
+                            <div class="ie-hero-ic"><i class="fa-solid fa-file-import"></i></div>
+                            <div class="ie-hero-txt">
+                                <h2>Importer vos données</h2>
+                                <p>Reprenez le plan comptable, les tiers, les journaux, le plan analytique et les écritures de votre ancien logiciel (texte, Excel/CSV, XML ou HTML).</p>
                             </div>
-                        @endif
-
-                        @if(session('info'))
-                            <div class="alert alert-info border-0 shadow-sm rounded-xl mb-6 d-flex align-items-center" role="alert">
-                                <i class="fa-solid fa-circle-info me-3 fa-lg"></i>
-                                <div>
-                                    <h6 class="alert-heading mb-1 font-bold text-info">Information</h6>
-                                    <span>{{ session('info') }}</span>
-                                </div>
-                            </div>
-                        @endif
-                        
-                        <div class="master-header shadow-lg text-white">
-                            <div class="row align-items-center">
-                                <div class="col-lg-8">
-                                    <span class="badge bg-white/20 text-white border border-white/30 mb-4 px-3 py-1 rounded-full d-inline-block">Migration & Flux</span>
-                                    <h1 class="font-black mb-2 tracking-tighter text-4xl text-white">Importation de données</h1>
-                                    <p class="opacity-80 font-medium text-lg text-blue-100 mb-4">Intégrez vos données comptables depuis vos anciens logiciels ou fichiers Excel en quelques clics.</p>
-                                    <button type="button" class="btn btn-outline-white bg-white/10 border-white/30 hover:bg-white hover:text-blue-600 rounded-xl font-bold custom-guide-btn" data-bs-toggle="modal" data-bs-target="#modalImportInstructions">
-                                        <i class="fa-solid fa-circle-info me-2"></i> Guide d'Importation
-                                    </button>
-                                </div>
-                                <div class="col-lg-4 text-end">
-                                    <i class="fa-solid fa-file-import fa-8x opacity-10"></i>
-                                </div>
+                            <div class="ie-hero-actions">
+                                <button type="button" class="ie-btn-blanc" data-bs-toggle="modal" data-bs-target="#modalImportInstructions"><i class="fa-solid fa-circle-info"></i> Guide d'importation</button>
+                                @if(Route::has('admin.import.hub'))
+                                    <a href="{{ route('admin.import.hub') }}" class="ie-btn-verre"><i class="fa-solid fa-clock-rotate-left"></i> Imports en cours</a>
+                                @endif
                             </div>
                         </div>
 
-                        <!-- Scrolling Ticker -->
-                        <div class="bg-amber-100 border-l-4 border-amber-500 text-amber-900 p-0 mb-6 shadow-sm rounded-r-lg overflow-hidden position-relative d-flex align-items-center" style="height: 48px;">
-                            <div class="marquee-content d-flex">
-                                <div class="animate-marquee whitespace-nowrap font-bold text-sm d-flex align-items-center py-3">
-                                    <i class="fa-solid fa-triangle-exclamation mx-3 text-amber-600"></i>
-                                    <span class="uppercase tracking-wider">IMPORTANT :</span>&nbsp;
-                                    Paramétrer la configuration avant d'importer le plan comptable, le compte tiers, les journaux pour assurer une unicité du nombre de caractères des numéros de compte, des codes journaux et tiers sans oublier leurs types.
-                                    <span class="mx-12"></span> <!-- Spacer between loops -->
-                                </div>
-                                <div class="animate-marquee whitespace-nowrap font-bold text-sm d-flex align-items-center py-3">
-                                    <i class="fa-solid fa-triangle-exclamation mx-3 text-amber-600"></i>
-                                    <span class="uppercase tracking-wider">IMPORTANT :</span>&nbsp;
-                                    Paramétrer la configuration avant d'importer le plan comptable, le compte tiers, les journaux pour assurer une unicité du nombre de caractères des numéros de compte, des codes journaux et tiers sans oublier leurs types.
-                                    <span class="mx-12"></span> <!-- Spacer between loops -->
-                                </div>
-                            </div>
+                        <div class="ie-etapes">
+                            <div class="ie-etape"><b>1</b><span>Configurer d'abord<small>Nombre de caractères des comptes, tiers et journaux</small></span></div>
+                            <div class="ie-etape"><b>2</b><span>Charger le fichier<small>Choisir le format qui correspond au fichier</small></span></div>
+                            <div class="ie-etape"><b>3</b><span>Associer les colonnes<small>Proposé d'office, modifiable</small></span></div>
+                            <div class="ie-etape"><b>4</b><span>Vérifier puis valider<small>Aperçu, corrections, création</small></span></div>
                         </div>
 
-                        <style>
-                            .marquee-content {
-                                display: flex;
-                                width: max-content;
-                                animation: seamless-loop 40s linear infinite;
-                            }
-                            
-                            @keyframes seamless-loop {
-                                0% { transform: translateX(0); }
-                                100% { transform: translateX(-50%); }
-                            }
-                            
-                            .animate-marquee {
-                                flex-shrink: 0;
-                            }
-                        </style>
-
-                        <ul class="nav nav-tabs nav-tabs-premium mb-6 gap-3 border-0" role="tablist">
-                            <li class="nav-item">
-                                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabReferentiels">
-                                    <i class="fa-solid fa-database me-2"></i> Référentiels (Structure)
-                                </button>
-                            </li>
-                            <li class="nav-item">
-                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMouvements">
-                                    <i class="fa-solid fa-right-left me-2"></i> Mouvements (Écritures)
-                                </button>
-                            </li>
+                        <ul class="nav ie-onglets" role="tablist">
+                            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabReferentiels" type="button"><i class="fa-solid fa-database me-2"></i>Référentiels</button></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMouvements" type="button"><i class="fa-solid fa-right-left me-2"></i>Mouvements (écritures)</button></li>
                         </ul>
 
-                        <div class="tab-content border-0 p-0 shadow-none bg-transparent">
-                            <!-- ONGLET REFERENTIELS -->
+                        <div class="tab-content p-0 bg-transparent shadow-none border-0">
+                            {{-- ===== RÉFÉRENTIELS ===== --}}
                             <div class="tab-pane fade show active" id="tabReferentiels">
-                                <div class="row g-6">
-                                    <!-- Carte Plan Comptable -->
-                                    <div class="col-md-6 col-xl-3">
-                                        <div class="glass-card p-6 h-100">
-                                            <div class="d-flex align-items-center mb-4">
-                                                <div class="p-3 rounded-xl bg-blue-50 text-blue-600 me-3">
-                                                    <i class="fa-solid fa-book-bookmark fa-xl"></i>
-                                                </div>
-                                                <h5 class="font-bold mb-0">Plan Comptable</h5>
+                                <div class="ie-encart ambre mb-3">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                                    Avant d'importer, réglez dans la configuration le <strong>nombre de caractères</strong> des numéros de compte, des tiers et des codes journaux, et les types : les numéros importés sont mis à ce format (l'original est conservé). Ordre conseillé : plan comptable, tiers, journaux, plan analytique, puis écritures.
+                                </div>
+                                <div class="ie-grille">
+                                    @foreach([
+                                        ['initial', 'Plan comptable', 'Comptes généraux', 'bleu', 'fa-book-bookmark', [['Numéro de compte', 'req'], ['Intitulé', 'req'], ['Saisie analytique (Oui/Non)', '']], '#1e40af'],
+                                        ['tiers', 'Plan tiers', 'Clients, fournisseurs, salariés…', 'indigo', 'fa-users', [['Intitulé', 'req'], ['Compte général (401, 411…)', 'req'], ['N° tiers', 'auto'], ['Type', 'auto']], '#4338ca'],
+                                        ['journals', 'Codes journaux', 'Achats, ventes, banque, caisse, OD', 'vert', 'fa-book-open', [['Code journal', 'req'], ['Intitulé', 'req'], ['Type', 'req'], ['Compte de trésorerie', '']], '#047857'],
+                                    ] as [$ieType, $ieTitre, $ieSous, $ieCouleur, $ieIcone, $ieColonnes, $ieFond])
+                                        <div class="ie-carte">
+                                            <div class="ie-carte-tete">
+                                                <div class="ie-ic {{ $ieCouleur }}"><i class="fa-solid {{ $ieIcone }}"></i></div>
+                                                <div><h5>{{ $ieTitre }}</h5><p class="ie-sous">{{ $ieSous }}</p></div>
                                             </div>
-                                            <p class="text-slate-500 text-sm mb-6">Importez votre nomenclature de comptes au format Excel, CSV ou XML.</p>
-                                            <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
+                                            <p class="ie-desc">Colonnes reconnues :</p>
+                                            <div class="ie-cols">@foreach($ieColonnes as [$c, $k])<span class="ie-col {{ $k }}">{{ $c }}{{ $k === 'req' ? ' *' : '' }}</span>@endforeach</div>
+                                            <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data" class="mt-auto ie-form-import">
                                                 @csrf
-                                                <input type="hidden" name="type" value="initial">
-                                                <div class="mb-4">
-                                                    <div class="row g-2">
-                                                        <div class="col-7">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Fichier</label>
-                                                            <input type="file" name="file" class="form-control rounded-xl border-slate-200" accept=".xlsx,.xls,.csv,.xml,.txt,.html,.htm" required>
-                                                        </div>
-                                                        <div class="col-5">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Format</label>
-                                                            <select name="source" class="form-select rounded-xl border-slate-200">
-                                                                <option value="sage" selected>Texte (.txt)</option>
-                                                                <option value="excel">Excel/CSV</option>
-                                                                <option value="xml">XML</option>
-                                                                <option value="html">HTML</option>
-                                                            </select>
-                                                        </div>
+                                                <input type="hidden" name="type" value="{{ $ieType }}">
+                                                <div class="ie-ligne">
+                                                    <div><label class="ie-label">Fichier</label><input type="file" name="file" class="form-control" required></div>
+                                                    <div><label class="ie-label">Format</label>
+                                                        <select name="source" class="form-select ie-source">
+                                                            @foreach($ieFormats as $v => $f)<option value="{{ $v }}">{{ $f['libelle'] }}</option>@endforeach
+                                                        </select>
                                                     </div>
                                                 </div>
-                                                <button type="submit" class="btn btn-primary w-100 rounded-xl py-2 font-bold shadow-lg shadow-blue-500/20">
-                                                    <i class="fa-solid fa-upload me-2"></i> Charger
-                                                </button>
+                                                <button type="submit" class="ie-btn" style="background:{{ $ieFond }}"><i class="fa-solid fa-upload"></i> Charger et associer les colonnes</button>
                                             </form>
                                         </div>
-                                    </div>
+                                    @endforeach
 
-                                    <!-- Carte Plan Tiers -->
-                                    <div class="col-md-6 col-xl-3">
-                                        <div class="glass-card p-6 h-100">
-                                            <div class="d-flex align-items-center mb-4">
-                                                <div class="p-3 rounded-xl bg-indigo-50 text-indigo-600 me-3">
-                                                    <i class="fa-solid fa-users-viewfinder fa-xl"></i>
-                                                </div>
-                                                <h5 class="font-bold mb-0">Plan Tiers</h5>
-                                            </div>
-                                            <p class="text-slate-500 text-sm mb-6">Importez vos clients et fournisseurs. Les numéros seront générés par ComptaFlow.</p>
-                                            <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
-                                                @csrf
-                                                <input type="hidden" name="type" value="tiers">
-                                                <div class="mb-4">
-                                                    <div class="row g-2">
-                                                        <div class="col-7">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Fichier</label>
-                                                            <input type="file" name="file" class="form-control rounded-xl border-slate-200" accept=".xlsx,.xls,.csv,.xml,.txt" required>
-                                                        </div>
-                                                        <div class="col-5">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Format</label>
-                                                             <select name="source" class="form-select rounded-xl border-slate-200">
-                                                                 <option value="sage" selected>Texte (.txt)</option>
-                                                                 <option value="excel">Excel/CSV</option>
-                                                                 <option value="xml">XML</option>
-                                                                 <option value="html">HTML</option>
-                                                             </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <button type="submit" class="btn btn-indigo w-100 rounded-xl py-2 font-bold shadow-lg shadow-indigo-500/20 text-white" style="background:#4338ca;">
-                                                    <i class="fa-solid fa-upload me-2"></i> Charger
-                                                </button>
-                                            </form>
+                                    <div class="ie-carte">
+                                        <div class="ie-carte-tete">
+                                            <div class="ie-ic ambre"><i class="fa-solid fa-chart-pie"></i></div>
+                                            <div><h5>Plan analytique</h5><p class="ie-sous">Axes et sections analytiques</p></div>
                                         </div>
-                                    </div>
-
-                                    <!-- Carte Codes Journaux -->
-                                    <div class="col-md-6 col-xl-3">
-                                        <div class="glass-card p-6 h-100">
-                                            <div class="d-flex align-items-center mb-4">
-                                                <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600 me-3">
-                                                    <i class="fa-solid fa-book-open fa-xl"></i>
+                                        <p class="ie-desc">4 colonnes, dans cet ordre. Import direct (sans étape de mapping). <a href="{{ route('analytique.sections.modele') }}" class="ie-lien"><i class="fa-solid fa-download"></i> Modèle Excel</a></p>
+                                        <div class="ie-cols">@foreach(\App\Services\Analytique\PlanAnalytiqueFichier::ENTETES as $c)<span class="ie-col req">{{ $c }}</span>@endforeach</div>
+                                        <form action="{{ route('analytique.sections.import') }}" method="POST" enctype="multipart/form-data" class="mt-auto">
+                                            @csrf
+                                            <div class="ie-ligne">
+                                                <div><label class="ie-label">Fichier (.xlsx, .xls, .csv, .txt)</label><input type="file" name="fichier" class="form-control" accept=".xlsx,.xls,.csv,.txt,.prn,.dat" required></div>
+                                                <div><label class="ie-label">Axe(s)</label>
+                                                    <select name="axe_ids[]" class="form-select" multiple placeholder="Selon le N° plan">
+                                                        @foreach($ieAxes as $axe)<option value="{{ $axe->id }}">{{ $axe->code }} - {{ $axe->libelle }}</option>@endforeach
+                                                    </select>
                                                 </div>
-                                                <h5 class="font-bold mb-0">Codes Journaux</h5>
                                             </div>
-                                            <p class="text-slate-500 text-sm mb-6">Configurez rapidement vos journaux comptables par importation massive.</p>
-                                            <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
-                                                @csrf
-                                                <input type="hidden" name="type" value="journals">
-                                                <div class="mb-4">
-                                                    <div class="row g-2">
-                                                        <div class="col-7">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Fichier</label>
-                                                            <input type="file" name="file" class="form-control rounded-xl border-slate-200" accept=".xlsx,.xls,.csv,.xml,.txt,.html,.htm" required>
-                                                        </div>
-                                                        <div class="col-5">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Format</label>
-                                                            <select name="source" class="form-select rounded-xl border-slate-200">
-                                                                <option value="sage" selected>Texte (.txt)</option>
-                                                                <option value="excel">Excel/CSV</option>
-                                                                <option value="xml">XML</option>
-                                                                <option value="html">HTML</option>
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <button type="submit" class="btn btn-emerald w-100 rounded-xl py-2 font-bold shadow-lg shadow-emerald-500/20 text-white" style="background:#059669;">
-                                                    <i class="fa-solid fa-upload me-2"></i> Charger
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-
-                                    <!-- Carte Plan Analytique -->
-                                    <div class="col-md-6 col-xl-3">
-                                        <div class="glass-card p-6 h-100">
-                                            <div class="d-flex align-items-center mb-4">
-                                                <div class="p-3 rounded-xl bg-amber-50 text-amber-600 me-3">
-                                                    <i class="fa-solid fa-chart-pie fa-xl"></i>
-                                                </div>
-                                                <h5 class="font-bold mb-0">Plan Analytique</h5>
-                                            </div>
-                                            <p class="text-slate-500 text-sm mb-6">Sections analytiques en 4 colonnes : N° plan analytique, Abrégé, Intitulé, N° compte analytique. Sans axe choisi, chaque ligne va dans l'axe de son N° plan ; avec un ou plusieurs axes choisis, chaque section est créée dans chacun.
-                                                <a href="{{ route('analytique.sections.modele') }}" class="font-bold">Télécharger le modèle</a></p>
-                                            @php $axesImport = \App\Models\AxeAnalytique::where('company_id', session('current_company_id', auth()->user()->company_id))->orderBy('code')->get(); @endphp
-                                            <form action="{{ route('analytique.sections.import') }}" method="POST" enctype="multipart/form-data">
-                                                @csrf
-                                                <div class="mb-4">
-                                                    <div class="row g-2">
-                                                        <div class="col-7">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Fichier</label>
-                                                            <input type="file" name="fichier" class="form-control rounded-xl border-slate-200" accept=".xlsx,.xls,.csv,.txt" required>
-                                                        </div>
-                                                        <div class="col-5">
-                                                            <label class="form-label text-xs font-black text-slate-400 uppercase">Axe(s)</label>
-                                                            <select name="axe_ids[]" class="form-select rounded-xl border-slate-200" multiple placeholder="Selon le fichier (N° plan)">
-                                                                @foreach($axesImport as $axeImport)
-                                                                    <option value="{{ $axeImport->id }}">{{ $axeImport->code }} - {{ $axeImport->libelle }}</option>
-                                                                @endforeach
-                                                            </select>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <button type="submit" class="btn w-100 rounded-xl py-2 font-bold shadow-lg shadow-amber-500/20 text-white" style="background:#d97706;">
-                                                    <i class="fa-solid fa-upload me-2"></i> Charger
-                                                </button>
-                                            </form>
-                                        </div>
+                                            <p class="ie-sous mt-2 mb-0">Sans axe choisi, chaque ligne va dans l'axe de son N° plan (créé s'il n'existe pas) ; avec des axes choisis, chaque section est créée dans chacun.</p>
+                                            <button type="submit" class="ie-btn" style="background:#b45309"><i class="fa-solid fa-upload"></i> Importer le plan analytique</button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- ONGLET MOUVEMENTS -->
+                            {{-- ===== MOUVEMENTS ===== --}}
                             <div class="tab-pane fade" id="tabMouvements">
-                                <div class="glass-card p-8">
-                                    <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
-                                        @csrf
-                                        <input type="hidden" name="type" value="courant">
-                                        
-                                        <div class="row g-8">
-                                            <div class="col-lg-8 border-end border-slate-100 pe-8">
-                                                <h4 class="font-black mb-6 text-slate-800">1. Paramètres de l'import</h4>
-                                                
-                                                <div class="row g-4 mb-8">
-                                                    <div class="col-md-6">
-                                                        <label class="form-label font-bold text-slate-600">Source des données</label>
-                                                        <select name="source" class="form-select border-slate-200 py-3 rounded-xl font-bold">
-                                                            <option value="sage" selected>Texte (.txt)</option>
-                                                            <option value="excel">Excel/CSV</option>
-                                                            <option value="xml">XML</option>
-                                                            <option value="html">HTML</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-6">
-                                                        <label class="form-label font-bold text-slate-600">Exercice cible</label>
-                                                        <select name="exercice" class="form-select border-slate-200 py-3 rounded-xl font-bold">
-                                                            @foreach(\App\Models\ExerciceComptable::where('company_id', session('current_company_id', auth()->user()->company_id))->where('cloturer', 0)->get() as $ex)
-                                                                <option value="{{ $ex->id }}">{{ $ex->intitule }} (En cours)</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                                <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data" class="ie-form-import">
+                                    @csrf
+                                    <input type="hidden" name="type" value="courant">
+                                    <div class="ie-panneau">
+                                        <div class="ie-panneau-g">
+                                            <h4><span class="ie-num">1</span> Paramètres</h4>
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-md-6">
+                                                    <label class="ie-label">Format du fichier</label>
+                                                    <select name="source" class="form-select ie-source">
+                                                        @foreach($ieFormats as $v => $f)<option value="{{ $v }}">{{ $f['libelle'] }} — .{{ implode(', .', $f['extensions']) }}</option>@endforeach
+                                                    </select>
                                                 </div>
-
-                                                <div class="bg-blue-50 p-6 rounded-2xl mb-8">
-                                                    <h6 class="font-black text-blue-900 mb-2"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Import Intelligent</h6>
-                                                    <p class="text-sm text-blue-700 mb-0">Notre système analysera automatiquement les colonnes. Si des comptes ou journaux sont manquants, vous pourrez les créer à l'étape suivante.</p>
-                                                </div>
-
-                                                <div class="bg-amber-50 p-6 rounded-2xl mb-8">
-                                                    <h6 class="font-black text-amber-900 mb-2"><i class="fa-solid fa-chart-pie me-2"></i>Écritures avec analytique</h6>
-                                                    <p class="text-sm text-amber-800 mb-2">Ajoutez au fichier les colonnes <strong>N° plan analytique</strong> et <strong>N° section</strong> (dans Sage : format d'export des écritures, champs « N° plan analytique » et « N° section »), puis associez-les à l'étape suivante.</p>
-                                                    <p class="text-sm text-amber-800 mb-0">Les lignes analytiques que Sage place sous chaque ligne de charge ou de produit sont reconnues : elles ne créent pas d'écriture en plus, elles ventilent la ligne qui les précède, pour leur montant. Les sections doivent exister (onglet Référentiels › Plan Analytique).</p>
-                                                </div>
-
-                                                <div class="alert alert-warning border-0 d-flex align-items-center" role="alert">
-                                                    <i class="fa-solid fa-triangle-exclamation me-3 fa-lg"></i>
-                                                    <div>
-                                                        L'équilibre débit/crédit sera vérifié ligne par ligne lors de l'analyse.
-                                                    </div>
+                                                <div class="col-md-6">
+                                                    <label class="ie-label">Exercice qui reçoit les écritures</label>
+                                                    <select name="exercice" class="form-select" required>
+                                                        @forelse($ieExercices as $ex)
+                                                            <option value="{{ $ex->id }}" @selected((session('current_exercice_id') ?: session('exercice_actif_id')) == $ex->id)>{{ $ex->intitule }} (ouvert)</option>
+                                                        @empty
+                                                            <option value="">Aucun exercice ouvert : créez-en un</option>
+                                                        @endforelse
+                                                    </select>
                                                 </div>
                                             </div>
 
-                                            <div class="col-lg-4 ps-6">
-                                                <h4 class="font-black mb-6 text-slate-800">2. Téléchargement</h4>
-                                                
-                                                <div class="mb-6">
-                                                    <label class="form-label font-black text-slate-400 text-xs uppercase tracking-wider mb-2">Sélectionner le fichier</label>
-                                                    <input type="file" name="file" class="form-control border-slate-200 py-4 rounded-xl" required>
+                                            <div class="ie-encart bleu">
+                                                <strong class="ie-t"><i class="fa-solid fa-wand-magic-sparkles me-1"></i> Format standard reconnu d'office</strong>
+                                                Un fichier texte sans en-tête dans l'ordre ci-dessous est associé automatiquement (A, B, C…). Avec un en-tête (Excel, CSV, XML, HTML), les colonnes sont reconnues par leur nom. Le mapping du dernier import est repris s'il a le même nombre de colonnes.
+                                                <div class="table-responsive mt-2">
+                                                    <table class="ie-tableau">
+                                                        <tr><th>A Date</th><th>B N° pièce</th><th>C Journal</th><th>D Référence</th><th>E Compte</th><th>F Libellé</th><th>G Débit</th><th>H Crédit</th><th>I Tiers</th><th>J N° plan ana.</th><th>K N° section</th></tr>
+                                                        <tr><td>020126</td><td>110</td><td>ACH</td><td>FN01</td><td>601000</td><td>Achat marchandises</td><td>185609</td><td>0</td><td></td><td>0</td><td></td></tr>
+                                                        <tr class="ie-ana"><td>020126</td><td>110</td><td>ACH</td><td>FN01</td><td>601000</td><td>Achat marchandises</td><td>185609</td><td>0</td><td></td><td>1</td><td>MAG01</td></tr>
+                                                        <tr><td>020126</td><td>110</td><td>ACH</td><td>FN01</td><td>401000</td><td>Achat marchandises</td><td>0</td><td>185609</td><td>F0012</td><td>0</td><td></td></tr>
+                                                    </table>
                                                 </div>
+                                            </div>
 
-                                                <button type="submit" class="btn btn-primary w-100 py-4 rounded-xl font-black shadow-lg shadow-blue-500/40 text-lg">
-                                                    Lancer l'analyse <i class="fa-solid fa-arrow-right ms-2"></i>
-                                                </button>
-                                                
-                                                <div class="mt-4 text-center">
-                                                    <button type="button" class="btn btn-link text-slate-400 font-bold text-[11px] text-decoration-none" onclick="window.location.reload()">
-                                                        <i class="fa-solid fa-rotate me-1"></i> Réinitialiser les choix
-                                                    </button>
-                                                </div>
+                                            <div class="ie-encart ambre">
+                                                <strong class="ie-t"><i class="fa-solid fa-chart-pie me-1"></i> Écritures avec analytique</strong>
+                                                La ligne surlignée (N° plan analytique ≠ 0 et N° section) n'est pas une écriture de plus : elle ventile la ligne générale qui la précède, pour son montant. Un fichier peut avoir un « N° section » par plan (K, L, M…) : associez la première, les suivantes sont lues d'elles-mêmes. Les sections doivent exister (carte Plan analytique).
+                                            </div>
+                                            <div class="ie-encart gris mb-0">
+                                                <i class="fa-solid fa-scale-balanced me-1"></i> Chaque pièce doit être équilibrée (débit = crédit). L'aperçu signale les comptes, tiers ou journaux inconnus : vous pouvez les créer sur place avant de valider. Un import validé peut être annulé depuis « Imports en cours ».
                                             </div>
                                         </div>
-                                    </form>
-                                </div>
+
+                                        <div class="ie-panneau-d">
+                                            <h4><span class="ie-num">2</span> Fichier</h4>
+                                            <label class="ie-label">Sélectionner le fichier</label>
+                                            <input type="file" name="file" class="form-control" required style="min-height:52px;padding-top:12px">
+                                            <p class="ie-sous mt-2">Dates acceptées : 020126, 02012026, 02/01/2026, 2026-01-02 ou date Excel. Montants : 1500, 1 500, 1500,50.</p>
+                                            <button type="submit" class="ie-btn mt-3" style="padding:14px"><i class="fa-solid fa-magnifying-glass-chart"></i> Lancer l'analyse</button>
+                                        </div>
+                                    </div>
+                                </form>
                             </div>
                         </div>
-
                     </div>
                     @include('components.footer')
                 </div>
@@ -392,5 +182,19 @@
         </div>
     </div>
     @include('components.import_instructions')
+    <script>
+        // Le sélecteur de fichier ne propose que les extensions du format choisi.
+        (function () {
+            var formats = @json(collect($ieFormats)->map(fn ($f) => $f['extensions']));
+            document.querySelectorAll('.ie-form-import').forEach(function (form) {
+                var source = form.querySelector('.ie-source');
+                var fichier = form.querySelector('input[type=file]');
+                if (!source || !fichier) return;
+                function maj() { fichier.accept = (formats[source.value] || []).map(function (e) { return '.' + e; }).join(','); }
+                source.addEventListener('change', maj);
+                maj();
+            });
+        })();
+    </script>
 </body>
 </html>

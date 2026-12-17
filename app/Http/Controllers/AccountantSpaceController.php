@@ -409,7 +409,138 @@ class AccountantSpaceController extends Controller
 
         $informations = $this->informationsEspace($user, $cabinetGere);
 
-        return view('accountant.index', compact('companiesData', 'referentielUsersOptions', 'collaborators', 'assignableCollaborators', 'chatUsers', 'stats', 'selectedCollaboratorId', 'cabinetGere', 'informations'));
+        $corbeille = $this->corbeilleDe($user);
+
+        return view('accountant.index', compact('companiesData', 'referentielUsersOptions', 'collaborators', 'assignableCollaborators', 'chatUsers', 'stats', 'selectedCollaboratorId', 'cabinetGere', 'informations', 'corbeille'));
+    }
+
+    /**
+     * Les entreprises de cette personne supprimées depuis moins de 30 jours.
+     *
+     * Seules celles qu'elle pouvait supprimer y figurent (les siennes, ou celles
+     * du cabinet qu'elle gère) : ce sont aussi les seules qu'elle peut relever.
+     */
+    private function corbeilleDe($user): \Illuminate\Support\Collection
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('companies', 'deleted_at')) {
+            return collect();
+        }
+
+        $cabinetGere = Cabinet::where('user_id', $user->id)->first();
+
+        return Company::onlyTrashed()
+            ->where('deleted_at', '>', now()->subDays(Company::CORBEILLE_JOURS))
+            ->where(function ($q) use ($user, $cabinetGere) {
+                $q->where(fn ($q2) => $q2->whereNull('cabinet_id')->where('user_id', $user->id));
+                if ($cabinetGere) {
+                    $q->orWhere('cabinet_id', $cabinetGere->id);
+                }
+            })
+            ->orderByDesc('deleted_at')
+            ->get()
+            ->map(fn (Company $c) => [
+                'modele' => $c,
+                'supprimee_le' => $c->deleted_at,
+                'expire_le' => $c->deleted_at->copy()->addDays(Company::CORBEILLE_JOURS),
+                'jours_restants' => max(0, Company::CORBEILLE_JOURS - (int) $c->deleted_at->diffInDays(now())),
+            ]);
+    }
+
+    /** Une entreprise de la corbeille de cette personne, ou rien. */
+    private function entrepriseDeMaCorbeille($user, $id): ?Company
+    {
+        $company = Company::onlyTrashed()->whereKey($id)->first();
+
+        if (!$company || !$this->peutSupprimerLeDossier($user, $company)) {
+            return null;
+        }
+
+        return $company;
+    }
+
+    /**
+     * Relève une entreprise de la corbeille, avec son paramétrage.
+     *
+     * La suppression avait archivé, dans un même lot, le plan comptable, les
+     * tiers, les journaux et les exercices : on remet tout le lot en place.
+     */
+    public function restaurerCompany($id)
+    {
+        $user = Auth::user();
+        $company = $this->entrepriseDeMaCorbeille($user, $id);
+
+        if (!$company) {
+            return redirect()->route('accountant.space', ['page' => 'corbeille'])
+                ->with('error', 'Cette entreprise ne figure pas dans votre corbeille.');
+        }
+
+        $nom = $company->company_name;
+
+        DB::transaction(function () use ($company) {
+            $archive = \App\Models\ArchivedRecord::where('model_type', Company::class)
+                ->where('model_id', $company->id)
+                ->whereNull('restored_at')
+                ->latest('id')
+                ->first();
+
+            if ($archive && $archive->batch_id) {
+                \App\Services\RestaurationDArchive::restaurerLeLot($archive->batch_id);
+            }
+
+            if ($company->fresh()?->trashed() ?? true) {
+                Company::onlyTrashed()->whereKey($company->id)->restore();
+            }
+
+            // Le créateur retrouve son rattachement, retiré à la suppression.
+            if ($company->user_id && !DB::table('company_user')
+                    ->where('company_id', $company->id)->where('user_id', $company->user_id)->exists()) {
+                DB::table('company_user')->insert([
+                    'company_id' => $company->id,
+                    'user_id' => $company->user_id,
+                    'role' => 'admin',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        return redirect()->route('accountant.space', ['page' => 'companies'])
+            ->with('success', "« {$nom} » est restaurée, avec son paramétrage. Les accès des collaborateurs sont à redonner si besoin.");
+    }
+
+    /**
+     * Efface définitivement une entreprise de la corbeille, sans attendre les 30 jours.
+     * Même opération que la purge quotidienne (dossiers:purger-corbeille).
+     */
+    public function supprimerDefinitivementCompany($id)
+    {
+        $user = Auth::user();
+        $company = $this->entrepriseDeMaCorbeille($user, $id);
+
+        if (!$company) {
+            return redirect()->route('accountant.space', ['page' => 'corbeille'])
+                ->with('error', 'Cette entreprise ne figure pas dans votre corbeille.');
+        }
+
+        $nom = $company->company_name;
+        $ids = Company::onlyTrashed()
+            ->where(fn ($q) => $q->where('id', $company->id)->orWhere('parent_company_id', $company->id))
+            ->pluck('id');
+
+        DB::transaction(function () use ($ids) {
+            $lot = \App\Models\ArchivedRecord::nouveauLot();
+            // Dossiers vérifiés plus haut : le filtre de la société ouverte
+            // (TenantScope) n'a pas à s'appliquer à eux.
+            \App\Services\SuppressionTracee::supprimer(\App\Models\EcritureComptable::withoutTenant()->whereIn('company_id', $ids), $lot);
+            \App\Models\ExerciceComptable::withoutTenant()->whereIn('company_id', $ids)->delete();
+            CodeJournal::withoutTenant()->whereIn('company_id', $ids)->delete();
+            PlanComptable::withoutTenant()->whereIn('company_id', $ids)->delete();
+            DB::table('company_user')->whereIn('company_id', $ids)->delete();
+            Company::onlyTrashed()->whereIn('id', $ids)->forceDelete();
+        });
+
+        return redirect()->route('accountant.space', ['page' => 'corbeille'])
+            ->with('success', "« {$nom} » a été effacée définitivement.");
     }
 
     /**
@@ -783,12 +914,25 @@ class AccountantSpaceController extends Controller
      */
     public function findUserByEmail(Request $request)
     {
+        // Chercher un compte par son e-mail sert à affecter un collaborateur :
+        // réservé à qui administre au moins une comptabilité (rôle admin,
+        // gérant de cabinet, propriétaire ou admin d'un dossier). Pour les
+        // autres, ce serait un annuaire des comptes de toute la plateforme.
+        $demandeur = Auth::user();
+        $administre = $demandeur->isAdmin()
+            || $demandeur->estGerantDeCabinet()
+            || Company::where('user_id', $demandeur->id)->exists()
+            || DB::table('company_user')->where('user_id', $demandeur->id)->where('role', 'admin')->exists();
+        if (! $administre) {
+            return response()->json(['found' => false, 'message' => 'Réservé aux administrateurs.'], 403);
+        }
+
         $email = $request->query('email');
         if (! $email) {
             return response()->json(['found' => false]);
         }
 
-        $user = User::where('email_adresse', $email)->select('id', 'name', 'last_name', 'email_adresse', 'role')->first();
+        $user = User::where('email_adresse', $email)->select('id', 'name', 'last_name', 'email_adresse')->first();
         if ($user) {
             return response()->json(['found' => true, 'user' => $user]);
         }
@@ -1059,7 +1203,8 @@ class AccountantSpaceController extends Controller
         }
 
         // Condition bloquante : présence d'écritures
-        $nbEcritures = \App\Models\EcritureComptable::where('company_id', $company->id)->count();
+        // Compté dans le dossier visé, pas dans celui ouvert en session.
+        $nbEcritures = \App\Models\EcritureComptable::withoutTenant()->where('company_id', $company->id)->count();
         if ($nbEcritures > 0) {
             return redirect()->route('accountant.space', ['page' => 'companies'])
                 ->with('error', "Suppression impossible : « {$company->company_name} » contient {$nbEcritures} écriture(s) comptable(s).");
@@ -1073,10 +1218,10 @@ class AccountantSpaceController extends Controller
             app()->instance('archive.batch_id', $lot);
 
             // Données de paramétrage rattachées, archivées avec l'entreprise
-            foreach (\App\Models\PlanTiers::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
-            foreach (\App\Models\CodeJournal::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
-            foreach (\App\Models\PlanComptable::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
-            foreach (\App\Models\ExerciceComptable::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\PlanTiers::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\CodeJournal::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\PlanComptable::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\ExerciceComptable::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
 
             DB::table('company_user')->where('company_id', $company->id)->delete();
             DB::table('treasury_categories')->where('company_id', $company->id)->delete();
@@ -1092,7 +1237,7 @@ class AccountantSpaceController extends Controller
             app()->forgetInstance('archive.batch_id');
 
             return redirect()->route('accountant.space', ['page' => 'companies'])
-                ->with('success', "L'entreprise « {$nom} » a été supprimée. Elle reste consultable 30 jours dans l'Archive des suppressions.");
+                ->with('success', "L'entreprise « {$nom} » a été placée dans la corbeille : vous pouvez la restaurer pendant 30 jours.");
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->route('accountant.space', ['page' => 'companies'])
@@ -1141,12 +1286,15 @@ class AccountantSpaceController extends Controller
         try {
             $log = [];
 
+            // Les deux dossiers sont vérifiés plus haut : le filtre de la
+            // société ouverte (TenantScope) ne s'applique pas à eux.
+
             // 1. PLAN COMPTABLE
             if (in_array('accounts', $scope)) {
-                $sourceAccounts = PlanComptable::where('company_id', $sourceId)->get();
+                $sourceAccounts = PlanComptable::withoutTenant()->where('company_id', $sourceId)->get();
                 $count = 0;
                 foreach ($sourceAccounts as $account) {
-                    $exists = PlanComptable::where('company_id', $targetId)
+                    $exists = PlanComptable::withoutTenant()->where('company_id', $targetId)
                         ->where('numero_de_compte', $account->numero_de_compte)
                         ->exists();
                     
@@ -1163,10 +1311,10 @@ class AccountantSpaceController extends Controller
 
             // 2. CODIFICATIONS JOURNAUX
             if (in_array('journals', $scope)) {
-                $sourceJournals = CodeJournal::where('company_id', $sourceId)->get();
+                $sourceJournals = CodeJournal::withoutTenant()->where('company_id', $sourceId)->get();
                 $count = 0;
                 foreach ($sourceJournals as $journal) {
-                    $exists = CodeJournal::where('company_id', $targetId)
+                    $exists = CodeJournal::withoutTenant()->where('company_id', $targetId)
                         ->where('code_journal', $journal->code_journal)
                         ->exists();
                     
@@ -1182,10 +1330,10 @@ class AccountantSpaceController extends Controller
 
             // 3. PLAN TIERS
             if (in_array('tiers', $scope)) {
-                $sourceTiers = PlanTiers::where('company_id', $sourceId)->get();
+                $sourceTiers = PlanTiers::withoutTenant()->where('company_id', $sourceId)->get();
                 $count = 0;
                 foreach ($sourceTiers as $tier) {
-                    $exists = PlanTiers::where('company_id', $targetId)
+                    $exists = PlanTiers::withoutTenant()->where('company_id', $targetId)
                         ->where('numero_de_tiers', $tier->numero_de_tiers)
                         ->exists();
                     

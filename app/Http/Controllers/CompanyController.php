@@ -13,28 +13,8 @@ use App\Models\TreasuryCategory;
 class CompanyController extends Controller
 
 {
-    public function index()
-    {
-        // Cette méthode index est utilisée pour la page d'information de compagnie
-        $userController = new UserController();
-        $allHabilitations = $userController->getAllHabilitations();
-
-        $companies = Company::all();
-        $adminUsers = User::where('role', 'admin')->get();
-        $user = Auth::user();
-
-        // S'assurer d'utiliser la compagnie du contexte actuel
-        $currentCompanyId = session('current_company_id', $user->company_id);
-        $company = Company::find($currentCompanyId);
-
-        if (!$company) {
-            return redirect()->route('app.dashboard')
-                ->with('error', "Aucune entreprise n'est sélectionnée : impossible d'afficher la fiche.");
-        }
-
-        return view('compagny_information', compact('company','adminUsers'));
-    }
-
+    // L'ancienne page « Fiche entreprise » (index) est remplacée par l'onglet
+    // Entreprise des Paramètres (UserController::settings) ; update() et logo() restent.
 
     /**
      * Crée une nouvelle compagnie et son administrateur (action SuperAdmin).

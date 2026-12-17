@@ -67,7 +67,7 @@
 
                         @if(($lignesAnalytiquesRattachees ?? 0) > 0)
                             <div class="alert border-0 bg-blue-50 text-blue-900 rounded-xl mb-4 d-flex align-items-center gap-3">
-                                <i class="fa-solid fa-chart-pie fs-5"></i>
+                                <i class="fa-solid fa-chart-pie fs-5" style="flex: 0 0 auto; width: 1.5rem !important;"></i>
                                 <div class="text-sm">
                                     <strong>{{ $lignesAnalytiquesRattachees }} ligne(s) analytique(s)</strong> rattachée(s) à leur écriture :
                                     elles ne seront pas importées comme des écritures, elles ventilent la ligne qui les précède sur sa section
@@ -79,9 +79,24 @@
                                             @foreach($lignesAnalytiquesSansSection as $plan => $nombre)
                                                 plan {{ $plan }} : {{ $nombre }} ligne(s){{ $loop->last ? '.' : ',' }}
                                             @endforeach
-                                            Dans Sage, ajoutez au format le champ « N° section » de chaque plan (propriétés : plan 2, plan 3…).
+                                            Ajoutez au format d'export un champ « N° section » pour chaque plan (numéro d'indice 2, 3…) ; si le fichier les porte déjà, vérifiez qu'aucune de ces colonnes n'est associée à un autre champ à l'étape précédente.
                                         </div>
                                     @endif
+                                </div>
+                            </div>
+                        @endif
+
+                        @if(!empty($piecesReunies))
+                            <div class="alert border-0 bg-amber-50 text-amber-900 rounded-xl mb-4 d-flex align-items-start gap-3">
+                                <i class="fa-solid fa-link fs-5 mt-1" style="flex: 0 0 auto; width: 1.5rem !important;"></i>
+                                <div class="text-sm flex-grow-1">
+                                    <strong>{{ count($piecesReunies) }} pièce(s) réunie(s)</strong> : dans le fichier, une de leurs lignes porte un autre n° de pièce ou une autre référence
+                                    (faute de frappe) ; séparées, elles seraient déséquilibrées, ensemble elles s'équilibrent. Elles seront importées comme une seule pièce.
+                                    <ul class="mb-0 mt-1 ps-3">
+                                        @foreach($piecesReunies as $reunion)
+                                            <li>Journal {{ $reunion['journal'] }} : {{ implode(' + ', $reunion['pieces']) }}</li>
+                                        @endforeach
+                                    </ul>
                                 </div>
                             </div>
                         @endif
@@ -131,6 +146,38 @@
                                             </div>
                                         </div>
                                     </div>
+
+                                    @if(!empty($resumeErreurs))
+                                        <div class="bg-white rounded-2xl border border-rose-100 shadow-sm mt-4 overflow-hidden">
+                                            <div class="px-4 py-3 border-bottom border-rose-100 font-bold text-rose-800 text-sm">
+                                                <i class="fa-solid fa-list-check me-2"></i>Ce qui bloque, et quoi faire
+                                            </div>
+                                            <div class="table-responsive">
+                                                <table class="table table-sm mb-0" style="font-size: 0.78rem;">
+                                                    <thead>
+                                                        <tr class="text-slate-400 text-uppercase" style="font-size: 0.65rem;">
+                                                            <th class="ps-4">Cause</th>
+                                                            <th class="text-end">Lignes</th>
+                                                            <th>Valeurs en cause</th>
+                                                            <th>Lignes du fichier</th>
+                                                            <th class="pe-4">Que faire</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @foreach($resumeErreurs as $erreur)
+                                                            <tr>
+                                                                <td class="ps-4 fw-bold text-rose-700 text-nowrap">{{ $erreur['cause'] }}</td>
+                                                                <td class="text-end fw-bold">{{ number_format($erreur['nombre'], 0, ',', ' ') }}</td>
+                                                                <td class="text-slate-600" style="max-width: 220px;">{{ implode(', ', $erreur['valeurs']) ?: '—' }}</td>
+                                                                <td class="text-slate-500 text-nowrap">{{ implode(', ', $erreur['lignes']) }}{{ $erreur['nombre'] > count($erreur['lignes']) ? '…' : '' }}</td>
+                                                                <td class="pe-4 text-slate-700" style="min-width: 320px;">{{ $erreur['conseil'] }}</td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>

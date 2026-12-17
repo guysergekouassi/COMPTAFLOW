@@ -14,6 +14,7 @@
     $withMonth      = $withMonth      ?? false;
     $withMonthRange = $withMonthRange ?? false;
     $withExcel      = $withExcel      ?? true;
+    $withCouleur    = $withCouleur    ?? false;
 
     $svc = app(\App\Services\AccountingReportingService::class);
 
@@ -95,7 +96,7 @@
                         <div class="col-12">
                             <div class="d-flex flex-wrap gap-4 p-3 rounded-3" style="background: #f8fafc;">
                                 <div class="form-check form-switch mb-0">
-                                    <input class="form-check-input" type="checkbox" id="dl_comparatif" name="comparatif" value="1">
+                                    <input class="form-check-input" type="checkbox" id="dl_comparatif" name="comparatif" value="1" {{ request('comparatif') ? 'checked' : '' }}>
                                     <label class="form-check-label fw-semibold" for="dl_comparatif">
                                         Comparatif N-1
                                         <span class="d-block text-muted small fw-normal">Ajoute l'exercice précédent au document</span>
@@ -109,6 +110,20 @@
                                     </label>
                                 </div>
                             </div>
+                            @if($withCouleur)
+                                <div class="d-flex flex-wrap align-items-center gap-3 p-3 rounded-3 mt-3" style="background: #f8fafc;">
+                                    <span class="fw-semibold">Impression</span>
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="radio" name="couleur" id="dl_couleur" value="couleur" checked>
+                                        <label class="form-check-label" for="dl_couleur">Couleur</label>
+                                    </div>
+                                    <div class="form-check mb-0">
+                                        <input class="form-check-input" type="radio" name="couleur" id="dl_nb" value="nb">
+                                        <label class="form-check-label" for="dl_nb">Noir et blanc</label>
+                                    </div>
+                                    <span class="text-muted small">Le document reprend l'aperçu à l'écran.</span>
+                                </div>
+                            @endif
                             <div class="alert alert-warning d-none mt-3 mb-0 py-2 px-3 small" id="dl_no_n1">
                                 Aucun exercice antérieur n'est enregistré pour cette entreprise : le comparatif N-1 sera ignoré.
                             </div>

@@ -180,7 +180,7 @@
 <body>
     <div class="watermark">COMPTAFLOW</div>
 
-    <!-- Header Sage 100 Restauration Complète en position FIXE -->
+    <!-- En-tête en position fixe -->
     <div id="header-box">
         <table class="header-top-row">
             <tr>
@@ -436,7 +436,8 @@
         $pdf->page_text($x, $y, $text, $font, $size, [0,0,0]);
 
         // Impression générée par... à gauche
-        $user_name = "{{ $user->name ?? 'Utilisateur inconnu' }}";
+        // Le nom arrive encodé : une chaîne PHP entre guillemets l'aurait exécuté ({${...}}).
+        $user_name = base64_decode('{{ base64_encode((string) ($user->name ?? 'Utilisateur inconnu')) }}');
         $leftText = "© ComptaFlow | Impression générée par " . $user_name;
         $pdf->page_text(20, $y, $leftText, $font, 7, [0,0,0]);
 

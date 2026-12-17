@@ -142,7 +142,7 @@
                     $mouvementDebit = $operations->sum('debit');
                     $mouvementCredit = $operations->sum('credit');
 
-                    $soldeFinal = ($soldeInitialDebit + $mouvementDebit) - ($soldeInitialCredit + $mouvementCredit);
+                    $soldeFinal = round(($soldeInitialDebit + $mouvementDebit) - ($soldeInitialCredit + $mouvementCredit), 2); // au centime
                     $soldeFinalDebit = $soldeFinal > 0 ? $soldeFinal : 0;
                     $soldeFinalCredit = $soldeFinal < 0 ? abs($soldeFinal) : 0;
 
@@ -171,24 +171,24 @@
                         @endif
                     </td>
                     <td>{{ $intitule }}</td>
-                    <td class="right">{{ number_format($soldeInitialDebit, 0, ',', ' ') }}</td>
-                    <td class="right">{{ number_format($soldeInitialCredit, 0, ',', ' ') }}</td>
-                    <td class="right">{{ number_format($mouvementDebit, 0, ',', ' ') }}</td>
-                    <td class="right">{{ number_format($mouvementCredit, 0, ',', ' ') }}</td>
-                    <td class="right">{{ number_format($soldeFinalDebit, 0, ',', ' ') }}</td>
-                    <td class="right">{{ number_format($soldeFinalCredit, 0, ',', ' ') }}</td>
+                    <td class="right">{{ number_format($soldeInitialDebit, 2, ',', ' ') }}</td>
+                    <td class="right">{{ number_format($soldeInitialCredit, 2, ',', ' ') }}</td>
+                    <td class="right">{{ number_format($mouvementDebit, 2, ',', ' ') }}</td>
+                    <td class="right">{{ number_format($mouvementCredit, 2, ',', ' ') }}</td>
+                    <td class="right">{{ number_format($soldeFinalDebit, 2, ',', ' ') }}</td>
+                    <td class="right">{{ number_format($soldeFinalCredit, 2, ',', ' ') }}</td>
                 </tr>
             @endforeach
         </tbody>
         <tfoot>
             <tr class="bold">
                 <td colspan="2" class="right">Totaux généraux</td>
-                <td class="right">{{ number_format($totalSI_D, 0, ',', ' ') }}</td>
-                <td class="right">{{ number_format($totalSI_C, 0, ',', ' ') }}</td>
-                <td class="right">{{ number_format($totalMD, 0, ',', ' ') }}</td>
-                <td class="right">{{ number_format($totalMC, 0, ',', ' ') }}</td>
-                <td class="right">{{ number_format($totalSF_D, 0, ',', ' ') }}</td>
-                <td class="right">{{ number_format($totalSF_C, 0, ',', ' ') }}</td>
+                <td class="right">{{ number_format($totalSI_D, 2, ',', ' ') }}</td>
+                <td class="right">{{ number_format($totalSI_C, 2, ',', ' ') }}</td>
+                <td class="right">{{ number_format($totalMD, 2, ',', ' ') }}</td>
+                <td class="right">{{ number_format($totalMC, 2, ',', ' ') }}</td>
+                <td class="right">{{ number_format($totalSF_D, 2, ',', ' ') }}</td>
+                <td class="right">{{ number_format($totalSF_C, 2, ',', ' ') }}</td>
             </tr>
         </tfoot>
     </table>

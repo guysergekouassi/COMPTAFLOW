@@ -1,0 +1,38 @@
+COMPTAFLOW — CONTRAT 2 / 4 : RÉFÉRENTIEL (plan comptable, journaux, tiers)
+Version du 14/12/2026 — conforme à ExternalSyncController::deverserReferentiel.
+
+POST /api/external/referentiel/deverser          (60 / minute, permission « referentiel »)
+En-têtes : voir contrat 1 (Bearer + X-Request-Timestamp + X-Request-Nonce).
+À envoyer AVANT les écritures, puis à chaque modification du référentiel.
+
+{
+  "plan_comptable": [
+    {"numero_de_compte": "601100", "intitule": "Achats de marchandises"}
+  ],
+  "codes_journaux": [
+    {"code_journal": "ACH", "intitule": "Journal des achats", "type": "Achats"},
+    {"code_journal": "BQ1", "intitule": "Banque principale", "type": "Banque", "compte_numero": "521100"}
+  ],
+  "tiers": [
+    {"numero_de_tiers": "FOU001", "intitule": "FOURNISSEUR EXEMPLE",
+     "compte_general": "401100", "type_de_tiers": "fournisseur",
+     "telephone": "0700000000", "email": "contact@exemple.ci", "ncc": "1234567A"}
+  ]
+}
+Les trois listes sont facultatives ; envoyer ce qui a changé suffit.
+
+CE QUE FAIT COMPTAFLOW
+- Le référentiel passe par le module d'import de COMPTAFLOW : longueur des
+  comptes et des codes journaux, numérotation des tiers du dossier.
+- Le numéro envoyé est gardé comme « numéro d'origine » : les écritures
+  ultérieures le citent tel quel, COMPTAFLOW retrouve son propre numéro.
+- Rien n'est écrasé ni supprimé : une fiche existante n'est complétée que sur
+  ses champs vides.
+- Champs facultatifs des tiers : telephone/tel/phone, email/courriel/mail,
+  adresse/address, ncc/compte_contribuable, rccm, regime/regime_imposition.
+
+RÉPONSES
+200 {"success": true, "comptes": n, "journaux": n, "tiers": n, "detail": {…}, "alertes": [], "message": "…"}
+422 {"success": false, "refus": ["…"], "alertes": [...]} : corriger puis renvoyer
+    (le renvoi est idempotent, rien n'est dupliqué).
+alertes : tiers dont l'intitulé reçu contredit une fiche existante (non modifiée).

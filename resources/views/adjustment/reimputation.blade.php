@@ -200,7 +200,7 @@
                                         <i class="fa-solid fa-right-left me-2"></i>Réimputation de comptes
                                     </h1>
                                     <p class="mb-0" style="color: rgba(255,255,255,0.82); font-size: 0.9rem;">
-                                        Sélectionnez des écritures et réimputez-les vers un autre compte général — comme dans Sage.
+                                        Sélectionnez des écritures et réimputez-les vers un autre compte général.
                                     </p>
                                 </div>
                                 <div class="d-flex gap-2 flex-wrap">
@@ -342,10 +342,10 @@
                                             <small class="text-muted font-monospace">{{ $entry->planTiers->numero_de_tiers ?? '-' }}</small>
                                         </td>
                                         <td class="text-end fw-bold text-success">
-                                            {{ $entry->debit > 0 ? number_format($entry->debit, 0, ',', ' ') : '-' }}
+                                            {{ $entry->debit > 0 ? number_format((float) $entry->debit, 2, ',', ' ') : '-' }}
                                         </td>
                                         <td class="text-end fw-bold text-danger">
-                                            {{ $entry->credit > 0 ? number_format($entry->credit, 0, ',', ' ') : '-' }}
+                                            {{ $entry->credit > 0 ? number_format((float) $entry->credit, 2, ',', ' ') : '-' }}
                                         </td>
                                     </tr>
                                     @empty
@@ -600,7 +600,11 @@ document.addEventListener('DOMContentLoaded', function () {
     // ── Préparation + ouverture de la modale de confirmation ──
     const confirmModalEl = document.getElementById('reimputConfirmModal');
     const confirmModal = (window.bootstrap && confirmModalEl) ? new bootstrap.Modal(confirmModalEl) : null;
+    // Montants au centime (aucun arrondi à l'unité) ; le nombre de lignes reste entier.
     const fmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+    const fmtMontant = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // Cumul en centimes entiers : évite les écarts de virgule flottante (0,1 + 0,2).
+    const enCentimes = v => Math.round((parseFloat(v || 0) || 0) * 100);
 
     function getTargetAccount() {
         const select = document.getElementById('newCompteSelect');
@@ -622,13 +626,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const entry = sources.get(numero) || { numero, lib, count: 0 };
             entry.count++;
             sources.set(numero, entry);
-            totalDebit += parseFloat(row?.dataset.debit || 0) || 0;
-            totalCredit += parseFloat(row?.dataset.credit || 0) || 0;
+            totalDebit += enCentimes(row?.dataset.debit);
+            totalCredit += enCentimes(row?.dataset.credit);
         });
 
         document.getElementById('cfmCount').textContent = fmt.format(checked.length);
-        document.getElementById('cfmDebit').textContent = fmt.format(totalDebit);
-        document.getElementById('cfmCredit').textContent = fmt.format(totalCredit);
+        document.getElementById('cfmDebit').textContent = fmtMontant.format(totalDebit / 100);
+        document.getElementById('cfmCredit').textContent = fmtMontant.format(totalCredit / 100);
         document.getElementById('cfmTargetAccount').textContent = target.label;
 
         const list = document.getElementById('cfmSourceList');

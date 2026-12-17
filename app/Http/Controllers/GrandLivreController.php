@@ -14,6 +14,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\GrandLivreExport;
 use App\Exports\GrandLivreReportExport;
 use App\Models\ExerciceComptable;
+use App\Support\RapportPrive;
 
 class GrandLivreController extends Controller
 {
@@ -50,8 +51,8 @@ class GrandLivreController extends Controller
 
         $grandLivre = $exerciceEnCours
             ? GrandLivre::where('company_id', $companyId)
-                ->where('date_debut', '>=', $exerciceEnCours->date_debut)
-                ->where('date_fin', '<=', $exerciceEnCours->date_fin)
+                ->whereDate('date_debut', '>=', \Carbon\Carbon::parse($exerciceEnCours->date_debut)->toDateString())
+                ->whereDate('date_fin', '<=', \Carbon\Carbon::parse($exerciceEnCours->date_fin)->toDateString())
                 ->orderByDesc('created_at')
                 ->get()
             : GrandLivre::where('company_id', $companyId)
@@ -133,7 +134,7 @@ class GrandLivreController extends Controller
             // ── PDF via mPDF (génération native, sans parsing HTML) ──────────
             $filename        = "grand_livre_{$compte1->numero_de_compte}_{$compte2->numero_de_compte}_" . now()->format('YmdHis') . '.pdf';
             $titre           = 'Grand-livre des comptes';
-            $grandLivresPath = public_path('grand_livres/');
+            $grandLivresPath = \App\Support\RapportsEnregistres::dossier('grand_livres') . '/';
             if (!file_exists($grandLivresPath)) {
                 mkdir($grandLivresPath, 0777, true);
             }
@@ -198,9 +199,6 @@ class GrandLivreController extends Controller
                     $displayMode
                 );
                 $preview = $export->previewData();
-                $fileName = 'preview_grand_livre_excel_' . uniqid() . '.html';
-                $directory = public_path('previews');
-                if (!is_dir($directory)) mkdir($directory, 0775, true);
                 $html = view('accounting.exports.preview', [
                     'title' => 'Grand livre des comptes',
                     'note' => 'Impression définitive',
@@ -212,18 +210,16 @@ class GrandLivreController extends Controller
                     'headers' => $preview['headers'],
                     'rows' => $preview['rows'],
                 ])->render();
-                file_put_contents($directory . '/' . $fileName, $html);
-                return response()->json(['success' => true, 'format' => 'excel', 'url' => asset('previews/' . $fileName)]);
+                // Aperçu rangé hors du dossier public, servi par la route authentifiée.
+                $fileName = RapportPrive::enregistrer($html, (int) $company->id, 'html');
+                return response()->json(['success' => true, 'format' => 'excel', 'url' => RapportPrive::url($fileName)]);
             }
 
 
             $titre = 'Prévisualisation Grand-livre des comptes';
 
-            $fileName = 'preview_grand_livre_' . time() . '.pdf';
-            $filePath = public_path('previews/' . $fileName);
-            if (!file_exists(public_path('previews'))) {
-                mkdir(public_path('previews'), 0777, true);
-            }
+            // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+            [$fileName, $filePath] = RapportPrive::emplacement((int) $company->id, 'pdf');
 
             (new \App\Services\GrandLivrePdfService())->generate(
                 $ecritures, $soldesInitiaux, $titre, $displayMode,
@@ -233,7 +229,7 @@ class GrandLivreController extends Controller
                 $filePath
             );
 
-            return response()->json(['success' => true, 'url' => asset('previews/' . $fileName)]);
+            return response()->json(['success' => true, 'url' => RapportPrive::url($fileName)]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
@@ -253,7 +249,7 @@ class GrandLivreController extends Controller
     {
         try {
             $livre    = GrandLivre::findOrFail($id);
-            $filePath = public_path('grand_livres/' . $livre->grand_livre);
+            $filePath = \App\Support\RapportsEnregistres::dossier('grand_livres') . '/' . $livre->grand_livre;
             if (File::exists($filePath)) {
                 File::delete($filePath);
             }

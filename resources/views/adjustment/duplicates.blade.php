@@ -3,169 +3,137 @@
 @include('components.head')
 
 <style>
-    .dup-card {
-        border-left: 5px solid #3b82f6;
-        transition: all 0.2s;
-    }
-    .dup-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-    }
-    .dup-group-header {
-        background: #f8fafc;
-        padding: 15px 20px;
-        border-bottom: 1px solid #e2e8f0;
-        border-radius: 12px 12px 0 0;
-    }
+    body, .layout-page { background: #f5f7fb !important; }
+    .content-wrapper.dp-page { padding: 10px 20px 20px !important; display: block !important; }
+    .dp-page .dp-top > *, .dp-page .dp-filtres > *, .dp-page .dp-tete > * { width: auto !important; max-width: none !important; }
+    .dp-page { --bleu: #1e40af; --bord: #e5eaf2; --gris: #64748b; --encre: #0f172a; }
+    .dp-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .dp-top p { margin: 0; flex: 1 1 300px; font-size: 12.5px; color: var(--gris); }
+    .dp-compte { font-size: 12.5px; font-weight: 800; color: var(--encre); }
+    .dp-lien { height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+    .dp-lien:hover { color: var(--bleu); border-color: #bfdbfe; }
+    .dp-filtres { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #fff; border: 1px solid var(--bord); border-radius: 14px; padding: 8px 10px; margin-bottom: 12px; }
+    .dp-field { position: relative; }
+    .dp-field > i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+    .dp-in { height: 36px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; padding: 0 10px 0 31px; font-size: 13px; outline: none; }
+    .dp-in:focus { border-color: #93c5fd; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .1); }
+    .dp-search { flex: 1 1 240px; } .dp-search .dp-in { width: 100%; }
+    .dp-reset { width: 36px; height: 36px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; color: #475569; font-size: 17px; display: inline-grid; place-items: center; }
+    .dp-sync { display: none; color: #2563eb; } .dp-page.is-loading .dp-sync { display: inline-flex; }
+    .dp-page.is-loading #dpGroupes { opacity: .5; pointer-events: none; }
+
+    .dp-groupe { background: #fff; border: 1px solid var(--bord); border-left: 3px solid #f59e0b; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .dp-tete { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 9px 14px; font-size: 12.5px; color: var(--gris); border-bottom: 1px solid #f1f5f9; }
+    .dp-nb { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: 11.5px; }
+    .dp-montant { margin-left: auto; font-weight: 800; color: var(--encre); font-variant-numeric: tabular-nums; }
+    .dp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .dp-table th { font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #94a3b8; padding: 6px 14px; text-align: left; }
+    .dp-table td { padding: 7px 14px; border-top: 1px solid #f1f5f9; }
+    .dp-table .r { text-align: right; white-space: nowrap; }
+    .dp-mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .dp-lib { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dp-orig { margin-left: 6px; font-size: 10px; font-weight: 800; color: #047857; background: #ecfdf5; border-radius: 999px; padding: 1px 7px; }
+    .dp-act { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #64748b; display: inline-grid; place-items: center; font-size: 17px; text-decoration: none; }
+    .dp-act:hover { background: #eff6ff; color: var(--bleu); } .dp-act.del:hover { background: #fef2f2; color: #dc2626; }
+    .dp-vide { text-align: center; padding: 48px 16px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; color: var(--gris); font-size: 13px; }
+    .dp-vide i { font-size: 40px; color: #86efac; display: block; } .dp-vide strong { display: block; color: var(--encre); font-size: 14.5px; }
 </style>
 
 <body>
-    <div class="layout-wrapper layout-content-navbar">
-        <div class="layout-container">
-            @include('components.sidebar')
-            <div class="layout-page">
-                @include('components.header', ['page_title' => "Détection de Doublons"])
-                <div class="content-wrapper">
-                    <div class="container-xxl flex-grow-1 container-p-y">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 fw-bold text-dark mb-1">Détection de Doublons</h1>
-            <p class="text-muted">Analyse des écritures ayant la même date, le même journal et les mêmes montants.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('adjustment.bulk_edit') }}" class="btn btn-outline-primary rounded-pill">
-                <i class="fa-solid fa-list-check me-2"></i> Modification par lot
-            </a>
-            <button onclick="window.location.reload()" class="btn btn-primary rounded-pill">
-                <i class="fa-solid fa-rotate me-2"></i> Actualiser l'analyse
-            </button>
+<div class="layout-wrapper layout-content-navbar">
+    <div class="layout-container">
+        @include('components.sidebar')
+        <div class="layout-page">
+            @include('components.header', ['page_title' => 'Détection de <span class="text-gradient">doublons</span>'])
+            <div class="content-wrapper dp-page" id="dpPage" data-url="{{ route('adjustment.duplicates') }}">
+                <div class="dp-top">
+                    <p>Pièces de même date, même journal et même montant total{{ $exercice ? ' — ' . $exercice->intitule : '' }}. Supprimez la pièce en trop : toutes ses lignes partent ensemble (suppression tracée).</p>
+                    <span class="dp-compte" id="dpTotal">{{ $groupes->count() }} groupe(s) suspect(s)</span>
+                    <a href="{{ route('adjustment.bulk_edit') }}" class="dp-lien"><i class="bx bx-list-check"></i> Modification par lot</a>
+                </div>
+                <div class="dp-filtres">
+                    <div class="dp-field dp-search"><i class="bx bx-search"></i>
+                        <input type="search" class="dp-in" data-f="recherche" value="{{ request('recherche') }}" placeholder="Libellé, référence, n° de saisie ou de compte…" autocomplete="off">
+                    </div>
+                    <div class="dp-field"><i class="bx bx-book-open"></i>
+                        <select class="dp-in no-search" data-f="journal_id" style="width:170px">
+                            <option value="">Tous les journaux</option>
+                            @foreach($journals as $j)<option value="{{ $j->id }}" @selected((string) request('journal_id') === (string) $j->id)>{{ $j->code_journal }}@if($j->intitule) — {{ $j->intitule }}@endif</option>@endforeach
+                        </select>
+                    </div>
+                    <div class="dp-field"><i class="bx bx-calendar-alt"></i>
+                        <select class="dp-in no-search" data-f="mois" style="width:140px">
+                            <option value="">Tous les mois</option>
+                            @for($i = 1; $i <= 12; $i++)<option value="{{ $i }}" @selected((string) request('mois') === (string) $i)>{{ ucfirst(\Carbon\Carbon::create(2000, $i, 1)->translatedFormat('F')) }}</option>@endfor
+                        </select>
+                    </div>
+                    <div class="dp-field"><i class="bx bx-coin-stack"></i>
+                        <input type="number" min="0" step="1" class="dp-in" data-f="montant_min" style="width:170px" value="{{ request('montant_min') }}" placeholder="Montant minimum">
+                    </div>
+                    <button type="button" class="dp-reset" id="dpReset" title="Réinitialiser les filtres"><i class="bx bx-reset"></i></button>
+                    <span class="dp-sync"><i class="bx bx-loader-alt bx-spin"></i></span>
+                </div>
+                <div id="dpGroupes">@include('adjustment._doublons_groupes')</div>
+            </div>
+            @include('components.footer')
         </div>
     </div>
-
-    @if(empty($groupedEntries))
-        <div class="card border-0 shadow-sm rounded-xl py-5 text-center">
-            <div class="card-body">
-                <div class="mb-4">
-                    <i class="fa-solid fa-circle-check text-success" style="font-size: 50px;"></i>
-                </div>
-                <h4 class="fw-bold">Aucun doublon détecté</h4>
-                <p class="text-muted">Bravo ! Vos écritures semblent cohérentes pour cet exercice.</p>
-            </div>
-        </div>
-    @else
-        <div class="alert alert-warning border-0 shadow-sm rounded-xl mb-4 d-flex align-items-center">
-            <i class="fa-solid fa-triangle-exclamation me-3 fs-4"></i>
-            <div>
-                <strong>{{ count($groupedEntries) }} groupes suspects trouvés.</strong> 
-                Vérifiez si ces écritures sont des erreurs de saisie ou si elles sont légitimes.
-            </div>
-        </div>
-
-        <div style="max-height: 80vh; overflow-y: auto; padding-right: 10px;">
-            @foreach($groupedEntries as $index => $group)
-                <div class="card border-0 shadow-sm rounded-xl mb-5 dup-card">
-                    <div class="dup-group-header d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center">
-                            <span class="badge bg-primary rounded-pill me-3">{{ count($group['entries']) }} lignes</span>
-                            <div>
-                                <span class="fw-bold text-dark">{{ \Carbon\Carbon::parse($group['criteria']->date)->format('d/m/Y') }}</span>
-                                <span class="mx-2 text-muted">|</span>
-                                <span class="text-primary fw-bold">{{ $group['entries']->first()->codeJournal->code_journal ?? 'N/A' }}</span>
-                                <span class="mx-2 text-muted">|</span>
-                                <span class="text-success fw-bold">{{ number_format($group['criteria']->debit ?: $group['criteria']->credit, 0, ',', ' ') }} FCFA</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th class="ps-4">N° Saisie</th>
-                                        <th>Référence</th>
-                                        <th>Libellé</th>
-                                        <th>Compte</th>
-                                        <th>Tiers</th>
-                                        <th>Débit</th>
-                                        <th>Crédit</th>
-                                        <th class="text-end pe-4">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($group['entries'] as $entry)
-                                        <tr id="entry-row-{{ $entry->id }}">
-                                            <td class="ps-4">
-                                                <small class="text-muted fw-bold">{{ $entry->n_saisie }}</small>
-                                            </td>
-                                            <td><span class="badge bg-light text-dark border">{{ $entry->reference_piece ?: '-' }}</span></td>
-                                            <td>{{ $entry->description_operation }}</td>
-                                            <td>
-                                                <div class="d-flex flex-column">
-                                                    <span class="fw-bold text-dark">{{ $entry->planComptable->numero_de_compte ?? 'N/A' }}</span>
-                                                    <small class="text-muted truncate-text" title="{{ $entry->planComptable->intitule ?? '' }}">{{ $entry->planComptable->intitule ?? '' }}</small>
-                                                </div>
-                                            </td>
-                                            <td>{{ $entry->planTiers->numero_de_tiers ?? '-' }}</td>
-                                            <td class="text-primary fw-bold">{{ $entry->debit > 0 ? number_format($entry->debit, 0, ',', ' ') : '-' }}</td>
-                                            <td class="text-danger fw-bold">{{ $entry->credit > 0 ? number_format($entry->credit, 0, ',', ' ') : '-' }}</td>
-                                            <td class="text-end pe-4">
-                                                <button onclick="deleteEntry({{ $entry->id }})" class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                                                    <i class="fa-solid fa-trash me-1"></i> Supprimer
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    @endif
 </div>
 
 <script>
-function deleteEntry(id) {
-    if (!confirm('Êtes-vous sûr de vouloir supprimer cette ligne d\'écriture ? Cette action est irréversible.')) return;
+(function () {
+    const page = document.getElementById('dpPage');
+    const zone = document.getElementById('dpGroupes');
+    const etat = new URLSearchParams(window.location.search);
+    let enCours = null, minuterie = null;
 
-    fetch(`/ecriture/${id}`, {
-        method: 'DELETE',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json'
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            document.getElementById(`entry-row-${id}`).style.opacity = '0.3';
-            document.getElementById(`entry-row-${id}`).style.pointerEvents = 'none';
-        } else {
-            alert('Erreur lors de la suppression : ' + (data.message || 'Erreur inconnue'));
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Erreur réseau.');
+    function charger() {
+        const p = new URLSearchParams();
+        etat.forEach((v, k) => { if (v) p.set(k, v); });
+        const cible = page.dataset.url + (p.toString() ? '?' + p : '');
+        if (enCours) enCours.abort();
+        enCours = new AbortController();
+        page.classList.add('is-loading');
+        fetch(cible, { headers: { 'X-Liste-Partielle': '1', 'Accept': 'application/json' }, signal: enCours.signal })
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(d => {
+                zone.innerHTML = d.groupes;
+                document.getElementById('dpTotal').textContent = d.total + ' groupe(s) suspect(s)';
+                history.replaceState(null, '', cible);
+                page.classList.remove('is-loading');
+            })
+            .catch(e => { if (e.name !== 'AbortError') { page.classList.remove('is-loading'); window.location.href = cible; } });
+    }
+    page.querySelectorAll('input[data-f]').forEach(el => el.addEventListener('input', () => {
+        etat.set(el.dataset.f, el.value.trim()); clearTimeout(minuterie); minuterie = setTimeout(charger, 400);
+    }));
+    page.querySelectorAll('select[data-f]').forEach(el => el.addEventListener('change', () => { etat.set(el.dataset.f, el.value); charger(); }));
+    document.getElementById('dpReset').addEventListener('click', () => {
+        [...etat.keys()].forEach(k => etat.delete(k));
+        page.querySelectorAll('[data-f]').forEach(el => el.value = '');
+        charger();
     });
-}
-</script>
 
-<style>
-.truncate-text {
-    max-width: 150px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    display: inline-block;
-}
-.rounded-xl { border-radius: 12px !important; }
-</style>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    // Suppression d'une pièce entière (route tracée, cloisonnée par société).
+    zone.addEventListener('click', e => {
+        const b = e.target.closest('[data-supprimer]');
+        if (!b) return;
+        const n = b.dataset.supprimer;
+        if (!confirm('Supprimer la pièce n° ' + n + ' et toutes ses lignes ?')) return;
+        b.disabled = true;
+        fetch(`{{ url('ecritures/saisie') }}/${encodeURIComponent(n)}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' }
+        })
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) throw new Error(d.message || 'Suppression impossible.');
+                window.FlowToast ? FlowToast.success(d.message) : null;
+                charger();
+            })
+            .catch(err => { b.disabled = false; alert(err.message); });
+    });
+})();
+</script>
 </body>
 </html>

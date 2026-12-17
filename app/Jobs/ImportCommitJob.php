@@ -169,6 +169,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
         $ecrMapping     = [];
         $jsCache        = [];
         $batchEcritures = [];
+        $comptesVentiles = [];
 
         $parseAmount = function ($val) {
             if (empty($val)) return 0.0;
@@ -432,7 +433,8 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             // Ventilation analytique :
             //  - portée par la ligne elle-même : une section par axe, à 100 % du montant ;
             //  - ou par les lignes analytiques Sage qui la suivent, chacune pour son montant.
-            $montantLigne = abs($debit) >= 0.01 ? abs($debit) : abs($credit);
+            // Avec son signe : un avoir saisi en négatif diminue la section.
+            $montantLigne = abs($debit) >= 0.01 ? $debit : $credit;
             $ventilations = [];
             $aVentiler = [];
             foreach (['', '_2', '_3'] as $suffixe) {
@@ -471,7 +473,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 'tiers_id'          => $tiersId,
                 'debit'             => $debit,
                 'credit'            => $credit,
-                'libelle'           => strtoupper(trim($rowMapped['libelle'] ?? 'IMPORTATION EXTERNE')),
+                'libelle'           => mb_strtoupper(trim($rowMapped['libelle'] ?? 'IMPORTATION EXTERNE')),
                 'plan_analytique'   => (isset($rowMapped['plan_analytique']) && $rowMapped['plan_analytique'] == 1) ? 1 : 0,
                 'ventilations'      => $ventilations,
             ];
@@ -507,6 +509,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
 
         // PHASE 3 : Groupement par Journal -> Référence (ou original N° Saisie si vide) -> Période (Mois/Année)
         $groups = [];
+        $pieces = [];
         foreach ($mappedRows as $row) {
             $jCode   = $row['journal_code'];
             $ref     = $row['reference'];
@@ -530,7 +533,25 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             }
 
             $groups[$jCode][$key][$monthYear][] = $row;
+            \App\Services\Import\PiecesAReunir::ajouter($pieces, $jCode . '|' . $key . '|' . $monthYear, $jCode . '|' . $monthYear, (float) $row['debit'], (float) $row['credit'], $normalizedNS, $normalizedRef);
         }
+
+        // Pièces séparées par une faute de frappe (référence ou n° de pièce
+        // d'une ligne) : réunies quand elles s'équilibrent ensemble, comme à l'aperçu.
+        $piecesReunies = 0;
+        foreach (\App\Services\Import\PiecesAReunir::reunir($pieces) as $de => $vers) {
+            [$jDe, $kDe, $mDe] = explode('|', $de, 3);
+            [$jVers, $kVers, $mVers] = explode('|', $vers, 3);
+            foreach ($groups[$jDe][$kDe][$mDe] as $row) {
+                $groups[$jVers][$kVers][$mVers][] = $row;
+            }
+            unset($groups[$jDe][$kDe][$mDe]);
+            if (empty($groups[$jDe][$kDe])) {
+                unset($groups[$jDe][$kDe]);
+            }
+            $piecesReunies++;
+        }
+        $report['pieces_reunies'] = $piecesReunies;
 
         // PHASE 4 : Vérification de l'équilibre individuel de chaque groupe (pièce)
         $groupBalances = [];
@@ -573,6 +594,13 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
         $this->updateProgress($import, 60, 'Génération des écritures et enregistrement…');
 
         // PHASE 5 : Insertion finale en base de données
+
+        // Chaque écriture garde le n° de l'import qui l'a créée : on peut ainsi
+        // l'annuler exactement (Gouvernance › Annulation d'imports). Colonne
+        // ajoutée le 08/12/2026 ; sans elle, l'import marche comme avant.
+        $origineImport = \Illuminate\Support\Facades\Schema::hasColumn('ecriture_comptables', 'import_staging_id')
+            ? ['import_staging_id' => $import->id]
+            : [];
         DB::beginTransaction();
         try {
             $importedCount  = 0;
@@ -671,7 +699,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                     'statut'                    => 'approved',
                                     'created_at'                => now(),
                                     'updated_at'                => now(),
-                                ];
+                                ] + $origineImport;
 
                                 if (count($batchEcritures) >= $batchSize) {
                                     EcritureComptable::insert($batchEcritures);
@@ -705,17 +733,20 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                     'company_id'                => $targetCompanyId,
                                     'user_id'                   => $user->id,
                                     'statut'                    => 'approved',
-                                ]);
+                                ] + $origineImport);
                                 $importedCount++;
 
                                 // Une ventilation par section, pour son montant (100 % quand la
                                 // ligne porte elle-même sa section).
+                                if (!empty($r['ventilations'])) {
+                                    $comptesVentiles[] = $r['compte_id'];
+                                }
                                 $montantEcriture = abs($r['debit'] ?: $r['credit']);
                                 foreach (($r['ventilations'] ?? []) as $v) {
                                     $ecriture->ventilations()->create([
                                         'section_id'  => $v['section_id'],
                                         'montant'     => $v['montant'],
-                                        'pourcentage' => $montantEcriture > 0 ? round($v['montant'] / $montantEcriture * 100, 2) : 100,
+                                        'pourcentage' => $montantEcriture > 0 ? round(abs($v['montant']) / $montantEcriture * 100, 2) : 100,
                                     ]);
                                 }
                             }
@@ -729,6 +760,11 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                 EcritureComptable::insert($batchEcritures);
                 $importedCount += count($batchEcritures);
             }
+
+            // Un compte ventilé dans le fichier est « en saisie analytique » dans
+            // Sage : le réglage suit, pour que la saisie propose la ventilation.
+            $report['comptes_analytiques'] = app(\App\Services\Analytique\ComptesAnalytiques::class)
+                ->marquer($targetCompanyId, $comptesVentiles);
 
             // ── Rapport Final ──
             $report['processed_g']  = $importedCount;
@@ -747,6 +783,21 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             ]);
 
             DB::commit();
+
+            // Journal d'activité : les écritures importées sont insérées en
+            // bloc, sans trace individuelle ; on note l'import lui-même.
+            try {
+                \App\Models\AuditLog::create([
+                    'user_id'     => $import->user_id,
+                    'company_id'  => $targetCompanyId,
+                    'action'      => 'IMPORT',
+                    'model_type'  => \App\Models\ImportStaging::class,
+                    'model_id'    => $import->id,
+                    'description' => sprintf('Importation de %d écriture(s) depuis le fichier « %s ».', $importedCount, $import->file_name ?? 'sans nom'),
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning("IMPORT_JOB [{$this->importId}]: trace d'audit impossible : " . $e->getMessage());
+            }
 
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -940,7 +991,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                         $classe = is_numeric($prefix) ? (int)$prefix : 0;
                         $type   = in_array($classe, [1, 2, 3, 4, 5, 9]) ? 'Bilan' : 'Compte de résultat';
 
-                        PlanComptable::firstOrCreate(
+                        $compte = PlanComptable::firstOrCreate(
                             ['company_id' => $targetCompanyId, 'numero_de_compte' => $num],
                             [
                                 'intitule'        => $label,
@@ -951,12 +1002,17 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                                 'user_id'         => $user->id,
                             ]
                         );
+                        // « Saisie analytique » de l'export Sage : la ventilation
+                        // sera proposée d'office quand ce compte est saisi.
+                        if (\App\Services\Analytique\ComptesAnalytiques::estOui($row['saisie_analytique'] ?? '')) {
+                            app(\App\Services\Analytique\ComptesAnalytiques::class)->marquer($targetCompanyId, [$compte->id]);
+                        }
                         $importedCount++;
 
                     } elseif ($import->type === 'tiers') {
                         // ── Plan Tiers ──
                         $num   = strtoupper(trim($row['numero_de_tiers'] ?? ''));
-                        $label = strtoupper(trim($row['intitule'] ?? ''));
+                        $label = mb_strtoupper(trim($row['intitule'] ?? ''));
                         if (empty($num) || empty($label) || $num === 'NON GÉNÉRÉ') continue;
 
                         $compteGenNum = trim($row['compte_general'] ?? '');
@@ -1024,7 +1080,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                     } elseif ($import->type === 'journals') {
                         // ── Code Journal ──
                         $code  = strtoupper(trim($row['code_journal'] ?? ''));
-                        $label = strtoupper(trim($row['intitule'] ?? ''));
+                        $label = mb_strtoupper(trim($row['intitule'] ?? ''));
                         if (empty($code) || empty($label)) continue;
 
                         // Résolution du compte de trésorerie (si présent)

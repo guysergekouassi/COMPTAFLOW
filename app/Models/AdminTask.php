@@ -19,7 +19,40 @@ class AdminTask extends Model
         'priority',
         'due_date',
         'completed_at',
+        'file_path',
     ];
+
+    /**
+     * Tâches de l'entreprise consultée. Les anciennes tâches enregistrées sans
+     * entreprise sont rattachées à celle de la personne qui les a créées.
+     */
+    public function scopeDeLEntreprise($query, ?int $companyId)
+    {
+        return $query->where(function ($q) use ($companyId) {
+            $q->where('company_id', $companyId)
+              ->orWhere(fn ($v) => $v->whereNull('company_id')
+                  ->whereIn('assigned_by', User::select('id')->where('company_id', $companyId)));
+        });
+    }
+
+    /** Statut global d'après l'avancement de chaque personne. */
+    public function recalculerStatut(): void
+    {
+        $etats = $this->assignees()->pluck('admin_task_user.status');
+
+        if ($etats->isNotEmpty() && $etats->every(fn ($s) => $s === 'completed')) {
+            $statut = 'completed';
+        } elseif ($etats->contains(fn ($s) => in_array($s, ['in_progress', 'completed'], true))) {
+            $statut = 'in_progress';
+        } else {
+            $statut = 'pending';
+        }
+
+        $this->update([
+            'status' => $statut,
+            'completed_at' => $statut === 'completed' ? ($this->completed_at ?? now()) : null,
+        ]);
+    }
 
     protected $casts = [
         'due_date' => 'datetime',

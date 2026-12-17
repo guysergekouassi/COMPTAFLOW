@@ -225,7 +225,10 @@ class PlanAnalytiqueFichier
             ->when($axeId, fn ($q) => $q->where('axe_id', $axeId))
             ->join('axes_analytiques as a', 'a.id', '=', 'sections_analytiques.axe_id')
             ->orderBy('a.code')->orderBy('sections_analytiques.code')
-            ->get(['a.code as axe_code', 'sections_analytiques.abrege', 'sections_analytiques.libelle', 'sections_analytiques.code']);
+            ->get(array_merge(
+                ['a.code as axe_code', 'sections_analytiques.libelle', 'sections_analytiques.code'],
+                SectionAnalytique::abregeDisponible() ? ['sections_analytiques.abrege'] : []
+            ));
 
         $ligne = 2;
         foreach ($sections as $s) {

@@ -12,7 +12,6 @@ use App\Models\Company;
 use App\Models\ExerciceComptable;
 use App\Models\CodeJournal;
 use App\Models\InternalNotification;
-use App\Models\AdminTask;
 use App\Models\Approval;
 use App\Models\PlanComptable;
 
@@ -23,7 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Le paquet Cashier (Stripe) est installé mais pas utilisé : ses routes
+        // (/stripe/payment/{id}, /stripe/webhook) échouaient faute de clé.
+        if (class_exists(\Laravel\Cashier\Cashier::class)) {
+            \Laravel\Cashier\Cashier::ignoreRoutes();
+        }
     }
 
 
@@ -33,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // Garde-fou : en production, jamais de trace technique à l'écran, même
+        // si APP_DEBUG est resté à true par erreur dans le .env du serveur.
+        if ($this->app->environment('production') && config('app.debug')) {
+            config(['app.debug' => false]);
+        }
 
         View::composer('components.sidebar', function ($view) {
             if (Auth::check()) {
@@ -51,22 +59,10 @@ class AppServiceProvider extends ServiceProvider
                         ->count();
                 }
 
-                $unreadNotificationsCount = InternalNotification::where('receiver_id', $user->id)
-                    ->where('is_read', false)
-                    ->count();
-
-                // Tâches reçues (celles qui me sont assignées)
-                $tasksReceivedCount = AdminTask::whereHas('assignees', function($q) use ($user) {
-                    $q->where('user_id', $user->id);
-                })->count();
-
-                // Tâches envoyées (celles que j'ai créées)
-                $tasksSentCount = AdminTask::where('assigned_by', $user->id)->count();
-
-                // Tâches terminées reçues (selon la demande spécifique "recevoir( status terminé )")
-                $tasksReceivedCompletedCount = AdminTask::whereHas('assignees', function($q) use ($user) {
-                    $q->where('user_id', $user->id)->where('admin_task_user.status', 'completed');
-                })->count();
+                $unreadNotificationsCount = InternalNotification::nonLues(
+                    (int) $user->id,
+                    (int) session('current_company_id', $user->company_id)
+                );
 
                 // Logic moved from sidebar.blade.php
                 $isComptaAccountActive = session('plan_comptable', true) && session('current_compta_account_id', true);
@@ -118,9 +114,6 @@ class AppServiceProvider extends ServiceProvider
                     'companies' => $companies_for_switch,
                     'currentCompanyId' => $currentCompanyId,
                     'unreadNotificationsCount' => $unreadNotificationsCount,
-                    'tasksReceivedCount' => $tasksReceivedCount,
-                    'tasksSentCount' => $tasksSentCount,
-                    'tasksReceivedCompletedCount' => $tasksReceivedCompletedCount
                 ]);
             } else {
                 $view->with([
@@ -193,45 +186,6 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
         //
-      View::composer('components.modal_saisie_direct', function ($view) {
-    if (Auth::check()) {
-        $user = Auth::user();
-        
-        // CORRECTION : On utilise 'current_company_id' et on lui donne la PRIORITÉ
-        $companyId = session('current_company_id', $user->company_id);
-
-        // Récupère les données filtrées par la société active (switchée)
-        $exercices = ExerciceComptable::where('company_id', $companyId)
-            ->orderBy('date_debut', 'desc')
-            ->get();
-            // Retirez le unique('intitule') si vous voulez voir tous les exercices par année
-
-        $code_journaux = CodeJournal::where('company_id', $companyId)->get();
-
-        // Définition de l'exercice actif (Priorité Session > DB > Défaut)
-        $sessionExerciceId = session('current_exercice_id');
-        $exerciceActif = $exercices->firstWhere('id', $sessionExerciceId);
-
-        if (!$exerciceActif) {
-            $exerciceActif = $exercices->where('is_active', true)->first() ?? $exercices->first();
-        }
-
-        // Partage les variables avec la vue du modal
-        $view->with([
-            'exercices' => $exercices,
-            'code_journaux' => $code_journaux,
-            'exerciceActif' => $exerciceActif
-        ]);
-    } else {
-        $view->with([
-            'exercices' => collect(),
-            'code_journaux' => collect(),
-            'exerciceActif' => null
-        ]);
-    }
-});
-
-
       View::composer(['layouts.app', 'user_management', 'layouts.sections.sidebar.company-menu'], function ($view) {
             if (Auth::check()) {
                 $user = Auth::user();

@@ -54,6 +54,7 @@
     .ab-section.ouvert .ab-chev{transform:rotate(90deg)}
     .ab-compte{display:none}.ab-compte.visible{display:table-row}
     .ab-compte td:first-child{padding-left:2.1rem}
+    .ab-mvt td{font-size:.72rem;font-style:italic;color:#64748b;background:#fbfcfe}.ab-mvt td:first-child{padding-left:3.4rem}
     .ab-code{font-family:ui-monospace,Menlo,monospace;font-weight:800}
     .ab-num{font-family:ui-monospace,Menlo,monospace;color:#1e40af;font-weight:600}
     .ab-pastille{display:inline-block;margin-left:.4rem;padding:1px 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:.65rem;font-weight:700}

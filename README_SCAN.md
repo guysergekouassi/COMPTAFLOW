@@ -60,7 +60,7 @@ http://localhost/scan_interface.html
 
 ### Clé API Gemini
 ```php
-$api_key = "AIzaSyDuwMm9cdo_vTqBe9j3degykq4rL-kOKVU";
+$api_key = "VOTRE_CLE_GEMINI_ICI";
 ```
 
 ### Modèle utilisé

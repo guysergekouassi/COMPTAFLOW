@@ -104,9 +104,14 @@ class LignesAnalytiquesSage
             return '';
         }
         $depart = (int) $mapping['section_analytique'];
+        // Les colonnes associées à un autre champ ne sont pas des sections —
+        // sauf les champs analytiques eux-mêmes : associer « N° section 2e axe »
+        // à la colonne du plan 2 laissait les lignes de ce plan sans section
+        // (import NEYD du 08/12/2026, plans 2 et 5).
         $prises = [];
         foreach ($mapping as $champ => $c) {
-            if ($champ !== '_header_index' && is_numeric($c)) {
+            if ($champ !== '_header_index' && is_numeric($c)
+                && !str_starts_with($champ, 'axe_analytique_') && !str_starts_with($champ, 'section_analytique_')) {
                 $prises[(int) $c] = true;
             }
         }
@@ -172,11 +177,15 @@ class LignesAnalytiquesSage
         return abs(self::nombre(self::valeur($ligne, $mapping, 'credit'))) >= 0.01 ? -1 : 0;
     }
 
+    /**
+     * Montant ventilé, avec son signe : un avoir saisi en négatif (« -16 950 »)
+     * vient en déduction de la section, au lieu de s'y ajouter (BHOME, 08/12/2026).
+     */
     private static function montant(array $ligne, array $mapping): float
     {
         $debit = self::nombre(self::valeur($ligne, $mapping, 'debit'));
 
-        return abs($debit) >= 0.01 ? abs($debit) : abs(self::nombre(self::valeur($ligne, $mapping, 'credit')));
+        return abs($debit) >= 0.01 ? $debit : self::nombre(self::valeur($ligne, $mapping, 'credit'));
     }
 
     private static function colonne(array $mapping, string $champ): bool

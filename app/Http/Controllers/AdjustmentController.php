@@ -11,56 +11,98 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\ListeEcritures;
 
 class AdjustmentController extends Controller
 {
     /**
-     * Détection de doublons (Écritures presque similaires)
+     * Détection de doublons : pièces (n° de saisie) de même date, même
+     * journal et même montant total. Une pièce recopiée deux fois ressort
+     * ainsi en un seul groupe, et on supprime la pièce en trop d'un coup
+     * (toutes ses lignes), sans déséquilibrer la comptabilité.
      */
     public function duplicates(Request $request)
     {
         $user = Auth::user();
         $activeCompanyId = session('current_company_id', $user->company_id);
-        $exerciceId = session('current_exercice_id');
+        $exercice = ListeEcritures::exerciceCourant($activeCompanyId);
 
-        if (!$exerciceId) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)->where('is_active', 1)->first();
-            $exerciceId = $exerciceActif ? $exerciceActif->id : null;
+        $journals = CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get(['id', 'code_journal', 'intitule']);
+        $groupes = collect();
+
+        if ($exercice) {
+            $base = EcritureComptable::where('company_id', $activeCompanyId)
+                ->where('exercices_comptables_id', $exercice->id)
+                ->where('statut', 'approved');
+
+            if ($request->filled('journal_id')) {
+                $base->where('code_journal_id', (int) $request->journal_id);
+            }
+            if ($request->filled('mois')) {
+                $base->whereMonth('date', (int) $request->mois);
+            }
+
+            // Une ligne par pièce : sa date, son journal et son total.
+            $pieces = (clone $base)
+                ->select('n_saisie', DB::raw('MIN(date) as d'), DB::raw('MIN(code_journal_id) as j'), DB::raw('ROUND(SUM(debit), 2) as total'))
+                ->groupBy('n_saisie');
+
+            // Signature d'une pièce : date, journal, total au centime. Le
+            // regroupement se fait ici plutôt qu'en SQL : comparer des totaux
+            // calculés à des paramètres liés n'est pas fiable selon la base.
+            $min = $request->filled('montant_min') ? (float) $request->montant_min : null;
+            $piecesParSignature = DB::query()->fromSub($pieces, 'p')->get()
+                ->filter(fn ($p) => $min === null || (float) $p->total >= $min)
+                ->groupBy(fn ($p) => substr((string) $p->d, 0, 10) . '|' . $p->j . '|' . number_format((float) $p->total, 2, '.', ''))
+                ->filter(fn ($g) => $g->count() > 1)
+                ->sortKeysDesc()
+                ->take(300);
+
+            if ($piecesParSignature->isNotEmpty()) {
+                $lignes = (clone $base)
+                    ->with(['planComptable', 'planTiers', 'codeJournal', 'user'])
+                    ->whereIn('n_saisie', $piecesParSignature->flatten(1)->pluck('n_saisie'))
+                    ->orderBy('id')
+                    ->get()
+                    ->groupBy('n_saisie');
+
+                $recherche = mb_strtolower(trim((string) $request->recherche));
+                foreach ($piecesParSignature as $cle => $groupePieces) {
+                    [$jour, , $total] = explode('|', $cle);
+                    $saisies = collect($groupePieces)
+                        ->map(fn ($p) => ['n_saisie' => $p->n_saisie, 'lignes' => $lignes[$p->n_saisie] ?? collect()])
+                        ->filter(fn ($p) => $p['lignes']->isNotEmpty())
+                        ->sortBy(fn ($p) => $p['lignes']->first()->created_at)
+                        ->values();
+                    if ($saisies->count() < 2) {
+                        continue;
+                    }
+                    if ($recherche !== '') {
+                        $trouve = $saisies->contains(fn ($p) => $p['lignes']->contains(fn ($l) => str_contains(mb_strtolower($l->description_operation . ' ' . $l->reference_piece . ' ' . $l->n_saisie . ' ' . ($l->planComptable->numero_de_compte ?? '')), $recherche)));
+                        if (!$trouve) {
+                            continue;
+                        }
+                    }
+                    $groupes->push([
+                        'date' => $jour,
+                        'journal' => $saisies->first()['lignes']->first()->codeJournal,
+                        'total' => (float) $total,
+                        'pieces' => $saisies,
+                    ]);
+                }
+            }
         }
 
-        if (!$exerciceId) {
-            return redirect()->back()->with('error', 'Veuillez sélectionner un exercice comptable pour la détection de doublons.');
+        $vue = compact('groupes', 'journals', 'exercice');
+
+        if ($request->header('X-Liste-Partielle')) {
+            return response()->json([
+                'groupes' => view('adjustment._doublons_groupes', $vue)->render(),
+                'total' => $groupes->count(),
+            ]);
         }
 
-        // Algorithme : Grouper par date, journal, débit, crédit
-        // On cherche les groupes ayant plus d'une ligne
-        $duplicates = EcritureComptable::where('company_id', $activeCompanyId)
-            ->where('exercices_comptables_id', $exerciceId)
-            ->where('statut', 'approved')
-            ->select('date', 'code_journal_id', 'debit', 'credit', DB::raw('count(*) as count'))
-            ->groupBy('date', 'code_journal_id', 'debit', 'credit')
-            ->having('count', '>', 1)
-            ->get();
-
-        $groupedEntries = [];
-        foreach ($duplicates as $dup) {
-            $entries = EcritureComptable::with(['planComptable', 'planTiers', 'codeJournal'])
-                ->where('company_id', $activeCompanyId)
-                ->where('exercices_comptables_id', $exerciceId)
-                ->where('date', $dup->date)
-                ->where('code_journal_id', $dup->code_journal_id)
-                ->where('debit', $dup->debit)
-                ->where('credit', $dup->credit)
-                ->orderBy('created_at')
-                ->get();
-            
-            $groupedEntries[] = [
-                'criteria' => $dup,
-                'entries' => $entries
-            ];
-        }
-
-        return view('adjustment.duplicates', compact('groupedEntries'));
+        return view('adjustment.duplicates', $vue);
     }
 
     /**
@@ -70,28 +112,36 @@ class AdjustmentController extends Controller
     {
         $user = Auth::user();
         $activeCompanyId = session('current_company_id', $user->company_id);
-        $exerciceId = session('current_exercice_id');
+        $exercice = ListeEcritures::exerciceCourant($activeCompanyId);
 
         $query = EcritureComptable::with(['planComptable', 'planTiers', 'codeJournal'])
             ->where('company_id', $activeCompanyId);
 
-        if ($exerciceId) {
-            $query->where('exercices_comptables_id', $exerciceId);
+        if ($exercice) {
+            $query->where('exercices_comptables_id', $exercice->id);
+        } else {
+            $query->whereRaw('1 = 0');
         }
 
-        // Filtres
+        // Filtres (appliqués automatiquement par la page)
         if ($request->filled('search')) {
             $s = $request->search;
-            $query->where(function($q) use ($s) {
+            $query->where(function ($q) use ($s) {
                 $q->where('description_operation', 'like', "%$s%")
-                  ->orWhere('reference_piece', 'like', "%$s%");
+                    ->orWhere('reference_piece', 'like', "%$s%")
+                    ->orWhere('n_saisie', 'like', "%$s%");
             });
         }
-
-        if ($request->filled('journal_id')) {
-            $query->where('code_journal_id', $request->journal_id);
+        if ($request->filled('compte')) {
+            $compte = $request->compte;
+            $query->where(function ($q) use ($compte) {
+                $q->whereHas('planComptable', fn ($c) => $c->where('numero_de_compte', 'like', $compte . '%'))
+                    ->orWhereHas('planTiers', fn ($t) => $t->where('numero_de_tiers', 'like', $compte . '%'));
+            });
         }
-
+        if ($request->filled('journal_id')) {
+            $query->where('code_journal_id', (int) $request->journal_id);
+        }
         if ($request->filled('date_start')) {
             $query->where('date', '>=', $request->date_start);
         }
@@ -99,48 +149,99 @@ class AdjustmentController extends Controller
             $query->where('date', '<=', $request->date_end);
         }
 
-        $entries = $query->orderBy('date', 'desc')->paginate(100);
-        $journals = CodeJournal::where('company_id', $activeCompanyId)->get();
+        $parPage = (int) $request->input('par_page', 100);
+        if (!in_array($parPage, [50, 100, 250], true)) {
+            $parPage = 100;
+        }
 
-        return view('adjustment.bulk_edit', compact('entries', 'journals'));
+        $entries = $query->orderBy('date', 'desc')->orderBy('n_saisie', 'desc')->orderBy('id')->paginate($parPage)->withQueryString();
+
+        if ($request->header('X-Liste-Partielle')) {
+            return response()->json([
+                'lignes' => view('adjustment._bulk_lignes', compact('entries'))->render(),
+                'pied' => view('adjustment._bulk_pied', compact('entries'))->render(),
+                'total' => $entries->total(),
+            ]);
+        }
+
+        $journals = CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get(['id', 'code_journal', 'intitule']);
+
+        return view('adjustment.bulk_edit', compact('entries', 'journals', 'parPage'));
     }
 
     /**
-     * Traitement de la modification par lot
+     * Traitement de la modification par lot.
+     *
+     * Cloisonnement : seules les lignes de la société ouverte sont touchées,
+     * même si des identifiants d'une autre société sont glissés dans la
+     * requête ; le compte ou le tiers cible doit aussi appartenir à la société.
      */
     public function bulkUpdate(Request $request)
     {
-        $ids = $request->input('ids', []);
-        $field = $request->input('field');
-        $newValue = $request->input('value');
+        $champs = ['plan_comptable_id', 'plan_tiers_id', 'description_operation', 'reference_piece'];
 
-        if (empty($ids) || !$field) {
-            return response()->json(['success' => false, 'message' => 'Données invalides.']);
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1|max:1000',
+            'ids.*' => 'integer',
+            'field' => 'required|in:' . implode(',', $champs),
+            'value' => 'nullable|string|max:255',
+        ], [
+            'ids.required' => 'Sélectionnez au moins une écriture.',
+            'field.in' => 'Champ non modifiable.',
+        ]);
+
+        $user = Auth::user();
+        $activeCompanyId = session('current_company_id', $user->company_id);
+        $field = $validated['field'];
+        $value = $validated['value'] ?? null;
+
+        if ($field === 'plan_comptable_id') {
+            $compte = PlanComptable::where('company_id', $activeCompanyId)->find((int) $value);
+            if (!$compte) {
+                return response()->json(['success' => false, 'message' => "Ce compte général n'appartient pas à l'entreprise courante."], 422);
+            }
+            $value = $compte->id;
+        } elseif ($field === 'plan_tiers_id') {
+            if ($value === null || $value === '' || $value === 'null') {
+                $value = null;
+            } else {
+                $tiers = PlanTiers::where('company_id', $activeCompanyId)->find((int) $value);
+                if (!$tiers) {
+                    return response()->json(['success' => false, 'message' => "Ce tiers n'appartient pas à l'entreprise courante."], 422);
+                }
+                $value = $tiers->id;
+            }
+        } else {
+            $value = trim((string) $value);
+            if ($field === 'description_operation' && $value === '') {
+                return response()->json(['success' => false, 'message' => 'Le libellé ne peut pas être vide.'], 422);
+            }
+        }
+
+        $lignes = EcritureComptable::whereIn('id', array_unique(array_map('intval', $validated['ids'])))
+            ->where('company_id', $activeCompanyId)
+            ->get(['id', 'exercices_comptables_id']);
+
+        if ($lignes->isEmpty()) {
+            return response()->json(['success' => false, 'message' => "Aucune écriture correspondante n'a été trouvée pour cette entreprise."], 422);
+        }
+
+        $clotures = ExerciceComptable::whereIn('id', $lignes->pluck('exercices_comptables_id')->filter()->unique())
+            ->where('cloturer', 1)
+            ->pluck('id');
+        if ($clotures->isNotEmpty()) {
+            return response()->json(['success' => false, 'message' => "Modification impossible : certaines lignes appartiennent à un exercice clôturé."], 422);
         }
 
         try {
-            DB::beginTransaction();
+            $updated = DB::transaction(fn () => EcritureComptable::whereIn('id', $lignes->pluck('id'))
+                ->where('company_id', $activeCompanyId)
+                ->update([$field => $value]));
 
-            $updateData = [];
-            if ($field === 'plan_comptable_id') {
-                $updateData['plan_comptable_id'] = $newValue;
-            } elseif ($field === 'plan_tiers_id') {
-                $updateData['plan_tiers_id'] = $newValue === 'null' ? null : $newValue;
-            } elseif ($field === 'description_operation') {
-                $updateData['description_operation'] = $newValue;
-            } elseif ($field === 'reference_piece') {
-                $updateData['reference_piece'] = $newValue;
-            }
-
-            if (!empty($updateData)) {
-                EcritureComptable::whereIn('id', $ids)->update($updateData);
-            }
-
-            DB::commit();
-            return response()->json(['success' => true, 'message' => count($ids) . ' écritures mises à jour.']);
+            return response()->json(['success' => true, 'message' => $updated . ' écriture(s) mise(s) à jour.', 'updated' => $updated]);
         } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json(['success' => false, 'message' => 'Erreur : ' . $e->getMessage()]);
+            Log::error('Modification par lot : ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Erreur : ' . $e->getMessage()], 500);
         }
     }
 
@@ -454,7 +555,7 @@ class AdjustmentController extends Controller
     {
         $type = $request->input('type'); // 'account' or 'tier'
         $q = $request->input('q', '');
-        $companyId = session('current_company_id');
+        $companyId = session('current_company_id', Auth::user()->company_id);
 
         if ($type === 'account') {
             $results = PlanComptable::where('company_id', $companyId)

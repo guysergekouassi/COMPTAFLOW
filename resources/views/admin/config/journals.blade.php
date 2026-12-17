@@ -1,3 +1,8 @@
+{{-- Sans déclaration de type, le navigateur passait en mode « quirks » : le corps de page
+     devenait lui-même la zone de défilement et la page longue ne défilait plus. --}}
+<!DOCTYPE html>
+<html lang="fr" class="layout-menu-fixed layout-compact" data-assets-path="../assets/" data-template="vertical-menu-template-free" data-bs-theme="light">
+
 @include('components.head')
 
 <style>
@@ -142,7 +147,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="master-header shadow-2xl">
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
@@ -380,7 +387,7 @@
                 <form action="{{ route('admin.import.upload') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="type" value="journals">
-                    <input type="hidden" name="source" value="excel">
+                    <input type="hidden" name="source" value="auto">
                     <div class="modal-header bg-emerald-900 p-6">
                         <h5 class="modal-title text-white font-black">Importer des Journaux</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>

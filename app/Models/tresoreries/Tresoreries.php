@@ -36,7 +36,9 @@ use HasFactory;
     // Relation avec User
     public function user()
     {
-        return $this->belongsTo('App\Models\User');
+        return $this->belongsTo('App\Models\User')
+            // Auteur supprimé : la saisie reste, sans auteur (clé mise à nul).
+            ->withDefault(['name' => 'Utilisateur supprimé', 'last_name' => '']);
     }
 
     // Relation avec Company

@@ -72,6 +72,22 @@ class SuperAdminAffectationController extends Controller
             $parEntreprise[$createur->company_id] = $liste->prepend($createur);
         }
 
+        // Les comptes rattachés par users.company_id (sans ligne de liaison)
+        // voient aussi le dossier : la page doit les montrer.
+        $historiques = User::whereNotNull('company_id')
+            ->where(fn ($q) => $q->whereNull('role')->orWhere('role', '!=', 'super_admin'))
+            ->get(['id', 'name', 'last_name', 'email_adresse', 'company_id', 'role']);
+        foreach ($historiques as $h) {
+            $liste = $parEntreprise->get($h->company_id, collect());
+            if ($liste->contains(fn ($m) => (int) $m->id === (int) $h->id)) {
+                continue;
+            }
+            $parEntreprise[$h->company_id] = $liste->push((object) [
+                'company_id' => $h->company_id, 'role' => $h->role === 'admin' ? 'admin' : 'rattache', 'id' => $h->id,
+                'name' => $h->name, 'last_name' => $h->last_name, 'email_adresse' => $h->email_adresse,
+            ]);
+        }
+
         // Le role dans le cabinet se lit a l'ecran : sans lui, on ne savait pas
         // qui tient la maison et qui y travaille.
         $parCabinet = DB::table('cabinet_user')
@@ -103,9 +119,12 @@ class SuperAdminAffectationController extends Controller
             ->get(['id', 'company_name', 'cabinet_id'])
             ->groupBy('cabinet_id');
 
-        return view('superadmin.affectations', compact(
+        $onglet = $request->query('onglet') === 'cabinets' || ($cabinetChoisi && !$entrepriseChoisie) ? 'cabinets' : 'comptabilites';
+        $titre = 'Affectations';
+
+        return view('superadmin.gouvernance.affectations', compact(
             'entreprises', 'cabinets', 'parEntreprise', 'parCabinet',
-            'entrepriseChoisie', 'cabinetChoisi', 'personnes', 'dossiersParCabinet'
+            'entrepriseChoisie', 'cabinetChoisi', 'personnes', 'dossiersParCabinet', 'onglet', 'titre'
         ));
     }
 

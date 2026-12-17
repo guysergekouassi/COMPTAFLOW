@@ -106,8 +106,8 @@ class AnalytiqueController extends Controller
         $companyId = $request->header('X-Company-Id', Auth::user()->company_id);
 
         $request->validate([
-            'plan_comptable_id' => 'required|exists:plan_comptables,id',
-            'section_id' => 'required|exists:sections_analytiques,id',
+            'plan_comptable_id' => ['required', \App\Support\ReferentielSociete::compte((int) $companyId)],
+            'section_id' => ['required', \Illuminate\Validation\Rule::exists('sections_analytiques', 'id')->where('company_id', (int) $companyId)],
             'pourcentage_defaut' => 'required|numeric|min:0|max:100'
         ]);
 

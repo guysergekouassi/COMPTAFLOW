@@ -131,6 +131,8 @@ class ScanController extends Controller
                 'data' => $data
             ]);
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e; // 422 : le fichier est refusé (type, taille), pas une panne.
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -147,13 +149,27 @@ class ScanController extends Controller
         $request->validate([
             'entries' => 'required|array|min:1',
             'entries.*.date' => 'required|date',
-            'entries.*.code_journal_id' => 'required|exists:code_journals,id',
+            'entries.*.code_journal_id' => ['required', \App\Support\ReferentielSociete::journal((int) $companyId)],
             'entries.*.n_saisie_user' => 'required|string',
             'entries.*.lines' => 'required|array|min:2',
-            'entries.*.lines.*.plan_comptable_id' => 'required|exists:plan_comptables,id',
+            'entries.*.lines.*.plan_comptable_id' => ['required', \App\Support\ReferentielSociete::compte((int) $companyId)],
+            'entries.*.lines.*.plan_tiers_id' => ['nullable', \App\Support\ReferentielSociete::tiers((int) $companyId)],
             'entries.*.lines.*.debit' => 'nullable|numeric|min:0',
             'entries.*.lines.*.credit' => 'nullable|numeric|min:0',
         ]);
+
+        // Contrôle commun, pièce par pièce, avant d'écrire quoi que ce soit :
+        // exercice ouvert couvrant la date, montants à 2 décimales au plus,
+        // débit = crédit au centime.
+        foreach ($request->entries as $entryData) {
+            $exercice = ExerciceComptable::where('company_id', $companyId)
+                ->find($this->getExerciceId($companyId, $entryData['date']));
+            $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $entryData['date'])
+                ?? \App\Services\ControleEcriture::erreurEquilibre($entryData['lines'], (string) $entryData['n_saisie_user']);
+            if ($erreur) {
+                return response()->json(['success' => false, 'error' => $erreur], 422);
+            }
+        }
 
         try {
             DB::beginTransaction();

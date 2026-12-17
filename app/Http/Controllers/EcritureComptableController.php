@@ -23,6 +23,8 @@ use App\Models\Approval;
 use App\Models\TreasuryCategory;
 use App\Traits\HandlesTreasuryPosts;
 use App\Services\NumerotationSaisie;
+use App\Support\ListeEcritures;
+use App\Support\PieceJustificative;
 
 class EcritureComptableController extends Controller
 {
@@ -166,8 +168,11 @@ class EcritureComptableController extends Controller
         $axes = AxeAnalytique::where('company_id', $activeCompanyId)->get();
         $sections = SectionAnalytique::where('company_id', $activeCompanyId)->get();
 
+        // Comptes « Saisie analytique » (réglage ou règle) : la saisie propose la ventilation d'office.
+        $comptesAnalytiques = app(\App\Services\Analytique\ComptesAnalytiques::class)->pourSociete((int) $activeCompanyId);
+
         return view('accounting_entry_real', compact(
-            'plansComptables', 'plansTiers', 'data', 'ecritures',
+            'plansComptables', 'plansTiers', 'data', 'ecritures', 'comptesAnalytiques',
             'nextSaisieNumber', 'comptesTresorerie', 'exercicesVisibles',
             'approvalEditingData', 'categories', 'axes', 'sections',
             'codeJournaux', 'exerciceActif', 'modelesSaisie'
@@ -229,65 +234,23 @@ class EcritureComptableController extends Controller
 
         $comptesTresorerie = CompteTresorerie::with('category')->orderBy('name')->get();
 
-        return view('accounting.scan', compact('plansComptables', 'plansTiers', 'data', 'nextSaisieNumber', 'comptesTresorerie'));
-    }
+        // Journal : celui choisi en saisie, sinon le premier journal d'achats du dossier.
+        $codeJournaux = CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get(['id', 'code_journal', 'intitule', 'type']);
+        $journalParDefaut = $codeJournaux->firstWhere('id', (int) ($data['id_code'] ?? 0))?->id
+            ?? $codeJournaux->first(fn ($j) => stripos((string) $j->type, 'achat') !== false || str_starts_with(strtoupper($j->code_journal), 'AC'))?->id
+            ?? $codeJournaux->first()?->id;
 
-    public function bulkScanIndex(Request $request)
-    {
-        $user = Auth::user();
-        $activeCompanyId = session('current_company_id', $user->company_id);
+        // Analytique du dossier uniquement (le modèle n'a pas de cloisonnement automatique).
+        $sectionsAnalytiques = SectionAnalytique::where('sections_analytiques.company_id', $activeCompanyId)
+            ->join('axes_analytiques as a', 'a.id', '=', 'sections_analytiques.axe_id')
+            ->whereNull('a.deleted_at')
+            ->orderBy('a.code')->orderBy('sections_analytiques.code')
+            ->get(['sections_analytiques.id', 'sections_analytiques.code', 'sections_analytiques.libelle', 'a.libelle as axe']);
+        $comptesAnalytiques = app(\App\Services\Analytique\ComptesAnalytiques::class)->pourSociete((int) $activeCompanyId);
 
-        $plansComptables = PlanComptable::select('id', 'numero_de_compte', 'intitule')
-            ->where('company_id', $activeCompanyId)
-            ->orderBy('numero_de_compte')
-            ->get();
-
-        $plansTiers = PlanTiers::select('id', 'numero_de_tiers', 'intitule', 'compte_general')
-            ->where('company_id', $activeCompanyId)
-            ->with('compte')
-            ->get();
-
-        $codeJournaux = CodeJournal::where('company_id', $activeCompanyId)->get();
-
-        // ─────────────────────────────────────────────
-        // VERROU D'EXERCICE : le Centre de Scan doit lui aussi rester dans l'exercice
-        // sélectionné dans le contexte de session (même règle que scanIndex()).
-        // ─────────────────────────────────────────────
-        $exerciceContextId = session('current_exercice_id');
-        $exerciceActif = null;
-
-        if ($exerciceContextId) {
-            $exerciceActif = ExerciceComptable::where('id', $exerciceContextId)
-                ->where('company_id', $activeCompanyId)
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('is_active', 1)
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
-        }
-
-        $comptesTresorerie = CompteTresorerie::with('category')->orderBy('name')->get();
-        $axes = AxeAnalytique::where('company_id', $activeCompanyId)->with('sections')->get();
-
-        $nextSaisieNumber = NumerotationSaisie::utilisateur($activeCompanyId, $user);
-
-        return view('accounting.bulk_scan', compact(
-            'plansComptables',
-            'plansTiers',
-            'codeJournaux',
-            'exerciceActif',
-            'comptesTresorerie',
-            'nextSaisieNumber',
-            'axes'
+        return view('accounting.scan', compact(
+            'plansComptables', 'plansTiers', 'data', 'nextSaisieNumber', 'comptesTresorerie',
+            'codeJournaux', 'journalParDefaut', 'sectionsAnalytiques', 'comptesAnalytiques'
         ));
     }
 
@@ -306,10 +269,14 @@ class EcritureComptableController extends Controller
     public function show($id)
     {
         try {
-            $user = Auth::user();
-            $primaryEcriture = EcritureComptable::where('company_id', $user->company_id)->findOrFail($id);
+            // La comptabilité ouverte (cabinet basculé sur un dossier), pas
+            // seulement celle du compte : sinon la fiche d'une écriture d'un
+            // dossier confié était introuvable.
+            $companyId = \App\Support\ReferentielSociete::courante();
+            $primaryEcriture = EcritureComptable::where('company_id', $companyId)->findOrFail($id);
             $ecritures = EcritureComptable::with(['planComptable', 'planTiers', 'compteTresorerie', 'posteTresorerie', 'codeJournal'])
-                ->where('company_id', $user->company_id)
+                ->where('company_id', $companyId)
+                ->where('exercices_comptables_id', $primaryEcriture->exercices_comptables_id)
                 ->where('n_saisie', $primaryEcriture->n_saisie)
                 ->orderBy('id', 'asc')
                 ->get();
@@ -325,9 +292,18 @@ class EcritureComptableController extends Controller
     {
         try {
             $user = Auth::user();
+            // La comptabilité ouverte (cabinet basculé sur un dossier), pas
+            // seulement celle du compte.
             $ecriture = EcritureComptable::with(['planComptable', 'planTiers', 'compteTresorerie', 'posteTresorerie', 'codeJournal'])
-                ->where('company_id', $user->company_id)
-                ->findOrFail($id);
+                ->where('company_id', session('current_company_id', $user->company_id))
+                ->find($id);
+
+            if (!$ecriture) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Écriture introuvable dans cette comptabilité.',
+                ], 404);
+            }
 
             return response()->json([
                 'success' => true,
@@ -422,6 +398,11 @@ class EcritureComptableController extends Controller
                 $query->where('exercices_comptables_id', $exerciceId);
             }
 
+            // Exercice clôturé : on ne supprime rien.
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercicesDes($query)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
+
             // Suppression tracee : chaque ligne part a l'archive des
             // suppressions et au journal d'audit avant de disparaître.
             $deleted = \App\Services\SuppressionTracee::supprimer($query);
@@ -461,6 +442,11 @@ class EcritureComptableController extends Controller
                 ], 422);
             }
 
+            // Pièce justificative : PDF ou image seulement (refus clair, en 422).
+            if ($erreurPiece = PieceJustificative::erreur($request->file('piece_justificatif'))) {
+                return response()->json(['success' => false, 'message' => $erreurPiece], 422);
+            }
+
             // Valider les données (Note: assurez-vous que compte_tresorerie_id est bien envoyé par le JS)
             $data = $request->validate([
                 'date' => [
@@ -496,7 +482,7 @@ class EcritureComptableController extends Controller
                 'debit' => 'nullable|numeric|min:0',
                 'credit' => 'nullable|numeric|min:0',
                 'plan_analytique' => 'nullable|boolean',
-                'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'piece_justificatif' => PieceJustificative::regle(),
                 'compte_tresorerie_id' => 'nullable|integer',
                 'poste_tresorerie_id' => 'nullable|integer',
             ]);
@@ -532,11 +518,10 @@ class EcritureComptableController extends Controller
             }
 
             // Gestion du fichier
+            // Rangée hors du dossier public, servie par la route authentifiée.
             if ($request->hasFile('piece_justificatif')) {
-                $file = $request->file('piece_justificatif');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('justificatifs'), $filename);
-                $data['piece_justificatif'] = $filename;
+                $data['piece_justificatif'] = PieceJustificative::ranger(
+                    $request->file('piece_justificatif'), (int) $activeCompanyId);
             }
 
             // Déterminer automatiquement le type de flux en fonction des montants
@@ -726,6 +711,11 @@ class EcritureComptableController extends Controller
                 }
             }
 
+            // Montants à 2 décimales au plus : refus clair, jamais d'arrondi silencieux.
+            if ($erreurMontant = \App\Services\ControleEcriture::erreurMontants($ecrituresRaw)) {
+                return response()->json(['success' => false, 'error' => $erreurMontant], 422);
+            }
+
             // --- GROUP BY N_SAISIE ---
             $groups = [];
             foreach ($ecrituresRaw as $e) {
@@ -784,12 +774,9 @@ class EcritureComptableController extends Controller
                     continue;
                 }
 
-                $diff = abs($totalDebit - $totalCredit);
-                if ($diff > 0.1) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => "Opération $ns déséquilibrée (D: $totalDebit != C: $totalCredit). Écart: $diff"
-                    ], 422);
+                // Équilibre au centime (contrôle commun, écart toléré < 0,005).
+                if ($erreurEquilibre = \App\Services\ControleEcriture::erreurEquilibre($groupEcritures, (string) $ns)) {
+                    return response()->json(['success' => false, 'error' => $erreurEquilibre], 422);
                 }
             }
 
@@ -816,11 +803,15 @@ class EcritureComptableController extends Controller
             $hasApprovalPower = $user->isSuperAdmin() || $user->hasPermission('admin.approvals');
             $status = $hasApprovalPower ? 'approved' : 'pending';
 
+            // Pièce justificative : PDF ou image seulement, rangée hors du
+            // dossier public et servie par la route authentifiée.
             $pieceFilename = null;
             $file = $request->file('piece_justificatif');
             if ($file) {
-                $pieceFilename = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    return response()->json(['success' => false, 'error' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $activeCompanyId);
             }
 
             DB::beginTransaction();
@@ -975,138 +966,101 @@ class EcritureComptableController extends Controller
         $data = $request->all();
         $activeCompanyId = session('current_company_id', $user->company_id);
 
-        // PRIORITÉ 1 : Exercice sélectionné en session (contexte utilisateur)
-        $exerciceContextId = session('current_exercice_id');
-        $exerciceActif = null;
-
-        if ($exerciceContextId) {
-            $exerciceActif = ExerciceComptable::where('id', $exerciceContextId)
-                ->where('company_id', $activeCompanyId)
-                ->first();
-        }
-
-        // PRIORITÉ 2 : Exercice actif par défaut
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('is_active', 1)
-                ->first();
-        }
-
-        // PRIORITÉ 3 : Dernier exercice non clôturé
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
-        }
+        // Exercice : session (vérifiée pour la société), sinon actif, sinon dernier ouvert.
+        $exerciceActif = ListeEcritures::exerciceCourant($activeCompanyId);
 
         $baseQuery = EcritureComptable::where('ecriture_comptables.company_id', $activeCompanyId);
 
-        // FILTRE EXERCICE STRICT
+        // FILTRE EXERCICE STRICT : sans exercice, rien n'est affiché.
         if ($exerciceActif) {
             $baseQuery->where('ecriture_comptables.exercices_comptables_id', $exerciceActif->id);
-        }
-        else {
-            // Si vraiment aucun exercice, on ne retourne rien (sécurité)
+        } else {
             $baseQuery->whereRaw('1 = 0');
         }
 
-        // Tous ceux qui tiennent le dossier voient ce qui y est validé, quel
-        // qu'en soit l'auteur, plus leurs propres écritures encore en attente.
-        $baseQuery->where(function ($q) use ($user) {
-            $q->where('ecriture_comptables.statut', 'approved')
-                ->orWhere('ecriture_comptables.user_id', $user->id);
-        });
+        // Tout ce qui est validé, plus ses propres écritures encore en attente.
+        ListeEcritures::visibles($baseQuery, $user);
 
-        if (!empty($data['numero_saisie']))
+        if (!empty($data['numero_saisie'])) {
             $baseQuery->where('ecriture_comptables.n_saisie', 'like', '%' . $data['numero_saisie'] . '%');
-        if (!empty($data['code_journal']))
+        }
+        if (!empty($data['code_journal'])) {
             $baseQuery->whereHas('codeJournal', function ($q) use ($data) {
                 $q->where('code_journal', 'like', '%' . $data['code_journal'] . '%');
             });
+        }
         if (!empty($data['recherche'])) {
             $search = $data['recherche'];
             $baseQuery->where(function ($q) use ($search) {
                 $q->where('ecriture_comptables.description_operation', 'like', '%' . $search . '%')
-                    ->orWhereHas('planComptable', function ($sq) use ($search) {
-                    $sq->where('numero_de_compte', 'like', '%' . $search . '%');
-                }
-                )
-                    ->orWhereHas('planTiers', function ($sq) use ($search) {
-                    $sq->where('numero_de_tiers', 'like', '%' . $search . '%');
-                }
-                );
+                    ->orWhere('ecriture_comptables.reference_piece', 'like', '%' . $search . '%')
+                    ->orWhereHas('planComptable', fn ($sq) => $sq->where('numero_de_compte', 'like', $search . '%'))
+                    ->orWhereHas('planTiers', fn ($sq) => $sq->where('numero_de_tiers', 'like', $search . '%'));
             });
         }
-        if (!empty($data['mois']))
-            $baseQuery->whereMonth('ecriture_comptables.date', $data['mois']);
-        if (!empty($data['statut']))
+        if (!empty($data['mois'])) {
+            $baseQuery->whereMonth('ecriture_comptables.date', (int) $data['mois']);
+        }
+        if (!empty($data['statut'])) {
             $baseQuery->where('ecriture_comptables.statut', $data['statut']);
+        }
 
-        if (!empty($data['etat_poste']) && $data['etat_poste'] !== '') {
-            $baseQuery->whereHas('planComptable', function ($sq) {
-                $sq->where('numero_de_compte', 'like', '5%');
-            });
-
+        if (!empty($data['etat_poste']) && in_array($data['etat_poste'], ['defini', 'non_defini'], true)) {
+            $baseQuery->whereHas('planComptable', fn ($sq) => $sq->where('numero_de_compte', 'like', '5%'));
             if ($data['etat_poste'] === 'defini') {
                 $baseQuery->whereNotNull('ecriture_comptables.poste_tresorerie_id');
-            }
-            elseif ($data['etat_poste'] === 'non_defini') {
+            } else {
                 $baseQuery->whereNull('ecriture_comptables.poste_tresorerie_id');
             }
         }
 
-        // NOUVEAUX FILTRES
+        // Filtres venant des hubs. Les groupes (type de journal, catégorie de
+        // tiers) sont résolus avec la même règle que le hub qui les affiche :
+        // un journal sans type est rangé dans « Autres », un tiers 411… dans
+        // « CLIENTS » même si son type n'est pas renseigné.
         if (!empty($data['journal_id'])) {
-            $baseQuery->where('ecriture_comptables.code_journal_id', $data['journal_id']);
+            $baseQuery->where('ecriture_comptables.code_journal_id', (int) $data['journal_id']);
         }
         if (!empty($data['journal_type'])) {
-            $baseQuery->whereHas('codeJournal', function ($q) use ($data) {
-                $q->where('type', 'like', $data['journal_type'] . '%');
-            });
+            $baseQuery->whereIn('ecriture_comptables.code_journal_id', ListeEcritures::journauxDuGroupe($activeCompanyId, $data['journal_type']));
         }
         if (!empty($data['plan_tiers_id'])) {
-            $baseQuery->where('ecriture_comptables.plan_tiers_id', $data['plan_tiers_id']);
+            $baseQuery->where('ecriture_comptables.plan_tiers_id', (int) $data['plan_tiers_id']);
         }
-        if (!empty($data['tier_prefix'])) {
-            $baseQuery->whereHas('planTiers', function ($q) use ($data) {
-                $q->where('numero_de_tiers', 'like', $data['tier_prefix'] . '%');
-            });
-        }
-        if (!empty($data['tier_type'])) {
-            $baseQuery->whereHas('planTiers', function ($q) use ($data) {
-                $q->where('type_de_tiers', 'like', $data['tier_type'] . '%');
-            });
+        if (!empty($data['tiers_categorie'])) {
+            $baseQuery->whereIn('ecriture_comptables.plan_tiers_id', ListeEcritures::tiersDeLaCategorie($activeCompanyId, $data['tiers_categorie']));
         }
 
-        // CALCUL DES TOTAUX (sur toute la sélection filtrée)
+        // CALCUL DES TOTAUX (sur toute la sélection filtrée, en une requête)
         $totals = (clone $baseQuery)->select(
             DB::raw('SUM(ecriture_comptables.debit) as total_debit'),
-            DB::raw('SUM(ecriture_comptables.credit) as total_credit')
+            DB::raw('SUM(ecriture_comptables.credit) as total_credit'),
+            DB::raw('COUNT(*) as total_lignes')
         )->first();
 
-        $totalDebit = $totals->total_debit ?? 0;
-        $totalCredit = $totals->total_credit ?? 0;
+        $totalDebit = (float) ($totals->total_debit ?? 0);
+        $totalCredit = (float) ($totals->total_credit ?? 0);
         $balance = $totalDebit - $totalCredit;
 
-        // Tri et pagination par Date d'écriture (récente en premier) et Numéro de saisie (récent en premier)
+        // Pagination par pièce (n° de saisie) : seules les pièces de la page
+        // sont chargées, la liste reste rapide avec des milliers de lignes.
+        $parPage = (int) ($data['par_page'] ?? 25);
+        if (!in_array($parPage, [25, 50, 100], true)) {
+            $parPage = 25;
+        }
+
         $paginatedSaisies = (clone $baseQuery)
             ->select('ecriture_comptables.n_saisie', DB::raw('MAX(ecriture_comptables.date) as max_date'))
             ->groupBy('ecriture_comptables.n_saisie')
             ->orderBy('max_date', 'desc')
             ->orderBy('ecriture_comptables.n_saisie', 'desc')
-            // Sans withQueryString, chaque lien de page repart sans les
-            // filtres : le journal, le mois ou le libelle choisis etaient
-            // perdus des la page 2.
-            ->paginate(10)
+            ->paginate($parPage)
             ->withQueryString();
 
         $saisieList = $paginatedSaisies->pluck('n_saisie')->toArray();
 
-        // Les lignes affichées repartent de la requête filtrée, et non d'une
-        // requête neuve : sinon les lignes écartées par les filtres reviennent
-        // dès que plusieurs pièces partagent un même numéro de saisie, et le
-        // mois, le journal ou le libellé demandés semblent ignorés.
+        // Les lignes affichées repartent de la requête filtrée : les lignes
+        // écartées par les filtres ne reviennent pas avec leur pièce.
         $ecritures = (clone $baseQuery)
             ->with(['planComptable', 'planTiers', 'compteTresorerie', 'posteTresorerie.category', 'codeJournal', 'ventilations.section.axe'])
             ->whereIn('ecriture_comptables.n_saisie', $saisieList)
@@ -1116,26 +1070,35 @@ class EcritureComptableController extends Controller
             ->orderBy('ecriture_comptables.id', 'asc')
             ->get();
 
-        $code_journaux = CodeJournal::where('company_id', $activeCompanyId)->get();
-        $treasury_categories = \App\Models\TreasuryCategory::where('company_id', $activeCompanyId)->get();
-        $plansTiers = PlanTiers::where('company_id', $activeCompanyId)->orderBy('numero_de_tiers')->get();
-
-        $selectedJournal = !empty($data['journal_id']) ? CodeJournal::find($data['journal_id']) : null;
-
-        return view('accounting_entry_list', [
+        $vue = [
             'ecritures' => $ecritures,
             'exerciceActif' => $exerciceActif,
-            'code_journaux' => $code_journaux,
-            'selectedJournal' => $selectedJournal,
-            'plansTiers' => $plansTiers,
-            'treasury_categories' => $treasury_categories,
             'pagination' => $paginatedSaisies,
             'totalEntries' => $paginatedSaisies->total(),
+            'totalLignes' => (int) ($totals->total_lignes ?? 0),
             'totalDebit' => $totalDebit,
             'totalCredit' => $totalCredit,
             'balance' => $balance,
+            'parPage' => $parPage,
             'data' => $data,
-            'exercices' => $exerciceActif ? collect([$exerciceActif]) : \App\Models\ExerciceComptable::where('company_id', $activeCompanyId)->get()
+        ];
+
+        // Rechargement partiel (filtres automatiques, pagination) : seules les
+        // zones qui changent sont renvoyées, la barre de filtres garde le focus.
+        if ($request->header('X-Liste-Partielle')) {
+            return response()->json([
+                'kpis' => view('ecritures.liste._kpis', $vue)->render(),
+                'contexte' => view('ecritures.liste._contexte', $vue)->render(),
+                'lignes' => view('ecritures.liste._lignes', $vue)->render(),
+                'pied' => view('ecritures.liste._pied', $vue)->render(),
+                'total' => $vue['totalEntries'],
+            ]);
+        }
+
+        return view('accounting_entry_list', $vue + [
+            'code_journaux' => CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get(['id', 'code_journal', 'intitule']),
+            'plansTiers' => PlanTiers::where('company_id', $activeCompanyId)->orderBy('numero_de_tiers')->get(['id', 'numero_de_tiers', 'intitule']),
+            'treasury_categories' => \App\Models\TreasuryCategory::where('company_id', $activeCompanyId)->get(),
         ]);
     }
 
@@ -1153,6 +1116,14 @@ class EcritureComptableController extends Controller
 
             if (!$exerciceId) {
                 return response()->json(['success' => false, 'message' => "Aucun exercice sélectionné."], 400);
+            }
+
+            // Un exercice clôturé ne se vide pas.
+            $exercice = ExerciceComptable::withoutGlobalScopes()
+                ->where('company_id', $activeCompanyId)
+                ->find($exerciceId);
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercice($exercice)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
             }
 
             $deleted = \App\Services\SuppressionTracee::supprimer(
@@ -1174,34 +1145,30 @@ class EcritureComptableController extends Controller
     {
         $user = Auth::user();
         $activeCompanyId = session('current_company_id', $user->company_id);
-        $exerciceId = session('current_exercice_id');
+        $exerciceActif = ListeEcritures::exerciceCourant($activeCompanyId);
 
-        if (!$exerciceId) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)->where('is_active', 1)->first();
-            $exerciceId = $exerciceActif ? $exerciceActif->id : null;
+        $journals = CodeJournal::where('company_id', $activeCompanyId)->orderBy('code_journal')->get();
+
+        // Compteurs calculés avec la même règle de visibilité que la liste :
+        // un journal annoncé « 12 pièces » en montre bien 12 une fois ouvert.
+        $counts = collect();
+        if ($exerciceActif) {
+            $counts = ListeEcritures::visibles(
+                EcritureComptable::where('company_id', $activeCompanyId)
+                    ->where('exercices_comptables_id', $exerciceActif->id),
+                $user
+            )
+                ->select('code_journal_id', DB::raw('count(distinct n_saisie) as total_entries'))
+                ->groupBy('code_journal_id')
+                ->pluck('total_entries', 'code_journal_id');
         }
 
-        $exerciceActif = ExerciceComptable::find($exerciceId);
-
-        $journals = CodeJournal::where('company_id', $activeCompanyId)->get();
-
-        // Get counts for the current exercice
-        $counts = EcritureComptable::where('company_id', $activeCompanyId)
-            ->where('exercices_comptables_id', $exerciceId)
-            ->select('code_journal_id', DB::raw('count(distinct n_saisie) as total_entries'))
-            ->groupBy('code_journal_id')
-            ->get()
-            ->pluck('total_entries', 'code_journal_id');
-
-        // Dynamic grouping by type
-        $groupedJournals = $journals->groupBy(function ($item) {
-            return !empty($item->type) ? $item->type : 'Autres';
-        });
+        $groupedJournals = $journals->groupBy(fn ($journal) => ListeEcritures::groupeJournal($journal))->sortKeys();
 
         return view('ecriture_journal_hub', [
             'groupedJournals' => $groupedJournals,
             'exerciceActif' => $exerciceActif,
-            'counts' => $counts
+            'counts' => $counts,
         ]);
     }
 
@@ -1253,56 +1220,6 @@ class EcritureComptableController extends Controller
         }
         return response()->json(['success' => false, 'message' => 'Aucun compte associé']);
     }
-    public function rejectedList()
-    {
-        $user = Auth::user();
-        if (!$user)
-            return redirect()->route('login');
-
-        $activeCompanyId = session('current_company_id', $user->company_id);
-
-        // PRIORITÉ 1 : Exercice sélectionné en session (contexte utilisateur)
-        $exerciceContextId = session('current_exercice_id');
-        $exerciceActif = null;
-
-        if ($exerciceContextId) {
-            $exerciceActif = ExerciceComptable::where('id', $exerciceContextId)
-                ->where('company_id', $activeCompanyId)
-                ->first();
-        }
-
-        // PRIORITÉ 2 : Exercice actif par défaut
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('is_active', 1)
-                ->first();
-        }
-
-        // PRIORITÉ 3 : Dernier exercice non clôturé
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
-        }
-
-        $query = EcritureComptable::with(['planComptable', 'planTiers', 'codeJournal', 'compteTresorerie'])
-            ->where('company_id', $activeCompanyId)
-            ->where('statut', 'rejected');
-
-        // FILTRER par exercice actif
-        if ($exerciceActif) {
-            $query->where('exercices_comptables_id', $exerciceActif->id);
-        }
-
-        if (!$user->isSuperAdmin() && !$user->hasPermission('admin.approvals')) {
-            $query->where('user_id', $user->id);
-        }
-
-        $ecritures = $query->orderBy('created_at', 'desc')->get();
-
-        return view('accounting.rejected', compact('ecritures', 'exerciceActif'));
-    }
     public function updateFromApproval(Request $request)
     {
         $user = Auth::user();
@@ -1310,13 +1227,55 @@ class EcritureComptableController extends Controller
             return response()->json(['success' => false, 'message' => 'Non autorisé'], 403);
         }
 
+        $activeCompanyId = session('current_company_id', $user->company_id);
+
+        // La demande doit porter sur une écriture de la société consultée.
+        $approval = Approval::whereHasMorph('approvable', [EcritureComptable::class],
+            fn ($q) => $q->where('company_id', $activeCompanyId))
+            ->findOrFail($request->input('approval_id'));
+
+        $ecritures = $request->input('ecritures');
+        if (is_string($ecritures)) {
+            $ecritures = json_decode($ecritures, true);
+        }
+        if (empty($ecritures) || !is_array($ecritures)) {
+            return response()->json(['success' => false, 'message' => 'Aucune ligne à enregistrer.'], 422);
+        }
+
+        // Une demande déjà traitée ne se rejoue pas : pas de doublon.
+        if ($approval->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Cette demande a déjà été traitée.'], 422);
+        }
+
+        // Contrôle commun avant de toucher à quoi que ce soit : exercice ouvert
+        // couvrant chaque date, comptes, tiers et journaux de la société,
+        // montants à 2 décimales au plus, débit = crédit au centime.
+        foreach ($ecritures as $data) {
+            $exercice = ExerciceComptable::where('company_id', $activeCompanyId)
+                ->find($data['exercices_comptables_id'] ?? $data['exercice_id'] ?? null);
+            $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $data['date'] ?? null);
+            if (!$erreur && !PlanComptable::where('company_id', $activeCompanyId)->whereKey($data['plan_comptable_id'] ?? $data['compte_general'] ?? null)->exists()) {
+                $erreur = 'Un compte général de la pièce ne dépend pas de cette société.';
+            }
+            if (!$erreur && !CodeJournal::where('company_id', $activeCompanyId)->whereKey($data['code_journal_id'] ?? $data['journal_id'] ?? null)->exists()) {
+                $erreur = 'Un journal de la pièce ne dépend pas de cette société.';
+            }
+            $tiers = $data['plan_tiers_id'] ?? $data['compte_tiers'] ?? null;
+            if (!$erreur && $tiers && !PlanTiers::where('company_id', $activeCompanyId)->whereKey($tiers)->exists()) {
+                $erreur = 'Un tiers de la pièce ne dépend pas de cette société.';
+            }
+            if ($erreur) {
+                return response()->json(['success' => false, 'message' => $erreur], 422);
+            }
+        }
+        if ($erreur = \App\Services\ControleEcriture::erreurEquilibre($ecritures)) {
+            return response()->json(['success' => false, 'message' => $erreur], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            $approvalId = $request->input('approval_id');
-            $approval = Approval::findOrFail($approvalId);
             $oldNSaisie = $approval->data['n_saisie'];
-            $activeCompanyId = session('current_company_id', $user->company_id);
 
             // 1. Supprimer les anciennes lignes (Pending)
             \App\Services\SuppressionTracee::supprimer(
@@ -1325,10 +1284,6 @@ class EcritureComptableController extends Controller
             );
 
             // 3. Créer les nouvelles lignes
-            $ecritures = $request->input('ecritures');
-            if (is_string($ecritures))
-                $ecritures = json_decode($ecritures, true);
-
             $firstEcriture = is_array($ecritures) ? reset($ecritures) : null;
             $exerciceId = $firstEcriture ? ($firstEcriture['exercices_comptables_id'] ?? $firstEcriture['exercice_id'] ?? $firstEcriture['id_exercice'] ?? null) : null;
 
@@ -1339,8 +1294,11 @@ class EcritureComptableController extends Controller
             $pieceFilename = null;
             $file = $request->file('piece_justificatif') ?? $request->file('ecritures.0.piece_justificatif');
             if ($file) {
-                $pieceFilename = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    DB::rollBack();
+                    return response()->json(['success' => false, 'message' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $activeCompanyId);
             }
             else {
             // Tenter de récupérer l'ancien fichier s'il n'y en a pas de nouveau ?
@@ -1379,7 +1337,9 @@ class EcritureComptableController extends Controller
 
             DB::commit();
 
-            return response()->json(['success' => true, 'message' => 'Écriture modifiée et validée avec succès.', 'redirect' => route('approvals')]);
+            // route('approvals') n'existe pas : l'appel répondait 500 APRÈS
+            // l'enregistrement (risque de doublon si l'on réessayait).
+            return response()->json(['success' => true, 'message' => 'Écriture modifiée et validée avec succès.', 'redirect' => route('admin.taches', ['onglet' => 'validations'])]);
 
         }
         catch (\Exception $e) {

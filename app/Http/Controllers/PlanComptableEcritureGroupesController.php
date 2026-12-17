@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\File;
 
 class PlanComptableEcritureGroupesController extends Controller
 {
+    use \App\Traits\MetAJourDesLignesSousControle;
+
 
 
     //
@@ -82,45 +84,6 @@ class PlanComptableEcritureGroupesController extends Controller
         ));
     }
 
-
-
-    public function miseAJourMassive(Request $request)
-    {
-        try {
-            $lignes = $request->input('lignes');
-
-            foreach ($lignes as $ligne) {
-                $ecriture = EcritureComptable::find($ligne['id']);
-
-                if ($ecriture) {
-                    $ecriture->date = $ligne['date'];
-                    $ecriture->n_saisie = $ligne['n_saisie'];
-                    $ecriture->reference_piece = $ligne['reference'];
-                    $ecriture->description_operation = $ligne['description'];
-
-                    $ecriture->journaux_saisis_id = $ligne['journal_saisie'];
-
-                    $journalSaisi = JournalSaisi::find($ligne['journal_saisie']);
-                    $ecriture->code_journal_id = $journalSaisi?->codeJournal?->id;
-
-                    $ecriture->plan_comptable_id = $ligne['compte_general'];
-                    $ecriture->plan_tiers_id = $ligne['compte_tiers'] ?? null;
-                    $ecriture->plan_analytique = $ligne['plan_analytique'] ?? false;
-                    $ecriture->debit = $ligne['debit'] ?? 0;
-                    $ecriture->credit = $ligne['credit'] ?? 0;
-
-                    $ecriture->save();
-                }
-            }
-
-            return response()->json(['message' => 'Mise à jour réussie']);
-        } catch (\Exception $e) {
-            return response()->json(['message' => 'Erreur: ' . $e->getMessage()], 500);
-        }
-    }
-
-
-
-
-
+    // miseAJourMassive : voir App\Traits\MetAJourDesLignesSousControle
+    // (contrôle commun des écritures).
 }

@@ -71,7 +71,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="row mb-8">
                             <div class="col-12">
                                 <div class="bg-white p-8 rounded-[32px] shadow-sm d-flex align-items-center justify-content-between border border-slate-100 overflow-hidden position-relative">
@@ -330,7 +332,7 @@
                                         Nos experts préparent des guides pour vous aider à exporter vos données.
                                     </p>
                                     <div class="d-flex flex-column gap-3">
-                                        <!-- Guide Sage -->
+                                        <!-- Guide import -->
                                         <div class="d-flex align-items-center justify-content-between p-4 rounded-xl" style="background: #1e293b; border: 1px solid #334155;">
                                             <div class="d-flex align-items-center gap-4">
                                                 <div class="bg-rose-500/10 p-2 rounded-lg">

@@ -62,6 +62,50 @@ class User extends Authenticatable
 
     protected $hidden = ['password'];
 
+    /**
+     * « Mot de passe oublié » : l'adresse du compte est dans `email_adresse`,
+     * pas dans `email` comme le supposent le broker et les notifications.
+     */
+    public function getEmailForPasswordReset()
+    {
+        return $this->email_adresse;
+    }
+
+    public function routeNotificationForMail($notification = null)
+    {
+        return $this->email_adresse;
+    }
+
+    public function sendPasswordResetNotification($token)
+    {
+        $this->notify(new \App\Notifications\ReinitialisationMotDePasse($token));
+    }
+
+    /**
+     * Raison pour laquelle ce compte ne peut pas réinitialiser son mot de
+     * passe (ni se connecter), ou null s'il le peut. Mêmes refus qu'à la
+     * connexion : compte bloqué, désactivé, ou entreprise bloquée (sauf pour
+     * un super administrateur, que CheckBlockedStatus laisse passer).
+     */
+    public function motifBlocageConnexion(): ?string
+    {
+        if ($this->is_blocked) {
+            return 'Ce compte est bloqué' . ($this->block_reason ? ' (raison : ' . $this->block_reason . ')' : '')
+                . '. Son mot de passe ne peut pas être réinitialisé : contactez l\'administrateur de ComptaFlow.';
+        }
+        if (!$this->is_active && !empty($this->activation_token)) {
+            return 'Ce compte n\'est pas encore activé : utilisez le lien d\'activation reçu par email pour choisir votre mot de passe.';
+        }
+        if (!$this->is_active) {
+            return 'Ce compte est désactivé. Son mot de passe ne peut pas être réinitialisé : contactez l\'administrateur de votre entreprise.';
+        }
+        if (!$this->isSuperAdmin() && $this->company && $this->company->is_blocked) {
+            return 'L\'accès de votre entreprise est bloqué. Le mot de passe ne peut pas être réinitialisé tant que le blocage n\'est pas levé.';
+        }
+
+        return null;
+    }
+
     public function company()
     {
         return $this->belongsTo(Company::class, 'company_id');
@@ -397,13 +441,6 @@ class User extends Authenticatable
             return true;
         }
 
-        // 2. Logique Fusion : Uniquement pour les sous-entreprises (Sauf Super Admin)
-        if ($permission === 'admin.fusion.index' && !$this->isSuperAdmin()) {
-            if (!$this->company || !$this->company->parent_company_id) {
-                return false;
-            }
-        }
-
         // 3. Protection SuperAdmin : Seuls les SuperAdmins (Primaire ou Secondaire) peuvent accéder aux routes superadmin.*
         // Si c'est une permission superadmin et que l'utilisateur n'est pas SA
         if (str_starts_with($permission, 'superadmin.') && !$this->isSuperAdmin()) {
@@ -430,8 +467,16 @@ class User extends Authenticatable
         // 4. Super Admin Secondaire : On vérifie s'il a le droit explicitement (s'il n'est pas primaire)
         // Note: Si on veut qu'il ait TOUT par défaut s'il n'a rien de configuré, on peut ajuster.
         // Mais ici on suit la logique granulaire demandée.
+        // Ses droits sont des ESPACES de la console (voir DroitsSuperAdmin) : le
+        // menu interroge des noms de route, on les confronte au catalogue.
+        // Hors console (une entreprise ouverte par le switch), il agit comme
+        // le super admin qu'il est, s'il a reçu l'espace « Switch ».
         if ($this->isSecondarySuperAdmin()) {
-            return isset($habilitations[$permission]) && ($habilitations[$permission] === "1" || $habilitations[$permission] === true || $habilitations[$permission] === 1);
+            if (\App\Support\DroitsSuperAdmin::estUneRouteSuperAdmin($permission)) {
+                return \App\Support\DroitsSuperAdmin::autorise($this, $permission);
+            }
+
+            return in_array('gouvernance.switch', \App\Support\DroitsSuperAdmin::espacesDe($this), true);
         }
 
         // 5. Admin Principal : On vérifie s'il a le droit par défaut (s'il n'a pas d'habilitations personnalisées).

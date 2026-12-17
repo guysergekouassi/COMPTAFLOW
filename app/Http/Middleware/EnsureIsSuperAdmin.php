@@ -36,6 +36,27 @@ class EnsureIsSuperAdmin
             abort(403, 'Accès non autorisé. Vous devez être un Super Admin.');
         }
 
+        // Super admin secondaire : seuls les espaces qu'on lui a confiés.
+        if (!$user->isPrimarySuperAdmin()) {
+            $route = $request->route()?->getName();
+
+            if (!\App\Support\DroitsSuperAdmin::autorise($user, $route)) {
+                $espace = \App\Support\DroitsSuperAdmin::espaceDe($route);
+                $message = $espace
+                    ? "Accès refusé : l'espace « " . \App\Support\DroitsSuperAdmin::libelle($espace) . " » ne vous a pas été confié."
+                    : "Accès refusé : cette page est réservée au super administrateur principal.";
+
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $message], 403);
+                }
+                if ($request->isMethod('GET') && $route !== 'superadmin.dashboard') {
+                    return redirect()->route('superadmin.dashboard')->with('error', $message);
+                }
+
+                abort(403, $message);
+            }
+        }
+
         return $next($request);
     }
 }

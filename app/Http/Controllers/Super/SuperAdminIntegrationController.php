@@ -12,7 +12,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use App\Support\LienDActivation;
+use App\Support\CodeLiaison;
 use App\Support\SourceDeversement;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -20,43 +22,78 @@ class SuperAdminIntegrationController extends Controller
 {
     private const PERMISSIONS = ['referentiel', 'ecritures', 'pieces_justificatives'];
 
-    public function maison(Request $request) { return $this->index('maison', $request->integer('application')); }
-    public function externe() { return $this->index('externe'); }
+    private const VALIDITE_CODE_JOURS = 365;
 
-    private function index(string $type, ?int $selectedApplicationId = null)
+    /**
+     * « Applications & liaisons » : une seule page, deux onglets.
+     *
+     * - Apps maison (la Suite FLOW) : liaison par code `NOMAPP:CODE`, puis
+     *   association des dossiers des deux côtés ;
+     * - Apps externes : identifiants API et dossier dédié unique.
+     */
+    public function index(Request $request)
     {
         $this->initialiserApplicationsMaison();
-        $apps = DB::table('integration_applications')->where('type', $type)
-            ->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")->orderBy('name')->get();
-        $allApps = $apps;
-        if ($type === 'maison') {
-            if ($selectedApplicationId) {
-                $apps = $apps->where('id', $selectedApplicationId)->values();
-                abort_if($apps->isEmpty(), 404, 'Application introuvable dans cette catégorie.');
-            } else {
-                $apps = collect();
-            }
+        $onglet = $request->query('onglet') === 'externes' ? 'externes' : 'maison';
+        $type = $onglet === 'externes' ? 'externe' : 'maison';
+
+        $applications = DB::table('integration_applications')
+            ->orderByRaw("CASE WHEN status = 'active' THEN 0 WHEN status = 'pending' THEN 1 WHEN status = 'suspended' THEN 2 ELSE 3 END")
+            ->orderBy('name')->get();
+        $liensActifs = DB::table('integration_application_companies')->where('status', 'active')
+            ->selectRaw('integration_application_id, COUNT(*) as total')->groupBy('integration_application_id')
+            ->pluck('total', 'integration_application_id');
+        foreach ($applications as $app) {
+            $app->dossiers_lies = (int) ($liensActifs[$app->id] ?? 0);
         }
-        foreach ($apps as $app) {
-            $app->links = DB::table('integration_application_companies as l')
+        $maison = $applications->where('type', 'maison')->values();
+        $externes = $applications->where('type', 'externe')->values();
+        $liste = $type === 'maison' ? $maison : $externes;
+
+        $selection = $request->integer('application')
+            ? $liste->firstWhere('id', $request->integer('application'))
+            : $liste->first();
+        abort_if($request->integer('application') && !$selection, 404, 'Application introuvable dans cet onglet.');
+
+        $liens = collect();
+        $journal = collect();
+        if ($selection) {
+            $liens = DB::table('integration_application_companies as l')
                 ->join('companies as c', 'c.id', '=', 'l.company_id')
-                ->where('l.integration_application_id', $app->id)
+                ->where('l.integration_application_id', $selection->id)
+                ->where('l.status', 'active')
                 ->orderBy('c.company_name')
-                ->get(['l.company_id', 'l.partner_company_id', 'l.partner_company_name', 'l.permissions', 'l.status', 'l.linked_at', 'c.company_name']);
+                ->get(['l.company_id', 'l.partner_company_id', 'l.partner_company_name', 'l.permissions', 'l.linked_at', 'c.company_name']);
+            $journal = DB::table('integration_api_events as e')
+                ->leftJoin('companies as c', 'e.company_id', '=', 'c.id')
+                ->where('e.integration_application_id', $selection->id)
+                ->orderByDesc('e.id')->limit(30)
+                ->get(['e.*', 'c.company_name']);
         }
-        $companies = Company::query()->where('is_active', true)->where('is_blocked', false)
-            ->orderBy('company_name')->get(['id', 'company_name', 'email_adresse']);
-        $eventsQuery = DB::table('integration_api_events')
-            ->leftJoin('integration_applications', 'integration_api_events.integration_application_id', '=', 'integration_applications.id')
-            ->leftJoin('companies', 'integration_api_events.company_id', '=', 'companies.id')
-            ->when($type === 'maison' && $selectedApplicationId, fn ($query) => $query->where('integration_api_events.integration_application_id', $selectedApplicationId))
-            ->orderByDesc('integration_api_events.id')->limit(60);
-        $events = $eventsQuery->get(['integration_api_events.*', 'integration_applications.name as application_name', 'companies.company_name']);
-        $companyRequests = DB::table('integration_company_requests as r')
+
+        $dossiers = Company::query()->where('is_active', true)->where('is_blocked', false)
+            ->orderBy('company_name')->get(['id', 'company_name']);
+        $demandes = DB::table('integration_company_requests as r')
             ->join('integration_applications as a', 'a.id', '=', 'r.integration_application_id')
             ->where('r.status', 'pending')->orderBy('r.created_at')
             ->get(['r.*', 'a.name as application_name']);
-        return view('superadmin.liaison_compta_apk', compact('type', 'apps', 'allApps', 'selectedApplicationId', 'companies', 'events', 'companyRequests'));
+
+        return view('superadmin.applications.index', [
+            'onglet' => $onglet, 'maison' => $maison, 'externes' => $externes,
+            'selection' => $selection, 'liens' => $liens, 'journal' => $journal,
+            'dossiers' => $dossiers, 'demandes' => $demandes,
+            'urlComptaflow' => rtrim((string) config('app.url'), '/'),
+        ]);
+    }
+
+    private function versApplication(object|int $app, string $type)
+    {
+        $id = is_object($app) ? $app->id : $app;
+
+        return redirect()->route('superadmin.applications.index', array_filter([
+            'onglet' => $type === 'externe' ? 'externes' : null,
+            'application' => $id,
+        ]));
     }
 
     /** SELFLOW est repris en mode historique : ses dossiers liés par clé y sont
@@ -101,7 +138,9 @@ class SuperAdminIntegrationController extends Controller
             'app_url' => ['required', 'url', 'starts_with:https://', 'max:500'],
             'owner_name' => 'nullable|string|max:160', 'owner_email' => 'nullable|email|max:191',
             'description' => 'nullable|string|max:2000',
-            'validity_days' => 'nullable|in:90,180,365,730',
+            'partner_code' => 'nullable|string|max:300',
+        ], [
+            'app_url.starts_with' => 'L’adresse de l’application doit commencer par https://',
         ]);
         if ($data['type'] === 'externe' && empty($data['owner_name'])) {
             return back()->withErrors(['owner_name' => 'Le propriétaire est obligatoire pour une application externe.'])->withInput();
@@ -111,31 +150,68 @@ class SuperAdminIntegrationController extends Controller
         while (DB::table('integration_applications')->where('code', $code)->exists()) $code = $base . '-' . $suffix++;
         $clientId = 'cf_app_' . Str::lower(Str::random(28));
         $secret = 'cf_secret_' . Str::random(64);
-        $validityDays = $data['type'] === 'maison' ? (int) ($data['validity_days'] ?? 365) : 365;
+        $pairingCode = CodeLiaison::generer();
         $now = now();
-        $id = DB::table('integration_applications')->insertGetId([
+        $ligne = [
             'code' => $code, 'name' => $data['name'], 'owner_name' => $data['owner_name'] ?? null,
             'owner_email' => $data['owner_email'] ?? null, 'description' => $data['description'] ?? null,
             'type' => $data['type'], 'status' => 'active', 'auth_mode' => 'bearer', 'client_id' => $clientId,
             'app_url' => rtrim($data['app_url'], '/'),
-            'pairing_code_hash' => hash('sha256', $pairingCode = 'cf_link_' . Str::random(48)),
+            'pairing_code_hash' => CodeLiaison::empreinte($pairingCode),
             'pairing_code_encrypted' => Crypt::encryptString($pairingCode),
-            'pairing_code_expires_at' => $data['type'] === 'maison' ? $now->copy()->addDays($validityDays) : null, 'pairing_rotated_at' => $now,
+            'pairing_code_expires_at' => $data['type'] === 'maison' ? $now->copy()->addDays(self::VALIDITE_CODE_JOURS) : null,
+            'pairing_rotated_at' => $now,
             'client_secret_hash' => Hash::make($secret), 'client_secret_expires_at' => $now->copy()->addYear(),
             'secret_rotated_at' => $now, 'created_at' => $now, 'updated_at' => $now,
-        ]);
+        ];
+        $ligne += $this->codePartenaire($data['type'] === 'maison' ? ($data['partner_code'] ?? null) : null);
+        $id = DB::table('integration_applications')->insertGetId($ligne);
         $this->journal($id, null, 'application.created', 201);
-        $redirect = $data['type'] === 'maison'
-            ? redirect()->route('superadmin.liaison_compta.maison', ['application' => $id])
-            : redirect()->route('superadmin.liaison_compta.externe');
+
         if ($data['type'] === 'maison') {
-            return $redirect
-                ->with('integration_pairing_code', ['application' => $data['name'], 'code' => $pairingCode, 'expires_at' => $now->copy()->addDays($validityDays)->toDateTimeString(), 'validity_days' => $validityDays])
-                ->with('success', 'Application enregistrée. Copiez le code dans l’application partenaire.');
+            return $this->versApplication($id, 'maison')
+                ->with('integration_pairing_code', [
+                    'application' => $data['name'],
+                    'code' => CodeLiaison::afficher($data['name'], $pairingCode),
+                    'expires_at' => $now->copy()->addDays(self::VALIDITE_CODE_JOURS)->format('d/m/Y'),
+                ])
+                ->with('success', 'Application ajoutée. Copiez le code et collez-le dans ' . $data['name'] . '.');
         }
-        return $redirect
+
+        return $this->versApplication($id, 'externe')
             ->with('integration_credentials', ['client_id' => $clientId, 'client_secret' => $secret])
-            ->with('success', 'Application enregistrée. Copiez les identifiants API maintenant : le secret ne sera plus affiché.');
+            ->with('success', 'Application externe enregistrée. Copiez ses identifiants API maintenant : le secret ne sera plus affiché.');
+    }
+
+    /** Le code fourni par l'application cible, chiffré (il faut le présenter) et haché. */
+    private function codePartenaire(?string $brut): array
+    {
+        [, $code] = CodeLiaison::decomposer((string) $brut);
+        if ($code === '' || !Schema::hasColumn('integration_applications', 'partner_code_hash')) {
+            return [];
+        }
+
+        return [
+            'partner_code_encrypted' => Crypt::encryptString($code),
+            'partner_code_hash' => CodeLiaison::empreinte($code),
+            'partner_code_received_at' => now(),
+        ];
+    }
+
+    /** Le Super Admin colle le code que l'application cible a généré pour COMPTAFLOW. */
+    public function enregistrerCodePartenaire(Request $request, int $id)
+    {
+        $app = $this->application($id);
+        abort_unless($app->type === 'maison' && $app->status !== 'revoked', 422, 'Cette application ne peut pas recevoir de code.');
+        $data = $request->validate(['partner_code' => 'required|string|max:300']);
+        $champs = $this->codePartenaire($data['partner_code']);
+        if (!$champs) {
+            return back()->with('error', 'Code vide ou migration non appliquée.');
+        }
+        DB::table('integration_applications')->where('id', $id)->update($champs + ['updated_at' => now()]);
+        $this->journal($id, null, 'partner_code.saved', 200);
+
+        return back()->with('success', 'Code de ' . $app->name . ' enregistré pour COMPTAFLOW.');
     }
 
     public function update(Request $request, int $id)
@@ -431,28 +507,28 @@ class SuperAdminIntegrationController extends Controller
      */
     public function genererCodeLiaison(Request $request, int $id)
     {
-        $data = $request->validate([
-            'validity_days' => 'required|in:90,180,365,730',
-        ]);
-        $validityDays = (int) $data['validity_days'];
         $app = $this->application($id);
-        abort_unless($app->type === 'maison', 403, 'Le code de liaison maison ne concerne que la Suite FLOW.');
+        abort_unless($app->type === 'maison', 403, 'Le code de liaison ne concerne que les applications maison.');
         abort_unless($app->status !== 'revoked', 422, 'Cette application est révoquée.');
-        abort_unless(!empty($app->app_url), 422, 'Enregistrez d’abord l’URL de l’application partenaire.');
-        $code = 'cf_link_' . Str::random(48);
+        abort_unless(!empty($app->app_url), 422, 'Enregistrez d’abord l’URL de l’application.');
+        $code = CodeLiaison::generer();
         $now = now();
         DB::table('integration_applications')->where('id', $id)->update([
             'status' => 'active', 'auth_mode' => 'bearer',
-            'pairing_code_hash' => hash('sha256', $code),
+            'pairing_code_hash' => CodeLiaison::empreinte($code),
             'pairing_code_encrypted' => Crypt::encryptString($code),
-            'pairing_code_expires_at' => $now->copy()->addDays($validityDays),
+            'pairing_code_expires_at' => $now->copy()->addDays(self::VALIDITE_CODE_JOURS),
             'pairing_code_used_at' => null, 'pairing_rotated_at' => $now, 'updated_at' => $now,
         ]);
         DB::table('integration_api_tokens')->where('integration_application_id', $id)
             ->whereNull('revoked_at')->update(['revoked_at' => $now, 'updated_at' => $now]);
         $this->journal($id, null, 'pairing_code.generated', 200);
-        return back()->with('integration_pairing_code', ['application' => $app->name, 'code' => $code, 'expires_at' => $now->copy()->addDays($validityDays)->toDateTimeString(), 'validity_days' => $validityDays])
-            ->with('success', 'Code de liaison généré. Copiez-le dans l’application partenaire ; validité : ' . $validityDays . ' jours.');
+
+        return back()->with('integration_pairing_code', [
+            'application' => $app->name,
+            'code' => CodeLiaison::afficher($app->name, $code),
+            'expires_at' => $now->copy()->addDays(self::VALIDITE_CODE_JOURS)->format('d/m/Y'),
+        ])->with('success', 'Nouveau code généré : l’ancien ne fonctionne plus. Collez-le dans ' . $app->name . '.');
     }
 
     /**
@@ -498,10 +574,13 @@ class SuperAdminIntegrationController extends Controller
             throw new \RuntimeException('Code de liaison expiré.');
         }
         $code = Crypt::decryptString($app->pairing_code_encrypted);
-        $response = Http::acceptJson()->timeout(12)->withoutRedirecting()->withHeaders([
-            'X-Integration-Pairing-Code' => $code,
-            'X-Request-Id' => (string) Str::uuid(),
-        ])->get(rtrim($app->app_url, '/') . '/api/integration/companies');
+        $entetes = ['X-Integration-Pairing-Code' => $code, 'X-Request-Id' => (string) Str::uuid()];
+        // Le code que l'application cible a fourni à COMPTAFLOW, s'il est connu.
+        if (!empty($app->partner_code_encrypted)) {
+            $entetes['X-Integration-Partner-Code'] = Crypt::decryptString($app->partner_code_encrypted);
+        }
+        $response = Http::acceptJson()->timeout(12)->withoutRedirecting()->withHeaders($entetes)
+            ->get(rtrim($app->app_url, '/') . '/api/integration/companies');
         if (!$response->successful()) throw new \RuntimeException('Catalogue partenaire indisponible.', $response->status());
         $rows = $response->json('data');
         if (!is_array($rows)) throw new \RuntimeException('Format du catalogue partenaire invalide.');
@@ -568,7 +647,7 @@ class SuperAdminIntegrationController extends Controller
             DB::table('integration_applications')->where('id', $id)->delete();
         });
 
-        return redirect()->route('superadmin.liaison_compta.maison')
+        return redirect()->route('superadmin.applications.index')
             ->with('success', 'Application supprimée ainsi que ses liaisons et jetons API. Les événements d’audit sont conservés.');
     }
 

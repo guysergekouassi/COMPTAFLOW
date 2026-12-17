@@ -42,6 +42,8 @@ class AnalyticalReportingService
             $query->where('e.date', '<=', $filters['date_fin']);
         }
 
+        $base = clone $query;
+
         // Get rows grouped by section + account
         $rows = $query->select(
             's.id as section_id',
@@ -52,8 +54,8 @@ class AnalyticalReportingService
             'ax.libelle as axe_libelle',
             'pc.numero_de_compte',
             'pc.intitule as compte_libelle',
-            DB::raw('SUM(CASE WHEN e.debit > 0 THEN v.montant ELSE 0 END) as total_debit'),
-            DB::raw('SUM(CASE WHEN e.credit > 0 THEN v.montant ELSE 0 END) as total_credit')
+            DB::raw('SUM(CASE WHEN e.debit <> 0 THEN v.montant ELSE 0 END) as total_debit'),
+            DB::raw('SUM(CASE WHEN e.credit <> 0 THEN v.montant ELSE 0 END) as total_credit')
         )
         ->groupBy('s.id', 's.code', 's.libelle', 's.axe_id', 'ax.code', 'ax.libelle', 'pc.numero_de_compte', 'pc.intitule')
         ->orderBy('ax.code')
@@ -61,9 +63,27 @@ class AnalyticalReportingService
         ->orderBy('pc.numero_de_compte')
         ->get();
 
+        // Détail demandé : les écritures ventilées sous chaque compte, comme un grand livre.
+        $mouvements = [];
+        if (!empty($filters['detail'])) {
+            $detail = $base
+                ->leftJoin('code_journals as j', 'j.id', '=', 'e.code_journal_id')
+                ->orderBy('e.date')->orderBy('e.id')
+                ->get([
+                    's.id as section_id', 'pc.numero_de_compte', 'e.date', 'j.code_journal',
+                    'e.reference_piece', 'e.n_saisie', 'e.description_operation',
+                    DB::raw('CASE WHEN e.debit <> 0 THEN v.montant ELSE 0 END as debit'),
+                    DB::raw('CASE WHEN e.credit <> 0 THEN v.montant ELSE 0 END as credit'),
+                ]);
+            foreach ($detail as $m) {
+                $mouvements[$m->section_id . '|' . $m->numero_de_compte][] = $m;
+            }
+        }
+
         // Group by section
         $grouped = [];
         foreach ($rows as $row) {
+            $row->mouvements = $mouvements[$row->section_id . '|' . $row->numero_de_compte] ?? [];
             $key = $row->section_id;
             if (!isset($grouped[$key])) {
                 $grouped[$key] = (object)[
@@ -129,8 +149,8 @@ class AnalyticalReportingService
             'pc.numero_de_compte',
             'pc.intitule as compte_libelle',
             'v.pourcentage',
-            DB::raw('CASE WHEN e.debit > 0 THEN v.montant ELSE 0 END as mouvement_debit'),
-            DB::raw('CASE WHEN e.credit > 0 THEN v.montant ELSE 0 END as mouvement_credit')
+            DB::raw('CASE WHEN e.debit <> 0 THEN v.montant ELSE 0 END as mouvement_debit'),
+            DB::raw('CASE WHEN e.credit <> 0 THEN v.montant ELSE 0 END as mouvement_credit')
         )
         ->orderBy('ax.code')
         ->orderBy('s.code')

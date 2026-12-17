@@ -33,6 +33,16 @@
     }
 
     /* Nouveau Design Premium pour les Modaux */
+    .pt-na { display: flex; align-items: center; gap: 12px; border-radius: 14px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+    .content-wrapper .pt-na > * { width: auto !important; }
+    .pt-na.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    .pt-na.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+    .pt-na > i { font-size: 22px; flex: 0 0 auto; }
+    .pt-na-txt { flex: 1 1 auto; min-width: 0; }
+    .pt-na-txt strong { display: block; font-weight: 800; }
+    .pt-na-txt span { font-size: 12px; opacity: .85; }
+    .pt-na-btn { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; background: #1e40af; color: #fff !important; border-radius: 10px; padding: 7px 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .pt-na-btn:hover { background: #1e3a8a; }
     .premium-modal-content {
         background: rgba(255, 255, 255, 0.98);
         backdrop-filter: blur(15px);
@@ -176,6 +186,24 @@
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                             </div>
                         @endif
+
+                        {{-- Lignes de trésorerie sans poste sur l'exercice --}}
+                        @isset($nonAffectes)
+                            <div class="pt-na {{ $nonAffectes['nombre'] ? 'warn' : 'ok' }}">
+                                <i class="bx {{ $nonAffectes['nombre'] ? 'bx-error-circle' : 'bx-check-circle' }}"></i>
+                                <div class="pt-na-txt">
+                                    @if ($nonAffectes['nombre'])
+                                        <strong>{{ $nonAffectes['nombre'] }} ligne(s) de trésorerie sans poste</strong>
+                                        <span>du {{ \Carbon\Carbon::parse($nonAffectes['debut'])->format('d/m/Y') }} au {{ \Carbon\Carbon::parse($nonAffectes['fin'])->format('d/m/Y') }} — elles apparaissent sur la ligne « Non affecté » du plan de trésorerie.</span>
+                                    @else
+                                        <strong>Toutes les lignes de trésorerie de l'exercice ont un poste.</strong>
+                                    @endif
+                                </div>
+                                @if ($nonAffectes['nombre'])
+                                    <a href="{{ $nonAffectes['url'] }}" class="pt-na-btn"><i class="bx bx-link"></i> Affecter un poste</a>
+                                @endif
+                            </div>
+                        @endisset
 
                         <!-- Actions Bar -->
                         <div class="flex justify-between items-center mb-8 w-full gap-4">
@@ -505,11 +533,11 @@
                 <div class="space-y-4">
                     <div>
                         <label class="input-label-premium">Date de Début</label>
-                        <input type="date" id="start_date" class="input-field-premium" value="{{ now()->startOfMonth()->format('Y-m-d') }}" required>
+                        <input type="date" id="start_date" class="input-field-premium" value="{{ $nonAffectes['debut'] ?? now()->startOfMonth()->format('Y-m-d') }}" required>
                     </div>
                     <div>
                         <label class="input-label-premium">Date de Fin</label>
-                        <input type="date" id="end_date" class="input-field-premium" value="{{ now()->endOfMonth()->format('Y-m-d') }}" required>
+                        <input type="date" id="end_date" class="input-field-premium" value="{{ $nonAffectes['fin'] ?? now()->endOfMonth()->format('Y-m-d') }}" required>
                     </div>
                 </div>
 
@@ -538,6 +566,9 @@
             <div class="flex justify-end gap-3 mt-4">
                 <a href="#" id="exportCsvLink" class="px-6 py-4 bg-emerald-50 text-emerald-700 rounded-xl font-bold text-xs uppercase tracking-widest transition flex items-center gap-2 border border-emerald-100 shadow-sm" target="_blank">
                     <i class="fas fa-file-csv"></i> Exporter CSV
+                </a>
+                <a href="#" id="nonAffectesLink" class="px-6 py-4 bg-amber-50 text-amber-700 rounded-xl font-bold text-xs uppercase tracking-widest transition flex items-center gap-2 border border-amber-100 shadow-sm">
+                    <i class="bx bx-link"></i> Lignes non affectées
                 </a>
                 <a href="#" id="downloadPdfLink" class="btn-save-premium !w-auto px-8 flex items-center justify-center gap-2" target="_blank">
                     <i class="fas fa-file-pdf"></i> Télécharger PDF
@@ -794,6 +825,7 @@
                     document.getElementById('pdfPreviewFrame').src = pdfUrl;
                     document.getElementById('exportCsvLink').href = csvUrl;
                     document.getElementById('downloadPdfLink').href = pdfUrl;
+                    document.getElementById('nonAffectesLink').href = "{{ route('postetresorerie.non_affectes') }}" + `?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`;
 
                     bootstrap.Modal.getInstance(document.getElementById('periodSelectionModal')).hide();
                     new bootstrap.Modal(document.getElementById('modalPreviewPDF')).show();

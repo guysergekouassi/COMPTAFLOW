@@ -20,94 +20,54 @@ class ImmobilisationController extends Controller
     }
 
     /**
-     * Liste des immobilisations
+     * Immobilisations & amortissements : registre par compte de classe 2,
+     * dotation de l'exercice, plan par fiche et contrôle avec la comptabilité.
      */
     public function index(Request $request)
     {
         $user = Auth::user();
         $companyId = session('current_company_id', $user->company_id);
 
-        // 1. Immobilisations enregistrées
-        $query = Immobilisation::where('company_id', $companyId)
-            ->with(['compteImmobilisation', 'compteAmortissement', 'compteDotation']);
+        $exerciceActif = $this->exerciceCourant($companyId);
+        $registre = app(\App\Services\Immobilisations\RegistreImmobilisations::class)
+            ->construire($companyId, $exerciceActif, $request->only(['categorie', 'statut']));
 
-        // 2. Écritures de classe 2 (Potentielles immobilisations) non encore liées
-        // On cherche les écritures dont le compte commence par '2' mais pas '28' (Amortissements) ni '29' (Dépréciations) si on veut être strict,
-        // mais généralemnt on veut juste tout ce qui est en 2.
-        // Assurons-nous d'exclure celles qui ont déjà un ID d'immobilisation via la relation inverse ou un champ.
-        // Comme on a ajouté ecriture_id sur Immobilisation, on doit chercher les écritures qui ne sont PAS dans la liste des ecriture_id des immobilisations.
-        
-        $queryImmo = \App\Models\EcritureComptable::where('company_id', $companyId)
-            ->whereHas('planComptable', function ($q) {
-                $q->where('numero_de_compte', 'like', '2%')
-                  ->where('numero_de_compte', 'not like', '28%') // Exclure amortissements
-                  ->where('numero_de_compte', 'not like', '29%'); // Exclure dépréciations
-            })
-            ->whereDoesntHave('immobilisation');
+        return view('immobilisations.index', [
+            'registre' => $registre,
+            'exercice' => $exerciceActif,
+            'filtres'  => $request->only(['categorie', 'statut']),
+        ]);
+    }
 
+    private function exerciceCourant($companyId): ?ExerciceComptable
+    {
+        $exercice = null;
         if (session()->has('current_exercice_id')) {
-            $queryImmo->where('exercices_comptables_id', session('current_exercice_id'));
+            $exercice = ExerciceComptable::where('company_id', $companyId)->where('id', session('current_exercice_id'))->first();
         }
 
-        $ecrituresImmobilisables = $queryImmo->orderBy('date', 'desc')->get();
+        return $exercice ?? ExerciceComptable::where('company_id', $companyId)->where('is_active', true)->first()
+            ?? ExerciceComptable::where('company_id', $companyId)->orderByDesc('date_debut')->first();
+    }
 
-        // Filtres
-        if ($request->filled('categorie')) {
-            $query->where('categorie', $request->categorie);
-        }
+    /**
+     * Recalcule le plan d'amortissement d'une fiche (les dotations déjà
+     * comptabilisées sont conservées).
+     */
+    public function recalculerPlan($id)
+    {
+        $companyId = session('current_company_id', Auth::user()->company_id);
+        $immobilisation = Immobilisation::where('company_id', $companyId)->findOrFail($id);
+        $this->immobilisationService->genererTableauAmortissement($immobilisation);
 
-        if ($request->filled('statut')) {
-            $query->where('statut', $request->statut);
-        }
+        return back()->with('success', 'Plan d\'amortissement recalculé pour ' . $immobilisation->libelle . '.');
+    }
 
-        if ($request->filled('exercice_id')) {
-            $query->where('exercice_id', $request->exercice_id);
-        }
-
-        $immobilisations = $query->orderBy('created_at', 'desc')->get();
-
-        // KPIs
-        $totalImmobilisations = $immobilisations->count();
-        $vncTotale = $immobilisations->sum(function ($immo) {
-            return $immo->getValeurNetteComptable();
-        });
-        
-        $exerciceActif = null;
-        if (session()->has('current_exercice_id')) {
-            $exerciceActif = ExerciceComptable::where('company_id', $companyId)
-                ->where('id', session('current_exercice_id'))
-                ->first();
-        }
-
-        if (!$exerciceActif) {
-            $exerciceActif = ExerciceComptable::where('company_id', $companyId)
-                ->where('is_active', true)
-                ->first();
-        }
-        
-        $dotationsAnnee = 0;
-        if ($exerciceActif) {
-            $annee = \Carbon\Carbon::parse($exerciceActif->date_debut)->year;
-            $dotationsAnnee = \App\Models\Amortissement::whereHas('immobilisation', function ($q) use ($companyId) {
-                $q->where('company_id', $companyId);
-            })
-            ->where('annee', $annee)
-            ->where('statut', 'comptabilise')
-            ->sum('dotation_annuelle');
-        }
-
-        $exercices = ExerciceComptable::where('company_id', $companyId)
-            ->orderBy('date_debut', 'desc')
-            ->get();
-
-        return view('immobilisations.dashboard', compact(
-            'immobilisations',
-            'totalImmobilisations',
-            'vncTotale',
-            'dotationsAnnee',
-            'exercices',
-            'ecrituresImmobilisables'
-        ));
+    /** Règle « l'identifiant existe dans cette table pour l'entreprise courante ». */
+    private function deLEntreprise(string $table): \Illuminate\Validation\Rules\Exists
+    {
+        return \Illuminate\Validation\Rule::exists($table, 'id')
+            ->where('company_id', session('current_company_id', Auth::user()->company_id));
     }
 
     /**
@@ -167,9 +127,9 @@ class ImmobilisationController extends Controller
             'libelle' => 'required|string|max:255',
             'categorie' => 'required|in:incorporelle,corporelle,financiere',
             'description' => 'nullable|string',
-            'compte_immobilisation_id' => 'required|exists:plan_comptables,id',
-            'compte_amortissement_id' => 'required|exists:plan_comptables,id',
-            'compte_dotation_id' => 'required|exists:plan_comptables,id',
+            'compte_immobilisation_id' => ['required', $this->deLEntreprise('plan_comptables')],
+            'compte_amortissement_id' => ['required', $this->deLEntreprise('plan_comptables')],
+            'compte_dotation_id' => ['required', $this->deLEntreprise('plan_comptables')],
             'date_acquisition' => 'required|date',
             'valeur_acquisition' => 'required|numeric|min:0',
             'fournisseur' => 'nullable|string|max:255',
@@ -178,7 +138,7 @@ class ImmobilisationController extends Controller
             'duree_amortissement' => 'required|integer|min:1|max:50',
             'methode_amortissement' => 'required|in:lineaire,degressif',
             'valeur_residuelle' => 'nullable|numeric|min:0',
-            'ecriture_id' => 'nullable|exists:ecriture_comptables,id',
+            'ecriture_id' => ['nullable', $this->deLEntreprise('ecriture_comptables')],
         ]);
 
         $user = Auth::user();
@@ -315,7 +275,7 @@ class ImmobilisationController extends Controller
     {
         $user = Auth::user();
         $companyId = session('current_company_id', $user->company_id);
-        $exerciceId = session('current_exercice_id');
+        $exerciceId = $this->exerciceCourant($companyId)?->id;
 
         if (!$exerciceId) {
             return back()->with('error', 'Aucun exercice actif sélectionné.');
@@ -365,7 +325,7 @@ class ImmobilisationController extends Controller
         $validated = $request->validate([
             'date_cession' => 'required|date',
             'montant_cession' => 'required|numeric|min:0',
-            'compte_cession_id' => 'required|exists:plan_comptables,id',
+            'compte_cession_id' => ['required', $this->deLEntreprise('plan_comptables')],
             'motif_cession' => 'nullable|string',
         ]);
 

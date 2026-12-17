@@ -47,34 +47,36 @@ return [
             'report' => false,
         ],
         
+        // Rapports enregistrés : hors de public, servis par une route
+        // authentifiée à la même adresse (App\Support\RapportsEnregistres).
         'grand_livres' => [
             'driver' => 'local',
-            'root' => public_path('grand_livres'),
-            'visibility' => 'public',
+            'root' => storage_path('app/private/grand_livres'),
+            'visibility' => 'private',
         ],
 
         'grand_livres_tiers' => [
             'driver' => 'local',
-            'root' => public_path('grand_livres_tiers'),
-            'visibility' => 'public',
+            'root' => storage_path('app/private/grand_livres_tiers'),
+            'visibility' => 'private',
         ],
 
         'balances' => [
             'driver' => 'local',
-            'root' => public_path('balances'),
-            'visibility' => 'public',
+            'root' => storage_path('app/private/balances'),
+            'visibility' => 'private',
         ],
 
         'balances_tiers' => [
             'driver' => 'local',
-            'root' => public_path('balances_tiers'),
-            'visibility' => 'public',
+            'root' => storage_path('app/private/balances_tiers'),
+            'visibility' => 'private',
         ],
 
         'rapports_analytiques' => [
             'driver' => 'local',
-            'root' => public_path('rapports_analytiques'),
-            'visibility' => 'public',
+            'root' => storage_path('app/private/rapports_analytiques'),
+            'visibility' => 'private',
         ],
 
         's3' => [
