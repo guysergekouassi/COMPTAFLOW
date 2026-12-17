@@ -118,7 +118,7 @@ class EtatsComptablesPagesTest extends TestCase
         $doc = Balance::where('company_id', $this->entreprise->id)->latest('id')->first();
         $this->assertNotNull($doc);
         $this->get(route('accounting_balance'))->assertSee($doc->balance);
-        @unlink(public_path('balances/' . $doc->balance));
+        @unlink(\App\Support\RapportsEnregistres::dossier('balances') . '/' . $doc->balance);
     }
 
     public function test_un_compte_d_une_autre_entreprise_est_refuse(): void

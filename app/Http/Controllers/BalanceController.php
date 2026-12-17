@@ -235,7 +235,7 @@ class BalanceController extends Controller
 
             // Nouveau : choix du format
             $format_fichier = $request->format_fichier ?? 'pdf'; // PDF par défaut
-            $BalancesPath = public_path('balances/'); // même dossier que ton PDF
+            $BalancesPath = \App\Support\RapportsEnregistres::dossier('balances') . '/'; // même dossier que ton PDF
 
             if ($format_fichier === 'excel') {
                 $filename = 'balance_excel_' . $compte1->numero_de_compte . '_' . $compte2->numero_de_compte . '_' . now()->format('YmdHis') . '.xlsx';
@@ -589,7 +589,7 @@ class BalanceController extends Controller
     {
         try {
             $balance = Balance::findOrFail($id);
-            $filePath = public_path('balances/' . $balance->balance);
+            $filePath = \App\Support\RapportsEnregistres::dossier('balances') . '/' . $balance->balance;
 
             if (File::exists($filePath)) {
                 File::delete($filePath);

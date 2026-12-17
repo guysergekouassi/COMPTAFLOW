@@ -413,18 +413,9 @@ public function previewCashFlowPdf(Request $request)
         $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data);
 
 
-        $fileName = 'preview_tresorerie_' . time() . '.pdf';
-        $directory = public_path('previews');
-        $filePath = $directory . '/' . $fileName;
-
-        if (!file_exists($directory)) {
-            mkdir($directory, 0777, true);
-        }
-
-        $pdf->save($filePath);
-
-
-        $url = asset('previews/' . $fileName);
+        // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+        $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $currentCompanyId, 'pdf');
+        $url = \App\Support\RapportPrive::url($fileName);
 
         return response()->json([
             'success' => true,

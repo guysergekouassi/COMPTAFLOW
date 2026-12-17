@@ -96,7 +96,7 @@ class GrandLivreTiersController extends Controller
             // ── PDF via mPDF ───────────────────────────────────────────────
             $filename        = "grand_livre_tiers_{$compte1->numero_de_tiers}_{$compte2->numero_de_tiers}_" . now()->format('YmdHis') . '.pdf';
             $titre           = 'Grand-livre des Tiers';
-            $grandLivresPath = public_path('grand_livres_tiers/');
+            $grandLivresPath = \App\Support\RapportsEnregistres::dossier('grand_livres_tiers') . '/';
             if (!file_exists($grandLivresPath)) {
                 mkdir($grandLivresPath, 0777, true);
             }
@@ -149,11 +149,8 @@ class GrandLivreTiersController extends Controller
 
             $titre = 'Prévisualisation Grand-livre des Tiers';
 
-            $fileName = 'preview_grand_livre_tiers_' . time() . '.pdf';
-            $filePath = public_path('previews/' . $fileName);
-            if (!file_exists(public_path('previews'))) {
-                mkdir(public_path('previews'), 0777, true);
-            }
+            // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+            [$fileName, $filePath] = \App\Support\RapportPrive::emplacement((int) $company->id, 'pdf');
 
             (new \App\Services\GrandLivrePdfService())->generate(
                 $ecritures, $soldesInitiaux, $titre, $displayMode,
@@ -163,7 +160,7 @@ class GrandLivreTiersController extends Controller
                 $filePath
             );
 
-            return response()->json(['success' => true, 'url' => asset('previews/' . $fileName)]);
+            return response()->json(['success' => true, 'url' => \App\Support\RapportPrive::url($fileName)]);
 
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
@@ -177,7 +174,7 @@ class GrandLivreTiersController extends Controller
     {
         try {
             $livre    = GrandLivreTiers::findOrFail($id);
-            $filePath = public_path('grand_livres_tiers/' . $livre->grand_livre_tiers);
+            $filePath = \App\Support\RapportsEnregistres::dossier('grand_livres_tiers') . '/' . $livre->grand_livre_tiers;
             if (File::exists($filePath)) {
                 File::delete($filePath);
             }
