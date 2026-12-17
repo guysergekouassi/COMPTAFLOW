@@ -82,21 +82,40 @@ class EcritureComptableGroupesController extends Controller
 
     public function update(Request $request, $id)
     {
+        // Ligne et comptes de la société consultée uniquement : une ligne d'un
+        // autre dossier répond 404, un compte d'un autre dossier est refusé.
+        $companyId = \App\Support\ReferentielSociete::courante();
+        $entry = EcritureComptable::where('company_id', $companyId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'date' => 'required|date',
+            'description_operation' => 'required|string|max:255',
+            'reference_piece' => 'nullable|string|max:255',
+            'compte_general' => ['required', 'integer', \App\Support\ReferentielSociete::compte($companyId)],
+            'plan_tiers_id' => ['nullable', 'integer', \App\Support\ReferentielSociete::tiers($companyId)],
+            'plan_analytique' => 'required|boolean',
+            'debit' => 'nullable|numeric|min:0',
+            'credit' => 'nullable|numeric|min:0',
+            'piece_justificatif' => PieceJustificative::regle(),
+        ], [
+            'compte_general.exists' => "Ce compte n'appartient pas à la société.",
+            'plan_tiers_id.exists' => "Ce tiers n'appartient pas à la société.",
+        ] + PieceJustificative::messages());
+
+        // Contrôle commun : exercice ouvert, 2 décimales, pièce équilibrée.
+        $erreurControle = \App\Services\ControleEcriture::erreurModificationLigne($entry, [
+            'date' => $validated['date'],
+            'debit' => $request->input('debit'),
+            'credit' => $request->input('credit'),
+            'plan_comptable_id' => $request->input('compte_general'),
+        ]);
+        if ($erreurControle) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $erreurControle], 422)
+                : redirect()->back()->withErrors(['ecriture' => $erreurControle])->with('error', $erreurControle)->withInput();
+        }
+
         try {
-            $entry = EcritureComptable::findOrFail($id);
-
-            $validated = $request->validate([
-                'date' => 'required|date',
-                'description_operation' => 'required|string|max:255',
-                'reference_piece' => 'nullable|string|max:255',
-                'compte_general' => 'required|integer|exists:plan_comptables,id',
-                'plan_tiers_id' => 'nullable|integer|exists:plan_tiers,id',
-                'plan_analytique' => 'required|boolean',
-                'debit' => 'nullable|numeric|min:0',
-                'credit' => 'nullable|numeric|min:0',
-                'piece_justificatif' => PieceJustificative::regle(),
-            ], PieceJustificative::messages());
-
             $entry->fill([
                 'date' => $validated['date'],
                 'description_operation' => $validated['description_operation'],
@@ -169,20 +188,26 @@ class EcritureComptableGroupesController extends Controller
                 ], 422);
             }
 
-            // ── Sécurité 3 : le groupe doit rester équilibré (même règle que storeMultiple) ──
-            $totalDebit = 0;
-            $totalCredit = 0;
+            // ── Sécurité 2 bis : aucune des lignes ne doit venir d'un exercice clôturé,
+            // et les nouvelles dates restent dans l'exercice ──
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercicesDes(
+                EcritureComptable::where('company_id', $activeCompanyId)->whereIn('id', $ids)
+            )) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
             foreach ($lignes as $ligne) {
-                $totalDebit += floatval($ligne['debit'] ?? 0);
-                $totalCredit += floatval($ligne['credit'] ?? 0);
+                if ($erreurExercice = \App\Services\ControleEcriture::erreurExercice($exercice, $ligne['date'] ?? null)) {
+                    return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+                }
             }
-            $diff = abs($totalDebit - $totalCredit);
-            if ($diff > 0.1) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "Écriture déséquilibrée (Débit: $totalDebit / Crédit: $totalCredit). Écart: $diff"
-                ], 422);
+
+            // ── Sécurité 3 : le groupe doit rester équilibré, au centime, montants
+            // à 2 décimales au plus (contrôle commun, même règle que storeMultiple) ──
+            if ($erreurEquilibre = \App\Services\ControleEcriture::erreurEquilibre($lignes)) {
+                return response()->json(['success' => false, 'message' => $erreurEquilibre], 422);
             }
+
+            $anciennesPieces = $ecrituresExistantes->pluck('n_saisie');
 
             DB::beginTransaction();
             foreach ($lignes as $ligne) {
@@ -207,6 +232,18 @@ class EcritureComptableGroupesController extends Controller
                     'debit'                 => $ligne['debit'] ?? 0,
                     'credit'                => $ligne['credit'] ?? 0,
                 ]);
+            }
+
+            // ── Sécurité 4 : chaque pièce touchée reste équilibrée en base, y compris
+            // ses lignes qui n'étaient pas dans la demande ──
+            $erreurEquilibre = \App\Services\ControleEcriture::erreurPiecesEnBase(
+                (int) $activeCompanyId,
+                $exercice->id,
+                collect($lignes)->pluck('n_saisie')->merge($anciennesPieces)
+            );
+            if ($erreurEquilibre) {
+                DB::rollBack();
+                return response()->json(['success' => false, 'message' => $erreurEquilibre], 422);
             }
             DB::commit();
 
@@ -261,9 +298,15 @@ class EcritureComptableGroupesController extends Controller
             $user = Auth::user();
             $companyId = session('current_company_id', $user->company_id);
 
-            $deletedCount = EcritureComptable::where('company_id', $companyId)
-                ->where('n_saisie', $nSaisie)
-                ->delete();
+            $requete = EcritureComptable::where('company_id', $companyId)
+                ->where('n_saisie', $nSaisie);
+
+            // Exercice clôturé : on ne supprime rien.
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercicesDes($requete)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
+
+            $deletedCount = $requete->delete();
 
             if ($deletedCount > 0) {
                 return response()->json(['success' => true, 'message' => "Écriture $nSaisie supprimée avec succès."]);

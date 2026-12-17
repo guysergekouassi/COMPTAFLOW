@@ -38,6 +38,11 @@ trait BelongsToTenant
             return Session::get('current_company_id');
         }
 
+        if (app()->bound('request')
+            && ($api = request()->attributes->get(\App\Http\Middleware\VerifierEntrepriseApi::ATTRIBUT))) {
+            return $api;
+        }
+
         if (Auth::check()) {
             return Auth::user()->company_id;
         }

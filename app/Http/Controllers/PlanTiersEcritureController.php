@@ -66,20 +66,39 @@ class PlanTiersEcritureController extends Controller
     {
         // dd($request->all());
 
+        // Ligne et comptes de la société consultée uniquement : une ligne d'un
+        // autre dossier répond 404, un compte d'un autre dossier est refusé.
+        $companyId = \App\Support\ReferentielSociete::courante();
+        $ecriture = EcritureComptable::where('company_id', $companyId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'description_operation' => 'required|string|max:255',
+            'reference_piece' => 'nullable|string|max:255',
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte($companyId)],
+            'plan_tiers_id' => ['nullable', \App\Support\ReferentielSociete::tiers($companyId)],
+            'plan_analytique' => 'required|in:0,1',
+            'debit' => 'nullable|numeric|min:0',
+            'credit' => 'nullable|numeric|min:0',
+            'piece_justificatif' => PieceJustificative::regle(),
+        ], [
+            'compte_general.exists' => "Ce compte n'appartient pas à la société.",
+            'plan_tiers_id.exists' => "Ce tiers n'appartient pas à la société.",
+        ] + PieceJustificative::messages());
+
+        // Contrôle commun : exercice ouvert, 2 décimales, pièce équilibrée.
+        $erreurControle = \App\Services\ControleEcriture::erreurModificationLigne($ecriture, [
+            'date' => null,
+            'debit' => $request->input('debit'),
+            'credit' => $request->input('credit'),
+            'plan_comptable_id' => $request->input('compte_general'),
+        ]);
+        if ($erreurControle) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $erreurControle], 422)
+                : redirect()->back()->withErrors(['ecriture' => $erreurControle])->with('error', $erreurControle)->withInput();
+        }
+
         try {
-
-            $ecriture = EcritureComptable::findOrFail($id);
-
-            $validated = $request->validate([
-                'description_operation' => 'required|string|max:255',
-                'reference_piece' => 'nullable|string|max:255',
-                'compte_general' => 'required|exists:plan_comptables,id',
-                'plan_tiers_id' => 'nullable|exists:plan_tiers,id',
-                'plan_analytique' => 'required|in:0,1',
-                'debit' => 'nullable|numeric|min:0',
-                'credit' => 'nullable|numeric|min:0',
-                'piece_justificatif' => PieceJustificative::regle(),
-            ], PieceJustificative::messages());
 
             $ecriture->description_operation = $request->description_operation;
             $ecriture->reference_piece = $request->reference_piece;

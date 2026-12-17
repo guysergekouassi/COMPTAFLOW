@@ -278,11 +278,12 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/reporting/monthly-resultat/export', [ReportingController::class, 'exportMonthlyResultat'])->name('reporting.monthly_resultat.export');
 
     // Immobilisations
-    Route::resource('immobilisations', ImmobilisationController::class);
-    Route::post('/immobilisations/generer-dotations', [ImmobilisationController::class, 'genererDotations'])->name('immobilisations.generer_dotations');
+    Route::resource('immobilisations', ImmobilisationController::class)
+        ->middlewareFor(['store', 'update', 'destroy'], 'permission:immobilisations.index');
+    Route::post('/immobilisations/generer-dotations', [ImmobilisationController::class, 'genererDotations'])->name('immobilisations.generer_dotations')->middleware('permission:immobilisations.index');
     Route::get('/immobilisations/{id}/tableau', [ImmobilisationController::class, 'exportTableau'])->name('immobilisations.export_tableau');
-    Route::post('/immobilisations/{id}/ceder', [ImmobilisationController::class, 'ceder'])->name('immobilisations.ceder');
-    Route::post('/immobilisations/{id}/recalculer-plan', [ImmobilisationController::class, 'recalculerPlan'])->name('immobilisations.recalculer_plan');
+    Route::post('/immobilisations/{id}/ceder', [ImmobilisationController::class, 'ceder'])->name('immobilisations.ceder')->middleware('permission:immobilisations.index');
+    Route::post('/immobilisations/{id}/recalculer-plan', [ImmobilisationController::class, 'recalculerPlan'])->name('immobilisations.recalculer_plan')->middleware('permission:immobilisations.index');
 
     // ***************** ROUTES PROFIL & PARAMETRES *****************
     Route::get('/profile', [UserController::class, 'profile'])->name('user.profile');
@@ -309,7 +310,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     // *****************ROUTE GESTION DE COMPANY
     // La fiche entreprise vit désormais dans Paramètres (onglet Entreprise).
     Route::get('/compagny_information', fn () => redirect()->route('user.settings', ['onglet' => 'entreprise']))->name('compagny_information');
-    Route::put('/compagny_information/{company}', [CompanyController::class, 'update'])->name('compagny_information.update');
+    Route::put('/compagny_information/{company}', [CompanyController::class, 'update'])->name('compagny_information.update')->middleware('permission:compagny_information');
     Route::get('/compagny_information/{id}/logo', [CompanyController::class, 'logo'])->name('compagny_information.logo');
 
     // *****************ÉQUIPE & ACCÈS (Gouvernance)
@@ -351,33 +352,33 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     // *****************ROUTE GESTION DES PLAN COMPTABLES
     // Ancienne page du plan comptable retirée : le plan se gère dans « Modèle de Plan ».
     Route::get('/plan_comptable', fn () => redirect()->route('admin.config.plan_comptable'))->name('plan_comptable');
-    Route::post('/plan_comptable', [PlanComptableController::class, 'store'])->name('plan_comptable.store');
-    Route::post('/plan_comptable/use-default', [PlanComptableController::class, 'useDefault'])->name('plan_comptable.defaut');
+    Route::post('/plan_comptable', [PlanComptableController::class, 'store'])->name('plan_comptable.store')->middleware('permission:admin.config.plan_comptable,modal_saisie_direct');
+    Route::post('/plan_comptable/use-default', [PlanComptableController::class, 'useDefault'])->name('plan_comptable.defaut')->middleware('permission:admin.config.plan_comptable');
     Route::post('/plan_comptable/verifierNumeroCompte', [PlanComptableController::class, 'verifierNumeroCompte'])->name('verifierNumeroCompte');
-    Route::post('/plan_comptable/analytique/deduire', [PlanComptableController::class, 'deduireAnalytique'])->name('plan_comptable.analytique.deduire');
-    Route::put('/plan_comptable/{id}', [PlanComptableController::class, 'update'])->name('plan_comptable.update');
-    Route::delete('/plan_comptable/{id}', [PlanComptableController::class, 'destroy'])->name('plan_comptable.destroy');
+    Route::post('/plan_comptable/analytique/deduire', [PlanComptableController::class, 'deduireAnalytique'])->name('plan_comptable.analytique.deduire')->middleware('permission:admin.config.plan_comptable');
+    Route::put('/plan_comptable/{id}', [PlanComptableController::class, 'update'])->name('plan_comptable.update')->middleware('permission:admin.config.plan_comptable');
+    Route::delete('/plan_comptable/{id}', [PlanComptableController::class, 'destroy'])->name('plan_comptable.destroy')->middleware('permission:admin.config.plan_comptable');
     Route::get('/plan_comptable_ecritures', [PlanComptableEcritureController::class, 'index'])->name('plan_comptable_ecritures');
-    Route::put('/plan_comptable_ecritures/{id}', [PlanComptableEcritureController::class, 'update'])->name('plan_comptable_ecritures.update');
+    Route::put('/plan_comptable_ecritures/{id}', [PlanComptableEcritureController::class, 'update'])->name('plan_comptable_ecritures.update')->middleware('permission:accounting_entry_list');
     Route::get('/plan_tiers_ecritures', [PlanTiersEcritureController::class, 'index'])->name('plan_tiers_ecritures');
-    Route::put('/plan_tiers_ecritures/{id}', [PlanTiersEcritureController::class, 'update'])->name('plan_tiers_ecritures.update');
+    Route::put('/plan_tiers_ecritures/{id}', [PlanTiersEcritureController::class, 'update'])->name('plan_tiers_ecritures.update')->middleware('permission:accounting_entry_list');
 
     // *****************ROUTE GESTION DES PLAN TIERS
     // Ancienne page des tiers retirée : les tiers se gèrent dans « Modèle de Tiers ».
     Route::get('/plan_tiers', fn () => redirect()->route('admin.config.plan_tiers'))->name('plan_tiers');
     Route::get('/plan_tiers/view/{plan_tier}', [PlanTiersController::class, 'show'])->name('plan_tiers.show');
     Route::get('/plan_tiers/{racine}', [PlanTiersController::class, 'getDernierNumero'])->name('getDernierNumero');
-    Route::post('/plan_tiers', [PlanTiersController::class, 'store'])->name('plan_tiers.store');
-    Route::put('/plan_tiers/{id}', [PlanTiersController::class, 'update'])->name('plan_tiers.update');
+    Route::post('/plan_tiers', [PlanTiersController::class, 'store'])->name('plan_tiers.store')->middleware('permission:admin.config.plan_tiers,plan_tiers,modal_saisie_direct');
+    Route::put('/plan_tiers/{id}', [PlanTiersController::class, 'update'])->name('plan_tiers.update')->middleware('permission:admin.config.plan_tiers,plan_tiers');
     Route::get('/tiers/hub', [PlanTiersController::class, 'hub'])->name('plan_tiers.hub');
-    Route::delete('/plan_tiers/{id}', [PlanTiersController::class, 'destroy'])->name('plan_tiers.destroy');
+    Route::delete('/plan_tiers/{id}', [PlanTiersController::class, 'destroy'])->name('plan_tiers.destroy')->middleware('permission:admin.config.plan_tiers,plan_tiers');
 
     // *****************ROUTE GESTION DES CODE JOURNAL
     // Ancienne page des journaux retirée : les journaux se gèrent dans « Modèle des Journaux ».
     Route::get('/accounting_journals', fn () => redirect()->route('admin.config.journals'))->name('accounting_journals')->middleware(['auth', 'company.session']);
-    Route::post('/accounting_journals', [CodeJournalController::class, 'store'])->name('accounting_journals.store')->middleware(['auth', 'company.session']);
-    Route::put('/accounting_journals/{id}', [CodeJournalController::class, 'update'])->name('accounting_journals.update')->middleware(['auth', 'company.session']);
-    Route::delete('/accounting_journals/{id}', [CodeJournalController::class, 'destroy'])->name('accounting_journals.destroy')->middleware(['auth', 'company.session']);
+    Route::post('/accounting_journals', [CodeJournalController::class, 'store'])->name('accounting_journals.store')->middleware(['auth', 'company.session', 'permission:admin.config.journals,modal_saisie_direct']);
+    Route::put('/accounting_journals/{id}', [CodeJournalController::class, 'update'])->name('accounting_journals.update')->middleware(['auth', 'company.session', 'permission:admin.config.journals']);
+    Route::delete('/accounting_journals/{id}', [CodeJournalController::class, 'destroy'])->name('accounting_journals.destroy')->middleware(['auth', 'company.session', 'permission:admin.config.journals']);
 
     // *****************ROUTE GESTION DES ECRITURES COMPTABLE
     Route::get('/accounting_entry_real', [EcritureComptableController::class, 'index'])->name('accounting_entry_real');
@@ -398,12 +399,12 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
         ->middleware('permission:ecriture.rejected,brouillons.index')
         ->name('ecriture.a_reprendre');
     Route::get('/ecritures/rejetees', fn () => redirect()->route('ecriture.a_reprendre', ['section' => 'rejetees']));
-    Route::post('/ecritures/update-approval', [EcritureComptableController::class, 'updateFromApproval'])->name('ecriture.update_approval');
+    Route::post('/ecritures/update-approval', [EcritureComptableController::class, 'updateFromApproval'])->name('ecriture.update_approval')->middleware('permission:admin.approvals');
     Route::get('/ecritures/check-reference', [EcritureComptableController::class, 'checkReference'])->name('ecriture.check_reference');
     Route::get('/ecritures/soldes-journal', [EcritureComptableController::class, 'soldesJournal'])->name('ecriture.soldes_journal');
 
-    Route::delete('/ecritures/saisie/{n_saisie}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete_saisie');
-    Route::delete('/ecritures/delete-all', [EcritureComptableController::class, 'deleteAll'])->name('ecriture.delete_all');
+    Route::delete('/ecritures/saisie/{n_saisie}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete_saisie')->middleware('permission:accounting_entry_list,modal_saisie_direct');
+    Route::delete('/ecritures/delete-all', [EcritureComptableController::class, 'deleteAll'])->name('ecriture.delete_all')->middleware('permission:accounting_entry_list');
 
     // --- CORRECTION ÉCRITURE ---
     Route::prefix('adjustment')->name('adjustment.')->group(function () {
@@ -422,25 +423,26 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
     // Brouillons
     Route::get('/brouillons', fn (\Illuminate\Http\Request $request) => redirect()->route('ecriture.a_reprendre', array_filter(['section' => 'brouillons', 'success' => $request->query('success')])));
-    Route::post('/api/brouillons', [App\Http\Controllers\BrouillonController::class, 'store'])->name('api.brouillons.store');
+    Route::post('/api/brouillons', [App\Http\Controllers\BrouillonController::class, 'store'])->name('api.brouillons.store')->middleware('permission:modal_saisie_direct,brouillons.index');
     Route::get('/api/brouillons/{batchId}', [App\Http\Controllers\BrouillonController::class, 'load'])->name('api.brouillons.load');
-    Route::delete('/brouillons/{batchId}', [App\Http\Controllers\BrouillonController::class, 'destroy'])->name('brouillons.destroy');
+    Route::delete('/brouillons/{batchId}', [App\Http\Controllers\BrouillonController::class, 'destroy'])->name('brouillons.destroy')->middleware('permission:modal_saisie_direct,brouillons.index');
     
     Route::middleware(['auth'])->group(function () {
-        Route::post('/accounting_entry_real', [EcritureComptableController::class, 'storeMultiple'])->name('storeMultiple.storeMultiple');
+        Route::post('/accounting_entry_real', [EcritureComptableController::class, 'storeMultiple'])->name('storeMultiple.storeMultiple')->middleware('permission:modal_saisie_direct');
         Route::post('/superadmin/switch/return', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'returnToSuperAdmin'])->name('superadmin.switch.return');
     });
     
-    Route::post('/api/ecritures', [EcritureComptableController::class, 'store'])->name('api.ecriture.store');
-    Route::delete('/ecriture-delete-by-saisie/{n_saisie?}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete-by-saisie');
-    Route::post('/ecriture', [EcritureComptableController::class, 'store'])->name('ecriture.store');
+    // POST /api/ecritures et POST /ecriture (une ligne seule, sans contrôle
+    // d'équilibre possible) sont retirées : aucun écran ne les appelle, toute
+    // saisie passe par storeMultiple (pièce complète, contrôle commun).
+    Route::delete('/ecriture-delete-by-saisie/{n_saisie?}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete-by-saisie')->middleware('permission:accounting_entry_list,modal_saisie_direct');
     Route::get('/ecriture-scan', [EcritureComptableController::class, 'scanIndex'])->name('ecriture.scan')->middleware('ia.active');
     Route::get('/bulk-scan', [App\Http\Controllers\ImputationLotController::class, 'index'])->name('ecriture.bulk-scan')->middleware('ia.active');
     Route::post('/bulk-scan/preparer', [App\Http\Controllers\ImputationLotController::class, 'preparer'])->name('ecriture.bulk-scan.preparer')->middleware('ia.active');
     Route::post('/bulk-scan/enregistrer', [App\Http\Controllers\ImputationLotController::class, 'enregistrer'])->name('ecriture.bulk-scan.enregistrer')->middleware('ia.active');
     // Route::post('/ecriture/store/multiple', [EcritureComptableController::class, 'storeMultiple'])->name('ecriture.store.multiple');
    Route::post('/ecritures-comptables/store', [EcritureComptableController::class, 'storeMultiple'])
-     ->name('ecritures-comptables.store-multiple');
+     ->name('ecritures-comptables.store-multiple')->middleware('permission:modal_saisie_direct');
     // Route de test pour vérifier que le contrôleur fonctionne
     Route::get('/ecriture/get-next-saisie', [EcritureComptableController::class, 'getNextSaisieNumber'])
         ->name('ecriture.get-next-saisie');
@@ -454,54 +456,56 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
     Route::post('/api/ecritures/multiple', [EcritureComptableController::class, 'storeMultiple'])
         ->name('api.ecriture.storeMultiple')
-        ;
+        ->middleware('permission:modal_saisie_direct');
 
     Route::get('/ecriture/{ecriture}/edit', [EcritureComptableController::class, 'edit'])->name('ecriture.edit');
     Route::get('/api/ecriture/load-by-saisie/{n_saisie}', [EcritureComptableController::class, 'loadBySaisie'])->name('api.ecriture.load-by-saisie');
-    Route::put('/ecriture/{ecriture}', [EcritureComptableController::class, 'update'])->name('ecriture.update');
-    Route::delete('/ecriture/{ecriture}', [EcritureComptableController::class, 'destroy'])->name('ecriture.destroy');
+    // PUT et DELETE /ecriture/{ecriture} sont retirées : les méthodes update et
+    // destroy n'existent pas (erreur 500). On modifie une pièce par la grille
+    // (miseAJourMassive) et on la supprime par delete-by-saisie, sous contrôle commun.
 
-    Route::post('/postetresorerie/store-quick', [App\Http\Controllers\Compte\PosteTresorController::class, 'storeQuickAJAX'])->name('postetresorerie.store_quick');
-    Route::post('/postetresorerie/repair', [App\Http\Controllers\Compte\PosteTresorController::class, 'repairLinks'])->name('postetresorerie.repair');
+    Route::post('/postetresorerie/store-quick', [App\Http\Controllers\Compte\PosteTresorController::class, 'storeQuickAJAX'])->name('postetresorerie.store_quick')->middleware('permission:admin.config.tresorerie_posts,accounting_entry_list,modal_saisie_direct');
+    Route::post('/postetresorerie/repair', [App\Http\Controllers\Compte\PosteTresorController::class, 'repairLinks'])->name('postetresorerie.repair')->middleware('permission:admin.config.tresorerie_posts');
 
     // *****************ROUTE GESTION DES ECRITURES COMPTABLE GROUPES
     Route::get('/accounting_entry_real_goupes', [EcritureComptableGroupesController::class, 'index'])->name('accounting_entry_real_goupes');
-    Route::put('/accounting_entry_real_goupes/{id}', [EcritureComptableGroupesController::class, 'update'])->name('accounting_entry_real_goupes.update');
-    Route::post('/accounting_entry_real_goupes', [EcritureComptableGroupesController::class, 'miseAJourMassive'])->name('accounting_entry_real_goupes.miseAJourMassive');
+    Route::put('/accounting_entry_real_goupes/{id}', [EcritureComptableGroupesController::class, 'update'])->name('accounting_entry_real_goupes.update')->middleware('permission:accounting_entry_list');
+    Route::post('/accounting_entry_real_goupes', [EcritureComptableGroupesController::class, 'miseAJourMassive'])->name('accounting_entry_real_goupes.miseAJourMassive')->middleware('permission:accounting_entry_list,modal_saisie_direct');
     Route::delete('/accounting_entry_real_goupes/supprimer/{nSaisie}', [EcritureComptableGroupesController::class, 'supprimerGroupe'])
         ->name('accounting_entry_real_goupes.supprimerGroupe')
-        ->where('nSaisie', '.*');
+        ->where('nSaisie', '.*')
+        ->middleware('permission:accounting_entry_list');
 
     // *****************ROUTE GESTION DES MODÈLES DE SAISIE (récurrente, type "Appeler un modèle")
     Route::prefix('ecriture-modeles')->name('ecriture_modeles.')->group(function () {
         Route::get('/', [\App\Http\Controllers\EcritureModeleController::class, 'index'])->name('index');
-        Route::post('/', [\App\Http\Controllers\EcritureModeleController::class, 'store'])->name('store');
-        Route::delete('/{id}', [\App\Http\Controllers\EcritureModeleController::class, 'destroy'])->name('destroy');
+        Route::post('/', [\App\Http\Controllers\EcritureModeleController::class, 'store'])->name('store')->middleware('permission:modal_saisie_direct');
+        Route::delete('/{id}', [\App\Http\Controllers\EcritureModeleController::class, 'destroy'])->name('destroy')->middleware('permission:modal_saisie_direct');
     });
 
     // *****************ROUTE GESTION DES ECRITURES COMPTABLE GROUPES VIA PLAN COMPTABLES
     Route::get('/plan_comptable_ecritures_groupes', [PlanComptableEcritureGroupesController::class, 'index'])->name('plan_comptable_ecritures_groupes');
-    Route::put('/plan_comptable_ecritures_groupes/{id}', [PlanComptableEcritureGroupesController::class, 'update'])->name('plan_comptable_ecritures_groupes.update');
-    Route::post('/plan_comptable_ecritures_groupes', [PlanComptableEcritureGroupesController::class, 'miseAJourMassive'])->name('plan_comptable_ecritures_groupes.miseAJourMassive');
+    // PUT …_ecritures_groupes/{id} retirée : la méthode update n'existe pas (erreur 500), aucun écran ne l'appelle.
+    Route::post('/plan_comptable_ecritures_groupes', [PlanComptableEcritureGroupesController::class, 'miseAJourMassive'])->name('plan_comptable_ecritures_groupes.miseAJourMassive')->middleware('permission:accounting_entry_list');
 
     // *****************ROUTE GESTION DES ECRITURES COMPTABLE GROUPES VIA PLAN TIERS
     Route::get('/plan_tiers_ecritures_groupes', [PlanTiersEcritureGroupesController::class, 'index'])->name('plan_tiers_ecritures_groupes');
-    Route::put('/plan_tiers_ecritures_groupes/{id}', [PlanTiersEcritureGroupesController::class, 'update'])->name('plan_tiers_ecritures_groupes.update');
-    Route::post('/plan_tiers_ecritures_groupes', [PlanTiersEcritureGroupesController::class, 'miseAJourMassive'])->name('plan_tiers_ecritures_groupes.miseAJourMassive');
+    // PUT …_ecritures_groupes/{id} retirée : la méthode update n'existe pas (erreur 500), aucun écran ne l'appelle.
+    Route::post('/plan_tiers_ecritures_groupes', [PlanTiersEcritureGroupesController::class, 'miseAJourMassive'])->name('plan_tiers_ecritures_groupes.miseAJourMassive')->middleware('permission:accounting_entry_list');
 
     // *****************ROUTE GESTION DES EXERCICES COMPTABLE
     Route::get('/exercice_comptable', [ExerciceComptableController::class, 'index'])->name('exercice_comptable')->middleware('permission:exercice_comptable');
     Route::get('/exercice_comptable/data', [ExerciceComptableController::class, 'getData'])->name('exercice_comptable.data')->middleware('permission:exercice_comptable');
     Route::get('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'show'])->name('exercice_comptable.show');
     Route::get('/exercice_comptable/{exercice_comptable}/edit', [ExerciceComptableController::class, 'edit'])->name('exercice_comptable.edit');
-    Route::post('/exercice_comptable', [ExerciceComptableController::class, 'store'])->name('exercice_comptable.store');
-    Route::put('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'update'])->name('exercice_comptable.update');
-    Route::delete('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'destroy'])->name('exercice_comptable.destroy');
+    Route::post('/exercice_comptable', [ExerciceComptableController::class, 'store'])->name('exercice_comptable.store')->middleware('permission:exercice_comptable');
+    Route::put('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'update'])->name('exercice_comptable.update')->middleware('permission:exercice_comptable');
+    Route::delete('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'destroy'])->name('exercice_comptable.destroy')->middleware('permission:exercice_comptable');
     Route::get('/exercice_comptable/{id}/switch', [ExerciceComptableController::class, 'switch'])->name('exercice_comptable.switch');
-    Route::patch('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'cloturer'])->name('exercice_comptable.cloturer');
-    Route::patch('/exercice_comptable/{exercice_comptable}/resultat', [ExerciceComptableController::class, 'passerResultat'])->name('exercice_comptable.resultat');
-    Route::patch('/exercice_comptable/{exercice_comptable}/reouvrir', [ExerciceComptableController::class, 'reouvrir'])->name('exercice_comptable.reouvrir');
-    Route::post('/exercice_comptable/{exercice_comptable}/activate', [ExerciceComptableController::class, 'activate'])->name('exercice_comptable.activate');
+    Route::patch('/exercice_comptable/{exercice_comptable}', [ExerciceComptableController::class, 'cloturer'])->name('exercice_comptable.cloturer')->middleware('permission:exercice_comptable');
+    Route::patch('/exercice_comptable/{exercice_comptable}/resultat', [ExerciceComptableController::class, 'passerResultat'])->name('exercice_comptable.resultat')->middleware('permission:exercice_comptable');
+    Route::patch('/exercice_comptable/{exercice_comptable}/reouvrir', [ExerciceComptableController::class, 'reouvrir'])->name('exercice_comptable.reouvrir')->middleware('permission:exercice_comptable');
+    Route::post('/exercice_comptable/{exercice_comptable}/activate', [ExerciceComptableController::class, 'activate'])->name('exercice_comptable.activate')->middleware('permission:exercice_comptable');
 
     // *****************ROUTE GESTION DES JOURNAUX DE SAISIS
     Route::get('/journaux_saisis', [JournauxSaisisController::class, 'index'])->name('journaux_saisis');
@@ -509,27 +513,27 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
     // *****************ROUTE GESTION DES GRANDS LIVRES
     Route::get('/accounting_ledger', [GrandLivreController::class, 'index'])->name('accounting_ledger');
-    Route::post('accounting_ledger', [GrandLivreController::class, 'generateGrandLivre'])->name('accounting_ledger.generateGrandLivre');
-    Route::post('accounting_ledger/previsualisation', [GrandLivreController::class, 'previewGrandLivre'])->name('accounting_ledger.previewGrandLivre');
-    Route::delete('/accounting_ledger/{id}', [GrandLivreController::class, 'destroy'])->name('accounting_ledger.destroy');
+    Route::post('accounting_ledger', [GrandLivreController::class, 'generateGrandLivre'])->name('accounting_ledger.generateGrandLivre')->middleware('permission:accounting_ledger');
+    Route::post('accounting_ledger/previsualisation', [GrandLivreController::class, 'previewGrandLivre'])->name('accounting_ledger.previewGrandLivre')->middleware('permission:accounting_ledger');
+    Route::delete('/accounting_ledger/{id}', [GrandLivreController::class, 'destroy'])->name('accounting_ledger.destroy')->middleware('permission:accounting_ledger');
 
     // *****************ROUTE GESTION DES GRANDS LIVRES DES TIERS
     Route::get('/accounting_ledger_tiers', [GrandLivreTiersController::class, 'index'])->name('accounting_ledger_tiers');
-    Route::post('accounting_ledger_tiers', [GrandLivreTiersController::class, 'generateGrandLivre'])->name('accounting_ledger_tiers.generateGrandLivre');
-    Route::post('accounting_ledger_tiers/previsualisation', [GrandLivreTiersController::class, 'previewGrandLivreTiers'])->name('accounting_ledger_tiers.previewGrandLivreTiers');
-    Route::delete('/accounting_ledger_tiers/{id}', [GrandLivreTiersController::class, 'destroy'])->name('accounting_ledger_tiers.destroy');
+    Route::post('accounting_ledger_tiers', [GrandLivreTiersController::class, 'generateGrandLivre'])->name('accounting_ledger_tiers.generateGrandLivre')->middleware('permission:accounting_ledger');
+    Route::post('accounting_ledger_tiers/previsualisation', [GrandLivreTiersController::class, 'previewGrandLivreTiers'])->name('accounting_ledger_tiers.previewGrandLivreTiers')->middleware('permission:accounting_ledger');
+    Route::delete('/accounting_ledger_tiers/{id}', [GrandLivreTiersController::class, 'destroy'])->name('accounting_ledger_tiers.destroy')->middleware('permission:accounting_ledger');
 
     // *****************ROUTE GESTION DE LA BALANCE
     Route::get('/accounting_balance', [BalanceController::class, 'index'])->name('accounting_balance');
-    Route::post('accounting_balance', [BalanceController::class, 'generateBalance'])->name('accounting_balance.generateBalance');
-    Route::post('accounting_balance/previsualisation', [BalanceController::class, 'previewBalance'])->name('accounting_balance.previewBalance');
-    Route::delete('/accounting_balance/{id}', [BalanceController::class, 'destroy'])->name('accounting_balance.destroy');
+    Route::post('accounting_balance', [BalanceController::class, 'generateBalance'])->name('accounting_balance.generateBalance')->middleware('permission:accounting_balance');
+    Route::post('accounting_balance/previsualisation', [BalanceController::class, 'previewBalance'])->name('accounting_balance.previewBalance')->middleware('permission:accounting_balance');
+    Route::delete('/accounting_balance/{id}', [BalanceController::class, 'destroy'])->name('accounting_balance.destroy')->middleware('permission:accounting_balance');
 
     // *****************ROUTE GESTION DE LA BALANCE DES TIERS
     Route::get('/accounting_balance_tiers', [BalanceTiersController::class, 'index'])->name('accounting_balance_tiers');
-    Route::post('accounting_balance_tiers', [BalanceTiersController::class, 'generateBalance'])->name('accounting_balance_tiers.generateBalance');
-    Route::post('accounting_balance_tiers/previsualisation', [BalanceTiersController::class, 'previewBalanceTiers'])->name('accounting_balance_tiers.previewBalanceTiers');
-    Route::delete('/accounting_balance_tiers/{id}', [BalanceTiersController::class, 'destroy'])->name('accounting_balance_tiers.destroy');
+    Route::post('accounting_balance_tiers', [BalanceTiersController::class, 'generateBalance'])->name('accounting_balance_tiers.generateBalance')->middleware('permission:accounting_balance');
+    Route::post('accounting_balance_tiers/previsualisation', [BalanceTiersController::class, 'previewBalanceTiers'])->name('accounting_balance_tiers.previewBalanceTiers')->middleware('permission:accounting_balance');
+    Route::delete('/accounting_balance_tiers/{id}', [BalanceTiersController::class, 'destroy'])->name('accounting_balance_tiers.destroy')->middleware('permission:accounting_balance');
 
     // *****************ROUTE RAPPROCHEMENT BANCAIRE
     Route::prefix('rapprochement')->name('rapprochement.')->group(function () {
@@ -652,41 +656,41 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
             Route::get('/external-import', [App\Http\Controllers\Admin\AdminConfigController::class, 'externalImport'])
                 ->name('external_import')->middleware('permission:admin.config.external_import');
             
-            Route::post('/charge-imports', [App\Http\Controllers\Admin\AdminConfigController::class, 'chargeImports'])->name('charge_imports');
-            Route::post('/update-settings', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateSettings'])->name('update_settings');
+            Route::post('/charge-imports', [App\Http\Controllers\Admin\AdminConfigController::class, 'chargeImports'])->name('charge_imports')->middleware('permission:admin.config.external_import');
+            Route::post('/update-settings', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateSettings'])->name('update_settings')->middleware('permission:admin.config.plan_comptable,admin.config.plan_tiers,admin.config.journals');
             // Pas de route vers loadSyscohadaPlan : la méthode est `private`,
             // l'appeler donnait une 500. Les trois routes ci-dessous couvrent
             // les trois formats en passant par des méthodes publiques.
-            Route::post('/load-syscohada-4',[App\Http\Controllers\Admin\AdminConfigController::class, 'loadSyscohada4'])->name('load_syscohada4');
-            Route::post('/load-syscohada-6', [App\Http\Controllers\Admin\AdminConfigController::class, 'loadSyscohada6'])->name('load_syscohada6');
-            Route::post('/load-syscohada-8', [App\Http\Controllers\Admin\AdminConfigController::class, 'loadSyscohada8'])->name('load_syscohada8');
-            Route::post('/generate-custom-plan', [App\Http\Controllers\Admin\AdminConfigController::class, 'generateCustomPlan'])->name('generate_custom');
+            Route::post('/load-syscohada-4',[App\Http\Controllers\Admin\AdminConfigController::class, 'loadSyscohada4'])->name('load_syscohada4')->middleware('permission:admin.config.plan_comptable');
+            Route::post('/load-syscohada-6', [App\Http\Controllers\Admin\AdminConfigController::class, 'loadSyscohada6'])->name('load_syscohada6')->middleware('permission:admin.config.plan_comptable');
+            Route::post('/load-syscohada-8', [App\Http\Controllers\Admin\AdminConfigController::class, 'loadSyscohada8'])->name('load_syscohada8')->middleware('permission:admin.config.plan_comptable');
+            Route::post('/generate-custom-plan', [App\Http\Controllers\Admin\AdminConfigController::class, 'generateCustomPlan'])->name('generate_custom')->middleware('permission:admin.config.plan_comptable');
             
-            Route::post('/reset-plan', [App\Http\Controllers\Admin\AdminConfigController::class, 'resetPlanComptable'])->name('reset_plan');
-            Route::post('/reset-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'resetPlanTiers'])->name('reset_tiers');
-            Route::post('/reset-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'resetJournals'])->name('master_reset_journals');
+            Route::post('/reset-plan', [App\Http\Controllers\Admin\AdminConfigController::class, 'resetPlanComptable'])->name('reset_plan')->middleware('permission:admin.config.plan_comptable');
+            Route::post('/reset-tiers', [App\Http\Controllers\Admin\AdminConfigController::class, 'resetPlanTiers'])->name('reset_tiers')->middleware('permission:admin.config.plan_tiers');
+            Route::post('/reset-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'resetJournals'])->name('master_reset_journals')->middleware('permission:admin.config.journals');
 
-            Route::post('/store-account', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeAccount'])->name('store_account');
-            Route::put('/update-account/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateAccount'])->name('update_account');
-            Route::delete('/delete-account/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteAccount'])->name('delete_account');
+            Route::post('/store-account', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeAccount'])->name('store_account')->middleware('permission:admin.config.plan_comptable');
+            Route::put('/update-account/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateAccount'])->name('update_account')->middleware('permission:admin.config.plan_comptable');
+            Route::delete('/delete-account/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteAccount'])->name('delete_account')->middleware('permission:admin.config.plan_comptable');
             
-            Route::post('/load-standard-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'loadStandardJournals'])->name('master_load_journals');
-            Route::post('/store-tier', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeTier'])->name('store_tier');
-            Route::put('/update-tier/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateTier'])->name('update_tier');
-            Route::delete('/delete-tier/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteTier'])->name('delete_tier');
+            Route::post('/load-standard-journals', [App\Http\Controllers\Admin\AdminConfigController::class, 'loadStandardJournals'])->name('master_load_journals')->middleware('permission:admin.config.journals');
+            Route::post('/store-tier', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeTier'])->name('store_tier')->middleware('permission:admin.config.plan_tiers');
+            Route::put('/update-tier/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateTier'])->name('update_tier')->middleware('permission:admin.config.plan_tiers');
+            Route::delete('/delete-tier/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteTier'])->name('delete_tier')->middleware('permission:admin.config.plan_tiers');
             // Journaux Master
-            Route::post('/store-journal', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeJournal'])->name('master_store_journal');
-            Route::put('/update-journal/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateJournal'])->name('master_update_journal');
-            Route::delete('/delete-journal/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteJournal'])->name('master_delete_journal');
+            Route::post('/store-journal', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeJournal'])->name('master_store_journal')->middleware('permission:admin.config.journals');
+            Route::put('/update-journal/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateJournal'])->name('master_update_journal')->middleware('permission:admin.config.journals');
+            Route::delete('/delete-journal/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteJournal'])->name('master_delete_journal')->middleware('permission:admin.config.journals');
             
             Route::get('/get-next-tier', [App\Http\Controllers\Admin\AdminConfigController::class, 'getNextTierNumber'])->name('get_next_tier');
             Route::get('/get-next-journal-code', [App\Http\Controllers\CodeJournalController::class, 'getNextSequentialCode'])->name('get_next_journal_code');
 
             // Postes de Trésorerie (Admin)
             Route::get('/tresorerie-posts', [App\Http\Controllers\Admin\AdminConfigController::class, 'tresoreriePosts'])->name('tresorerie_posts');
-            Route::post('/store-tresorerie-post', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeTresoreriePost'])->name('store_tresorerie_post');
-            Route::put('/update-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateTresoreriePost'])->name('update_tresorerie_post');
-            Route::delete('/delete-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteTresoreriePost'])->name('delete_tresorerie_post');
+            Route::post('/store-tresorerie-post', [App\Http\Controllers\Admin\AdminConfigController::class, 'storeTresoreriePost'])->name('store_tresorerie_post')->middleware('permission:admin.config.tresorerie_posts');
+            Route::put('/update-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateTresoreriePost'])->name('update_tresorerie_post')->middleware('permission:admin.config.tresorerie_posts');
+            Route::delete('/delete-tresorerie-post/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteTresoreriePost'])->name('delete_tresorerie_post')->middleware('permission:admin.config.tresorerie_posts');
 
 
         });
@@ -703,26 +707,26 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
 
         // --- NOUVEAUX TUNNEL D'IMPORTATION (DÉPLACÉ HORS CONFIG) ---
         Route::get('/import/hub', [App\Http\Controllers\Admin\AdminConfigController::class, 'importHub'])->name('import.hub');
-        Route::post('/import/upload', [App\Http\Controllers\Admin\AdminConfigController::class, 'importUpload'])->name('import.upload');
+        Route::post('/import/upload', [App\Http\Controllers\Admin\AdminConfigController::class, 'importUpload'])->name('import.upload')->middleware('permission:admin.config.external_import');
         Route::get('/import/mapping/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'importMapping'])->name('import.mapping');
-        Route::post('/import/process-mapping/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'processMapping'])->name('import.process_mapping');
+        Route::post('/import/process-mapping/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'processMapping'])->name('import.process_mapping')->middleware('permission:admin.config.external_import');
         Route::get('/import/staging/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'importStaging'])->name('import.staging');
-        Route::post('/import/commit/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'commitImport'])->name('import.commit');
+        Route::post('/import/commit/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'commitImport'])->name('import.commit')->middleware('permission:admin.config.external_import');
         Route::get('/import/status/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'importJobStatus'])->name('import.job.status');
         Route::get('/import/report/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'importReportView'])->name('import.report.view');
-        Route::delete('/import/cancel/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'cancelImport'])->name('import.cancel');
-        Route::post('/import/quick-account', [App\Http\Controllers\Admin\AdminConfigController::class, 'quickAccountCreate'])->name('import.quick_account');
-        Route::post('/import/quick-tier', [App\Http\Controllers\Admin\AdminConfigController::class, 'quickTierCreate'])->name('import.quick_tier');
-        Route::post('/import/quick-journal', [App\Http\Controllers\Admin\AdminConfigController::class, 'quickJournalCreate'])->name('import.quick_journal');
+        Route::delete('/import/cancel/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'cancelImport'])->name('import.cancel')->middleware('permission:admin.config.external_import');
+        Route::post('/import/quick-account', [App\Http\Controllers\Admin\AdminConfigController::class, 'quickAccountCreate'])->name('import.quick_account')->middleware('permission:admin.config.external_import');
+        Route::post('/import/quick-tier', [App\Http\Controllers\Admin\AdminConfigController::class, 'quickTierCreate'])->name('import.quick_tier')->middleware('permission:admin.config.external_import');
+        Route::post('/import/quick-journal', [App\Http\Controllers\Admin\AdminConfigController::class, 'quickJournalCreate'])->name('import.quick_journal')->middleware('permission:admin.config.external_import');
         Route::get('/import/suggest-number', [App\Http\Controllers\Admin\AdminConfigController::class, 'suggestNextNumber'])->name('import.suggest_number');
-        Route::post('/import/update-row/{id}/{index}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateRow'])->name('import.update_row');
-        Route::delete('/import/delete-row/{id}/{index}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteRow'])->name('import.delete_row');
-        Route::post('/import/add-row/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'addRow'])->name('import.add_row');
-        Route::post('/import/delete-rows/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteMultipleRows'])->name('import.delete_rows');
-        Route::post('/import/delete-errors/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'bulkDeleteErrors'])->name('import.delete_errors');
+        Route::post('/import/update-row/{id}/{index}', [App\Http\Controllers\Admin\AdminConfigController::class, 'updateRow'])->name('import.update_row')->middleware('permission:admin.config.external_import');
+        Route::delete('/import/delete-row/{id}/{index}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteRow'])->name('import.delete_row')->middleware('permission:admin.config.external_import');
+        Route::post('/import/add-row/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'addRow'])->name('import.add_row')->middleware('permission:admin.config.external_import');
+        Route::post('/import/delete-rows/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'deleteMultipleRows'])->name('import.delete_rows')->middleware('permission:admin.config.external_import');
+        Route::post('/import/delete-errors/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'bulkDeleteErrors'])->name('import.delete_errors')->middleware('permission:admin.config.external_import');
         Route::get('/import/export-errors/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'exportErrors'])->name('import.export_errors');
         Route::get('/import/export-existing/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'exportExisting'])->name('import.export_existing');
-        Route::post('/import/standardize/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'standardizeImportAccounts'])->name('import.standardize');
+        Route::post('/import/standardize/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'standardizeImportAccounts'])->name('import.standardize')->middleware('permission:admin.config.external_import');
     });
 
     // Dashboard Comptable
@@ -746,9 +750,9 @@ Route::get('/previsualisation/poste', [PosteTresorController::class, 'previewCas
 Route::get('/pdf/poste', [PosteTresorController::class, 'generatePdf'])
     ->name('generate_cash_flow_pdf');
 Route::get('/tresorerie/create', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('createtresorerie');
-Route::post('/tresorerie/store', [TresorerieController::class, 'store'])->name('storetresorerie');
-Route::post('/journal-tresorerie/defaut', [TresorerieController::class, 'loadDefaultTresorerie'])->name('journal_tresorerie.defaut');
-Route::put('/postetresorerie/{id}', [PosteTresorController::class, 'update'])->name('postetresorerie.update.id');
+Route::post('/tresorerie/store', [TresorerieController::class, 'store'])->name('storetresorerie')->middleware('permission:admin.config.tresorerie_posts');
+Route::post('/journal-tresorerie/defaut', [TresorerieController::class, 'loadDefaultTresorerie'])->name('journal_tresorerie.defaut')->middleware('permission:admin.config.tresorerie_posts');
+Route::put('/postetresorerie/{id}', [PosteTresorController::class, 'update'])->name('postetresorerie.update.id')->middleware('permission:admin.config.tresorerie_posts');
 
 
 
@@ -770,8 +774,8 @@ Route::get('/tresorerie', fn () => redirect()->route('admin.config.tresorerie_po
 // 3. Routes Paramétrées (celles qui ont /{id}) - DOIVENT être à la fin
 Route::get('/tresorerie/{id}', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('showtresorerie');
 Route::get('/tresorerie/{id}/edit', fn () => redirect()->route('admin.config.tresorerie_posts'))->name('editresorerie');
-Route::put('/tresorerie/{id}', [TresorerieController::class, 'update'])->name('update_tresorerie');
-Route::delete('/tresorerie/{id}', [TresorerieController::class, 'destroy'])->name('destroy_tresorerie');
+Route::put('/tresorerie/{id}', [TresorerieController::class, 'update'])->name('update_tresorerie')->middleware('permission:admin.config.tresorerie_posts');
+Route::delete('/tresorerie/{id}', [TresorerieController::class, 'destroy'])->name('destroy_tresorerie')->middleware('permission:admin.config.tresorerie_posts');
 
 
 // ROUTE DE POSTE DE TRESORERIE
@@ -787,14 +791,14 @@ Route::get('/poste/non-affectes', [PosteTresorController::class, 'nonAffectes'])
 Route::get('/poste/{compte}', [PosteTresorController::class, 'show'])->name('postetresorerie.show');
 
 // Traite la soumission du formulaire et enregistre le NOUVEAU POSTE (CompteTresorerie)
-Route::post('/poste/creer', [PosteTresorController::class, 'storeCompteTresorerie'])->name('postetresorerie.store_poste');
+Route::post('/poste/creer', [PosteTresorController::class, 'storeCompteTresorerie'])->name('postetresorerie.store_poste')->middleware('permission:admin.config.tresorerie_posts,modal_saisie_direct');
 
 // Traite la soumission du formulaire et enregistre le NOUVEAU MOUVEMENT (MouvementTresorerie)
-Route::post('/mouvement/store', [PosteTresorController::class, 'storeMouvement'])->name('mouvement.store');
+Route::post('/mouvement/store', [PosteTresorController::class, 'storeMouvement'])->name('mouvement.store')->middleware('permission:admin.config.tresorerie_posts');
 
 // L'ancienne route 'Route::post('/poste', [PosteTresorController::class, 'store'])->name('postetresorerie.store');' est supprimée.
-Route::put('/poste/{compte}', [PosteTresorController::class, 'update'])->name('postetresorerie.update');
-Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresorerie'])->name('postetresorerie.delete');
+Route::put('/poste/{compte}', [PosteTresorController::class, 'update'])->name('postetresorerie.update')->middleware('permission:admin.config.tresorerie_posts');
+Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresorerie'])->name('postetresorerie.delete')->middleware('permission:admin.config.tresorerie_posts');
 
 
 
@@ -804,8 +808,8 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
 
     // *****************ROUTE GESTION DU LETTRAGE
     Route::get('/comptabilite/lettrage', [App\Http\Controllers\Comptabilite\LettrageController::class, 'index'])->name('lettrage.index');
-    Route::post('/comptabilite/lettrage', [App\Http\Controllers\Comptabilite\LettrageController::class, 'store'])->name('lettrage.store');
-    Route::delete('/comptabilite/lettrage/{id}', [App\Http\Controllers\Comptabilite\LettrageController::class, 'destroy'])->name('lettrage.destroy');
+    Route::post('/comptabilite/lettrage', [App\Http\Controllers\Comptabilite\LettrageController::class, 'store'])->name('lettrage.store')->middleware('permission:accounting_entry_list');
+    Route::delete('/comptabilite/lettrage/{id}', [App\Http\Controllers\Comptabilite\LettrageController::class, 'destroy'])->name('lettrage.destroy')->middleware('permission:accounting_entry_list');
 
 
     // Assurez-vous que cette ligne existe si vous utilisez 'companies.store'
@@ -814,35 +818,35 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
     // ***************** ROUTES COMPTABILITÉ ANALYTIQUE *****************
     Route::group(['prefix' => 'analytique', 'as' => 'analytique.'], function () {
         Route::get('/axes', [AxeAnalytiqueController::class, 'index'])->name('axes.index');
-        Route::post('/axes', [AxeAnalytiqueController::class, 'store'])->name('axes.store');
-        Route::put('/axes/{id}', [AxeAnalytiqueController::class, 'update'])->name('axes.update');
-        Route::delete('/axes/{id}', [AxeAnalytiqueController::class, 'destroy'])->name('axes.destroy');
+        Route::post('/axes', [AxeAnalytiqueController::class, 'store'])->name('axes.store')->middleware('permission:analytique.axes.index');
+        Route::put('/axes/{id}', [AxeAnalytiqueController::class, 'update'])->name('axes.update')->middleware('permission:analytique.axes.index');
+        Route::delete('/axes/{id}', [AxeAnalytiqueController::class, 'destroy'])->name('axes.destroy')->middleware('permission:analytique.axes.index');
         Route::get('/axes/{id}/sections', [AxeAnalytiqueController::class, 'getSectionsByAxe'])->name('axes.sections');
 
         Route::get('/sections', [SectionAnalytiqueController::class, 'index'])->name('sections.index');
-        Route::post('/sections', [SectionAnalytiqueController::class, 'store'])->name('sections.store');
-        Route::post('/sections/import', [SectionAnalytiqueController::class, 'import'])->name('sections.import');
+        Route::post('/sections', [SectionAnalytiqueController::class, 'store'])->name('sections.store')->middleware('permission:analytique.sections.index');
+        Route::post('/sections/import', [SectionAnalytiqueController::class, 'import'])->name('sections.import')->middleware('permission:analytique.sections.index');
         Route::get('/sections/export', [SectionAnalytiqueController::class, 'export'])->name('sections.export');
         Route::get('/sections/modele', [SectionAnalytiqueController::class, 'modele'])->name('sections.modele');
-        Route::put('/sections/{id}', [SectionAnalytiqueController::class, 'update'])->name('sections.update');
-        Route::delete('/sections/{id}', [SectionAnalytiqueController::class, 'destroy'])->name('sections.destroy');
+        Route::put('/sections/{id}', [SectionAnalytiqueController::class, 'update'])->name('sections.update')->middleware('permission:analytique.sections.index');
+        Route::delete('/sections/{id}', [SectionAnalytiqueController::class, 'destroy'])->name('sections.destroy')->middleware('permission:analytique.sections.index');
 
         Route::get('/regles', [VentilationController::class, 'rulesIndex'])->name('regles.index');
-        Route::post('/regles', [VentilationController::class, 'storeRule'])->name('regles.store');
+        Route::post('/regles', [VentilationController::class, 'storeRule'])->name('regles.store')->middleware('permission:analytique.regles.index');
         Route::get('/sections/api/list', [AxeAnalytiqueController::class, 'apiList'])->name('sections.api_list');
         Route::get('/regles/check/{accountId}', [VentilationController::class, 'getRules'])->name('regles.check');
         Route::get('/regles/get/{accountId}', [VentilationController::class, 'getRules'])->name('regles.get');
         Route::get('/balance', [AnalyticalReportController::class, 'balance'])->name('balance');
-        Route::post('/balance/generate', [AnalyticalReportController::class, 'generateBalance'])->name('balance.generate');
-        Route::post('/balance/preview', [AnalyticalReportController::class, 'previewBalance'])->name('balance.preview');
-        Route::post('/balance/apercu', [AnalyticalReportController::class, 'apercuBalance'])->name('balance.apercu');
-        Route::delete('/balance/{id}', [AnalyticalReportController::class, 'destroyBalance'])->name('balance.destroy');
+        Route::post('/balance/generate', [AnalyticalReportController::class, 'generateBalance'])->name('balance.generate')->middleware('permission:analytique.balance');
+        Route::post('/balance/preview', [AnalyticalReportController::class, 'previewBalance'])->name('balance.preview')->middleware('permission:analytique.balance');
+        Route::post('/balance/apercu', [AnalyticalReportController::class, 'apercuBalance'])->name('balance.apercu')->middleware('permission:analytique.balance');
+        Route::delete('/balance/{id}', [AnalyticalReportController::class, 'destroyBalance'])->name('balance.destroy')->middleware('permission:analytique.balance');
 
         Route::get('/grand-livre', [AnalyticalReportController::class, 'grandLivre'])->name('grand_livre');
-        Route::post('/grand-livre/generate', [AnalyticalReportController::class, 'generateGrandLivre'])->name('grand_livre.generate');
-        Route::post('/grand-livre/preview', [AnalyticalReportController::class, 'previewGrandLivre'])->name('grand_livre.preview');
-        Route::post('/grand-livre/apercu', [AnalyticalReportController::class, 'apercuGrandLivre'])->name('grand_livre.apercu');
-        Route::delete('/grand-livre/{id}', [AnalyticalReportController::class, 'destroyGrandLivre'])->name('grand_livre.destroy');
+        Route::post('/grand-livre/generate', [AnalyticalReportController::class, 'generateGrandLivre'])->name('grand_livre.generate')->middleware('permission:analytique.grand_livre');
+        Route::post('/grand-livre/preview', [AnalyticalReportController::class, 'previewGrandLivre'])->name('grand_livre.preview')->middleware('permission:analytique.grand_livre');
+        Route::post('/grand-livre/apercu', [AnalyticalReportController::class, 'apercuGrandLivre'])->name('grand_livre.apercu')->middleware('permission:analytique.grand_livre');
+        Route::delete('/grand-livre/{id}', [AnalyticalReportController::class, 'destroyGrandLivre'])->name('grand_livre.destroy')->middleware('permission:analytique.grand_livre');
 
         Route::get('/resultat', [AnalyticalReportController::class, 'resultat'])->name('resultat');
         Route::get('/resultat/excel', [AnalyticalReportController::class, 'exportResultatExcel'])->name('resultat.excel');
@@ -877,23 +881,23 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
         Route::get('/{regime}/xml', [App\Http\Controllers\Reporting\LiasseXmlController::class, 'index'])
             ->where('regime', 'sn|smt')->name('xml');
         Route::post('/{regime}/xml', [App\Http\Controllers\Reporting\LiasseXmlController::class, 'generer'])
-            ->where('regime', 'sn|smt')->name('xml.generer');
+            ->where('regime', 'sn|smt')->name('xml.generer')->middleware('permission:bilan');
         Route::get('/{regime}/pdf', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'pdf'])
             ->where('regime', 'sn|smt')->name('pdf');
         Route::post('/{regime}/tft', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'tft'])
-            ->where('regime', 'sn|smt')->name('tft');
+            ->where('regime', 'sn|smt')->name('tft')->middleware('permission:bilan');
         Route::post('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'deposer'])
-            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.deposer');
+            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.deposer')->middleware('permission:bilan');
         Route::delete('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'retirer'])
-            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.retirer');
+            ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.retirer')->middleware('permission:bilan');
         Route::get('/{regime}/annexe/{type}', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'voirAnnexe'])
             ->where(['regime' => 'sn|smt', 'type' => '301|302'])->name('annexe.voir');
         Route::post('/{regime}/donnees', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'donnees'])
-            ->where('regime', 'sn|smt')->name('donnees');
+            ->where('regime', 'sn|smt')->name('donnees')->middleware('permission:bilan');
         Route::post('/{regime}/proposition', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'proposition'])
-            ->where('regime', 'sn|smt')->name('proposition');
+            ->where('regime', 'sn|smt')->name('proposition')->middleware('permission:bilan');
         Route::post('/{regime}/champ', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'champ'])
-            ->where('regime', 'sn|smt')->name('champ');
+            ->where('regime', 'sn|smt')->name('champ')->middleware('permission:bilan');
         // Colonne N-1 reconstruite à partir des à-nouveaux (exercice précédent absent).
         Route::post('/{regime}/ouverture', [App\Http\Controllers\Reporting\LiasseFiscaleController::class, 'ouvertureReconstruire'])
             ->where('regime', 'sn|smt')->name('ouverture.reconstruire')->middleware('permission:liasse.ouverture.reconstruire');
@@ -902,7 +906,7 @@ Route::delete('/poste/{id}', [PosteTresorController::class, 'deleteCompteTresore
     });
     // Identification fiscale de l'entreprise (partagée liasse / paramètres)
     Route::post('/parametres/identification-fiscale', [App\Http\Controllers\Parametres\IdentificationFiscaleController::class, 'enregistrer'])
-        ->name('parametres.identification_fiscale.enregistrer');
+        ->name('parametres.identification_fiscale.enregistrer')->middleware('permission:compagny_information,bilan');
 });
 
 Route::middleware(['auth'])->group(function () {

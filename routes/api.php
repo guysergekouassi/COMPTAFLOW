@@ -21,7 +21,8 @@ use App\Http\Controllers\Api\ScanController;
 
 Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/exercices/by-email/{email}', [ExerciceController::class, 'getByEmail']);
+    // /exercices/by-email/{email} : déplacée dans le groupe authentifié (elle
+    // révélait, sans connexion, si un e-mail avait un compte et ses exercices).
 
     Route::middleware(['auth:sanctum', \App\Http\Middleware\VerifierEntrepriseApi::class])->group(function () {
         // Agent IA : derrière le jeton comme le reste de l'API. La société est
@@ -40,7 +41,7 @@ Route::prefix('v1')->group(function () {
         
         // Approbations / Validation
         Route::get('/approvals', [ApprovalController::class, 'index']);
-        Route::post('/approvals/{id}/handle', [ApprovalController::class, 'handle']);
+        Route::post('/approvals/{id}/handle', [ApprovalController::class, 'handle'])->middleware('permission:admin.approvals');
 
         // Notifications
         Route::get('/notifications', [NotificationController::class, 'index']);
@@ -51,19 +52,20 @@ Route::prefix('v1')->group(function () {
         // Tâches
         Route::get('/tasks', [TaskController::class, 'index']);
         Route::get('/tasks/daily', [TaskController::class, 'dailyTasks']);
-        Route::post('/tasks', [TaskController::class, 'store']);
+        Route::post('/tasks', [TaskController::class, 'store'])->middleware('permission:tasks.assign,admin.tasks.index');
         Route::post('/tasks/{id}/complete', [TaskController::class, 'markAsCompleted']);
         Route::delete('/tasks/{id}', [TaskController::class, 'destroy']);
 
         // Exercices
         Route::get('/exercices', [ExerciceController::class, 'index']);
+        Route::get('/exercices/by-email/{email}', [ExerciceController::class, 'getByEmail']);
         Route::get('/exercices/active', [ExerciceController::class, 'showActive']);
 
         // Analytique
         Route::get('/analytique/axes', [AnalytiqueController::class, 'axeIndex']);
-        Route::post('/analytique/axes', [AnalytiqueController::class, 'axeStore']);
+        Route::post('/analytique/axes', [AnalytiqueController::class, 'axeStore'])->middleware('permission:analytique.axes.index');
         Route::get('/analytique/sections', [AnalytiqueController::class, 'sectionIndex']);
-        Route::post('/analytique/sections', [AnalytiqueController::class, 'sectionStore']);
+        Route::post('/analytique/sections', [AnalytiqueController::class, 'sectionStore'])->middleware('permission:analytique.sections.index');
         Route::get('/analytique/ventilations', [AnalytiqueController::class, 'ventilationIndex']);
 
         // Immobilisations
@@ -73,40 +75,40 @@ Route::prefix('v1')->group(function () {
 
         // Lettrage
         Route::get('/lettrage', [LettrageController::class, 'index']);
-        Route::post('/lettrage', [LettrageController::class, 'store']);
+        Route::post('/lettrage', [LettrageController::class, 'store'])->middleware('permission:accounting_entry_list');
 
         // Plan Comptable
         Route::get('/accounting/plan-comptable', [AccountingController::class, 'planComptableIndex']);
-        Route::post('/accounting/plan-comptable', [AccountingController::class, 'planComptableStore']);
+        Route::post('/accounting/plan-comptable', [AccountingController::class, 'planComptableStore'])->middleware('permission:admin.config.plan_comptable,modal_saisie_direct');
         
         // Plan Tiers
         Route::get('/accounting/plan-tiers', [AccountingController::class, 'planTiersIndex']);
-        Route::post('/accounting/plan-tiers', [AccountingController::class, 'planTiersStore']);
+        Route::post('/accounting/plan-tiers', [AccountingController::class, 'planTiersStore'])->middleware('permission:admin.config.plan_tiers,plan_tiers,modal_saisie_direct');
         
         // Codes Journaux
         Route::get('/accounting/journals', [AccountingController::class, 'journalsIndex']);
-        Route::post('/accounting/journals', [AccountingController::class, 'journalsStore']);
+        Route::post('/accounting/journals', [AccountingController::class, 'journalsStore'])->middleware('permission:admin.config.journals');
 
         // Postes de Trésorerie
         Route::get('/accounting/treasury-categories', [AccountingController::class, 'treasuryCategoriesIndex']);
-        Route::post('/accounting/treasury-categories', [AccountingController::class, 'treasuryCategoriesStore']);
+        Route::post('/accounting/treasury-categories', [AccountingController::class, 'treasuryCategoriesStore'])->middleware('permission:admin.config.tresorerie_posts');
         Route::get('/accounting/treasury-posts', [AccountingController::class, 'treasuryPostsIndex']);
-        Route::post('/accounting/treasury-posts', [AccountingController::class, 'treasuryPostsStore']);
+        Route::post('/accounting/treasury-posts', [AccountingController::class, 'treasuryPostsStore'])->middleware('permission:admin.config.tresorerie_posts');
         
         // Écritures et Scan
         Route::get('/entries/rejected', [EntryController::class, 'indexRejetes']);
         Route::get('/entries/drafts', [EntryController::class, 'indexBrouillons']);
-        Route::post('/entries/multiple', [EntryController::class, 'storeMultiple']);
+        Route::post('/entries/multiple', [EntryController::class, 'storeMultiple'])->middleware('permission:modal_saisie_direct');
         Route::get('/entries', [EntryController::class, 'index']);
-        Route::post('/entries', [EntryController::class, 'store']);
+        Route::post('/entries', [EntryController::class, 'store'])->middleware('permission:modal_saisie_direct');
         Route::get('/entries/{n_saisie}', [EntryController::class, 'loadBySaisie']);
-        Route::delete('/entries/{n_saisie}', [EntryController::class, 'destroy']);
+        Route::delete('/entries/{n_saisie}', [EntryController::class, 'destroy'])->middleware('permission:accounting_entry_list,modal_saisie_direct');
         Route::post('/scan', [EntryController::class, 'scan']);
         
         // Nouveau Scan par lot Mobile
         Route::get('/scan/context', [ScanController::class, 'getContext']);
         Route::post('/scan/upload', [ScanController::class, 'upload']);
-        Route::post('/scan/batch-store', [ScanController::class, 'storeBatch']);
+        Route::post('/scan/batch-store', [ScanController::class, 'storeBatch'])->middleware('permission:modal_saisie_direct');
 
         
         // Rapports financiers
@@ -124,10 +126,10 @@ Route::prefix('v1')->group(function () {
         
         // Analytique - Paramétrage
         Route::get('/analytique/rules', [AnalytiqueController::class, 'ruleIndex']);
-        Route::post('/analytique/rules', [AnalytiqueController::class, 'ruleStore']);
+        Route::post('/analytique/rules', [AnalytiqueController::class, 'ruleStore'])->middleware('permission:analytique.regles.index');
         
         // Suppression générique
-        Route::delete('/accounting/{type}/{id}', [AccountingController::class, 'destroy']);
+        Route::delete('/accounting/{type}/{id}', [AccountingController::class, 'destroy'])->middleware('permission:admin.config.plan_comptable,admin.config.plan_tiers,admin.config.journals,admin.config.tresorerie_posts');
 
         Route::post('/logout', [AuthController::class, 'logout']);
     });

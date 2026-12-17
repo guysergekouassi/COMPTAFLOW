@@ -297,8 +297,11 @@ class AnalyticalReportController extends Controller
      */
     public function destroyBalance($id)
     {
+        // Un rapport d'une autre société : 404, rien n'est supprimé.
+        $companyId = session('current_company_id', Auth::user()->company_id);
+        $rapport = RapportBalanceAnalytique::where('company_id', $companyId)->findOrFail($id);
+
         try {
-            $rapport = RapportBalanceAnalytique::findOrFail($id);
             $path    = public_path('rapports_analytiques/' . $rapport->fichier);
             if (File::exists($path)) {
                 File::delete($path);
@@ -527,8 +530,11 @@ class AnalyticalReportController extends Controller
      */
     public function destroyGrandLivre($id)
     {
+        // Un rapport d'une autre société : 404, rien n'est supprimé.
+        $companyId = session('current_company_id', Auth::user()->company_id);
+        $rapport = RapportGrandLivreAnalytique::where('company_id', $companyId)->findOrFail($id);
+
         try {
-            $rapport = RapportGrandLivreAnalytique::findOrFail($id);
             $path    = public_path('rapports_analytiques/' . $rapport->fichier);
             if (File::exists($path)) {
                 File::delete($path);
