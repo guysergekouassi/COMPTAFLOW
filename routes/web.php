@@ -346,7 +346,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     ])->get("https://generativelanguage.googleapis.com/v1beta/models?key={$apiKey}");
 
     return $response->json();
-});
+})->middleware('superadmin'); // appel sortant avec la clé du serveur : super admin seulement
 
 
     // *****************ROUTE GESTION DES PLAN COMPTABLES
