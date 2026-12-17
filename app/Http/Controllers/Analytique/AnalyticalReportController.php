@@ -548,6 +548,8 @@ class AnalyticalReportController extends Controller
      */
     public function resultat(Request $request)
     {
+        // Dates du filtre : une date invalide est refusée (et non une erreur 500).
+        $request->validate(['date_debut' => 'nullable|date', 'date_fin' => 'nullable|date']);
         $user      = Auth::user();
         $companyId = session('current_company_id', $user->company_id);
 

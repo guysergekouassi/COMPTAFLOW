@@ -65,6 +65,8 @@ class EtatsAnalytiquesController extends Controller
             : collect();
         $section = $sections->firstWhere('id', (int) $request->input('section_id'));
 
+        // Dates du filtre : une date invalide est refusée (et non une erreur 500).
+        $request->validate(['date_debut' => 'nullable|date', 'date_fin' => 'nullable|date']);
         $filtres = array_filter($request->only(['date_debut', 'date_fin']));
         $detail = $request->boolean('detail');
         $r = $axe ? $this->etats->calculer($etat, $companyId, $exercice, (int) $axe->id, $section?->id, $filtres) : null;

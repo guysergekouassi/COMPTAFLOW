@@ -48,6 +48,8 @@ class RapportAnalytiqueController extends Controller
         $exercice ??= ExerciceComptable::where('company_id', $companyId)->where('is_active', 1)->first()
             ?? ExerciceComptable::where('company_id', $companyId)->orderByDesc('date_debut')->first();
 
+        // Dates du filtre : une date invalide est refusée (et non une erreur 500).
+        $request->validate(['date_debut' => 'nullable|date', 'date_fin' => 'nullable|date']);
         $filtres = array_filter($request->only(['date_debut', 'date_fin']));
         $calcul = $this->rapport->calculer($companyId, $exercice?->id, $filtres);
         $axes = $calcul['axes'];
