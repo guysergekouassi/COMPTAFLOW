@@ -266,14 +266,18 @@ Route::prefix('external')->group(function () {
     // l'appelle toujours pour créer une entreprise *chez Selflow*
     // (SuperAdminCompanyController, SuperAdminLiaisonController). Les deux
     // portent le même chemin de chaque côté de la passerelle ; celle-là reste.
+    // Secret partagé : freinées comme les autres routes d'intégration.
     Route::get('/status', [\App\Http\Controllers\Api\ExternalSyncController::class, 'syncStatus'])
+        ->middleware('throttle:60,1')
         ->name('api.external.sync-status');
     Route::post('/link-company', [\App\Http\Controllers\Api\ExternalSyncController::class, 'linkCompany'])
         ->middleware(['integration.auth', 'throttle:30,1'])
         ->name('api.external.link-company');
     Route::post('/list-companies', [\App\Http\Controllers\Api\ExternalSyncController::class, 'listCompanies'])
+        ->middleware('throttle:30,1')
         ->name('api.external.list-companies');
     Route::post('/company-info', [\App\Http\Controllers\Api\ExternalSyncController::class, 'companyInfo'])
+        ->middleware('throttle:30,1')
         ->name('api.external.company-info');
 });
 
