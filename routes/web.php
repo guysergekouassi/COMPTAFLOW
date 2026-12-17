@@ -426,9 +426,10 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
         Route::post('/superadmin/switch/return', [\App\Http\Controllers\Super\SuperAdminSwitchController::class, 'returnToSuperAdmin'])->name('superadmin.switch.return');
     });
     
-    Route::post('/api/ecritures', [EcritureComptableController::class, 'store'])->name('api.ecriture.store')->middleware('permission:modal_saisie_direct');
+    // POST /api/ecritures et POST /ecriture (une ligne seule, sans contrôle
+    // d'équilibre possible) sont retirées : aucun écran ne les appelle, toute
+    // saisie passe par storeMultiple (pièce complète, contrôle commun).
     Route::delete('/ecriture-delete-by-saisie/{n_saisie?}', [EcritureComptableController::class, 'deleteBySaisie'])->name('ecriture.delete-by-saisie')->middleware('permission:accounting_entry_list,modal_saisie_direct');
-    Route::post('/ecriture', [EcritureComptableController::class, 'store'])->name('ecriture.store')->middleware('permission:modal_saisie_direct');
     Route::get('/ecriture-scan', [EcritureComptableController::class, 'scanIndex'])->name('ecriture.scan')->middleware('ia.active');
     Route::get('/bulk-scan', [App\Http\Controllers\ImputationLotController::class, 'index'])->name('ecriture.bulk-scan')->middleware('ia.active');
     Route::post('/bulk-scan/preparer', [App\Http\Controllers\ImputationLotController::class, 'preparer'])->name('ecriture.bulk-scan.preparer')->middleware('ia.active');
@@ -453,8 +454,9 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
     Route::get('/ecriture/{ecriture}/edit', [EcritureComptableController::class, 'edit'])->name('ecriture.edit');
     Route::get('/api/ecriture/load-by-saisie/{n_saisie}', [EcritureComptableController::class, 'loadBySaisie'])->name('api.ecriture.load-by-saisie');
-    Route::put('/ecriture/{ecriture}', [EcritureComptableController::class, 'update'])->name('ecriture.update')->middleware('permission:accounting_entry_list');
-    Route::delete('/ecriture/{ecriture}', [EcritureComptableController::class, 'destroy'])->name('ecriture.destroy')->middleware('permission:accounting_entry_list');
+    // PUT et DELETE /ecriture/{ecriture} sont retirées : les méthodes update et
+    // destroy n'existent pas (erreur 500). On modifie une pièce par la grille
+    // (miseAJourMassive) et on la supprime par delete-by-saisie, sous contrôle commun.
 
     Route::post('/postetresorerie/store-quick', [App\Http\Controllers\Compte\PosteTresorController::class, 'storeQuickAJAX'])->name('postetresorerie.store_quick')->middleware('permission:admin.config.tresorerie_posts,accounting_entry_list,modal_saisie_direct');
     Route::post('/postetresorerie/repair', [App\Http\Controllers\Compte\PosteTresorController::class, 'repairLinks'])->name('postetresorerie.repair')->middleware('permission:admin.config.tresorerie_posts');
@@ -477,12 +479,12 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
 
     // *****************ROUTE GESTION DES ECRITURES COMPTABLE GROUPES VIA PLAN COMPTABLES
     Route::get('/plan_comptable_ecritures_groupes', [PlanComptableEcritureGroupesController::class, 'index'])->name('plan_comptable_ecritures_groupes');
-    Route::put('/plan_comptable_ecritures_groupes/{id}', [PlanComptableEcritureGroupesController::class, 'update'])->name('plan_comptable_ecritures_groupes.update')->middleware('permission:accounting_entry_list');
+    // PUT …_ecritures_groupes/{id} retirée : la méthode update n'existe pas (erreur 500), aucun écran ne l'appelle.
     Route::post('/plan_comptable_ecritures_groupes', [PlanComptableEcritureGroupesController::class, 'miseAJourMassive'])->name('plan_comptable_ecritures_groupes.miseAJourMassive')->middleware('permission:accounting_entry_list');
 
     // *****************ROUTE GESTION DES ECRITURES COMPTABLE GROUPES VIA PLAN TIERS
     Route::get('/plan_tiers_ecritures_groupes', [PlanTiersEcritureGroupesController::class, 'index'])->name('plan_tiers_ecritures_groupes');
-    Route::put('/plan_tiers_ecritures_groupes/{id}', [PlanTiersEcritureGroupesController::class, 'update'])->name('plan_tiers_ecritures_groupes.update')->middleware('permission:accounting_entry_list');
+    // PUT …_ecritures_groupes/{id} retirée : la méthode update n'existe pas (erreur 500), aucun écran ne l'appelle.
     Route::post('/plan_tiers_ecritures_groupes', [PlanTiersEcritureGroupesController::class, 'miseAJourMassive'])->name('plan_tiers_ecritures_groupes.miseAJourMassive')->middleware('permission:accounting_entry_list');
 
     // *****************ROUTE GESTION DES EXERCICES COMPTABLE

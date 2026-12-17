@@ -59,6 +59,28 @@ class ApprovalController extends Controller
             return response()->json(['message' => 'Non autorisé.'], 403);
         }
 
+        // La demande porte sur une pièce : toutes ses lignes (même société,
+        // même exercice, même numéro), pas seulement la première.
+        $approvable = $approval->approvable()->withoutGlobalScopes()->first();
+        $lignes = $approvable instanceof EcritureComptable
+            ? EcritureComptable::withoutGlobalScopes()
+                ->where('company_id', $approvable->company_id)
+                ->where('exercices_comptables_id', $approvable->exercices_comptables_id)
+                ->where('n_saisie', $approvable->n_saisie)
+                ->get()
+            : collect();
+
+        // Approuver, c'est valider la pièce : contrôle commun (exercice ouvert,
+        // 2 décimales, débit = crédit au centime).
+        if ($request->status === 'approved' && $approvable instanceof EcritureComptable) {
+            $erreur = \App\Services\ControleEcriture::erreurExercice(\App\Services\ControleEcriture::exerciceDe($approvable));
+            $resultatSeul = \App\Services\ControleEcriture::estPieceDeResultat($lignes, (int) $approvable->company_id);
+            $erreur ??= $resultatSeul ? null : \App\Services\ControleEcriture::erreurEquilibre($lignes, (string) $approvable->n_saisie);
+            if ($erreur) {
+                return response()->json(['message' => $erreur], 422);
+            }
+        }
+
         $approval->update([
             'status' => $request->status,
             'handled_by' => $user->id,
@@ -66,14 +88,8 @@ class ApprovalController extends Controller
         ]);
 
         // Déclenchement de la logique métier selon le type
-        $approvable = $approval->approvable;
-        if ($approvable) {
-            if ($request->status === 'approved') {
-                $approvable->update(['statut' => 'approved']);
-                // Ici on pourrait ajouter la logique de génération de numéro de saisie définitif si besoin
-            } else {
-                $approvable->update(['statut' => 'rejected']);
-            }
+        foreach ($lignes as $ligne) {
+            $ligne->update(['statut' => $request->status === 'approved' ? 'approved' : 'rejected']);
         }
 
         return response()->json([

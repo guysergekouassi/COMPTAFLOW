@@ -393,6 +393,11 @@ class EcritureComptableController extends Controller
                 $query->where('exercices_comptables_id', $exerciceId);
             }
 
+            // Exercice clôturé : on ne supprime rien.
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercicesDes($query)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
+
             // Suppression tracee : chaque ligne part a l'archive des
             // suppressions et au journal d'audit avant de disparaître.
             $deleted = \App\Services\SuppressionTracee::supprimer($query);
@@ -697,6 +702,11 @@ class EcritureComptableController extends Controller
                 }
             }
 
+            // Montants à 2 décimales au plus : refus clair, jamais d'arrondi silencieux.
+            if ($erreurMontant = \App\Services\ControleEcriture::erreurMontants($ecrituresRaw)) {
+                return response()->json(['success' => false, 'error' => $erreurMontant], 422);
+            }
+
             // --- GROUP BY N_SAISIE ---
             $groups = [];
             foreach ($ecrituresRaw as $e) {
@@ -755,12 +765,9 @@ class EcritureComptableController extends Controller
                     continue;
                 }
 
-                $diff = abs($totalDebit - $totalCredit);
-                if ($diff > 0.1) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => "Opération $ns déséquilibrée (D: $totalDebit != C: $totalCredit). Écart: $diff"
-                    ], 422);
+                // Équilibre au centime (contrôle commun, écart toléré < 0,005).
+                if ($erreurEquilibre = \App\Services\ControleEcriture::erreurEquilibre($groupEcritures, (string) $ns)) {
+                    return response()->json(['success' => false, 'error' => $erreurEquilibre], 422);
                 }
             }
 
@@ -1098,6 +1105,14 @@ class EcritureComptableController extends Controller
                 return response()->json(['success' => false, 'message' => "Aucun exercice sélectionné."], 400);
             }
 
+            // Un exercice clôturé ne se vide pas.
+            $exercice = ExerciceComptable::withoutGlobalScopes()
+                ->where('company_id', $activeCompanyId)
+                ->find($exerciceId);
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercice($exercice)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
+
             $deleted = \App\Services\SuppressionTracee::supprimer(
                 EcritureComptable::where('company_id', $activeCompanyId)
                     ->where('exercices_comptables_id', $exerciceId)
@@ -1199,13 +1214,50 @@ class EcritureComptableController extends Controller
             return response()->json(['success' => false, 'message' => 'Non autorisé'], 403);
         }
 
+        $activeCompanyId = session('current_company_id', $user->company_id);
+
+        // La demande doit porter sur une écriture de la société consultée.
+        $approval = Approval::whereHasMorph('approvable', [EcritureComptable::class],
+            fn ($q) => $q->where('company_id', $activeCompanyId))
+            ->findOrFail($request->input('approval_id'));
+
+        $ecritures = $request->input('ecritures');
+        if (is_string($ecritures)) {
+            $ecritures = json_decode($ecritures, true);
+        }
+        if (empty($ecritures) || !is_array($ecritures)) {
+            return response()->json(['success' => false, 'message' => 'Aucune ligne à enregistrer.'], 422);
+        }
+
+        // Contrôle commun avant de toucher à quoi que ce soit : exercice ouvert
+        // couvrant chaque date, comptes, tiers et journaux de la société,
+        // montants à 2 décimales au plus, débit = crédit au centime.
+        foreach ($ecritures as $data) {
+            $exercice = ExerciceComptable::where('company_id', $activeCompanyId)
+                ->find($data['exercices_comptables_id'] ?? $data['exercice_id'] ?? null);
+            $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $data['date'] ?? null);
+            if (!$erreur && !PlanComptable::where('company_id', $activeCompanyId)->whereKey($data['plan_comptable_id'] ?? $data['compte_general'] ?? null)->exists()) {
+                $erreur = 'Un compte général de la pièce ne dépend pas de cette société.';
+            }
+            if (!$erreur && !CodeJournal::where('company_id', $activeCompanyId)->whereKey($data['code_journal_id'] ?? $data['journal_id'] ?? null)->exists()) {
+                $erreur = 'Un journal de la pièce ne dépend pas de cette société.';
+            }
+            $tiers = $data['plan_tiers_id'] ?? $data['compte_tiers'] ?? null;
+            if (!$erreur && $tiers && !PlanTiers::where('company_id', $activeCompanyId)->whereKey($tiers)->exists()) {
+                $erreur = 'Un tiers de la pièce ne dépend pas de cette société.';
+            }
+            if ($erreur) {
+                return response()->json(['success' => false, 'message' => $erreur], 422);
+            }
+        }
+        if ($erreur = \App\Services\ControleEcriture::erreurEquilibre($ecritures)) {
+            return response()->json(['success' => false, 'message' => $erreur], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            $approvalId = $request->input('approval_id');
-            $approval = Approval::findOrFail($approvalId);
             $oldNSaisie = $approval->data['n_saisie'];
-            $activeCompanyId = session('current_company_id', $user->company_id);
 
             // 1. Supprimer les anciennes lignes (Pending)
             \App\Services\SuppressionTracee::supprimer(
@@ -1214,10 +1266,6 @@ class EcritureComptableController extends Controller
             );
 
             // 3. Créer les nouvelles lignes
-            $ecritures = $request->input('ecritures');
-            if (is_string($ecritures))
-                $ecritures = json_decode($ecritures, true);
-
             $firstEcriture = is_array($ecritures) ? reset($ecritures) : null;
             $exerciceId = $firstEcriture ? ($firstEcriture['exercices_comptables_id'] ?? $firstEcriture['exercice_id'] ?? $firstEcriture['id_exercice'] ?? null) : null;
 

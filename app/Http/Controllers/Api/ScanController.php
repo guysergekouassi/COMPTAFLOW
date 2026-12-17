@@ -156,6 +156,19 @@ class ScanController extends Controller
             'entries.*.lines.*.credit' => 'nullable|numeric|min:0',
         ]);
 
+        // Contrôle commun, pièce par pièce, avant d'écrire quoi que ce soit :
+        // exercice ouvert couvrant la date, montants à 2 décimales au plus,
+        // débit = crédit au centime.
+        foreach ($request->entries as $entryData) {
+            $exercice = ExerciceComptable::where('company_id', $companyId)
+                ->find($this->getExerciceId($companyId, $entryData['date']));
+            $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $entryData['date'])
+                ?? \App\Services\ControleEcriture::erreurEquilibre($entryData['lines'], (string) $entryData['n_saisie_user']);
+            if ($erreur) {
+                return response()->json(['success' => false, 'error' => $erreur], 422);
+            }
+        }
+
         try {
             DB::beginTransaction();
 

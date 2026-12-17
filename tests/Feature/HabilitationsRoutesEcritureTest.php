@@ -81,7 +81,7 @@ class HabilitationsRoutesEcritureTest extends TestCase
         $this->en($this->membre)->deleteJson('/ecritures/saisie/P1')->assertForbidden();
         $this->en($this->membre)->deleteJson('/accounting_entry_real_goupes/supprimer/P1')->assertForbidden();
         $this->en($this->membre)->postJson('/api/ecritures/multiple', ['ecritures' => []])->assertForbidden();
-        $this->en($this->membre)->postJson('/ecriture', [])->assertForbidden();
+        $this->en($this->membre)->postJson('/ecritures-comptables/store', ['ecritures' => []])->assertForbidden();
         $this->en($this->membre)->postJson('/admin/config/reset-plan')->assertForbidden();
         $this->en($this->membre)->postJson('/admin/config/reset-journals')->assertForbidden();
         $this->en($this->membre)->postJson('/admin/config/load-syscohada-6')->assertForbidden();

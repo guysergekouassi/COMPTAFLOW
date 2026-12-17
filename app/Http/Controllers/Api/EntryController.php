@@ -107,6 +107,14 @@ class EntryController extends Controller
             return response()->json(['message' => 'Aucun exercice actif trouvé.'], 422);
         }
 
+        // Contrôle commun : exercice ouvert et date dans ses bornes, montants à
+        // 2 décimales au plus (refus clair, jamais d'arrondi silencieux).
+        $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $request->date)
+            ?? \App\Services\ControleEcriture::erreurMontants([$request->only(['debit', 'credit'])]);
+        if ($erreur) {
+            return response()->json(['message' => $erreur], 422);
+        }
+
         $pieceFilename = null;
         if ($request->hasFile('piece_justificatif')) {
             $file = $request->file('piece_justificatif');
@@ -114,9 +122,11 @@ class EntryController extends Controller
             $file->move(public_path('justificatifs'), $pieceFilename);
         }
 
-        // Si le statut est forcé (ex: draft depuis mobile)
-        $status = $request->statut ?? (($user->isSuperAdmin() || $user->hasPermission('admin.approvals')) ? 'approved' : 'pending');
-        
+        // Une ligne seule ne peut pas être équilibrée : elle part en brouillon
+        // (si demandé) ou en attente, et c'est l'approbation de la pièce
+        // complète qui vérifie l'équilibre. Personne ne s'attribue « approuvé ».
+        $status = $request->statut === 'draft' ? 'draft' : 'pending';
+
         // Numérotation
         $nSaisie = ($status === 'approved') 
             ? $this->generateGlobalSaisieNumber($companyId, $exercice->id) 
@@ -177,14 +187,30 @@ class EntryController extends Controller
             'statut' => 'nullable|in:approved,pending,draft',
         ]);
 
-        $status = $request->statut ?? (($user->isSuperAdmin() || $user->hasPermission('admin.approvals')) ? 'approved' : 'pending');
+        // Le statut « approuvé » ne se demande pas : il revient à qui a le droit
+        // d'approuver (comme sur le web). Les autres restent en attente, ou en
+        // brouillon s'ils le demandent.
+        $peutApprouver = $user->isSuperAdmin() || $user->hasPermission('admin.approvals');
+        $status = match (true) {
+            $request->statut === 'draft' => 'draft',
+            $request->statut === 'pending' => 'pending',
+            default => $peutApprouver ? 'approved' : 'pending',
+        };
         $exercice = $this->getActiveExercice($companyId);
-        $exerciceId = $exercice ? $exercice->id : null;
-        $nSaisie = ($status === 'approved') ? $this->generateGlobalSaisieNumber($companyId, $exerciceId) : 'TEMP_' . time();
 
         if (!$exercice) {
             return response()->json(['message' => 'Aucun exercice comptable actif trouvé pour cette entreprise.'], 422);
         }
+
+        // Contrôle commun : exercice ouvert, date dans ses bornes, montants à
+        // 2 décimales au plus, débit = crédit au centime.
+        $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $request->date)
+            ?? \App\Services\ControleEcriture::erreurEquilibre($request->lines);
+        if ($erreur) {
+            return response()->json(['message' => $erreur], 422);
+        }
+
+        $nSaisie = ($status === 'approved') ? $this->generateGlobalSaisieNumber($companyId, $exercice->id) : 'TEMP_' . time();
 
         $pieceFilename = null;
         if ($request->hasFile('piece_justificatif')) {
@@ -272,9 +298,14 @@ class EntryController extends Controller
     public function destroy(Request $request, $n_saisie)
     {
         $companyId = $request->header('X-Company-Id', $request->user()->company_id);
-        $count = \App\Services\SuppressionTracee::supprimer(
-            EcritureComptable::where('company_id', $companyId)->where('n_saisie', $n_saisie)
-        );
+        $requete = EcritureComptable::where('company_id', $companyId)->where('n_saisie', $n_saisie);
+
+        // Exercice clôturé : on ne supprime rien.
+        if ($erreur = \App\Services\ControleEcriture::erreurExercicesDes($requete)) {
+            return response()->json(['message' => $erreur], 422);
+        }
+
+        $count = \App\Services\SuppressionTracee::supprimer($requete);
 
         return response()->json(['message' => "$count lignes supprimées."]);
     }

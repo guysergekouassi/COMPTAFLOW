@@ -84,6 +84,19 @@ class PlanTiersEcritureController extends Controller
             'plan_tiers_id.exists' => "Ce tiers n'appartient pas à la société.",
         ]);
 
+        // Contrôle commun : exercice ouvert, 2 décimales, pièce équilibrée.
+        $erreurControle = \App\Services\ControleEcriture::erreurModificationLigne($ecriture, [
+            'date' => null,
+            'debit' => $request->input('debit'),
+            'credit' => $request->input('credit'),
+            'plan_comptable_id' => $request->input('compte_general'),
+        ]);
+        if ($erreurControle) {
+            return $request->expectsJson()
+                ? response()->json(['success' => false, 'message' => $erreurControle], 422)
+                : redirect()->back()->withErrors(['ecriture' => $erreurControle])->with('error', $erreurControle)->withInput();
+        }
+
         try {
 
             $ecriture->description_operation = $request->description_operation;
