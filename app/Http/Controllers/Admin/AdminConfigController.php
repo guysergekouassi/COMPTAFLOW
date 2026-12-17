@@ -4451,8 +4451,9 @@ class AdminConfigController extends Controller
      */
     public function cancelImport($id)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = $this->importDeLEntreprise($id);
             $import->delete();
             return redirect()->route('admin.import.hub')->with('success', 'Importation annulée avec succès.');
         } catch (\Exception $e) {
@@ -4466,8 +4467,9 @@ class AdminConfigController extends Controller
     public function updateRow(Request $request, $id, $index)
     {
         Log::info("STAGING UPDATE ATTEMPT: ID=$id, Index=$index");
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = $this->importDeLEntreprise($id);
             $data = $import->raw_data;
 
             // L'index passé ici est l'index original dans le tableau $data
@@ -4515,8 +4517,9 @@ class AdminConfigController extends Controller
      */
     public function deleteRow($id, $index)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = $this->importDeLEntreprise($id);
             $data = $import->raw_data;
 
             if (!isset($data[$index])) {
@@ -4542,8 +4545,9 @@ class AdminConfigController extends Controller
      */
     public function addRow(Request $request, $id)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = $this->importDeLEntreprise($id);
             $data = $import->raw_data;
 
             $newValues = $request->input('values', []);
@@ -4582,8 +4586,9 @@ class AdminConfigController extends Controller
      */
     public function deleteMultipleRows($id, Request $request)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = $this->importDeLEntreprise($id);
             $indices = $request->input('indices', []);
 
             if (empty($indices)) {
@@ -5352,8 +5357,9 @@ class AdminConfigController extends Controller
      */
     public function bulkDeleteErrors($id)
     {
+        // Import d'un autre dossier : 404, pas une erreur serveur.
+        $import = $this->importDeLEntreprise($id);
         try {
-            $import = $this->importDeLEntreprise($id);
             $data = $this->importStaging($import->id, true);
             $rowsWithStatus = $data['rowsWithStatus'] ?? [];
 

@@ -21,13 +21,13 @@ class ImmoController extends Controller
             $query->where('exercice_id', $exerciceId);
         }
 
-        return response()->json($query->with(['compteImmo', 'compteAmort'])->orderBy('date_acquisition', 'desc')->get());
+        return response()->json($query->with(['compteImmobilisation', 'compteAmortissement'])->orderBy('date_acquisition', 'desc')->get());
     }
 
     public function show($id)
     {
         $companyId = request()->header('X-Company-Id', Auth::user()->company_id);
-        $immo = Immobilisation::where('company_id', $companyId)->with(['compteImmo', 'compteAmort'])->findOrFail($id);
+        $immo = Immobilisation::where('company_id', $companyId)->with(['compteImmobilisation', 'compteAmortissement'])->findOrFail($id);
         return response()->json($immo);
     }
 
