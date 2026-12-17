@@ -206,7 +206,7 @@ class BalanceTiersController extends Controller
 
             // Choix du format
             $format_fichier = $request->format_fichier ?? 'pdf'; // par défaut PDF
-            $BalancesPath = public_path('balances_tiers/');
+            $BalancesPath = \App\Support\RapportsEnregistres::dossier('balances_tiers') . '/';
 
             // === EXCEL ===
             if ($format_fichier === 'excel') {
@@ -359,24 +359,17 @@ class BalanceTiersController extends Controller
                 'user' => $user,
                 'titre' => $titre,
             ]);
-            // Générer un fichier temporaire
-            $fileName = 'preview_balance_tiers' . time() . '.pdf';
-            $filePath = public_path('previews/' . $fileName);
-
-            // Crée le dossier s’il n’existe pas
-            if (!file_exists(public_path('previews'))) {
-                mkdir(public_path('previews'), 0777, true);
-            }
-
-            file_put_contents($filePath, $pdf->output());
-
-            // Retourner une URL publique
-            $url = asset('previews/' . $fileName);
+            // Aperçu rangé hors du dossier public, nom aléatoire, route
+            // authentifiée (il était dans public/previews, nom = l'heure).
+            $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $companyId, 'pdf');
+            $url = \App\Support\RapportPrive::url($fileName);
 
             return response()->json([
                 'success' => true,
                 'url' => $url
             ]);
+        } catch (\Illuminate\Validation\ValidationException|\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            throw $e; // 422 ou 404 : saisie refusée, tiers d'un autre dossier
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -386,7 +379,7 @@ class BalanceTiersController extends Controller
     {
         try {
             $balance = BalanceTiers::findOrFail($id);
-            $filePath = public_path('balances_tiers/' . $balance->balance_tiers);
+            $filePath = \App\Support\RapportsEnregistres::dossier('balances_tiers') . '/' . $balance->balance_tiers;
 
             if (File::exists($filePath)) {
                 File::delete($filePath);

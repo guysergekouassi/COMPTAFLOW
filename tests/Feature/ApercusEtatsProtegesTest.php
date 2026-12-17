@@ -92,9 +92,8 @@ class ApercusEtatsProtegesTest extends TestCase
             'balance PDF' => ['accounting_balance.previewBalance', ['type' => '4'], 'application/pdf'],
             'balance Excel (aperçu HTML)' => ['accounting_balance.previewBalance', ['type' => '4', 'format_fichier' => 'excel'], 'text/html; charset=UTF-8'],
             'grand livre PDF' => ['accounting_ledger.previewGrandLivre', [], 'application/pdf'],
-            // L'aperçu Excel du grand livre n'est pas testé ici : sur main,
-            // GrandLivreReportExport déclare deux fois formatDate() (erreur
-            // fatale à part, hors de cette correction).
+            // GrandLivreReportExport déclarait deux fois formatDate() : erreur fatale.
+            'grand livre Excel (aperçu HTML)' => ['accounting_ledger.previewGrandLivre', ['format_fichier' => 'excel'], 'text/html; charset=UTF-8'],
         ];
     }
 
@@ -117,11 +116,12 @@ class ApercusEtatsProtegesTest extends TestCase
         $this->actingAs($this->admin)->withSession($this->sessionSociete())
             ->get($chemin)->assertOk()->assertHeader('Content-Type', $type);
 
-        // Un utilisateur sans lien avec la société, même en forçant la session : refusé.
+        // Un utilisateur sans lien avec la société, même en forçant la session : refusé
+        // (la session forcée est ramenée à sa propre société, où le fichier n'existe pas).
         $etranger = User::factory()->create(['role' => 'admin']);
         $sienne = Company::create(['company_name' => 'SOC X', 'activity' => 'Test', 'juridique_form' => 'SA', 'email_adresse' => 'x@test.ci', 'user_id' => $etranger->id]);
         $etranger->update(['company_id' => $sienne->id]);
-        $this->actingAs($etranger)->withSession($this->sessionSociete())->get($chemin)->assertForbidden();
+        $this->assertContains($this->actingAs($etranger)->withSession($this->sessionSociete())->get($chemin)->status(), [403, 404]);
 
         // Depuis sa propre société : le fichier n'existe pas pour lui.
         $this->actingAs($etranger)->withSession(['current_company_id' => $sienne->id])->get($chemin)->assertNotFound();

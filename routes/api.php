@@ -103,11 +103,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/entries', [EntryController::class, 'store'])->middleware('permission:modal_saisie_direct');
         Route::get('/entries/{n_saisie}', [EntryController::class, 'loadBySaisie']);
         Route::delete('/entries/{n_saisie}', [EntryController::class, 'destroy'])->middleware('permission:accounting_entry_list,modal_saisie_direct');
-        Route::post('/scan', [EntryController::class, 'scan']);
+        Route::post('/scan', [EntryController::class, 'scan'])->middleware('ia.active');
         
-        // Nouveau Scan par lot Mobile
+        // Nouveau Scan par lot Mobile (l'analyse appelle le fournisseur d'IA :
+        // IA activée et quota, comme le scan de l'écran)
         Route::get('/scan/context', [ScanController::class, 'getContext']);
-        Route::post('/scan/upload', [ScanController::class, 'upload']);
+        Route::post('/scan/upload', [ScanController::class, 'upload'])->middleware('ia.active');
         Route::post('/scan/batch-store', [ScanController::class, 'storeBatch'])->middleware('permission:modal_saisie_direct');
 
         
@@ -265,14 +266,18 @@ Route::prefix('external')->group(function () {
     // l'appelle toujours pour créer une entreprise *chez Selflow*
     // (SuperAdminCompanyController, SuperAdminLiaisonController). Les deux
     // portent le même chemin de chaque côté de la passerelle ; celle-là reste.
+    // Secret partagé : freinées comme les autres routes d'intégration.
     Route::get('/status', [\App\Http\Controllers\Api\ExternalSyncController::class, 'syncStatus'])
+        ->middleware('throttle:60,1')
         ->name('api.external.sync-status');
     Route::post('/link-company', [\App\Http\Controllers\Api\ExternalSyncController::class, 'linkCompany'])
         ->middleware(['integration.auth', 'throttle:30,1'])
         ->name('api.external.link-company');
     Route::post('/list-companies', [\App\Http\Controllers\Api\ExternalSyncController::class, 'listCompanies'])
+        ->middleware('throttle:30,1')
         ->name('api.external.list-companies');
     Route::post('/company-info', [\App\Http\Controllers\Api\ExternalSyncController::class, 'companyInfo'])
+        ->middleware('throttle:30,1')
         ->name('api.external.company-info');
 });
 

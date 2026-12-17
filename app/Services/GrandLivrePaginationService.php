@@ -273,7 +273,9 @@ class GrandLivrePaginationService
         $aff_jl  = $this->resolveDisplay($jl_sys, $jl_orig, $displayMode);
 
         // N° saisie - TOUJOURS le numéro système ECR_/RAN_, jamais le CPT-ID_ utilisateur
-        $aff_n  = $this->cleanNSaisie($ecriture->n_saisie ?? '-');
+        // Ces quatre zones sont rendues brutes ({!! !!}) dans un PDF où DOMPDF
+        // exécute le PHP en ligne : tout ce qui vient de la base est échappé.
+        $aff_n  = e($this->cleanNSaisie($ecriture->n_saisie ?? '-'));
 
         // Compte
         $cpt_sys  = $ecriture->planComptable?->numero_de_compte ?? '';
@@ -306,11 +308,11 @@ class GrandLivrePaginationService
     private function resolveDisplay(string $sys, string $orig, string $displayMode): string
     {
         return match ($displayMode) {
-            'origine' => !empty($orig) ? $orig : $sys,
-            'both'    => $sys . (!empty($orig) && $orig !== $sys
-                            ? '<br><span style="color:#555;font-size:8px">(' . $orig . ')</span>'
+            'origine' => e(!empty($orig) ? $orig : $sys),
+            'both'    => e($sys) . (!empty($orig) && $orig !== $sys
+                            ? '<br><span style="color:#555;font-size:8px">(' . e($orig) . ')</span>'
                             : ''),
-            default   => $sys,
+            default   => e($sys),
         };
     }
 }

@@ -25,6 +25,12 @@ class VerifierEntrepriseApi
         $demande = $request->header('X-Company-Id');
         $user = $request->user();
 
+        // Un jeton délivré avant le blocage ou la désactivation du compte (ou
+        // de son entreprise) ne doit plus rien ouvrir.
+        if ($user && ($motif = $user->motifBlocageConnexion())) {
+            return response()->json(['message' => $motif, 'code' => 'compte_bloque'], 403);
+        }
+
         if ($demande === null || $demande === '' || !$user) {
             return $next($request);
         }

@@ -516,14 +516,10 @@ public function previewCashFlowPdf(Request $request)
         $data['companyName'] = Company::find($companyId)->company_name ?? null;
         $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data)->setPaper('a4', 'landscape');
 
-        $directory = public_path('previews');
-        if (!file_exists($directory)) {
-            mkdir($directory, 0777, true);
-        }
-        $fileName = 'preview_tresorerie_' . uniqid() . '.pdf';
-        $pdf->save($directory . '/' . $fileName);
+        // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+        $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $companyId, 'pdf');
 
-        return response()->json(['success' => true, 'url' => asset('previews/' . $fileName)]);
+        return response()->json(['success' => true, 'url' => \App\Support\RapportPrive::url($fileName)]);
     } catch (\Exception $e) {
         Log::error('Aperçu du plan de trésorerie : ' . $e->getMessage());
         return response()->json(['success' => false, 'error' => 'Erreur lors de la génération de l\'aperçu.'], 500);

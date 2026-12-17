@@ -142,6 +142,8 @@ class CreationPlanComptableTest extends TestCase
             'account_digits' => 8,
         ]);
 
+        // Le dossier lui est confié : une bascule n'ouvre que les dossiers rattachés.
+        \Illuminate\Support\Facades\DB::table('company_user')->insert(['company_id' => $autre->id, 'user_id' => $this->user->id, 'role' => 'admin']);
         session(['current_company_id' => $autre->id]);
 
         $this->creer('6053', 'Carburant')->assertOk();

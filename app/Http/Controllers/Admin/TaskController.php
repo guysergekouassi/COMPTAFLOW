@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\Auth;
  */
 class TaskController extends Controller
 {
+    private const PIECES_JOINTES = 'pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx,csv,txt,odt,ods';
+
     public const STATUTS = [
         'pending'     => 'À faire',
         'in_progress' => 'En cours',
@@ -184,8 +186,12 @@ class TaskController extends Controller
             'assigned_to.*' => ['integer', \Illuminate\Validation\Rule::in($membres)],
             'due_date'      => 'nullable|date',
             'priority'      => 'required|in:' . implode(',', array_keys(self::PRIORITES)),
-            'file'          => 'nullable|file|max:20480',
+            // Pièce jointe servie depuis /storage : jamais de PHP, HTML ou SVG,
+            // ni par son contenu ni par son nom.
+            'file'          => ['nullable', 'file', 'max:20480', 'mimes:' . self::PIECES_JOINTES, 'extensions:' . self::PIECES_JOINTES],
         ], [
+            'file.mimes'      => 'Pièce jointe refusée : PDF, image, Word, Excel, CSV ou texte seulement.',
+            'file.extensions' => 'Pièce jointe refusée : PDF, image, Word, Excel, CSV ou texte seulement.',
             'assigned_to.required' => 'Choisissez au moins une personne.',
             'assigned_to.*.in'     => "Cette personne ne fait pas partie de l'entreprise.",
         ]);

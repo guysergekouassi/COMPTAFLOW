@@ -134,7 +134,7 @@ class GrandLivreController extends Controller
             // ── PDF via mPDF (génération native, sans parsing HTML) ──────────
             $filename        = "grand_livre_{$compte1->numero_de_compte}_{$compte2->numero_de_compte}_" . now()->format('YmdHis') . '.pdf';
             $titre           = 'Grand-livre des comptes';
-            $grandLivresPath = public_path('grand_livres/');
+            $grandLivresPath = \App\Support\RapportsEnregistres::dossier('grand_livres') . '/';
             if (!file_exists($grandLivresPath)) {
                 mkdir($grandLivresPath, 0777, true);
             }
@@ -249,7 +249,7 @@ class GrandLivreController extends Controller
     {
         try {
             $livre    = GrandLivre::findOrFail($id);
-            $filePath = public_path('grand_livres/' . $livre->grand_livre);
+            $filePath = \App\Support\RapportsEnregistres::dossier('grand_livres') . '/' . $livre->grand_livre;
             if (File::exists($filePath)) {
                 File::delete($filePath);
             }

@@ -346,7 +346,7 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     ])->get("https://generativelanguage.googleapis.com/v1beta/models?key={$apiKey}");
 
     return $response->json();
-});
+})->middleware('superadmin'); // appel sortant avec la clé du serveur : super admin seulement
 
 
     // *****************ROUTE GESTION DES PLAN COMPTABLES
@@ -1150,3 +1150,12 @@ Route::middleware(['auth', 'superadmin'])->group(function () {
 });
 
 
+
+// Grands livres, balances et rapports analytiques enregistrés : même adresse
+// qu'avant (/grand_livres/<fichier>…), mais hors de public et servis à la
+// seule société qui les a générés (App\Support\RapportsEnregistres).
+Route::get('/{dossier}/{fichier}', [\App\Http\Controllers\RapportEnregistreController::class, 'telecharger'])
+    ->middleware('auth')
+    ->where('dossier', 'grand_livres|grand_livres_tiers|balances|balances_tiers|rapports_analytiques')
+    ->where('fichier', '[^/]+')
+    ->name('rapport.enregistre');
