@@ -218,6 +218,46 @@ class ParcoursDesRoutesTest extends TestCase
         return $tables;
     }
 
+    public function test_injection_sql_dans_les_parametres_sans_effet(): void
+    {
+        $piege = "' OR '1'='1' -- ";
+        $parametres = [];
+        foreach (['search', 'q', 'recherche', 'terme', 'filtre', 'filter', 'sort', 'order', 'orderBy', 'direction', 'tri', 'statut', 'status',
+            'type', 'compte', 'numero', 'journal', 'date_debut', 'date_fin', 'exercice', 'exercice_id', 'company_id', 'per_page', 'page', 'column'] as $cle) {
+            $parametres[$cle] = $piege;
+        }
+        $parametres['company_id'] = self::B . ' OR 1=1';
+        $parametres['sort'] = 'id; DROP TABLE users; --';
+
+        $erreurs = [];
+        $fuites = [];
+        foreach ($this->routes() as $r) {
+            if (!in_array('GET', $r->methods(), true) || $this->estPublique($r)) {
+                continue;
+            }
+            $this->app['auth']->forgetGuards();
+            $adresse = $this->adresse($r, self::A) . '?' . http_build_query($parametres);
+            if (str_starts_with($r->uri(), 'api/v1')) {
+                Sanctum::actingAs($this->adminA);
+                $reponse = $this->withHeaders(['X-Company-Id' => (string) self::A])->getJson($adresse);
+            } else {
+                $reponse = $this->enSociete($this->adminA, self::A)->get($adresse);
+            }
+            if ($reponse->getStatusCode() >= 500) {
+                $erreurs[] = 'GET ' . $r->uri() . ' → ' . $reponse->getStatusCode() . ' ' . $this->erreur($reponse);
+            }
+            if (stripos((string) $reponse->baseResponse->getContent(), self::MARQUE_B) !== false) {
+                $fuites[] = 'GET ' . $r->uri();
+            }
+        }
+
+        $this->assertTrue(\Illuminate\Support\Facades\Schema::hasTable('users'));
+        $this->rapport['sql_erreurs'] = $erreurs;
+        $this->rapport['sql_fuites'] = $fuites;
+        $this->assertSame([], $fuites, "Données de B servies par injection :\n" . implode("\n", $fuites));
+        $this->assertSame([], $erreurs, "Erreurs 500 sur paramètres piégés :\n" . implode("\n", $erreurs));
+    }
+
     public function test_un_visiteur_non_connecte_est_refuse_partout(): void
     {
         $ouvertes = [];
