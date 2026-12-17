@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Log;
 // use PDF;
 use PDF;
 use App\Models\ExerciceComptable;
+use App\Support\RapportPrive;
 use Illuminate\Http\Request;
 
 class BalanceController extends Controller
@@ -508,9 +509,6 @@ class BalanceController extends Controller
                     $premierCompte . ' à ' . $dernierCompte
                 );
                 $preview = $export->previewData();
-                $fileName = 'preview_balance_excel_' . uniqid() . '.html';
-                $directory = public_path('previews');
-                if (!is_dir($directory)) mkdir($directory, 0775, true);
                 $html = view('accounting.exports.preview', [
                     'title' => 'Balance des comptes',
                     'note' => 'Tenue de compte : FCFA',
@@ -522,8 +520,9 @@ class BalanceController extends Controller
                     'headers' => $preview['headers'],
                     'rows' => $preview['rows'],
                 ])->render();
-                file_put_contents($directory . '/' . $fileName, $html);
-                return response()->json(['success' => true, 'format' => 'excel', 'url' => asset('previews/' . $fileName)]);
+                // Aperçu rangé hors du dossier public, servi par la route authentifiée.
+                $fileName = RapportPrive::enregistrer($html, (int) $company->id, 'html');
+                return response()->json(['success' => true, 'format' => 'excel', 'url' => RapportPrive::url($fileName)]);
             }
 
 
@@ -565,19 +564,10 @@ class BalanceController extends Controller
                 'display_mode' => $request->display_mode ?? 'comptaflow',
             ]);
 
-            // --- Sauvegarde du PDF temporaire ---
-            $fileName = 'preview_balance_' . $request->type . '_' . time() . '.pdf';
-            $directory = public_path('previews');
-
-            if (!file_exists($directory)) {
-                mkdir($directory, 0777, true);
-            }
-
-            $filePath = $directory . '/' . $fileName;
-            file_put_contents($filePath, $pdf->output());
-
-            // --- URL publique pour la prévisualisation ---
-            $url = asset('previews/' . $fileName);
+            // --- Aperçu rangé hors du dossier public (nom aléatoire), servi
+            //     par la route authentifiée qui vérifie la société ---
+            $fileName = RapportPrive::enregistrer($pdf->output(), (int) $company->id, 'pdf');
+            $url = RapportPrive::url($fileName);
 
             return response()->json([
                 'success' => true,

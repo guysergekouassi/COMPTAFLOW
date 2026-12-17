@@ -29,6 +29,7 @@ class AgentIaProtegeTest extends TestCase
     use DatabaseTransactions;
 
     private User $userA;
+    private User $userB;
     private Company $societeA;
     private Company $societeB;
 
@@ -49,6 +50,8 @@ class AgentIaProtegeTest extends TestCase
         $this->societeB = Company::create(['company_name' => 'BETA SA', 'activity' => 'Test', 'juridique_form' => 'SA', 'email_adresse' => 'beta@test.ci', 'user_id' => $userB->id]);
         $userB->update(['company_id' => $this->societeB->id]);
 
+        $this->userB = $userB;
+
         foreach ([[$this->societeA, $this->userA], [$this->societeB, $userB]] as [$societe, $user]) {
             $exercice = ExerciceComptable::withoutGlobalScopes()->create([
                 'company_id' => $societe->id, 'user_id' => $user->id, 'intitule' => 'EXERCICE 2026',
@@ -65,6 +68,18 @@ class AgentIaProtegeTest extends TestCase
                 ]);
             }
         }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ([$this->societeA->id ?? 0, $this->societeB->id ?? 0] as $id) {
+            foreach (glob(storage_path('app/private/rapports/' . $id . '/*')) ?: [] as $f) {
+                @unlink($f);
+            }
+            @rmdir(storage_path('app/private/rapports/' . $id));
+        }
+
+        parent::tearDown();
     }
 
     private function corps(string $action, array $payload = []): array
@@ -122,6 +137,34 @@ class AgentIaProtegeTest extends TestCase
             $this->postJson('/api/v1/agent/execute', $this->corps($action, ['company_id' => $this->societeA->id]))
                 ->assertOk();
         }
+    }
+
+    public function test_le_document_genere_n_est_pas_public_et_reste_a_sa_societe(): void
+    {
+        $avant = $this->previews();
+        Sanctum::actingAs($this->userA);
+
+        $url = $this->postJson('/api/v1/agent/execute', $this->corps('generate_grand_livre'))->assertOk()->json('url');
+
+        $this->assertSame($avant, $this->previews(), 'Plus rien dans public/previews.');
+        $this->assertMatchesRegularExpression('#/api/v1/rapports/[A-Za-z0-9]{40}\.pdf$#', $url,
+            'Nom aléatoire, servi par la route API authentifiée.');
+        $chemin = parse_url($url, PHP_URL_PATH);
+        $nom = basename($chemin);
+        $this->assertFileExists(storage_path('app/private/rapports/' . $this->societeA->id . '/' . $nom));
+
+        // Le propriétaire le lit…
+        $this->getJson($chemin)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+        // … l'utilisateur d'une autre société, non : ni dans son dossier, ni en
+        // désignant la société A.
+        Sanctum::actingAs($this->userB);
+        $this->getJson($chemin)->assertNotFound();
+        $this->getJson($chemin, ['X-Company-Id' => $this->societeA->id])->assertForbidden();
+
+        // Et sans jeton, rien.
+        $this->app['auth']->forgetGuards();
+        $this->getJson($chemin)->assertUnauthorized();
     }
 
     public function test_dates_obligatoires_et_action_inconnue(): void

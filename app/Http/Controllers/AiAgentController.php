@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\VerifierEntrepriseApi;
 use Illuminate\Http\Request;
 use App\Models\Company;
+use App\Support\RapportPrive;
 use App\Models\PlanComptable;
 use App\Models\EcritureComptable;
 use Illuminate\Support\Facades\Log;
@@ -166,18 +167,12 @@ class AiAgentController extends Controller
             'display_mode' => 'comptaflow',
         ]);
 
-        $fileName = 'ia_grand_livre_' . time() . '.pdf';
-        $filePath = public_path('previews/' . $fileName);
-
-        if (!file_exists(public_path('previews'))) {
-            mkdir(public_path('previews'), 0777, true);
-        }
-
-        file_put_contents($filePath, $pdf->output());
+        // Hors du dossier public, nom aléatoire, servi par la route API authentifiée.
+        $fileName = RapportPrive::enregistrer($pdf->output(), $company->id, 'pdf');
 
         return response()->json([
             'success' => true,
-            'url' => asset('previews/' . $fileName)
+            'url' => RapportPrive::urlApi($fileName)
         ]);
     }
 
@@ -239,18 +234,12 @@ class AiAgentController extends Controller
             'display_mode' => 'comptaflow',
         ]);
 
-        $fileName = 'ia_balance_' . time() . '.pdf';
-        $filePath = public_path('previews/' . $fileName);
-
-        if (!file_exists(public_path('previews'))) {
-            mkdir(public_path('previews'), 0777, true);
-        }
-
-        file_put_contents($filePath, $pdf->output());
+        // Hors du dossier public, nom aléatoire, servi par la route API authentifiée.
+        $fileName = RapportPrive::enregistrer($pdf->output(), $company->id, 'pdf');
 
         return response()->json([
             'success' => true,
-            'url' => asset('previews/' . $fileName)
+            'url' => RapportPrive::urlApi($fileName)
         ]);
     }
 }
