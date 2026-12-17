@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CodeJournal;
+use App\Models\Company;
+use App\Models\EcritureComptable;
+use App\Models\ExerciceComptable;
+use App\Models\PlanComptable;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\TestCase;
+
+/**
+ * ANO-CF-09 — « Aucun arrondi sur les montants : les montants de fin doivent
+ * être les mêmes que ceux de départ. » Une écriture de 1 000,55 doit se lire
+ * 1 000,55 (et non 1 001) dans la réimputation, la balance, le bilan, le compte
+ * de résultat, le TFT, la copie d'écritures et les brouillons, et le résultat
+ * garde ses centimes. La liasse DGI, elle, arrondit volontairement : hors sujet.
+ */
+class MontantsAuCentimeTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private User $admin;
+    private Company $entreprise;
+    private ExerciceComptable $exercice;
+    private CodeJournal $journal;
+    private PlanComptable $banque;
+    private PlanComptable $vente;
+    private PlanComptable $achat;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->artisan('migrate');
+        $this->admin = User::factory()->create(['role' => 'admin']);
+        $this->entreprise = Company::create([
+            'company_name' => 'CENTIMES SARL', 'activity' => 'Test', 'juridique_form' => 'SARL',
+            'email_adresse' => 'centimes@test.ci', 'user_id' => $this->admin->id, 'account_digits' => 6,
+        ]);
+        $this->admin->update(['company_id' => $this->entreprise->id]);
+        $this->exercice = ExerciceComptable::create([
+            'company_id' => $this->entreprise->id, 'user_id' => $this->admin->id, 'intitule' => 'EXERCICE 2026',
+            'date_debut' => '2026-01-01', 'date_fin' => '2026-12-31', 'is_active' => true, 'cloturer' => 0,
+        ]);
+        $this->banque = $this->compte('521000', 'Banque test');
+        $this->vente = $this->compte('701000', 'Ventes test');
+        $this->achat = $this->compte('601000', 'Achats test');
+        $this->journal = CodeJournal::create(['company_id' => $this->entreprise->id, 'user_id' => $this->admin->id,
+            'code_journal' => 'VT', 'intitule' => 'Ventes', 'traitement_analytique' => 0]);
+
+        // Vente de 1 000,55 encaissée, achat de 0,10 payé : résultat 1 000,45.
+        $this->ecriture($this->banque, 1000.55, 0, 'P1');
+        $this->ecriture($this->vente, 0, 1000.55, 'P1');
+        $this->ecriture($this->achat, 0.10, 0, 'P2');
+        $this->ecriture($this->banque, 0, 0.10, 'P2');
+
+        $this->actingAs($this->admin)->withSession([
+            'current_company_id' => $this->entreprise->id,
+            'current_exercice_id' => $this->exercice->id,
+        ]);
+    }
+
+    private function compte(string $numero, string $intitule): PlanComptable
+    {
+        return PlanComptable::create(['company_id' => $this->entreprise->id, 'user_id' => $this->admin->id,
+            'numero_de_compte' => $numero, 'intitule' => $intitule]);
+    }
+
+    private function ecriture(PlanComptable $compte, float $debit, float $credit, string $piece): EcritureComptable
+    {
+        return EcritureComptable::create([
+            'date' => '2026-03-10', 'n_saisie' => $piece, 'description_operation' => 'Opération ' . $piece,
+            'reference_piece' => 'F-' . $piece, 'plan_comptable_id' => $compte->id, 'code_journal_id' => $this->journal->id,
+            'debit' => $debit, 'credit' => $credit, 'plan_analytique' => 0, 'company_id' => $this->entreprise->id,
+            'user_id' => $this->admin->id, 'exercices_comptables_id' => $this->exercice->id, 'statut' => 'approved',
+        ]);
+    }
+
+    private function ecrituresDeLaSociete()
+    {
+        return EcritureComptable::with('planComptable')->where('company_id', $this->entreprise->id)->get();
+    }
+
+    public function test_les_montants_en_base_ne_sont_pas_modifies(): void
+    {
+        $this->assertSame('1000.55', number_format((float) EcritureComptable::where('plan_comptable_id', $this->vente->id)->value('credit'), 2, '.', ''));
+    }
+
+    public function test_reimputation_affiche_les_centimes(): void
+    {
+        $r = $this->get(route('adjustment.reimputation'));
+        $r->assertOk();
+        $r->assertSee('1 000,55');
+        $r->assertDontSee('1 001');
+        // Le récapitulatif de confirmation (JavaScript) ne coupe plus les centimes.
+        $r->assertSee('minimumFractionDigits: 2', false);
+        $r->assertDontSee("fmt.format(totalDebit)", false);
+    }
+
+    public function test_balance_pdf_4_6_8_colonnes_garde_les_centimes(): void
+    {
+        foreach (['balance', 'balance_6', 'balance_8'] as $vue) {
+            $html = view($vue, [
+                'company_name' => 'CENTIMES SARL', 'ecritures' => $this->ecrituresDeLaSociete(),
+                'date_debut' => '2026-01-01', 'date_fin' => '2026-12-31', 'compte' => '521000', 'compte_2' => '701000',
+                'user' => $this->admin, 'titre' => 'Balance', 'display_mode' => 'comptaflow',
+            ])->render();
+            $this->assertStringContainsString('1 000,55', $html, $vue);
+            $this->assertStringContainsString('1 000,45', $html, $vue . ' : solde banque au centime');
+            $this->assertStringContainsString('0,10', $html, $vue);
+            $this->assertStringNotContainsString('1 001', $html, $vue);
+        }
+    }
+
+    public function test_balance_excel_et_csv_gardent_les_centimes(): void
+    {
+        $export = new \App\Exports\BalanceReportExport($this->ecrituresDeLaSociete(), '4');
+        $lignes = collect($export->previewData()['rows']);
+        $banque = $lignes->firstWhere(0, '521000');
+        $this->assertSame([1000.55, 0.10, 1000.45], array_slice($banque, 2, 3));
+        $this->assertEquals(0, $banque[5]);
+        $total = $lignes->last();
+        $this->assertSame(1000.65, $total[2]);
+        $this->assertSame(1000.65, $total[3]);
+
+        $csv = (new \App\Exports\BalanceExport($this->ecrituresDeLaSociete()))->collection();
+        $this->assertSame(1000.45, $csv->firstWhere('compte', '521000')->solde_debit);
+    }
+}
