@@ -128,4 +128,48 @@ class MontantsAuCentimeTest extends TestCase
         $csv = (new \App\Exports\BalanceExport($this->ecrituresDeLaSociete()))->collection();
         $this->assertSame(1000.45, $csv->firstWhere('compte', '521000')->solde_debit);
     }
+
+    public function test_bilan_ecran_garde_les_centimes_et_le_resultat(): void
+    {
+        $r = $this->get(route('reporting.bilan', ['exercice_id' => $this->exercice->id]));
+        $r->assertOk();
+        $r->assertSee('1 000,45');            // banque et résultat de l'exercice
+        $r->assertDontSee('1 000 ', false);   // aucun montant tronqué à l'unité
+        $r->assertSee('Équilibré');
+    }
+
+    public function test_bilan_excel_garde_les_centimes(): void
+    {
+        $service = app(\App\Services\AccountingReportingService::class);
+        $data = $service->getBilanData($this->exercice->id, $this->entreprise->id, null, true);
+        $lignes = (new \App\Exports\BilanExport($data, $this->exercice))->collection();
+        $this->assertSame(1000.45, $lignes->firstWhere('section', 'TOTAL ACTIF')->montant);
+        $this->assertSame(1000.45, $lignes->firstWhere('section', 'TOTAL PASSIF')->montant);
+    }
+
+    public function test_compte_de_resultat_ecran_pdf_et_excel_gardent_les_centimes(): void
+    {
+        $r = $this->get(route('reporting.resultat', ['exercice_id' => $this->exercice->id]));
+        $r->assertOk();
+        $r->assertSee('1 000,55');   // ventes
+        $r->assertSee('0,10');       // achats
+        $r->assertSee('1 000,45');   // résultat net, centimes compris
+        $r->assertDontSee('1 001');
+
+        $periode = app(\App\Services\AccountingReportingService::class)->resolvePeriode($this->exercice, null);
+        $service = app(\App\Services\CompteResultatSyscohada::class);
+        $cr = $service->calculer($this->exercice, $this->entreprise->id, $periode['debut'], $periode['fin']);
+        $this->assertEqualsWithDelta(1000.45, $cr['lignes']['XI']['montant'], 0.001);
+
+        $html = view('reporting.pdf.resultat', [
+            'cr' => $cr, 'crN1' => null, 'exercice' => $this->exercice, 'exerciceN1' => null,
+            'periode' => $periode, 'detail' => true, 'mono' => false,
+        ])->render();
+        $this->assertStringContainsString('1 000,45', $html);
+        $this->assertStringNotContainsString('1 001', $html);
+
+        $export = new \App\Exports\CompteResultatExport($cr, null, $this->exercice, null, $periode);
+        $xi = collect($export->array())->firstWhere(0, 'XI');
+        $this->assertSame(1000.45, $xi[4]);
+    }
 }

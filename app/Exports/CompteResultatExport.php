@@ -46,15 +46,15 @@ class CompteResultatExport implements FromArray, WithStyles, WithColumnWidths, W
                 $l['libelle'],
                 $l['type'] === 'P' ? '+' : ($l['type'] === 'C' ? '-' : ''),
                 $l['note'],
-                round($l['montant']),
-                $v1 === null ? null : round($v1),
+                round((float) $l['montant'], 2), // au centime, jamais à l'unité
+                $v1 === null ? null : round((float) $v1, 2),
             ];
             if ($l['type'] === 'X') {
                 $this->styles[count($rows)] = $ref === 'XI' ? 'total' : 'solde';
             }
             if ($this->detail) {
                 foreach ($l['comptes'] as $c) {
-                    $rows[] = ['', '    ' . $c['numero'] . ' ' . $c['intitule'], '', '', round($c['montant']), null];
+                    $rows[] = ['', '    ' . $c['numero'] . ' ' . $c['intitule'], '', '', round((float) $c['montant'], 2), null];
                     $this->styles[count($rows)] = 'compte';
                 }
             }
@@ -71,7 +71,7 @@ class CompteResultatExport implements FromArray, WithStyles, WithColumnWidths, W
     public function styles(Worksheet $sheet)
     {
         $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
-        $sheet->getStyle('E:F')->getNumberFormat()->setFormatCode('#,##0;-#,##0;"—"');
+        $sheet->getStyle('E:F')->getNumberFormat()->setFormatCode('#,##0.00;-#,##0.00;"—"');
         foreach ($this->styles as $ligne => $type) {
             $plage = "A{$ligne}:F{$ligne}";
             $style = $sheet->getStyle($plage);
