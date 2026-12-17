@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Brouillon;
+use App\Support\PieceJustificative;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -56,11 +57,16 @@ class BrouillonController extends Controller
                 return response()->json(['error' => 'Aucun exercice comptable actif trouvé.'], 400);
             }
 
+            // Pièce justificative : PDF ou image seulement, rangée hors du
+            // dossier public et servie par la route authentifiée.
             $pieceFilename = null;
             if ($request->hasFile('piece_justificatif')) {
                 $file = $request->file('piece_justificatif');
-                $pieceFilename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    DB::rollBack();
+                    return response()->json(['success' => false, 'error' => $erreurPiece, 'message' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $companyId);
             }
 
             foreach ($ecritures as $ecriture) {

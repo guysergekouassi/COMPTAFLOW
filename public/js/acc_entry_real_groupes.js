@@ -119,8 +119,11 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (pieceJustif && previewContainer && previewLink) {
-                const baseUrl = "/justificatifs/"; // ← ajuste le chemin si différent !
-                previewLink.href = baseUrl + pieceJustif;
+                // Pièces récentes : rangées hors du dossier public, servies par
+                // la route authentifiée. Anciennes : lien public historique.
+                previewLink.href = pieceJustif.startsWith("private/justificatifs/")
+                    ? "/ecriture/" + encodeURIComponent(data.id) + "/justificatif"
+                    : "/justificatifs/" + pieceJustif;
                 previewLink.textContent = "Voir la pièce justificative";
                 previewContainer.style.display = "block";
             } else if (previewContainer) {

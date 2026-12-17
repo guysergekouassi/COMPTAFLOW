@@ -1,0 +1,10 @@
+# Rien de ce dossier ne se sert par le web : Laravel lit ces fichiers lui-même
+# (pièces justificatives privées, journaux, sessions, caches).
+# Garde-fou si la racine du site pointe un jour sur le dépôt entier.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

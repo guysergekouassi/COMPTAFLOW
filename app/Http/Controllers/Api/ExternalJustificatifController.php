@@ -209,9 +209,25 @@ class ExternalJustificatifController extends Controller
         $companyId = (int) session('current_company_id');
         abort_unless($companyId > 0, 403);
 
+        // La société de la session doit être l'une de celles de l'utilisateur
+        // (même règle que « Mon espace »), le super admin excepté.
+        $user = auth()->user();
+        $accessibles = $user && !$user->isSuperAdmin()
+            ? \App\Services\Rattachements::comptabilitesDe($user)
+            : null;
+        abort_unless($user && ($accessibles === null || in_array($companyId, $accessibles, true)), 403);
+
         $ecriture = EcritureComptable::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->findOrFail($id);
+
+        // Le chemin lui-même doit désigner le dossier d'une société accessible :
+        // une écriture (ou un brouillon) ne doit pas pouvoir pointer sur la
+        // pièce rangée dans le dossier d'une autre société.
+        if ($accessibles !== null
+            && preg_match('#^private/justificatifs/(\d+)/#', (string) $ecriture->piece_justificatif, $m)) {
+            abort_unless(in_array((int) $m[1], $accessibles, true), 403);
+        }
 
         return $this->reponseFichierPrive($ecriture->piece_justificatif);
     }
@@ -239,7 +255,8 @@ class ExternalJustificatifController extends Controller
     private function reponseFichierPrive(?string $chemin)
     {
         abort_unless(
-            is_string($chemin) && str_starts_with($chemin, 'private/justificatifs/'),
+            is_string($chemin) && str_starts_with($chemin, 'private/justificatifs/')
+                && !str_contains($chemin, '..'),
             404
         );
 
@@ -247,7 +264,7 @@ class ExternalJustificatifController extends Controller
         abort_unless(is_file($absolu), 404);
 
         return response()->file($absolu, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => \App\Support\PieceJustificative::typeMime($chemin),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

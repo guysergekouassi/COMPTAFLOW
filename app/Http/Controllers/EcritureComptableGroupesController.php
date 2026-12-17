@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlanTiers;
+use App\Support\PieceJustificative;
 use App\Models\User;
 use Illuminate\Http\Request;
 use App\Models\EcritureComptable;
@@ -93,8 +94,8 @@ class EcritureComptableGroupesController extends Controller
                 'plan_analytique' => 'required|boolean',
                 'debit' => 'nullable|numeric|min:0',
                 'credit' => 'nullable|numeric|min:0',
-                'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png',
-            ]);
+                'piece_justificatif' => PieceJustificative::regle(),
+            ], PieceJustificative::messages());
 
             $entry->fill([
                 'date' => $validated['date'],
@@ -109,20 +110,24 @@ class EcritureComptableGroupesController extends Controller
 
             if ($request->hasFile('piece_justificatif')) {
                 $file = $request->file('piece_justificatif');
-                if ($entry->piece_justificatif) {
-                    $ancienFichierPath = public_path('justificatifs/' . $entry->piece_justificatif);
-                    if (file_exists($ancienFichierPath)) {
+                // Ancien fichier public : supprimé seulement si c'est un simple nom
+                // de fichier (jamais un chemin, qui pourrait sortir du dossier).
+                $ancien = (string) $entry->piece_justificatif;
+                if ($ancien !== '' && basename($ancien) === $ancien) {
+                    $ancienFichierPath = public_path('justificatifs/' . $ancien);
+                    if (is_file($ancienFichierPath)) {
                         unlink($ancienFichierPath);
                     }
                 }
-                $pieceJustificatifName = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('justificatifs'), $pieceJustificatifName);
-                $entry->piece_justificatif = $pieceJustificatifName;
+                // Nouveau fichier : hors du dossier public, servi par la route authentifiée.
+                $entry->piece_justificatif = PieceJustificative::ranger($file, (int) $entry->company_id);
             }
 
             $entry->save();
 
             return redirect()->back()->with('success', 'Écriture mise à jour avec succès');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e; // message de validation affiché tel quel (pièce refusée, etc.)
         } catch (\Throwable $e) {
             Log::error('Erreur lors de la mise à jour d’une écriture : ' . $e->getMessage());
             return redirect()->back()->with('error', 'Une erreur est survenue lors de la mise à jour.');

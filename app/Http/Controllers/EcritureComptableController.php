@@ -24,6 +24,7 @@ use App\Models\TreasuryCategory;
 use App\Traits\HandlesTreasuryPosts;
 use App\Services\NumerotationSaisie;
 use App\Support\ListeEcritures;
+use App\Support\PieceJustificative;
 
 class EcritureComptableController extends Controller
 {
@@ -432,6 +433,11 @@ class EcritureComptableController extends Controller
                 ], 422);
             }
 
+            // Pièce justificative : PDF ou image seulement (refus clair, en 422).
+            if ($erreurPiece = PieceJustificative::erreur($request->file('piece_justificatif'))) {
+                return response()->json(['success' => false, 'message' => $erreurPiece], 422);
+            }
+
             // Valider les données (Note: assurez-vous que compte_tresorerie_id est bien envoyé par le JS)
             $data = $request->validate([
                 'date' => [
@@ -467,7 +473,7 @@ class EcritureComptableController extends Controller
                 'debit' => 'nullable|numeric|min:0',
                 'credit' => 'nullable|numeric|min:0',
                 'plan_analytique' => 'nullable|boolean',
-                'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'piece_justificatif' => PieceJustificative::regle(),
                 'compte_tresorerie_id' => 'nullable|integer',
                 'poste_tresorerie_id' => 'nullable|integer',
             ]);
@@ -503,11 +509,10 @@ class EcritureComptableController extends Controller
             }
 
             // Gestion du fichier
+            // Rangée hors du dossier public, servie par la route authentifiée.
             if ($request->hasFile('piece_justificatif')) {
-                $file = $request->file('piece_justificatif');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('justificatifs'), $filename);
-                $data['piece_justificatif'] = $filename;
+                $data['piece_justificatif'] = PieceJustificative::ranger(
+                    $request->file('piece_justificatif'), (int) $activeCompanyId);
             }
 
             // Déterminer automatiquement le type de flux en fonction des montants
@@ -787,11 +792,15 @@ class EcritureComptableController extends Controller
             $hasApprovalPower = $user->isSuperAdmin() || $user->hasPermission('admin.approvals');
             $status = $hasApprovalPower ? 'approved' : 'pending';
 
+            // Pièce justificative : PDF ou image seulement, rangée hors du
+            // dossier public et servie par la route authentifiée.
             $pieceFilename = null;
             $file = $request->file('piece_justificatif');
             if ($file) {
-                $pieceFilename = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    return response()->json(['success' => false, 'error' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $activeCompanyId);
             }
 
             DB::beginTransaction();
@@ -1228,8 +1237,11 @@ class EcritureComptableController extends Controller
             $pieceFilename = null;
             $file = $request->file('piece_justificatif') ?? $request->file('ecritures.0.piece_justificatif');
             if ($file) {
-                $pieceFilename = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    DB::rollBack();
+                    return response()->json(['success' => false, 'message' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $activeCompanyId);
             }
             else {
             // Tenter de récupérer l'ancien fichier s'il n'y en a pas de nouveau ?
