@@ -166,7 +166,7 @@
                                             <i class="bx bx-briefcase fs-4"></i>
                                         </div>
                                     </div>
-                                    <h4 class="mb-2 fw-extrabold text-dark">{{ number_format(array_sum($data['flux']['operationnel']['net']), 0, ',', ' ') }}</h4>
+                                    <h4 class="mb-2 fw-extrabold text-dark">{{ number_format(array_sum($data['flux']['operationnel']['net']), 2, ',', ' ') }}</h4>
                                     <div class="small fw-semibold text-primary">
                                         <i class="bx bx-check-circle me-1"></i> Flux Net
                                     </div>
@@ -182,7 +182,7 @@
                                             <i class="bx bx-building fs-4"></i>
                                         </div>
                                     </div>
-                                    <h4 class="mb-2 fw-extrabold text-dark">{{ number_format(array_sum($data['flux']['investissement']['net']), 0, ',', ' ') }}</h4>
+                                    <h4 class="mb-2 fw-extrabold text-dark">{{ number_format(array_sum($data['flux']['investissement']['net']), 2, ',', ' ') }}</h4>
                                     <div class="small fw-semibold text-info">
                                         <i class="bx bx-pie-chart-alt me-1"></i> Actifs
                                     </div>
@@ -198,7 +198,7 @@
                                             <i class="bx bx-money fs-4"></i>
                                         </div>
                                     </div>
-                                    <h4 class="mb-2 fw-extrabold text-dark">{{ number_format(array_sum($data['flux']['financement']['net']), 0, ',', ' ') }}</h4>
+                                    <h4 class="mb-2 fw-extrabold text-dark">{{ number_format(array_sum($data['flux']['financement']['net']), 2, ',', ' ') }}</h4>
                                     <div class="small fw-semibold text-warning">
                                         <i class="bx bx-line-chart me-1"></i> Capitaux
                                     </div>
@@ -219,7 +219,7 @@
                                             <i class="bx {{ $varIcon }} fs-4"></i>
                                         </div>
                                     </div>
-                                    <h4 class="mb-2 fw-extrabold text-{{ $varColor }}">{{ number_format($varTotal, 0, ',', ' ') }}</h4>
+                                    <h4 class="mb-2 fw-extrabold text-{{ $varColor }}">{{ number_format($varTotal, 2, ',', ' ') }}</h4>
                                     <div class="small fw-semibold text-{{ $varColor }}">
                                         <i class="bx bx-stats me-1"></i> Global
                                     </div>
@@ -240,7 +240,7 @@
                                         </div>
                                     </div>
                                     <h4 class="mb-2 fw-extrabold text-{{ $soldeColor }}">
-                                        {{ number_format($soldeFin, 0, ',', ' ') }} <span class="fs-6 text-muted fw-normal">FCFA</span>
+                                        {{ number_format($soldeFin, 2, ',', ' ') }} <span class="fs-6 text-muted fw-normal">FCFA</span>
                                     </h4>
                                     <div class="small fw-semibold text-muted font-italic">
                                         Mise à jour temps réel
@@ -272,18 +272,18 @@
                                     <tr>
                                         <td>Produits encaissables (+)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td class="text-success">+ {{ number_format($data['flux']['operationnel']['caf']['produits_encaissables'][$i], 0, ',', ' ') }}</td>
+                                            <td class="text-success">+ {{ number_format($data['flux']['operationnel']['caf']['produits_encaissables'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['caf']['produits_encaissables']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['caf']['produits_encaissables']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['operationnel']['caf']['details']['produits'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -291,18 +291,18 @@
                                     <tr>
                                         <td>Charges décaissables (-)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td class="text-danger">- {{ number_format($data['flux']['operationnel']['caf']['charges_decaissables'][$i], 0, ',', ' ') }}</td>
+                                            <td class="text-danger">- {{ number_format($data['flux']['operationnel']['caf']['charges_decaissables'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">- {{ number_format(array_sum($data['flux']['operationnel']['caf']['charges_decaissables']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">- {{ number_format(array_sum($data['flux']['operationnel']['caf']['charges_decaissables']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['operationnel']['caf']['details']['charges'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>- {{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>- {{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>- {{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>- {{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -310,9 +310,9 @@
                                     <tr class="total-row">
                                         <td>Marge Brute d'Autofinancement (CAF)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['operationnel']['caf']['total'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['operationnel']['caf']['total'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td>{{ number_format(array_sum($data['flux']['operationnel']['caf']['total']), 0, ',', ' ') }}</td>
+                                        <td>{{ number_format(array_sum($data['flux']['operationnel']['caf']['total']), 2, ',', ' ') }}</td>
                                     </tr>
 
                                     <!-- BFR -->
@@ -323,18 +323,18 @@
                                     <tr>
                                         <td>Variation Stocks</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['variation_stocks'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['variation_stocks'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['bfr']['variation_stocks']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['bfr']['variation_stocks']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['operationnel']['bfr']['details']['stocks'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -342,18 +342,18 @@
                                     <tr>
                                         <td>Variation Créances</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['variation_creances'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['variation_creances'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['bfr']['variation_creances']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['bfr']['variation_creances']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['operationnel']['bfr']['details']['creances'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -361,18 +361,18 @@
                                      <tr>
                                         <td>Variation Dettes Circulantes</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['variation_dettes'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['variation_dettes'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['bfr']['variation_dettes']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['operationnel']['bfr']['variation_dettes']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['operationnel']['bfr']['details']['dettes'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -380,17 +380,17 @@
                                     <tr class="total-row">
                                         <td>Variation Totale du BFR</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['total'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['operationnel']['bfr']['total'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td>{{ number_format(array_sum($data['flux']['operationnel']['bfr']['total']), 0, ',', ' ') }}</td>
+                                        <td>{{ number_format(array_sum($data['flux']['operationnel']['bfr']['total']), 2, ',', ' ') }}</td>
                                     </tr>
 
                                     <tr class="main-total-row">
                                         <td>I. Flux Net Opérationnel (A + B)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['operationnel']['net'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['operationnel']['net'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td>{{ number_format(array_sum($data['flux']['operationnel']['net']), 0, ',', ' ') }}</td>
+                                        <td>{{ number_format(array_sum($data['flux']['operationnel']['net']), 2, ',', ' ') }}</td>
                                     </tr>
 
                                     <tr class="section-row">
@@ -399,25 +399,25 @@
                                     <tr>
                                         <td>Cessions d'immobilisations (+)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td class="text-success">+ {{ number_format($data['flux']['investissement']['cessions'][$i], 0, ',', ' ') }}</td>
+                                            <td class="text-success">+ {{ number_format($data['flux']['investissement']['cessions'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['investissement']['cessions']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['investissement']['cessions']), 2, ',', ' ') }}</td>
                                     </tr>
                                     <tr>
                                         <td>Acquisitions d'immobilisations (-)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td class="text-danger">- {{ number_format($data['flux']['investissement']['acquisitions'][$i], 0, ',', ' ') }}</td>
+                                            <td class="text-danger">- {{ number_format($data['flux']['investissement']['acquisitions'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">- {{ number_format(array_sum($data['flux']['investissement']['acquisitions']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">- {{ number_format(array_sum($data['flux']['investissement']['acquisitions']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['investissement']['details']['acquisitions'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>- {{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>- {{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>- {{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>- {{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -425,9 +425,9 @@
                                     <tr class="main-total-row">
                                         <td>II. Flux Net Investissement</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['investissement']['net'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['investissement']['net'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td>{{ number_format(array_sum($data['flux']['investissement']['net']), 0, ',', ' ') }}</td>
+                                        <td>{{ number_format(array_sum($data['flux']['investissement']['net']), 2, ',', ' ') }}</td>
                                     </tr>
 
                                     <tr class="section-row">
@@ -436,18 +436,18 @@
                                     <tr>
                                         <td>Flux Net Financement</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['financement']['net'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['financement']['net'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['financement']['net']), 0, ',', ' ') }}</td>
+                                        <td class="fw-bold">{{ number_format(array_sum($data['flux']['financement']['net']), 2, ',', ' ') }}</td>
                                     </tr>
                                     @if(request('detail'))
                                         @foreach($data['flux']['financement']['details']['net'] as $compte)
                                         <tr class="detail-row">
                                             <td>{{ $compte['numero'] }} - {{ $compte['intitule'] }}</td>
                                             @foreach($data['months'] as $i => $m)
-                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 0, ',', ' ') : '-' }}</td>
+                                                <td>{{ isset($compte['months'][$i]) ? number_format($compte['months'][$i], 2, ',', ' ') : '-' }}</td>
                                             @endforeach
-                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 0, ',', ' ') }}</td>
+                                            <td>{{ number_format(array_sum($compte['months'] ?? []), 2, ',', ' ') }}</td>
                                         </tr>
                                         @endforeach
                                     @endif
@@ -455,23 +455,23 @@
                                     <tr class="main-total-row">
                                         <td>III. Flux Net Financement</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['financement']['net'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['financement']['net'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td>{{ number_format(array_sum($data['flux']['financement']['net']), 0, ',', ' ') }}</td>
+                                        <td>{{ number_format(array_sum($data['flux']['financement']['net']), 2, ',', ' ') }}</td>
                                     </tr>
 
                                     <tr class="main-total-row" style="background: #0f172a;">
                                         <td>VARIATION DE TRÉSORERIE (I+II+III)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['tresorerie']['variation'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['tresorerie']['variation'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
-                                        <td>{{ number_format(array_sum($data['flux']['tresorerie']['variation']), 0, ',', ' ') }}</td>
+                                        <td>{{ number_format(array_sum($data['flux']['tresorerie']['variation']), 2, ',', ' ') }}</td>
                                     </tr>
 
                                     <tr class="total-row">
                                         <td>Solde Trésorerie Fin de Période (Cumulé)</td>
                                         @foreach($data['months'] as $i => $m)
-                                            <td>{{ number_format($data['flux']['tresorerie']['solde_fin'][$i], 0, ',', ' ') }}</td>
+                                            <td>{{ number_format($data['flux']['tresorerie']['solde_fin'][$i], 2, ',', ' ') }}</td>
                                         @endforeach
                                         <td>-</td>
                                     </tr>

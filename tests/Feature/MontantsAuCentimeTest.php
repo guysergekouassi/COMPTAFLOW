@@ -172,4 +172,31 @@ class MontantsAuCentimeTest extends TestCase
         $xi = collect($export->array())->firstWhere(0, 'XI');
         $this->assertSame(1000.45, $xi[4]);
     }
+
+    public function test_tft_et_resultat_mensuel_gardent_les_centimes(): void
+    {
+        $r = $this->get(route('reporting.tft', ['exercice_id' => $this->exercice->id]));
+        $r->assertOk();
+        $r->assertSee('1 000,45');   // variation de trésorerie : 1 000,55 − 0,10
+        $r->assertDontSee('1 000 ', false);
+
+        $r = $this->get(route('reporting.monthly_resultat', ['exercice_id' => $this->exercice->id]));
+        $r->assertOk();
+        $r->assertSee('1 000,55');
+        $r->assertSee('1 000,45');
+        $r->assertDontSee('1 001');
+    }
+
+    public function test_tft_pdf_garde_les_centimes(): void
+    {
+        $this->get(route('reporting.tft.export', ['exercice_id' => $this->exercice->id, 'format' => 'pdf']))->assertOk();
+        $data = app(\App\Services\AccountingReportingService::class)->getTFTMatrixData($this->exercice->id, $this->entreprise->id, true);
+        $html = view('reporting.pdf.tft', ['data' => $data, 'dataN1' => null, 'exercice' => $this->exercice, 'exerciceN1' => null,
+            'month' => null, 'detail' => true, 'detailed' => true, 'monthFrom' => 1, 'monthTo' => 12])->render();
+        $this->assertStringContainsString('1 000,45', $html);
+        $this->assertStringNotContainsString('1 000 ', $html);
+
+        $excel = new \App\Exports\TFTMatrixExport($data, $this->exercice, true, null, null, 1, 12);
+        $this->assertStringContainsString('1000.45', $excel->view()->render());
+    }
 }
