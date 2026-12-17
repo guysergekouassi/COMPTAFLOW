@@ -160,7 +160,7 @@ class CopieDesEcritures
 
             if (abs($ecart) >= 0.01) {
                 $resultat['desequilibrees'][] = sprintf('%s (écart %s)',
-                    $numero, number_format($ecart, 0, ',', ' '));
+                    $numero, number_format($ecart, 2, ',', ' '));
             }
         }
 

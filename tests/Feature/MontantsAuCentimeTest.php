@@ -199,4 +199,37 @@ class MontantsAuCentimeTest extends TestCase
         $excel = new \App\Exports\TFTMatrixExport($data, $this->exercice, true, null, null, 1, 12);
         $this->assertStringContainsString('1000.45', $excel->view()->render());
     }
+
+    public function test_copie_d_ecritures_affiche_les_centimes_et_l_ecart(): void
+    {
+        $r = $this->get(route('adjustment.copie', ['journal_source' => $this->journal->id, 'mois_source' => '2026-03']));
+        $r->assertOk();
+        $r->assertSee('1 000,55');
+        $r->assertSee('0,10');
+        $r->assertDontSee('1 001');
+
+        // Une demi-pièce cochée : l'écart annoncé garde ses centimes.
+        $ligneBanque = EcritureComptable::where('plan_comptable_id', $this->banque->id)->where('n_saisie', 'P1')->first();
+        $apercu = \App\Services\CopieDesEcritures::apercu($this->entreprise->id, [$ligneBanque->id], $this->journal->id, ['2026-04']);
+        $this->assertStringContainsString('1 000,55', implode(' ', $apercu['desequilibrees']));
+    }
+
+    public function test_brouillons_et_rejetees_gardent_les_centimes(): void
+    {
+        \App\Models\Brouillon::create([
+            'batch_id' => 'lot-centimes', 'source' => 'manuel', 'date' => '2026-03-11', 'description_operation' => 'Brouillon centimes',
+            'plan_comptable_id' => $this->banque->id, 'code_journal_id' => $this->journal->id, 'exercices_comptables_id' => $this->exercice->id,
+            'debit' => 2500.75, 'credit' => 0, 'plan_analytique' => 0, 'user_id' => $this->admin->id, 'company_id' => $this->entreprise->id,
+        ]);
+        foreach ([[$this->banque, 1000.55, 0], [$this->vente, 0, 1000.55]] as [$compte, $d, $c]) {
+            $e = $this->ecriture($compte, $d, $c, 'REJ1');
+            $e->update(['statut' => 'rejected']);
+        }
+
+        $r = $this->get(route('ecriture.a_reprendre', ['section' => 'brouillons']));
+        $r->assertOk();
+        $r->assertSee('2 500,75');
+        $r->assertSee('1 000,55 FCFA');
+        $r->assertDontSee('1 001');
+    }
 }
