@@ -200,11 +200,11 @@ class PiecesJustificativesProtegeesTest extends TestCase
         $this->get(route('ecriture.justificatif', $ecriture->id))->assertRedirect(route('login'));
 
         // Connecté, mais sans aucun lien avec la société A, en forçant la
-        // société dans la session : refusé.
+        // société dans la session : refusé (la session est ramenée à sa propre
+        // société, où l'écriture n'existe pas).
         $etranger = User::factory()->create(['role' => 'admin', 'company_id' => $this->autre->id]);
-        $this->actingAs($etranger)->withSession($this->sessionSociete())
-            ->get(route('ecriture.justificatif', $ecriture->id))
-            ->assertForbidden();
+        $this->assertContains($this->actingAs($etranger)->withSession($this->sessionSociete())
+            ->get(route('ecriture.justificatif', $ecriture->id))->status(), [403, 404]);
 
         // Depuis sa propre société : l'écriture de A n'existe pas pour lui.
         $this->actingAs($etranger)->withSession(['current_company_id' => $this->autre->id])

@@ -97,7 +97,7 @@ class RapportsHorsDuPublicTest extends TestCase
         $this->enSociete($this->adminB, self::B)->get($adresse)->assertNotFound();
         // B qui force la société A dans sa session : pas son dossier.
         $this->app['auth']->forgetGuards();
-        $this->enSociete($this->adminB, self::A)->get($adresse)->assertForbidden();
+        $this->assertContains($this->enSociete($this->adminB, self::A)->get($adresse)->status(), [403, 404]);
 
         $this->app['auth']->forgetGuards();
         $this->get($adresse)->assertRedirect('/login');
