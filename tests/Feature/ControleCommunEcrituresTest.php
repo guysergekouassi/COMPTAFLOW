@@ -17,12 +17,16 @@ use Tests\TestCase;
 /**
  * Contrôle commun des écritures (cahier de tests ComptaFlow) :
  *
- *   CF-SAI-002  une pièce déséquilibrée est refusée, au centime près (l'ancienne
- *               tolérance de 0,10 laissait passer 9 centimes d'écart) ;
- *   CF-SAI-003  rien ne se crée, ne se modifie ni ne se supprime dans un
- *               exercice clôturé ;
+ *   CF-SAI-002  une pièce déséquilibrée (100 000 / 99 999) est refusée côté
+ *               serveur, au centime près (l'ancienne tolérance de 0,10 laissait
+ *               passer 9 centimes d'écart) ;
+ *   CF-SAI-003  un compte absent du plan de la société (inexistant ou d'une
+ *               autre société) est refusé côté serveur ;
  *   CF-SAI-004  125 478,2365 est refusé avec un message clair au lieu d'être
  *               arrondi en silence à 125 478,24 par la base.
+ *
+ * Et : rien ne se crée, ne se modifie ni ne se supprime dans un exercice
+ * clôturé.
  *
  * Et : modifier une seule ligne d'une écriture validée ne peut plus la
  * déséquilibrer ; l'API mobile ne s'attribue plus le statut « approuvé » et
@@ -111,7 +115,23 @@ class ControleCommunEcrituresTest extends TestCase
 
     public function test_saisie_refuse_ecart_de_centimes_et_plus_de_deux_decimales(): void
     {
-        // CF-SAI-002 : 9 centimes d'écart passaient sous l'ancienne tolérance de 0,10.
+        // CF-SAI-002 : la ligne du cahier, 100 000 / 99 999.
+        $this->enSociete()->postJson('/api/ecritures/multiple', ['ecritures' => [
+            $this->ligneSaisie(100000, 0, $this->achats), $this->ligneSaisie(0, 99999, $this->fournisseurs),
+        ]])->assertStatus(422);
+
+        // CF-SAI-003 : compte absent du plan (inexistant, ou d'une autre société).
+        $autre = Company::create(['company_name' => 'Autre', 'activity' => 'T', 'juridique_form' => 'SA', 'email_adresse' => 'autre-ctl@test.ci', 'user_id' => $this->admin->id]);
+        $compteAutre = PlanComptable::create(['company_id' => $autre->id, 'user_id' => $this->admin->id, 'numero_de_compte' => '999999', 'intitule' => 'Ailleurs']);
+        $inexistant = new PlanComptable(['numero_de_compte' => '999998']);
+        $inexistant->id = 999999;
+        foreach ([$compteAutre, $inexistant] as $compte) {
+            $this->enSociete()->postJson('/api/ecritures/multiple', ['ecritures' => [
+                $this->ligneSaisie(1000, 0, $this->achats), $this->ligneSaisie(0, 1000, $compte),
+            ]])->assertStatus(422);
+        }
+
+        // 9 centimes d'écart passaient sous l'ancienne tolérance de 0,10.
         $this->enSociete()->postJson('/api/ecritures/multiple', ['ecritures' => [
             $this->ligneSaisie(1000, 0, $this->achats), $this->ligneSaisie(0, 999.91, $this->fournisseurs),
         ]])->assertStatus(422)->assertJsonPath('success', false);
