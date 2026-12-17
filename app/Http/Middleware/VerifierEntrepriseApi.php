@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class VerifierEntrepriseApi
 {
+    /** Attribut de requête portant l'entreprise vérifiée (X-Company-Id). */
+    public const ATTRIBUT = 'societe_api_verifiee';
+
     public function handle(Request $request, Closure $next): Response
     {
         $demande = $request->header('X-Company-Id');
@@ -32,6 +35,10 @@ class VerifierEntrepriseApi
                 'code' => 'entreprise_non_autorisee',
             ], 403);
         }
+
+        // L'API mobile n'a pas de session : l'entreprise vérifiée ici devient
+        // la société en contexte du filtre TenantScope pour cette requête.
+        $request->attributes->set(self::ATTRIBUT, (int) $demande);
 
         return $next($request);
     }

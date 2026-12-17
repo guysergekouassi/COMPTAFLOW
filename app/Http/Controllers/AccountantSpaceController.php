@@ -529,10 +529,12 @@ class AccountantSpaceController extends Controller
 
         DB::transaction(function () use ($ids) {
             $lot = \App\Models\ArchivedRecord::nouveauLot();
-            \App\Services\SuppressionTracee::supprimer(\App\Models\EcritureComptable::whereIn('company_id', $ids), $lot);
-            \App\Models\ExerciceComptable::whereIn('company_id', $ids)->delete();
-            CodeJournal::whereIn('company_id', $ids)->delete();
-            PlanComptable::whereIn('company_id', $ids)->delete();
+            // Dossiers vérifiés plus haut : le filtre de la société ouverte
+            // (TenantScope) n'a pas à s'appliquer à eux.
+            \App\Services\SuppressionTracee::supprimer(\App\Models\EcritureComptable::withoutTenant()->whereIn('company_id', $ids), $lot);
+            \App\Models\ExerciceComptable::withoutTenant()->whereIn('company_id', $ids)->delete();
+            CodeJournal::withoutTenant()->whereIn('company_id', $ids)->delete();
+            PlanComptable::withoutTenant()->whereIn('company_id', $ids)->delete();
             DB::table('company_user')->whereIn('company_id', $ids)->delete();
             Company::onlyTrashed()->whereIn('id', $ids)->forceDelete();
         });
@@ -1188,7 +1190,8 @@ class AccountantSpaceController extends Controller
         }
 
         // Condition bloquante : présence d'écritures
-        $nbEcritures = \App\Models\EcritureComptable::where('company_id', $company->id)->count();
+        // Compté dans le dossier visé, pas dans celui ouvert en session.
+        $nbEcritures = \App\Models\EcritureComptable::withoutTenant()->where('company_id', $company->id)->count();
         if ($nbEcritures > 0) {
             return redirect()->route('accountant.space', ['page' => 'companies'])
                 ->with('error', "Suppression impossible : « {$company->company_name} » contient {$nbEcritures} écriture(s) comptable(s).");
@@ -1202,10 +1205,10 @@ class AccountantSpaceController extends Controller
             app()->instance('archive.batch_id', $lot);
 
             // Données de paramétrage rattachées, archivées avec l'entreprise
-            foreach (\App\Models\PlanTiers::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
-            foreach (\App\Models\CodeJournal::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
-            foreach (\App\Models\PlanComptable::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
-            foreach (\App\Models\ExerciceComptable::where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\PlanTiers::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\CodeJournal::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\PlanComptable::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
+            foreach (\App\Models\ExerciceComptable::withoutTenant()->where('company_id', $company->id)->get() as $ligne) { $ligne->delete(); }
 
             DB::table('company_user')->where('company_id', $company->id)->delete();
             DB::table('treasury_categories')->where('company_id', $company->id)->delete();
@@ -1270,12 +1273,15 @@ class AccountantSpaceController extends Controller
         try {
             $log = [];
 
+            // Les deux dossiers sont vérifiés plus haut : le filtre de la
+            // société ouverte (TenantScope) ne s'applique pas à eux.
+
             // 1. PLAN COMPTABLE
             if (in_array('accounts', $scope)) {
-                $sourceAccounts = PlanComptable::where('company_id', $sourceId)->get();
+                $sourceAccounts = PlanComptable::withoutTenant()->where('company_id', $sourceId)->get();
                 $count = 0;
                 foreach ($sourceAccounts as $account) {
-                    $exists = PlanComptable::where('company_id', $targetId)
+                    $exists = PlanComptable::withoutTenant()->where('company_id', $targetId)
                         ->where('numero_de_compte', $account->numero_de_compte)
                         ->exists();
                     
@@ -1292,10 +1298,10 @@ class AccountantSpaceController extends Controller
 
             // 2. CODIFICATIONS JOURNAUX
             if (in_array('journals', $scope)) {
-                $sourceJournals = CodeJournal::where('company_id', $sourceId)->get();
+                $sourceJournals = CodeJournal::withoutTenant()->where('company_id', $sourceId)->get();
                 $count = 0;
                 foreach ($sourceJournals as $journal) {
-                    $exists = CodeJournal::where('company_id', $targetId)
+                    $exists = CodeJournal::withoutTenant()->where('company_id', $targetId)
                         ->where('code_journal', $journal->code_journal)
                         ->exists();
                     
@@ -1311,10 +1317,10 @@ class AccountantSpaceController extends Controller
 
             // 3. PLAN TIERS
             if (in_array('tiers', $scope)) {
-                $sourceTiers = PlanTiers::where('company_id', $sourceId)->get();
+                $sourceTiers = PlanTiers::withoutTenant()->where('company_id', $sourceId)->get();
                 $count = 0;
                 foreach ($sourceTiers as $tier) {
-                    $exists = PlanTiers::where('company_id', $targetId)
+                    $exists = PlanTiers::withoutTenant()->where('company_id', $targetId)
                         ->where('numero_de_tiers', $tier->numero_de_tiers)
                         ->exists();
                     
