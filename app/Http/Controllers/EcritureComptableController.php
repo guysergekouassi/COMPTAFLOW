@@ -268,10 +268,14 @@ class EcritureComptableController extends Controller
     public function show($id)
     {
         try {
-            $user = Auth::user();
-            $primaryEcriture = EcritureComptable::where('company_id', $user->company_id)->findOrFail($id);
+            // La comptabilité ouverte (cabinet basculé sur un dossier), pas
+            // seulement celle du compte : sinon la fiche d'une écriture d'un
+            // dossier confié était introuvable.
+            $companyId = \App\Support\ReferentielSociete::courante();
+            $primaryEcriture = EcritureComptable::where('company_id', $companyId)->findOrFail($id);
             $ecritures = EcritureComptable::with(['planComptable', 'planTiers', 'compteTresorerie', 'posteTresorerie', 'codeJournal'])
-                ->where('company_id', $user->company_id)
+                ->where('company_id', $companyId)
+                ->where('exercices_comptables_id', $primaryEcriture->exercices_comptables_id)
                 ->where('n_saisie', $primaryEcriture->n_saisie)
                 ->orderBy('id', 'asc')
                 ->get();
@@ -1229,6 +1233,11 @@ class EcritureComptableController extends Controller
             return response()->json(['success' => false, 'message' => 'Aucune ligne à enregistrer.'], 422);
         }
 
+        // Une demande déjà traitée ne se rejoue pas : pas de doublon.
+        if ($approval->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Cette demande a déjà été traitée.'], 422);
+        }
+
         // Contrôle commun avant de toucher à quoi que ce soit : exercice ouvert
         // couvrant chaque date, comptes, tiers et journaux de la société,
         // montants à 2 décimales au plus, débit = crédit au centime.
@@ -1316,7 +1325,9 @@ class EcritureComptableController extends Controller
 
             DB::commit();
 
-            return response()->json(['success' => true, 'message' => 'Écriture modifiée et validée avec succès.', 'redirect' => route('approvals')]);
+            // route('approvals') n'existe pas : l'appel répondait 500 APRÈS
+            // l'enregistrement (risque de doublon si l'on réessayait).
+            return response()->json(['success' => true, 'message' => 'Écriture modifiée et validée avec succès.', 'redirect' => route('admin.taches', ['onglet' => 'validations'])]);
 
         }
         catch (\Exception $e) {
