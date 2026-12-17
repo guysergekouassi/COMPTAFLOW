@@ -52,6 +52,10 @@ class MonthlyResultatExport implements FromView, ShouldAutoSize, WithTitle, With
 
     public function styles(Worksheet $sheet)
     {
+        // Montants affichés au centime (valeurs exactes, aucun arrondi à l'unité).
+        $sheet->getStyle('B2:' . $sheet->getHighestColumn() . max(2, $sheet->getHighestRow()))
+            ->getNumberFormat()->setFormatCode('#,##0.00');
+
         return [
             1 => ['font' => ['bold' => true, 'size' => 14]],
         ];

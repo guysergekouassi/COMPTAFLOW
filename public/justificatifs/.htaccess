@@ -1,0 +1,51 @@
+# Pièces justificatives historiques (avant le rangement hors du dossier public).
+# Ce dossier ne sert QUE des PDF et des images : aucun script ne s'y exécute,
+# même si un fichier .php (ou .php.jpg, .phtml, .phar…) y a été déposé.
+# Les nouvelles pièces sont rangées dans storage/app/private/justificatifs et
+# servies par la route authentifiée /ecriture/{id}/justificatif.
+
+Options -Indexes -ExecCGI -Includes
+
+# 1. Plus aucun gestionnaire de script pour ces extensions.
+<IfModule mod_mime.c>
+    RemoveHandler .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .phps .cgi .pl .py .sh .shtml .asp .aspx .jsp
+    RemoveType .php .php3 .php4 .php5 .php7 .php8 .phtml .phar .pht .phps .cgi .pl .py .sh .shtml .asp .aspx .jsp
+</IfModule>
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+# 2. Tout fichier dont le nom porte une extension de script, où qu'elle soit
+#    dans le nom (x.php.jpg compris), est refusé. Cela couvre aussi PHP-FPM,
+#    que RemoveHandler ne désactive pas toujours.
+<FilesMatch "(?i)\.(php\d*|phtml|phar|pht|phps|cgi|pl|py|sh|shtml|asp|aspx|jsp|html?|xhtml|svgz?|js|htaccess|htpasswd|ini|user\.ini)(\.|$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 3. Ne servir que les PDF et les images ; tout le reste est refusé.
+<FilesMatch "(?i)^(?!.*\.(pdf|jpe?g|png|webp|gif)$).*$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 4. Le navigateur ne devine pas le type d'un fichier : une image reste une image.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

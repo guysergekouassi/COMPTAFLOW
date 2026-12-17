@@ -24,6 +24,7 @@ use App\Models\TreasuryCategory;
 use App\Traits\HandlesTreasuryPosts;
 use App\Services\NumerotationSaisie;
 use App\Support\ListeEcritures;
+use App\Support\PieceJustificative;
 
 class EcritureComptableController extends Controller
 {
@@ -268,10 +269,14 @@ class EcritureComptableController extends Controller
     public function show($id)
     {
         try {
-            $user = Auth::user();
-            $primaryEcriture = EcritureComptable::where('company_id', $user->company_id)->findOrFail($id);
+            // La comptabilité ouverte (cabinet basculé sur un dossier), pas
+            // seulement celle du compte : sinon la fiche d'une écriture d'un
+            // dossier confié était introuvable.
+            $companyId = \App\Support\ReferentielSociete::courante();
+            $primaryEcriture = EcritureComptable::where('company_id', $companyId)->findOrFail($id);
             $ecritures = EcritureComptable::with(['planComptable', 'planTiers', 'compteTresorerie', 'posteTresorerie', 'codeJournal'])
-                ->where('company_id', $user->company_id)
+                ->where('company_id', $companyId)
+                ->where('exercices_comptables_id', $primaryEcriture->exercices_comptables_id)
                 ->where('n_saisie', $primaryEcriture->n_saisie)
                 ->orderBy('id', 'asc')
                 ->get();
@@ -393,6 +398,11 @@ class EcritureComptableController extends Controller
                 $query->where('exercices_comptables_id', $exerciceId);
             }
 
+            // Exercice clôturé : on ne supprime rien.
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercicesDes($query)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
+
             // Suppression tracee : chaque ligne part a l'archive des
             // suppressions et au journal d'audit avant de disparaître.
             $deleted = \App\Services\SuppressionTracee::supprimer($query);
@@ -432,6 +442,11 @@ class EcritureComptableController extends Controller
                 ], 422);
             }
 
+            // Pièce justificative : PDF ou image seulement (refus clair, en 422).
+            if ($erreurPiece = PieceJustificative::erreur($request->file('piece_justificatif'))) {
+                return response()->json(['success' => false, 'message' => $erreurPiece], 422);
+            }
+
             // Valider les données (Note: assurez-vous que compte_tresorerie_id est bien envoyé par le JS)
             $data = $request->validate([
                 'date' => [
@@ -467,7 +482,7 @@ class EcritureComptableController extends Controller
                 'debit' => 'nullable|numeric|min:0',
                 'credit' => 'nullable|numeric|min:0',
                 'plan_analytique' => 'nullable|boolean',
-                'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                'piece_justificatif' => PieceJustificative::regle(),
                 'compte_tresorerie_id' => 'nullable|integer',
                 'poste_tresorerie_id' => 'nullable|integer',
             ]);
@@ -503,11 +518,10 @@ class EcritureComptableController extends Controller
             }
 
             // Gestion du fichier
+            // Rangée hors du dossier public, servie par la route authentifiée.
             if ($request->hasFile('piece_justificatif')) {
-                $file = $request->file('piece_justificatif');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('justificatifs'), $filename);
-                $data['piece_justificatif'] = $filename;
+                $data['piece_justificatif'] = PieceJustificative::ranger(
+                    $request->file('piece_justificatif'), (int) $activeCompanyId);
             }
 
             // Déterminer automatiquement le type de flux en fonction des montants
@@ -697,6 +711,11 @@ class EcritureComptableController extends Controller
                 }
             }
 
+            // Montants à 2 décimales au plus : refus clair, jamais d'arrondi silencieux.
+            if ($erreurMontant = \App\Services\ControleEcriture::erreurMontants($ecrituresRaw)) {
+                return response()->json(['success' => false, 'error' => $erreurMontant], 422);
+            }
+
             // --- GROUP BY N_SAISIE ---
             $groups = [];
             foreach ($ecrituresRaw as $e) {
@@ -755,12 +774,9 @@ class EcritureComptableController extends Controller
                     continue;
                 }
 
-                $diff = abs($totalDebit - $totalCredit);
-                if ($diff > 0.1) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => "Opération $ns déséquilibrée (D: $totalDebit != C: $totalCredit). Écart: $diff"
-                    ], 422);
+                // Équilibre au centime (contrôle commun, écart toléré < 0,005).
+                if ($erreurEquilibre = \App\Services\ControleEcriture::erreurEquilibre($groupEcritures, (string) $ns)) {
+                    return response()->json(['success' => false, 'error' => $erreurEquilibre], 422);
                 }
             }
 
@@ -787,11 +803,15 @@ class EcritureComptableController extends Controller
             $hasApprovalPower = $user->isSuperAdmin() || $user->hasPermission('admin.approvals');
             $status = $hasApprovalPower ? 'approved' : 'pending';
 
+            // Pièce justificative : PDF ou image seulement, rangée hors du
+            // dossier public et servie par la route authentifiée.
             $pieceFilename = null;
             $file = $request->file('piece_justificatif');
             if ($file) {
-                $pieceFilename = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    return response()->json(['success' => false, 'error' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $activeCompanyId);
             }
 
             DB::beginTransaction();
@@ -1098,6 +1118,14 @@ class EcritureComptableController extends Controller
                 return response()->json(['success' => false, 'message' => "Aucun exercice sélectionné."], 400);
             }
 
+            // Un exercice clôturé ne se vide pas.
+            $exercice = ExerciceComptable::withoutGlobalScopes()
+                ->where('company_id', $activeCompanyId)
+                ->find($exerciceId);
+            if ($erreurExercice = \App\Services\ControleEcriture::erreurExercice($exercice)) {
+                return response()->json(['success' => false, 'message' => $erreurExercice], 422);
+            }
+
             $deleted = \App\Services\SuppressionTracee::supprimer(
                 EcritureComptable::where('company_id', $activeCompanyId)
                     ->where('exercices_comptables_id', $exerciceId)
@@ -1199,13 +1227,55 @@ class EcritureComptableController extends Controller
             return response()->json(['success' => false, 'message' => 'Non autorisé'], 403);
         }
 
+        $activeCompanyId = session('current_company_id', $user->company_id);
+
+        // La demande doit porter sur une écriture de la société consultée.
+        $approval = Approval::whereHasMorph('approvable', [EcritureComptable::class],
+            fn ($q) => $q->where('company_id', $activeCompanyId))
+            ->findOrFail($request->input('approval_id'));
+
+        $ecritures = $request->input('ecritures');
+        if (is_string($ecritures)) {
+            $ecritures = json_decode($ecritures, true);
+        }
+        if (empty($ecritures) || !is_array($ecritures)) {
+            return response()->json(['success' => false, 'message' => 'Aucune ligne à enregistrer.'], 422);
+        }
+
+        // Une demande déjà traitée ne se rejoue pas : pas de doublon.
+        if ($approval->status !== 'pending') {
+            return response()->json(['success' => false, 'message' => 'Cette demande a déjà été traitée.'], 422);
+        }
+
+        // Contrôle commun avant de toucher à quoi que ce soit : exercice ouvert
+        // couvrant chaque date, comptes, tiers et journaux de la société,
+        // montants à 2 décimales au plus, débit = crédit au centime.
+        foreach ($ecritures as $data) {
+            $exercice = ExerciceComptable::where('company_id', $activeCompanyId)
+                ->find($data['exercices_comptables_id'] ?? $data['exercice_id'] ?? null);
+            $erreur = \App\Services\ControleEcriture::erreurExercice($exercice, $data['date'] ?? null);
+            if (!$erreur && !PlanComptable::where('company_id', $activeCompanyId)->whereKey($data['plan_comptable_id'] ?? $data['compte_general'] ?? null)->exists()) {
+                $erreur = 'Un compte général de la pièce ne dépend pas de cette société.';
+            }
+            if (!$erreur && !CodeJournal::where('company_id', $activeCompanyId)->whereKey($data['code_journal_id'] ?? $data['journal_id'] ?? null)->exists()) {
+                $erreur = 'Un journal de la pièce ne dépend pas de cette société.';
+            }
+            $tiers = $data['plan_tiers_id'] ?? $data['compte_tiers'] ?? null;
+            if (!$erreur && $tiers && !PlanTiers::where('company_id', $activeCompanyId)->whereKey($tiers)->exists()) {
+                $erreur = 'Un tiers de la pièce ne dépend pas de cette société.';
+            }
+            if ($erreur) {
+                return response()->json(['success' => false, 'message' => $erreur], 422);
+            }
+        }
+        if ($erreur = \App\Services\ControleEcriture::erreurEquilibre($ecritures)) {
+            return response()->json(['success' => false, 'message' => $erreur], 422);
+        }
+
         try {
             DB::beginTransaction();
 
-            $approvalId = $request->input('approval_id');
-            $approval = Approval::findOrFail($approvalId);
             $oldNSaisie = $approval->data['n_saisie'];
-            $activeCompanyId = session('current_company_id', $user->company_id);
 
             // 1. Supprimer les anciennes lignes (Pending)
             \App\Services\SuppressionTracee::supprimer(
@@ -1214,10 +1284,6 @@ class EcritureComptableController extends Controller
             );
 
             // 3. Créer les nouvelles lignes
-            $ecritures = $request->input('ecritures');
-            if (is_string($ecritures))
-                $ecritures = json_decode($ecritures, true);
-
             $firstEcriture = is_array($ecritures) ? reset($ecritures) : null;
             $exerciceId = $firstEcriture ? ($firstEcriture['exercices_comptables_id'] ?? $firstEcriture['exercice_id'] ?? $firstEcriture['id_exercice'] ?? null) : null;
 
@@ -1228,8 +1294,11 @@ class EcritureComptableController extends Controller
             $pieceFilename = null;
             $file = $request->file('piece_justificatif') ?? $request->file('ecritures.0.piece_justificatif');
             if ($file) {
-                $pieceFilename = time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
-                $file->move(public_path('justificatifs'), $pieceFilename);
+                if ($erreurPiece = PieceJustificative::erreur($file)) {
+                    DB::rollBack();
+                    return response()->json(['success' => false, 'message' => $erreurPiece], 422);
+                }
+                $pieceFilename = PieceJustificative::ranger($file, (int) $activeCompanyId);
             }
             else {
             // Tenter de récupérer l'ancien fichier s'il n'y en a pas de nouveau ?
@@ -1268,7 +1337,9 @@ class EcritureComptableController extends Controller
 
             DB::commit();
 
-            return response()->json(['success' => true, 'message' => 'Écriture modifiée et validée avec succès.', 'redirect' => route('approvals')]);
+            // route('approvals') n'existe pas : l'appel répondait 500 APRÈS
+            // l'enregistrement (risque de doublon si l'on réessayait).
+            return response()->json(['success' => true, 'message' => 'Écriture modifiée et validée avec succès.', 'redirect' => route('admin.taches', ['onglet' => 'validations'])]);
 
         }
         catch (\Exception $e) {

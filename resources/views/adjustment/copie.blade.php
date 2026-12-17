@@ -218,9 +218,9 @@
                                                 · {{ $lignes->first()->description_operation }}
                                             </span>
                                             <span class="ms-auto">
-                                                {{ number_format($lignes->sum('debit'), 0, ',', ' ') }}
+                                                {{ number_format((float) $lignes->sum('debit'), 2, ',', ' ') }}
                                                 /
-                                                {{ number_format($lignes->sum('credit'), 0, ',', ' ') }}
+                                                {{ number_format((float) $lignes->sum('credit'), 2, ',', ' ') }}
                                                 @if(abs($ecart) >= 0.01)
                                                     <i class="fa-solid fa-triangle-exclamation ms-1"
                                                        title="Cette pièce ne s'équilibre pas : sa copie non plus."></i>
@@ -260,8 +260,8 @@
                                                     </td>
                                                     <td>{{ $ligne->description_operation }}</td>
                                                     <td style="font-size:.72rem;color:#64748b;">{{ $ligne->reference_piece ?: '—' }}</td>
-                                                    <td class="text-end">{{ $ligne->debit ? number_format($ligne->debit, 0, ',', ' ') : '' }}</td>
-                                                    <td class="text-end">{{ $ligne->credit ? number_format($ligne->credit, 0, ',', ' ') : '' }}</td>
+                                                    <td class="text-end">{{ (float) $ligne->debit ? number_format((float) $ligne->debit, 2, ',', ' ') : '' }}</td>
+                                                    <td class="text-end">{{ (float) $ligne->credit ? number_format((float) $ligne->credit, 2, ',', ' ') : '' }}</td>
                                                 </tr>
                                                 @endforeach
                                             </tbody>

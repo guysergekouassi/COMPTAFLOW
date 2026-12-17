@@ -235,7 +235,7 @@
             $totalDebit = $operations->sum('debit');
             $totalCredit = $operations->sum('credit');
             
-            $solde = $totalDebit - $totalCredit;
+            $solde = round($totalDebit - $totalCredit, 2); // au centime, jamais à l'unité
             $soldeDebit = $solde > 0 ? $solde : 0;
             $soldeCredit = $solde < 0 ? abs($solde) : 0;
             
@@ -283,15 +283,15 @@
         });
 
         // Calcul correct des soldes des totaux (différence des totaux de mouvements)
-        $bilanMouvDiff = $totalBilanMouvDebit - $totalBilanMouvCredit;
+        $bilanMouvDiff = round($totalBilanMouvDebit - $totalBilanMouvCredit, 2);
         $bilanTotalSoldeDebit = $bilanMouvDiff > 0 ? $bilanMouvDiff : 0;
         $bilanTotalSoldeCredit = $bilanMouvDiff < 0 ? abs($bilanMouvDiff) : 0;
 
-        $gestionMouvDiff = $totalGestionMouvDebit - $totalGestionMouvCredit;
+        $gestionMouvDiff = round($totalGestionMouvDebit - $totalGestionMouvCredit, 2);
         $gestionTotalSoldeDebit = $gestionMouvDiff > 0 ? $gestionMouvDiff : 0;
         $gestionTotalSoldeCredit = $gestionMouvDiff < 0 ? abs($gestionMouvDiff) : 0;
 
-        $balanceMouvDiff = $totalMouvementDebit - $totalMouvementCredit;
+        $balanceMouvDiff = round($totalMouvementDebit - $totalMouvementCredit, 2);
         $balanceTotalSoldeDebit = $balanceMouvDiff > 0 ? $balanceMouvDiff : 0;
         $balanceTotalSoldeCredit = $balanceMouvDiff < 0 ? abs($balanceMouvDiff) : 0;
     @endphp
@@ -331,38 +331,38 @@
                         @endif
                     </td>
                     <td class="col-intitule">{{ $compte['intitule'] }}</td>
-                    <td class="col-montant">{{ $compte['mouv_debit'] > 0 ? number_format($compte['mouv_debit'], 0, ',', ' ') : '' }}</td>
-                    <td class="col-montant">{{ $compte['mouv_credit'] > 0 ? number_format($compte['mouv_credit'], 0, ',', ' ') : '' }}</td>
-                    <td class="col-montant">{{ $compte['solde_debit'] > 0 ? number_format($compte['solde_debit'], 0, ',', ' ') : '' }}</td>
-                    <td class="col-montant">{{ $compte['solde_credit'] > 0 ? number_format($compte['solde_credit'], 0, ',', ' ') : '' }}</td>
+                    <td class="col-montant">{{ $compte['mouv_debit'] > 0 ? number_format($compte['mouv_debit'], 2, ',', ' ') : '' }}</td>
+                    <td class="col-montant">{{ $compte['mouv_credit'] > 0 ? number_format($compte['mouv_credit'], 2, ',', ' ') : '' }}</td>
+                    <td class="col-montant">{{ $compte['solde_debit'] > 0 ? number_format($compte['solde_debit'], 2, ',', ' ') : '' }}</td>
+                    <td class="col-montant">{{ $compte['solde_credit'] > 0 ? number_format($compte['solde_credit'], 2, ',', ' ') : '' }}</td>
                 </tr>
             @endforeach
 
             <!-- Totaux comptes de bilan -->
             <tr class="total-row">
                 <td colspan="2" class="total-label">Totaux comptes de bilan</td>
-                <td class="col-montant">{{ number_format($totalBilanMouvDebit, 0, ',', ' ') }}</td>
-                <td class="col-montant">{{ number_format($totalBilanMouvCredit, 0, ',', ' ') }}</td>
-                <td class="col-montant">{{ $bilanTotalSoldeDebit > 0 ? number_format($bilanTotalSoldeDebit, 0, ',', ' ') : '' }}</td>
-                <td class="col-montant">{{ $bilanTotalSoldeCredit > 0 ? number_format($bilanTotalSoldeCredit, 0, ',', ' ') : '' }}</td>
+                <td class="col-montant">{{ number_format($totalBilanMouvDebit, 2, ',', ' ') }}</td>
+                <td class="col-montant">{{ number_format($totalBilanMouvCredit, 2, ',', ' ') }}</td>
+                <td class="col-montant">{{ $bilanTotalSoldeDebit > 0 ? number_format($bilanTotalSoldeDebit, 2, ',', ' ') : '' }}</td>
+                <td class="col-montant">{{ $bilanTotalSoldeCredit > 0 ? number_format($bilanTotalSoldeCredit, 2, ',', ' ') : '' }}</td>
             </tr>
 
             <!-- Totaux comptes de gestion -->
             <tr class="total-row">
                 <td colspan="2" class="total-label">Totaux comptes de gestion</td>
-                <td class="col-montant">{{ number_format($totalGestionMouvDebit, 0, ',', ' ') }}</td>
-                <td class="col-montant">{{ number_format($totalGestionMouvCredit, 0, ',', ' ') }}</td>
-                <td class="col-montant">{{ $gestionTotalSoldeDebit > 0 ? number_format($gestionTotalSoldeDebit, 0, ',', ' ') : '' }}</td>
-                <td class="col-montant">{{ $gestionTotalSoldeCredit > 0 ? number_format($gestionTotalSoldeCredit, 0, ',', ' ') : '' }}</td>
+                <td class="col-montant">{{ number_format($totalGestionMouvDebit, 2, ',', ' ') }}</td>
+                <td class="col-montant">{{ number_format($totalGestionMouvCredit, 2, ',', ' ') }}</td>
+                <td class="col-montant">{{ $gestionTotalSoldeDebit > 0 ? number_format($gestionTotalSoldeDebit, 2, ',', ' ') : '' }}</td>
+                <td class="col-montant">{{ $gestionTotalSoldeCredit > 0 ? number_format($gestionTotalSoldeCredit, 2, ',', ' ') : '' }}</td>
             </tr>
 
             <!-- Totaux de la balance -->
             <tr class="total-row">
                 <td colspan="2" class="total-label">Totaux de la balance</td>
-                <td class="col-montant">{{ number_format($totalMouvementDebit, 0, ',', ' ') }}</td>
-                <td class="col-montant">{{ number_format($totalMouvementCredit, 0, ',', ' ') }}</td>
-                <td class="col-montant">{{ $balanceTotalSoldeDebit > 0 ? number_format($balanceTotalSoldeDebit, 0, ',', ' ') : '' }}</td>
-                <td class="col-montant">{{ $balanceTotalSoldeCredit > 0 ? number_format($balanceTotalSoldeCredit, 0, ',', ' ') : '' }}</td>
+                <td class="col-montant">{{ number_format($totalMouvementDebit, 2, ',', ' ') }}</td>
+                <td class="col-montant">{{ number_format($totalMouvementCredit, 2, ',', ' ') }}</td>
+                <td class="col-montant">{{ $balanceTotalSoldeDebit > 0 ? number_format($balanceTotalSoldeDebit, 2, ',', ' ') : '' }}</td>
+                <td class="col-montant">{{ $balanceTotalSoldeCredit > 0 ? number_format($balanceTotalSoldeCredit, 2, ',', ' ') : '' }}</td>
             </tr>
         </tbody>
     </table>
@@ -386,7 +386,8 @@
         $pdf->page_text($x, $y, $text, $font, $size, [0,0,0]);
 
         // 2. Impression générée par... à gauche
-        $user_name = "{{ $user->name ?? 'Utilisateur inconnu' }}";
+        // Le nom arrive encodé : une chaîne PHP entre guillemets l'aurait exécuté ({${...}}).
+        $user_name = base64_decode('{{ base64_encode((string) ($user->name ?? 'Utilisateur inconnu')) }}');
         $date_tirage = "{{ \Carbon\Carbon::now()->format('d/m/Y à H:i') }}";
         $leftText = "© ComptaFlow | Impression générée par " . $user_name . " le " . $date_tirage;
         $pdf->page_text(20, $y, $leftText, $font, 7, [0,0,0]);

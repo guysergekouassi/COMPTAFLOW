@@ -15,7 +15,7 @@ Partager l'API Gemini entre vous et votre responsable pour avoir les mêmes rés
 #### VOTRE ENVIRONNEMENT (local)
 ```bash
 # Dans votre .env
-GEMINI_API_KEY=AIzaSyDuwMm9cdo_vTqBe9j3degykq4rL-kOKVU
+GEMINI_API_KEY=VOTRE_CLE_GEMINI_ICI
 GEMINI_MODEL=gemini-flash-latest
 ```
 

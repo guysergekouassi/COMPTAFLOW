@@ -27,6 +27,7 @@ class SyntaxeDesScriptsDesVuesTest extends TestCase
         'components/soldes_journal.blade.php',
         'components/filtre_colonnes.blade.php',
         'components/footer.blade.php',
+        'components/dates_francaises.blade.php',
         'accounting_entry_real.blade.php',
         'superadmin/gouvernance/layout.blade.php',
         'superadmin/gouvernance/_habilitations.blade.php',

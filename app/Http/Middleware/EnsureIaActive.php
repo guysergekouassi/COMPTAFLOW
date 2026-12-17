@@ -24,7 +24,9 @@ class EnsureIaActive
     {
         // Résolue par le conteneur : les tests peuvent substituer la configuration.
         $config = app(ConfigurationIa::class);
-        $companyId = $config::entrepriseCourante();
+        // API mobile : l'entreprise vérifiée par X-Company-Id (pas de session).
+        $companyId = $request->attributes->get(\App\Http\Middleware\VerifierEntrepriseApi::ATTRIBUT)
+            ?: $config::entrepriseCourante();
 
         if (!$companyId || !$config::estActive($companyId)) {
             return $this->refus($request, 'ia_inactive', self::MESSAGE, 403);

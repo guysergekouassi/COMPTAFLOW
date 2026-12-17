@@ -873,31 +873,38 @@
                     return `${String(parts.day).padStart(2, '0')}/${String(parts.month).padStart(2, '0')}/${parts.year}`;
                 }
 
-                // Afficher une alerte
+                // Afficher une alerte.
+                // Le message allait dans le premier « .container-xxl » de la page :
+                // la barre de navigation, masquée. Le refus du serveur (exercices
+                // qui se chevauchent…) ne se voyait donc pas. Il s'affiche
+                // maintenant dans la fenêtre ouverte, sinon en haut du contenu.
+                // `message` : texte ou liste de textes (jamais de HTML).
                 function showAlert(type, message) {
-                    // Supprimer les anciennes alertes
-                    const oldAlerts = document.querySelectorAll('.alert-dismissible');
-                    oldAlerts.forEach(alert => alert.remove());
+                    document.querySelectorAll('[data-alerte-exercice]').forEach(a => a.remove());
 
-                    const alertHtml = `
-                        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                            ${message}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                        </div>
-                    `;
+                    const alerte = document.createElement('div');
+                    alerte.className = `alert alert-${type} alert-dismissible fade show`;
+                    alerte.setAttribute('role', 'alert');
+                    alerte.setAttribute('data-alerte-exercice', '1');
+                    (Array.isArray(message) ? message : [message]).forEach((ligne, i) => {
+                        if (i > 0) alerte.appendChild(document.createElement('br'));
+                        alerte.appendChild(document.createTextNode(String(ligne)));
+                    });
+                    const fermer = document.createElement('button');
+                    fermer.type = 'button';
+                    fermer.className = 'btn-close';
+                    fermer.setAttribute('data-bs-dismiss', 'alert');
+                    fermer.setAttribute('aria-label', 'Fermer');
+                    alerte.appendChild(fermer);
 
-                    // Ajouter l'alerte en haut de la page
-                    const container = document.querySelector('.container-xxl');
-                    if (container) {
-                        container.insertAdjacentHTML('afterbegin', alertHtml);
+                    const fenetre = document.querySelector('.modal.show .modal-content');
+                    const container = fenetre || document.querySelector('.content-wrapper .container-xxl');
+                    if (!container) return;
+                    container.insertAdjacentElement('afterbegin', alerte);
 
-                        // Supprimer l'alerte après 5 secondes
-                        setTimeout(() => {
-                            const alert = container.querySelector('.alert');
-                            if (alert) {
-                                alert.remove();
-                            }
-                        }, 5000);
+                    // Une erreur reste jusqu'à ce qu'on la ferme ; un succès part seul.
+                    if (type === 'success') {
+                        setTimeout(() => alerte.remove(), 5000);
                     }
                 }
 
@@ -1043,7 +1050,7 @@
                                         }
 
                                         if (errorMessages.length > 0) {
-                                            showAlert('danger', errorMessages.join('<br>'));
+                                            showAlert('danger', errorMessages);
                                         } else {
                                             showAlert('danger', 'Veuillez corriger les erreurs dans le formulaire.');
                                         }
@@ -1059,14 +1066,14 @@
                                     // Recharger les données du tableau
                                     dataTable.ajax.reload();
 
-                                    // Afficher un message de succès
-                                    showAlert('success', responseData.message || 'Exercice enregistré avec succès');
-
-                                    // Fermer le modal et réinitialiser le formulaire
+                                    // Fermer le modal et réinitialiser le formulaire, puis
+                                    // afficher le succès dans la page (et non dans la
+                                    // fenêtre qui se ferme)
                                     if (modalInstance) {
                                         modalInstance.hide();
                                     }
                                     this.reset();
+                                    showAlert('success', responseData.message || 'Exercice enregistré avec succès');
                                 } else {
                                     throw new Error(responseData.message || 'Une erreur est survenue');
                                 }
@@ -1236,6 +1243,7 @@
                             document.querySelectorAll('.invalid-feedback').forEach(el => {
                                 el.remove();
                             });
+                            modalCreate.querySelectorAll('[data-alerte-exercice]').forEach(el => el.remove());
                         }
                     });
                 }

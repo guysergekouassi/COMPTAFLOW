@@ -58,7 +58,9 @@ class MessagerieCloisonneeTest extends TestCase
         $this->actingAs($adminB)->withSession(['current_company_id' => $b->id])
             ->getJson('/notifications/conversation/' . $adminA->id)->assertForbidden();
 
-        // Le même utilisateur, placé sur une autre entreprise, ne voit plus les messages de A.
+        // Le même utilisateur, placé sur une autre entreprise qu'on lui a confiée,
+        // ne voit plus les messages de A.
+        \Illuminate\Support\Facades\DB::table('company_user')->insert(['company_id' => $b->id, 'user_id' => $adminA->id, 'role' => 'admin']);
         $this->actingAs($adminA)->withSession(['current_company_id' => $b->id])
             ->getJson('/notifications/poll?apres=0')->assertOk()->assertJsonCount(0, 'messages');
 

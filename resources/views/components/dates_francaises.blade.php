@@ -98,7 +98,10 @@
                 visible.setAttribute('inputmode', 'numeric');
                 visible.setAttribute('maxlength', '10');
                 visible.setAttribute('autocomplete', 'off');
-                if (champ.required) visible.required = true;
+                // Pas de « required » sur ce champ jumeau : il n'a pas de nom, et le
+                // navigateur bloquait l'envoi en silence (« An invalid form control
+                // with name='' is not focusable »). Le contrôle est fait à l'envoi
+                // du formulaire, avec un message clair (voir controlerAvantEnvoi).
 
                 visible.addEventListener('input', function (e) {
                     var avant = visible.value;
@@ -110,6 +113,7 @@
                         visible.setSelectionRange(apres.length, apres.length);
                     }
                     visible.classList.remove('cf-date-invalide');
+                    effacerMessage(visible);
                     if (apres.length === 10) {
                         var d = lireDate(apres);
                         if (d) { inst.setDate(d, true); inst.jumpToDate(d); }
@@ -125,8 +129,9 @@
                     if (d) {
                         inst.setDate(d, true);
                         visible.classList.remove('cf-date-invalide');
+                        effacerMessage(visible);
                     } else {
-                        visible.classList.add('cf-date-invalide');
+                        afficherMessage(visible, 'Date impossible : saisissez-la au format jj/mm/aaaa.');
                         // Le calendrier vide le champ en se fermant : on remet le texte tapé.
                         setTimeout(function () {
                             if (visible.value === '') {
@@ -154,6 +159,58 @@
         });
         return instance;
     }
+
+    /** Message sous le champ visible (texte seul, jamais de HTML). */
+    function afficherMessage(visible, texte) {
+        var msg = visible.parentNode && visible.parentNode.querySelector('.cf-date-message');
+        if (!msg) {
+            msg = document.createElement('div');
+            msg.className = 'cf-date-message text-danger small mt-1';
+            msg.setAttribute('role', 'alert');
+            visible.insertAdjacentElement('afterend', msg);
+        }
+        msg.textContent = texte;
+        visible.classList.add('cf-date-invalide');
+    }
+    function effacerMessage(visible) {
+        var msg = visible.parentNode && visible.parentNode.querySelector('.cf-date-message');
+        if (msg) msg.remove();
+    }
+
+    /**
+     * À l'envoi d'un formulaire : une date obligatoire vide ou une date impossible
+     * bloque l'envoi avec un message sous le champ (au lieu du blocage muet du
+     * navigateur). Écouté en capture sur le document : passe avant les envois AJAX.
+     */
+    function controlerAvantEnvoi(e) {
+        var form = e.target;
+        if (!form || !form.querySelectorAll) return;
+        var premier = null;
+        form.querySelectorAll('input[data-calendrier-fr="pose"]').forEach(function (champ) {
+            var inst = champ._flatpickr;
+            var visible = inst && inst.altInput;
+            if (!visible) return;
+            var texte = visible.value.trim();
+            // Le champ d'origine est passé en « hidden » : on cherche son libellé par l'id.
+            var etiquette = champ.id ? document.querySelector('label[for="' + champ.id + '"]') : null;
+            var libelle = etiquette ? etiquette.textContent.trim() : 'La date';
+            if (texte !== '' && !lireDate(texte)) {
+                afficherMessage(visible, libelle + ' : date impossible, saisissez-la au format jj/mm/aaaa.');
+                premier = premier || visible;
+            } else if (champ.required && !champ.value) {
+                afficherMessage(visible, libelle + ' : champ obligatoire (jj/mm/aaaa).');
+                premier = premier || visible;
+            } else {
+                effacerMessage(visible);
+            }
+        });
+        if (premier) {
+            e.preventDefault();
+            e.stopPropagation();
+            try { premier.focus(); } catch (err) {}
+        }
+    }
+    document.addEventListener('submit', controlerAvantEnvoi, true);
 
     window.cfDatesFr = function (selecteur) {
         if (typeof flatpickr === 'undefined') return;   // sans la bibliothèque, on garde le champ natif

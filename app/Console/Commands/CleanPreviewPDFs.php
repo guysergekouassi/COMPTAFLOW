@@ -18,6 +18,14 @@ class CleanPreviewPDFs extends Command
         $directory = public_path('previews');
         $filesDeleted = 0;
 
+        // Rapports générés à la demande, rangés hors du dossier public.
+        foreach (glob(storage_path('app/private/rapports/*/*')) ?: [] as $rapport) {
+            if (is_file($rapport) && filemtime($rapport) < now()->subDay()->timestamp) {
+                @unlink($rapport);
+                $filesDeleted++;
+            }
+        }
+
         if (!file_exists($directory)) {
             $this->info('Le dossier previews n’existe pas.');
             return 0;

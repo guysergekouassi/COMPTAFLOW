@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\File;
 
 class PlanTiersEcritureGroupesController extends Controller
 {
+    use \App\Traits\MetAJourDesLignesSousControle;
+
     public function index(Request $request)
     {
         // dd($request->all());
@@ -77,38 +79,6 @@ class PlanTiersEcritureGroupesController extends Controller
         ));
     }
 
-
-    public function miseAJourMassive(Request $request)
-    {
-        $lignes = $request->input('lignes');
-
-        foreach ($lignes as $ligne) {
-            $ecriture = EcritureComptable::find($ligne['id']);
-
-            if ($ecriture) {
-                $ecriture->date = $ligne['date'];
-                $ecriture->n_saisie = $ligne['n_saisie'];
-                $ecriture->reference_piece = $ligne['reference'];
-                $ecriture->description_operation = $ligne['description'];
-
-                // On suppose que "journal_saisie" est l'ID de JournauxSaisis
-                $ecriture->journaux_saisis_id = $ligne['journal_saisie'];
-
-                // Si tu veux récupérer aussi le code_journal_id via la relation
-                $journalSaisi = JournalSaisi::find($ligne['journal_saisie']);
-
-                $ecriture->code_journal_id = $journalSaisi ? $journalSaisi->codeJournal->id : null;
-
-                $ecriture->plan_comptable_id = $ligne['compte_general'];
-                $ecriture->plan_tiers_id = $ligne['compte_tiers'] ?: null;
-                $ecriture->plan_analytique = $ligne['plan_analytique'];
-                $ecriture->debit = $ligne['debit'];
-                $ecriture->credit = $ligne['credit'];
-
-                $ecriture->save();
-            }
-        }
-
-        return response()->json(['message' => 'Mise à jour réussie']);
-    }
+    // miseAJourMassive : voir App\Traits\MetAJourDesLignesSousControle
+    // (contrôle commun des écritures).
 }

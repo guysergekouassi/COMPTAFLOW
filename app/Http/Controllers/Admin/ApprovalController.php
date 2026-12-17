@@ -63,6 +63,22 @@ class ApprovalController extends Controller
                     throw new \Exception('Aucune écriture trouvée pour ce numéro de saisie');
                 }
                 
+                // Valider, c'est accepter la pièce : contrôle commun (exercice
+                // ouvert, 2 décimales, débit = crédit au centime). L'écriture de
+                // résultat (1301 / 1309) reste seule sur sa ligne, par règle.
+                foreach ($ecritures->pluck('exercices_comptables_id')->unique() as $exerciceId) {
+                    $erreur = \App\Services\ControleEcriture::erreurExercice(
+                        \App\Models\ExerciceComptable::withoutGlobalScopes()->where('company_id', $companyId)->find($exerciceId)
+                    );
+                    if ($erreur) {
+                        throw new \RuntimeException($erreur);
+                    }
+                }
+                $resultatSeul = \App\Services\ControleEcriture::estPieceDeResultat($ecritures, (int) $companyId);
+                if (!$resultatSeul && $erreur = \App\Services\ControleEcriture::erreurEquilibre($ecritures, (string) $nSaisieUser)) {
+                    throw new \RuntimeException($erreur);
+                }
+
                 // Numéro global attribué au moment de la validation.
                 $newNSaisie = \App\Services\NumerotationSaisie::global($companyId);
 

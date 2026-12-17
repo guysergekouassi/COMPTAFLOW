@@ -117,7 +117,7 @@ class CodeJournalController extends Controller
             'traitement_analytique' => 'nullable|in:0,1',
             'type' => 'nullable|string',
             'compte_de_contrepartie' => 'nullable|string',
-            'compte_de_tresorerie' => 'nullable|exists:plan_comptables,id',
+            'compte_de_tresorerie' => ['nullable', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
             'poste_tresorerie' => 'nullable|string',
             'rapprochement_sur' => 'nullable|in:Manuel,Automatique',
         ], [

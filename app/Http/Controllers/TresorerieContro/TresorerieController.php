@@ -166,14 +166,14 @@ public function generateCashFlowPlan(Request $request)
     // Affiche les détails d'une trésorerie spécifique
     public function show($id)
     {
-        $tresorerie = Tresoreries::findOrFail($id);
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
         return view('Tresor.journaltresorerie', compact('tresorerie'));
     }
 
     // Affiche le formulaire pour modifier une trésorerie existante
     public function edit($id)
     {
-        $tresorerie = Tresoreries::findOrFail($id);
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
         $currentCompanyId = $this->getCurrentCompanyId();
 
         if (is_null($currentCompanyId)) {
@@ -192,7 +192,8 @@ public function generateCashFlowPlan(Request $request)
     // Met à jour une trésorerie existante
     public function update(Request $request, $id)
     {
-        $tresorerie = Tresoreries::findOrFail($id);
+        // Seulement une trésorerie de l'entreprise consultée : 404 sinon.
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
         // Validation des données
         $validatedData = $request->validate([
             'code_journal' => 'required|string|unique:tresorerie,code_journal,' . $id . ',id', // Assurez-vous que le nom du tableau est 'tresoreries'
@@ -245,6 +246,19 @@ public function generateCashFlowPlan(Request $request)
                                  ->where('code_journal', $journalData['code_journal'])
                                  ->exists();
 
+            // compte_de_contrepartie est l'identifiant d'un compte : on prend
+            // celui de cette société (le numéro brut servait d'identifiant et
+            // pouvait désigner le compte d'une autre société, ou aucun : 500).
+            $compte = \App\Models\PlanComptable::withoutGlobalScopes()
+                ->where('company_id', $currentCompanyId)
+                ->where('numero_de_compte', 'like', substr($journalData['compte_de_contrepartie'], 0, 3) . '%')
+                ->orderBy('numero_de_compte')
+                ->first();
+            if (!$compte) {
+                continue;
+            }
+            $journalData['compte_de_contrepartie'] = $compte->id;
+
             if (!$exists) {
                 Tresoreries::create([
                     'company_id' => $currentCompanyId,
@@ -270,7 +284,7 @@ public function generateCashFlowPlan(Request $request)
         // Option 1 : Rediriger avec un message d'erreur clair
         return redirect()->route('indextresorerie')->with('error', 'Vous n\'êtes pas autorisé à supprimer une trésorerie.');
     }
-        $tresorerie = Tresoreries::findOrFail($id);
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
 
         $tresorerie->delete();
 
@@ -412,18 +426,9 @@ public function previewCashFlowPdf(Request $request)
         $pdf = Pdf::loadView('Tresor.cashflow_pdf', $data);
 
 
-        $fileName = 'preview_tresorerie_' . time() . '.pdf';
-        $directory = public_path('previews');
-        $filePath = $directory . '/' . $fileName;
-
-        if (!file_exists($directory)) {
-            mkdir($directory, 0777, true);
-        }
-
-        $pdf->save($filePath);
-
-
-        $url = asset('previews/' . $fileName);
+        // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+        $fileName = \App\Support\RapportPrive::enregistrer($pdf->output(), (int) $currentCompanyId, 'pdf');
+        $url = \App\Support\RapportPrive::url($fileName);
 
         return response()->json([
             'success' => true,

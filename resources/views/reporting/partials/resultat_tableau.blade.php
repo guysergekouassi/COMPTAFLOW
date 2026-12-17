@@ -8,11 +8,12 @@
     $detail = !empty($detail);
     $L      = $cr['lignes'];
     $L1     = $crN1['lignes'] ?? null;
+    // Montants au centime (règle : aucun arrondi, les montants de fin sont ceux de départ).
     $nf = function ($v) {
-        $v = round((float) $v);
-        return $v == 0 ? '—' : ($v < 0 ? '-' : '') . number_format(abs($v), 0, ',', ' ');
+        $v = round((float) $v, 2);
+        return $v == 0 ? '—' : ($v < 0 ? '-' : '') . number_format(abs($v), 2, ',', ' ');
     };
-    $neg = fn ($v) => round((float) $v) < 0 ? ' bl-neg' : '';
+    $neg = fn ($v) => round((float) $v, 2) < 0 ? ' bl-neg' : '';
     $majeurs = \App\Services\CompteResultatSyscohada::SOLDES_MAJEURS;
     $reperes = \App\Services\CompteResultatSyscohada::REPERES;
     $xi = $L['XI']['montant'];

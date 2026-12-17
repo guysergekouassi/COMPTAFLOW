@@ -31,12 +31,33 @@ class CheckBlockedStatus
         }
         
         // Vérifier si l'entreprise est bloquée
+        // Compte désactivé pendant qu'il était connecté : la session ouverte
+        // ne doit pas survivre à la désactivation.
+        if ($user && !$user->is_active) {
+            Auth::logout();
+            return redirect()->route('login')
+                ->with('error', 'Ce compte est désactivé. Contactez l\'administrateur de votre entreprise.');
+        }
+
         if ($user && $user->company && $user->company->is_blocked) {
             Auth::logout();
             return redirect()->route('login')
                 ->with('error', "L'accès à votre entreprise a été bloqué. Raison : {$user->company->block_reason}");
         }
-        
+
+        // Comptabilité de la session dont la personne n'est plus (ou n'a jamais
+        // été) rattachée — retrait d'un collaborateur pendant qu'il était
+        // connecté, par exemple : on la ramène à sa propre entreprise, et rien
+        // ne s'écrit dans l'autre.
+        $courante = (int) $request->session()->get('current_company_id');
+        if ($user && $courante && !in_array($courante, \App\Services\Rattachements::comptabilitesDe($user), true)) {
+            $request->session()->forget(['current_exercice_id', 'current_compta_account_id', 'active_company_id', 'active_company_name']);
+            $request->session()->put('current_company_id', $user->company_id);
+            if (!$request->isMethodSafe()) {
+                abort(403, "Vous n'avez pas accès à cette comptabilité.");
+            }
+        }
+
         return $next($request);
     }
 }

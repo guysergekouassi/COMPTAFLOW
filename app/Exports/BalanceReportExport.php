@@ -68,9 +68,10 @@ class BalanceReportExport implements FromArray, WithEvents, WithColumnWidths, Wi
                 'both' => $original !== '' && $original !== $numero ? $numero . ' (' . $original . ')' : $numero,
                 default => $numero,
             };
-            $debit = (float) $operations->sum('debit');
-            $credit = (float) $operations->sum('credit');
-            $net = $debit - $credit;
+            // Au centime (bruit des flottants neutralisé), jamais à l'unité.
+            $debit = round((float) $operations->sum('debit'), 2);
+            $credit = round((float) $operations->sum('credit'), 2);
+            $net = round($debit - $credit, 2);
             $sd = max($net, 0);
             $sc = max(-$net, 0);
             $firstClass = substr($numero, 0, 1);
@@ -93,16 +94,19 @@ class BalanceReportExport implements FromArray, WithEvents, WithColumnWidths, Wi
             }
             $this->dataRows[] = $line;
         }
+        $totals = array_map(fn ($v) => is_float($v) ? round($v, 2) : $v, $totals);
         $this->totals = $totals;
         if ($this->type === '4') {
             // La balance PDF présente les soldes globaux comme différence des mouvements,
             // et non comme somme des soldes débiteurs/créditeurs de chaque compte.
             foreach (['bilan', 'gestion'] as $bucket) {
-                $net = $classTotals[$bucket]['debit'] - $classTotals[$bucket]['credit'];
-                $line = ['', 'TOTAUX COMPTES DE ' . strtoupper($bucket), $classTotals[$bucket]['debit'], $classTotals[$bucket]['credit'], max($net, 0), max(-$net, 0)];
+                $d = round($classTotals[$bucket]['debit'], 2);
+                $c = round($classTotals[$bucket]['credit'], 2);
+                $net = round($d - $c, 2);
+                $line = ['', 'TOTAUX COMPTES DE ' . strtoupper($bucket), $d, $c, max($net, 0), max(-$net, 0)];
                 $this->dataRows[] = $line;
             }
-            $net = $totals[2] - $totals[3];
+            $net = round($totals[2] - $totals[3], 2);
             $totalLine = ['', 'TOTAUX DE LA BALANCE', $totals[2], $totals[3], max($net, 0), max(-$net, 0)];
         } else {
             $totalLine = array_fill(0, count($this->headers), 0);

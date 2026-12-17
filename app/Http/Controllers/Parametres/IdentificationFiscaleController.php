@@ -30,7 +30,10 @@ class IdentificationFiscaleController extends Controller
         $service->enregistrer($entreprise, $request->only($cles));
 
         $retour = (string) $request->input('retour', '');
-        $url = ($retour !== '' && str_starts_with($retour, url('/'))) ? $retour : url()->previous();
+        // Retour sur ce site seulement : « https://site.ci.pirate.com » ou
+        // « https://site.ci@pirate.com » commencent aussi par l'adresse du site.
+        $racine = rtrim(url('/'), '/');
+        $url = ($retour === $racine || str_starts_with($retour, $racine . '/')) ? $retour : url()->previous();
 
         return redirect()->to($url)->with('success', 'Identification fiscale enregistrée.');
     }

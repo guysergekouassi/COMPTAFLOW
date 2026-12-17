@@ -222,7 +222,7 @@ class ResultatExport implements FromCollection, WithHeadings, WithMapping, WithS
 
         $derniereColonne = $this->cmp() ? 'D' : 'B';
         $sheet->getStyle('B2:' . $derniereColonne . max(2, $sheet->getHighestRow()))
-            ->getNumberFormat()->setFormatCode('#,##0');
+            ->getNumberFormat()->setFormatCode('#,##0.00'); // au centime
 
         return $styles;
     }
