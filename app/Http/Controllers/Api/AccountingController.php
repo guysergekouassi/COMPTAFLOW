@@ -96,7 +96,7 @@ class AccountingController extends Controller
 
         $request->validate([
             'numero_de_tiers' => 'required|string',
-            'compte_general' => 'required|exists:plan_comptables,id',
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte((int) $companyId)],
             'intitule' => 'required|string',
             'type_de_tiers' => 'required',
         ]);
@@ -202,8 +202,8 @@ class AccountingController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'type' => 'required|in:banque,caisse,mobile_money,autre',
-            'category_id' => 'required|exists:treasury_categories,id',
-            'plan_comptable_id' => 'required|exists:plan_comptables,id',
+            'category_id' => ['required', \Illuminate\Validation\Rule::exists('treasury_categories', 'id')->where('company_id', (int) $companyId)],
+            'plan_comptable_id' => ['required', \App\Support\ReferentielSociete::compte((int) $companyId)],
             'solde_initial' => 'nullable|numeric'
         ]);
 

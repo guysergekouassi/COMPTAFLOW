@@ -166,14 +166,14 @@ public function generateCashFlowPlan(Request $request)
     // Affiche les détails d'une trésorerie spécifique
     public function show($id)
     {
-        $tresorerie = Tresoreries::findOrFail($id);
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
         return view('Tresor.journaltresorerie', compact('tresorerie'));
     }
 
     // Affiche le formulaire pour modifier une trésorerie existante
     public function edit($id)
     {
-        $tresorerie = Tresoreries::findOrFail($id);
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
         $currentCompanyId = $this->getCurrentCompanyId();
 
         if (is_null($currentCompanyId)) {
@@ -192,7 +192,8 @@ public function generateCashFlowPlan(Request $request)
     // Met à jour une trésorerie existante
     public function update(Request $request, $id)
     {
-        $tresorerie = Tresoreries::findOrFail($id);
+        // Seulement une trésorerie de l'entreprise consultée : 404 sinon.
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
         // Validation des données
         $validatedData = $request->validate([
             'code_journal' => 'required|string|unique:tresorerie,code_journal,' . $id . ',id', // Assurez-vous que le nom du tableau est 'tresoreries'
@@ -270,7 +271,7 @@ public function generateCashFlowPlan(Request $request)
         // Option 1 : Rediriger avec un message d'erreur clair
         return redirect()->route('indextresorerie')->with('error', 'Vous n\'êtes pas autorisé à supprimer une trésorerie.');
     }
-        $tresorerie = Tresoreries::findOrFail($id);
+        $tresorerie = Tresoreries::where('company_id', $this->getCurrentCompanyId())->findOrFail($id);
 
         $tresorerie->delete();
 

@@ -34,10 +34,11 @@ class EcritureModeleController extends Controller
 
             $validated = $request->validate([
                 'nom' => 'required|string|max:100',
-                'code_journal_id' => 'nullable|integer|exists:code_journals,id',
+                // Journal, comptes et tiers de la société consultée uniquement.
+                'code_journal_id' => ['nullable', 'integer', \App\Support\ReferentielSociete::journal($activeCompanyId)],
                 'lignes' => 'required|array|min:1',
-                'lignes.*.plan_comptable_id' => 'required|integer|exists:plan_comptables,id',
-                'lignes.*.plan_tiers_id' => 'nullable|integer|exists:plan_tiers,id',
+                'lignes.*.plan_comptable_id' => ['required', 'integer', \App\Support\ReferentielSociete::compte($activeCompanyId)],
+                'lignes.*.plan_tiers_id' => ['nullable', 'integer', \App\Support\ReferentielSociete::tiers($activeCompanyId)],
                 'lignes.*.debit' => 'nullable|numeric|min:0',
                 'lignes.*.credit' => 'nullable|numeric|min:0',
                 'lignes.*.poste_tresorerie_id' => 'nullable|integer',

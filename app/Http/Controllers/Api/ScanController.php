@@ -147,10 +147,11 @@ class ScanController extends Controller
         $request->validate([
             'entries' => 'required|array|min:1',
             'entries.*.date' => 'required|date',
-            'entries.*.code_journal_id' => 'required|exists:code_journals,id',
+            'entries.*.code_journal_id' => ['required', \App\Support\ReferentielSociete::journal((int) $companyId)],
             'entries.*.n_saisie_user' => 'required|string',
             'entries.*.lines' => 'required|array|min:2',
-            'entries.*.lines.*.plan_comptable_id' => 'required|exists:plan_comptables,id',
+            'entries.*.lines.*.plan_comptable_id' => ['required', \App\Support\ReferentielSociete::compte((int) $companyId)],
+            'entries.*.lines.*.plan_tiers_id' => ['nullable', \App\Support\ReferentielSociete::tiers((int) $companyId)],
             'entries.*.lines.*.debit' => 'nullable|numeric|min:0',
             'entries.*.lines.*.credit' => 'nullable|numeric|min:0',
         ]);

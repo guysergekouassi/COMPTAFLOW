@@ -752,12 +752,12 @@ class AdminConfigController extends Controller
             'numero_de_tiers' => 'required|string|max:20',
             'intitule' => 'required|string|max:255',
             'type_de_tiers' => 'required|string', // On laisse plus souple pour les nouvelles catégories
-            'compte_general' => 'required|exists:plan_comptables,id',
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
         ], [
             'intitule.required'        => "Le nom du tiers est obligatoire.",
             'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
             'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
-            'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable.",
+            'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de la société.",
         ]);
 
         $user = Auth::user();
@@ -1114,6 +1114,10 @@ class AdminConfigController extends Controller
             'numero_de_tiers' => 'required|string',
             'intitule' => 'required|string',
             'type_de_tiers' => 'required|string',
+            // Compte collectif de la société consultée uniquement.
+            'compte_general' => ['nullable', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
+        ], [
+            'compte_general.exists' => "Ce compte général n'existe pas dans le plan comptable de la société.",
         ]);
 
         try {

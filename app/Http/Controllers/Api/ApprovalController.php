@@ -4,11 +4,25 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Approval;
+use App\Models\EcritureComptable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ApprovalController extends Controller
 {
+    /**
+     * Demandes portant sur une écriture de l'entreprise consultée (en-tête
+     * X-Company-Id vérifié par VerifierEntrepriseApi, sinon l'entreprise du
+     * compte). Une demande d'une autre entreprise n'existe pas pour l'appelant.
+     */
+    private function demandes(Request $request)
+    {
+        $companyId = (int) $request->header('X-Company-Id', $request->user()->company_id);
+
+        return Approval::whereHasMorph('approvable', [EcritureComptable::class],
+            fn ($q) => $q->withoutGlobalScopes()->where('company_id', $companyId));
+    }
+
     /**
      * Liste les approbations en attente pour l'entreprise actuelle.
      */
@@ -18,7 +32,7 @@ class ApprovalController extends Controller
         $companyId = $request->header('X-Company-Id', $user->company_id);
 
         // On filtre les approbations liées à des modèles appartenant à l'entreprise
-        $query = Approval::where('status', 'pending')
+        $query = $this->demandes($request)->where('status', 'pending')
             ->with(['requester', 'approvable']);
 
         // Note: La logique de filtrage par compagnie dépend de comment approvable appartient à la compagnie.
@@ -37,7 +51,7 @@ class ApprovalController extends Controller
             'comment' => 'nullable|string|max:500'
         ]);
 
-        $approval = Approval::findOrFail($id);
+        $approval = $this->demandes($request)->findOrFail($id);
         $user = Auth::user();
 
         // Sécurité : Seuls les admins ou ceux ayant la permission peuvent approuver

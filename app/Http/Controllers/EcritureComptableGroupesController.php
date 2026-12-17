@@ -81,21 +81,27 @@ class EcritureComptableGroupesController extends Controller
 
     public function update(Request $request, $id)
     {
+        // Ligne et comptes de la société consultée uniquement : une ligne d'un
+        // autre dossier répond 404, un compte d'un autre dossier est refusé.
+        $companyId = \App\Support\ReferentielSociete::courante();
+        $entry = EcritureComptable::where('company_id', $companyId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'date' => 'required|date',
+            'description_operation' => 'required|string|max:255',
+            'reference_piece' => 'nullable|string|max:255',
+            'compte_general' => ['required', 'integer', \App\Support\ReferentielSociete::compte($companyId)],
+            'plan_tiers_id' => ['nullable', 'integer', \App\Support\ReferentielSociete::tiers($companyId)],
+            'plan_analytique' => 'required|boolean',
+            'debit' => 'nullable|numeric|min:0',
+            'credit' => 'nullable|numeric|min:0',
+            'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png',
+        ], [
+            'compte_general.exists' => "Ce compte n'appartient pas à la société.",
+            'plan_tiers_id.exists' => "Ce tiers n'appartient pas à la société.",
+        ]);
+
         try {
-            $entry = EcritureComptable::findOrFail($id);
-
-            $validated = $request->validate([
-                'date' => 'required|date',
-                'description_operation' => 'required|string|max:255',
-                'reference_piece' => 'nullable|string|max:255',
-                'compte_general' => 'required|integer|exists:plan_comptables,id',
-                'plan_tiers_id' => 'nullable|integer|exists:plan_tiers,id',
-                'plan_analytique' => 'required|boolean',
-                'debit' => 'nullable|numeric|min:0',
-                'credit' => 'nullable|numeric|min:0',
-                'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png',
-            ]);
-
             $entry->fill([
                 'date' => $validated['date'],
                 'description_operation' => $validated['description_operation'],
