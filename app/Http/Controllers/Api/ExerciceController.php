@@ -29,7 +29,13 @@ class ExerciceController extends Controller
 
     public function getByEmail($email)
     {
-        $user = \App\Models\User::where('email_adresse', $email)->first();
+        // Connecté seulement, et pour sa propre adresse (super admin excepté) :
+        // une autre adresse reçoit exactement la même réponse qu'une adresse
+        // inconnue, pour ne rien révéler de l'existence d'un compte.
+        $demandeur = Auth::user();
+        $user = (strcasecmp((string) $email, (string) $demandeur->email_adresse) === 0 || $demandeur->isSuperAdmin())
+            ? \App\Models\User::where('email_adresse', $email)->first()
+            : null;
 
         if (!$user) {
             return response()->json(['message' => 'Utilisateur non trouvé'], 404);

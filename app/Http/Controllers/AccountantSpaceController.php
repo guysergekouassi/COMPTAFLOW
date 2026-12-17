@@ -914,12 +914,25 @@ class AccountantSpaceController extends Controller
      */
     public function findUserByEmail(Request $request)
     {
+        // Chercher un compte par son e-mail sert à affecter un collaborateur :
+        // réservé à qui administre au moins une comptabilité (rôle admin,
+        // gérant de cabinet, propriétaire ou admin d'un dossier). Pour les
+        // autres, ce serait un annuaire des comptes de toute la plateforme.
+        $demandeur = Auth::user();
+        $administre = $demandeur->isAdmin()
+            || $demandeur->estGerantDeCabinet()
+            || Company::where('user_id', $demandeur->id)->exists()
+            || DB::table('company_user')->where('user_id', $demandeur->id)->where('role', 'admin')->exists();
+        if (! $administre) {
+            return response()->json(['found' => false, 'message' => 'Réservé aux administrateurs.'], 403);
+        }
+
         $email = $request->query('email');
         if (! $email) {
             return response()->json(['found' => false]);
         }
 
-        $user = User::where('email_adresse', $email)->select('id', 'name', 'last_name', 'email_adresse', 'role')->first();
+        $user = User::where('email_adresse', $email)->select('id', 'name', 'last_name', 'email_adresse')->first();
         if ($user) {
             return response()->json(['found' => true, 'user' => $user]);
         }

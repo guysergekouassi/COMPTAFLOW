@@ -21,7 +21,8 @@ use App\Http\Controllers\Api\ScanController;
 
 Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
-    Route::get('/exercices/by-email/{email}', [ExerciceController::class, 'getByEmail']);
+    // /exercices/by-email/{email} : déplacée dans le groupe authentifié (elle
+    // révélait, sans connexion, si un e-mail avait un compte et ses exercices).
 
     // Route spéciale pour l'Agent IA (Python)
     Route::post('/agent/execute', [\App\Http\Controllers\AiAgentController::class, 'executeAction']);
@@ -53,6 +54,7 @@ Route::prefix('v1')->group(function () {
 
         // Exercices
         Route::get('/exercices', [ExerciceController::class, 'index']);
+        Route::get('/exercices/by-email/{email}', [ExerciceController::class, 'getByEmail']);
         Route::get('/exercices/active', [ExerciceController::class, 'showActive']);
 
         // Analytique
