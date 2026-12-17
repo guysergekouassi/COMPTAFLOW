@@ -51,7 +51,6 @@ class SuperAdminAccessController extends Controller
 
         $kpi = [
             'actifs' => $lignesComptes->where('statut', 'actif')->count(),
-            'a_valider' => $lignesComptes->where('statut', 'a_valider')->count(),
             'desactives' => $lignesComptes->where('statut', 'desactive')->count(),
             'suspendus' => $lignesComptes->where('statut', 'suspendu')->count(),
             'revoques' => $lignesComptes->where('statut', 'revoque')->count(),
@@ -72,9 +71,6 @@ class SuperAdminAccessController extends Controller
     {
         if ($u->is_blocked) {
             return 'suspendu';
-        }
-        if (!$u->is_active && $u->inscription_en_attente_at) {
-            return 'a_valider';
         }
         if ($u->is_active) {
             return 'actif';
@@ -108,11 +104,6 @@ class SuperAdminAccessController extends Controller
             switch ($action) {
                 case 'activer':
                     $user->forceFill(['is_active' => true, 'is_blocked' => false, 'block_reason' => null, 'blocked_at' => null, 'blocked_by' => null])->save();
-                    // Inscription par Google en attente : l'activation la valide
-                    // (essai gratuit et courriel « accès ouvert »).
-                    if (app(\App\Services\Inscription\InscriptionGoogle::class)->valider($user)) {
-                        return "Inscription de {$nom} validée : le compte est actif, l'essai gratuit commence et la personne est prévenue par email.";
-                    }
 
                     return "Le compte de {$nom} est actif : la personne peut se connecter.";
                 case 'desactiver':

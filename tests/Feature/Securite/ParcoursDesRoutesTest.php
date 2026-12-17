@@ -31,7 +31,7 @@ class ParcoursDesRoutesTest extends TestCase
         'inscription', 'inscription/formulaire/{type}', 'inscription/submit', 'activation', 'activation/{jeton}',
         'mot-de-passe/oublie', 'mot-de-passe/reinitialiser', 'mot-de-passe/reinitialiser/{token}',
         'auth/google/{type}', 'auth/google/callback', 'auth/callback', 'storage/{path}', 'api/ping', 'api/v1/login',
-        'inscription/google/entreprise', 'inscription/google/pack', 'inscription/google/recue',
+        'inscription/google/entreprise', 'inscription/google/pack',
     ];
 
     /** Jamais appelées par le parcours : réseau extérieur (Google), cache vidé, CGA (hors périmètre). */

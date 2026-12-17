@@ -5,13 +5,15 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\Inscription\InscriptionGoogle;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Suite d'une inscription commencée par « Se connecter avec Google ».
  *
  * Même parcours que le formulaire classique : 1. le nom de l'entreprise (ou
- * du cabinet), 2. le choix du pack, 3. « inscription prise en compte, en cours
- * de validation ». Rien n'est créé et aucun courriel ne part avant l'étape 2.
+ * du cabinet), 2. le choix du pack, puis ouverture du compte avec son essai
+ * gratuit et entrée dans ComptaFlow. Rien n'est créé et aucun courriel ne part
+ * avant l'étape 2.
  */
 class InscriptionGoogleController extends Controller
 {
@@ -84,26 +86,19 @@ class InscriptionGoogleController extends Controller
             ]);
         }
 
-        $inscription->ouvrir($google, $pack);
+        $user = $inscription->ouvrir($google, $pack);
 
         $request->session()->forget(InscriptionGoogle::SESSION);
-        $request->session()->put('inscription_google_recue', [
-            'prenom' => $google['prenom'],
-            'structure' => $google['entreprise'],
-            'pack' => $pack,
-            'email' => $google['email'],
-        ]);
 
-        return redirect()->route('inscription.google.recue');
-    }
-
-    public function recue(Request $request)
-    {
-        $recue = $request->session()->get('inscription_google_recue');
-        if (!$recue) {
-            return redirect()->route('login');
+        // Comme au formulaire classique : connecté tout de suite, et le Pack
+        // Entreprise ouvre sa comptabilité unique.
+        Auth::login($user);
+        $request->session()->regenerate();
+        if ($user->company_id) {
+            $request->session()->put('current_company_id', $user->company_id);
         }
 
-        return view('landing.inscription_google_recue', ['recue' => $recue]);
+        return redirect()->route('app.dashboard')
+            ->with('success', 'Votre compte a été créé avec succès : votre essai gratuit de 7 jours commence aujourd\'hui.');
     }
 }

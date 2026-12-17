@@ -11,7 +11,7 @@
 
 @section('gv-contenu')
 @php
-    $badges = ['a_valider' => ['À valider', 'gv-b-violet'], 'actif' => ['Actif', 'gv-b-vert'], 'desactive' => ['Désactivé', 'gv-b-gris'], 'suspendu' => ['Suspendu', 'gv-b-orange'], 'revoque' => ['Révoqué', 'gv-b-rouge']];
+    $badges = ['actif' => ['Actif', 'gv-b-vert'], 'desactive' => ['Désactivé', 'gv-b-gris'], 'suspendu' => ['Suspendu', 'gv-b-orange'], 'revoque' => ['Révoqué', 'gv-b-rouge']];
 @endphp
 
 <div class="gv-bar">
@@ -24,7 +24,6 @@
 </div>
 
 <div class="gv-kpis">
-    @if(($kpi['a_valider'] ?? 0) > 0)<div class="gv-kpi violet"><i class="fa-solid fa-user-clock"></i><div><b>{{ $kpi['a_valider'] }}</b><small>Inscriptions à valider</small></div></div>@endif
     <div class="gv-kpi vert"><i class="fa-solid fa-circle-check"></i><div><b>{{ $kpi['actifs'] }}</b><small>Comptes actifs</small></div></div>
     <div class="gv-kpi"><i class="fa-solid fa-power-off"></i><div><b>{{ $kpi['desactives'] }}</b><small>Désactivés</small></div></div>
     <div class="gv-kpi orange"><i class="fa-solid fa-user-lock"></i><div><b>{{ $kpi['suspendus'] }}</b><small>Suspendus</small></div></div>
@@ -38,7 +37,6 @@
 </div>
 
 <div class="acc-legende">
-    @if($onglet === 'comptes')<span><span class="gv-badge gv-b-violet">À valider</span> inscription par Google en attente</span>@endif
     <span><span class="gv-badge gv-b-vert">Actif</span> se connecte normalement</span>
     <span><span class="gv-badge gv-b-gris">Désactivé</span> connexion refusée, rien n'est retiré</span>
     <span><span class="gv-badge gv-b-orange">Suspendu</span> bloqué avec un motif affiché</span>
@@ -51,7 +49,7 @@
             <input type="search" class="gv-input gv-recherche" id="accRecherche" placeholder="Rechercher…" autocomplete="off">
             <select class="gv-select" id="accStatut">
                 <option value="">Tous les statuts</option>
-                @foreach($badges as $k => [$l])@if($onglet === 'comptes' || !in_array($k, ['revoque', 'a_valider'], true))<option value="{{ $k }}">{{ $l }}</option>@endif @endforeach
+                @foreach($badges as $k => [$l])@if($onglet === 'comptes' || $k !== 'revoque')<option value="{{ $k }}">{{ $l }}</option>@endif @endforeach
             </select>
         </div>
         <small id="accCompte"></small>
@@ -69,7 +67,7 @@
                     <td><span class="gv-badge {{ $cls }}">{{ $lib }}</span>@if($u->is_blocked && $u->block_reason)<div class="acc-motif">{{ $u->block_reason }}</div>@endif</td>
                     <td><div class="acc-actions">
                         @if($l['statut'] !== 'actif')
-                            <button class="gv-btn gv-btn-clair gv-btn-sm" onclick='acces(@json($acts["activer"]))'><i class="fa-solid fa-play" style="color:#16a34a"></i> {{ $l['statut'] === 'a_valider' ? 'Valider' : 'Activer' }}</button>
+                            <button class="gv-btn gv-btn-clair gv-btn-sm" onclick='acces(@json($acts["activer"]))'><i class="fa-solid fa-play" style="color:#16a34a"></i> Activer</button>
                         @endif
                         @if($l['statut'] === 'actif')
                             <button class="gv-btn gv-btn-clair gv-btn-sm" onclick='acces(@json($acts["desactiver"]))'><i class="fa-solid fa-power-off"></i> Désactiver</button>

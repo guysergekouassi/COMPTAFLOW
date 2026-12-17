@@ -2,9 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Mail\InscriptionAccesOuvertMail;
-use App\Mail\InscriptionANouvelleDemandeMail;
-use App\Mail\InscriptionRecueMail;
+use App\Mail\InscriptionConfirmeeMail;
 use App\Models\Abonnement;
 use App\Models\Cabinet;
 use App\Models\Company;
@@ -19,9 +17,9 @@ use Tests\TestCase;
 /**
  * Inscription par Google : même parcours que le formulaire classique.
  *
- * 1. nom de l'entreprise, 2. choix du pack, 3. « prise en compte, en cours de
- * validation ». Rien n'est créé et aucun courriel ne part avant le choix du
- * pack ; jamais de nom provisoire. Le super administrateur valide ensuite.
+ * 1. nom de l'entreprise, 2. choix du pack, puis compte ouvert avec son essai
+ * gratuit et un seul courriel de confirmation. Rien n'est créé et aucun
+ * courriel ne part avant le choix du pack ; jamais de nom provisoire.
  */
 class InscriptionGoogleTest extends TestCase
 {
@@ -87,7 +85,7 @@ class InscriptionGoogleTest extends TestCase
         $this->get(route('inscription.google.pack'))->assertRedirect(route('inscription.google.entreprise'));
     }
 
-    public function test_le_choix_du_pack_ouvre_un_compte_en_attente_et_envoie_les_deux_courriels(): void
+    public function test_le_choix_du_pack_ouvre_le_compte_avec_l_essai_et_un_seul_courriel(): void
     {
         $this->retourGoogle();
         $this->post(route('inscription.google.entreprise.enregistrer'), [
@@ -95,63 +93,45 @@ class InscriptionGoogleTest extends TestCase
         ]);
 
         $this->post(route('inscription.google.pack.choisir'), ['pack' => 'entreprise'])
-            ->assertRedirect(route('inscription.google.recue'));
+            ->assertRedirect(route('app.dashboard'));
 
         $user = User::where('email_adresse', 'awa@exemple.ci')->firstOrFail();
-        $this->assertFalse((bool) $user->is_active);
-        $this->assertNotNull($user->inscription_en_attente_at);
+        $this->assertTrue((bool) $user->is_active);
         $this->assertSame('admin', $user->role);
+        $this->assertAuthenticatedAs($user);
         $company = Company::findOrFail($user->company_id);
         $this->assertSame('IVOIRE NEGOCE SARL', $company->company_name);
-        $this->assertStringNotContainsString('PENDING', $company->company_name);
-        // L'essai ne démarre qu'à la validation.
-        $this->assertFalse(Abonnement::where('company_id', $company->id)->exists());
-        $this->assertGuest();
+        $this->assertSame($company->id, session('current_company_id'));
+        if (\App\Services\Abonnements\GestionAbonnements::essaiEnPlace()) {
+            $this->assertTrue(Abonnement::where('company_id', $company->id)->exists());
+        }
 
-        Mail::assertSent(InscriptionRecueMail::class, fn ($m) => $m->hasTo('awa@exemple.ci') && $m->structure === 'IVOIRE NEGOCE SARL');
-        Mail::assertSent(InscriptionANouvelleDemandeMail::class, fn ($m) => $m->hasTo('superadmin@dck.ci') && $m->structure === 'IVOIRE NEGOCE SARL');
-
-        $this->get(route('inscription.google.recue'))
-            ->assertOk()->assertSee('Votre inscription est bien prise en compte')->assertSee('IVOIRE NEGOCE SARL')->assertSee('En cours de validation');
+        Mail::assertSent(InscriptionConfirmeeMail::class, fn ($m) => $m->hasTo('awa@exemple.ci') && $m->structure === 'IVOIRE NEGOCE SARL');
+        Mail::assertSentCount(1);
+        Mail::assertNotSent(InscriptionConfirmeeMail::class, fn ($m) => $m->hasTo('superadmin@dck.ci'));
     }
 
     public function test_pack_cabinet_ouvre_un_cabinet_a_son_nom(): void
     {
         $this->retourGoogle('cab@exemple.ci');
         $this->post(route('inscription.google.entreprise.enregistrer'), ['entreprise' => 'CABINET KONE & ASSOCIES', 'prenom' => 'Awa']);
-        $this->post(route('inscription.google.pack.choisir'), ['pack' => 'cabinet']);
+        $this->post(route('inscription.google.pack.choisir'), ['pack' => 'cabinet'])->assertRedirect(route('app.dashboard'));
 
         $user = User::where('email_adresse', 'cab@exemple.ci')->firstOrFail();
         $this->assertNull($user->company_id);
+        $this->assertTrue((bool) $user->is_active);
         $this->assertSame('CABINET KONE & ASSOCIES', Cabinet::where('user_id', $user->id)->value('nom'));
     }
 
-    public function test_un_inscrit_en_attente_qui_revient_par_google_est_prevenu(): void
+    public function test_un_inscrit_qui_revient_par_google_est_connecte(): void
     {
         $this->retourGoogle();
         $this->post(route('inscription.google.entreprise.enregistrer'), ['entreprise' => 'IVOIRE NEGOCE SARL', 'prenom' => 'Awa']);
         $this->post(route('inscription.google.pack.choisir'), ['pack' => 'entreprise']);
+        auth()->logout();
 
-        $this->retourGoogle()->assertRedirect(route('login'))
-            ->assertSessionHasErrors(['google' => 'Votre inscription est bien prise en compte et en cours de validation. Vous recevrez un email dès que votre accès sera ouvert.']);
-        $this->assertGuest();
-    }
-
-    public function test_le_super_admin_valide_ouvre_l_essai_et_previent_le_client(): void
-    {
-        $this->retourGoogle();
-        $this->post(route('inscription.google.entreprise.enregistrer'), ['entreprise' => 'IVOIRE NEGOCE SARL', 'prenom' => 'Awa']);
-        $this->post(route('inscription.google.pack.choisir'), ['pack' => 'entreprise']);
-        $user = User::where('email_adresse', 'awa@exemple.ci')->firstOrFail();
-
-        $this->actingAs($this->superAdmin);
-        $this->get(route('superadmin.access'))->assertOk()->assertSee('À valider')->assertSee('Inscriptions à valider');
-        $this->post(route('superadmin.access.compte', [$user->id, 'activer']))->assertSessionHas('success');
-
-        $user->refresh();
-        $this->assertTrue((bool) $user->is_active);
-        $this->assertNull($user->inscription_en_attente_at);
-        $this->assertTrue(Abonnement::where('company_id', $user->company_id)->exists() || !\App\Services\Abonnements\GestionAbonnements::essaiEnPlace());
-        Mail::assertSent(InscriptionAccesOuvertMail::class, fn ($m) => $m->hasTo('awa@exemple.ci') && $m->structure === 'IVOIRE NEGOCE SARL');
+        $this->retourGoogle()->assertRedirect(route('accountant.space'));
+        $this->assertAuthenticated();
+        $this->assertSame(1, User::where('email_adresse', 'awa@exemple.ci')->count());
     }
 }

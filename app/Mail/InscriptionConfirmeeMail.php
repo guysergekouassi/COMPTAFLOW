@@ -7,9 +7,10 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Carbon;
 
-/** Au client, dès le choix du pack : inscription prise en compte, en cours de validation. */
-class InscriptionRecueMail extends Mailable
+/** Au client, après une inscription par Google : compte ouvert, essai gratuit en cours. */
+class InscriptionConfirmeeMail extends Mailable
 {
     use Queueable, SerializesModels;
 
@@ -18,16 +19,19 @@ class InscriptionRecueMail extends Mailable
         public string $structure,
         public string $pack,
         public string $email,
+        public int $joursEssai,
+        public ?Carbon $finEssai,
+        public string $lienConnexion,
     ) {
     }
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Votre inscription à ComptaFlow est bien prise en compte');
+        return new Envelope(subject: 'Bienvenue sur ComptaFlow : votre inscription est confirmée');
     }
 
     public function content(): Content
     {
-        return new Content(view: 'emails.inscription.recue');
+        return new Content(view: 'emails.inscription.confirmee');
     }
 }

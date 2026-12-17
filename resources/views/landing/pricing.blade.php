@@ -188,8 +188,8 @@
                 </a>
                 <div class="text-uppercase fw-bold small text-primary mb-2" style="letter-spacing:.08em;">Étape 2 sur 2</div>
                 <h1 class="display-6 fw-bolder text-dark mb-3">Choisissez le pack de <span class="text-primary">{{ $inscriptionGoogle['entreprise'] }}</span></h1>
-                <p class="lead text-muted mx-auto" style="max-width: 600px;">Votre demande sera envoyée à notre équipe pour validation dès que vous aurez choisi.</p>
-                <div class="lp-essai"><i class="fa-solid fa-gift"></i> Essai gratuit de 7 jours dès la validation, sans engagement</div>
+                <p class="lead text-muted mx-auto" style="max-width: 600px;">Votre espace est créé dès que vous choisissez votre pack.</p>
+                <div class="lp-essai"><i class="fa-solid fa-gift"></i> Essai gratuit de 7 jours à l'inscription, sans engagement</div>
             @else
             <a href="{{ route('landing.index') }}" class="btn btn-label-secondary btn-sm mb-4 rounded-pill">
                 <i class="fa-solid fa-arrow-left me-2"></i> Retour à l'accueil

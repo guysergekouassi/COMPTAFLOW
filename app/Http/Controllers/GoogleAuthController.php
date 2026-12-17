@@ -60,12 +60,6 @@ class GoogleAuthController extends Controller
             return redirect()->route('inscription.google.entreprise');
         }
 
-        if (!$user->is_active && $user->inscription_en_attente_at) {
-            return redirect()->route('login')->withErrors([
-                'google' => 'Votre inscription est bien prise en compte et en cours de validation. Vous recevrez un email dès que votre accès sera ouvert.',
-            ]);
-        }
-
         $user->update([
             'google_id' => $googleUser->getId(),
             'avatar'    => $googleUser->getAvatar(),

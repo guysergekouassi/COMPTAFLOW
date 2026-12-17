@@ -2,9 +2,7 @@
 
 namespace App\Services\Inscription;
 
-use App\Mail\InscriptionAccesOuvertMail;
-use App\Mail\InscriptionANouvelleDemandeMail;
-use App\Mail\InscriptionRecueMail;
+use App\Mail\InscriptionConfirmeeMail;
 use App\Models\Abonnement;
 use App\Models\Cabinet;
 use App\Models\Company;
@@ -17,24 +15,20 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
- * Inscription par Google, validée à la main par le super administrateur.
+ * Inscription par Google.
  *
  * Le parcours suit celui du formulaire classique : le nom de l'entreprise
  * (ou du cabinet) d'abord, puis le choix du pack. Ce n'est qu'à ce moment que
- * le compte est ouvert, inactif, et que partent les deux courriels : « votre
- * inscription est prise en compte » au client, « nouvelle inscription à
- * valider » aux super administrateurs. Aucun courriel ne part avant que le
- * client ait donné le nom de sa structure.
- *
- * Tant que la clé de paiement n'est pas branchée, l'essai gratuit ne démarre
- * qu'à la validation : les jours d'attente ne sont pas décomptés.
+ * le compte est ouvert, avec son essai gratuit, comme au formulaire classique,
+ * et que part le courriel de confirmation. Aucun courriel ne part avant que le
+ * client ait donné le nom de sa structure, et jamais de nom provisoire.
  */
 class InscriptionGoogle
 {
     public const SESSION = 'inscription_google';
 
     /**
-     * Ouvre le compte en attente et renvoie l'utilisateur créé.
+     * Ouvre le compte (actif, avec son essai gratuit) et renvoie l'utilisateur créé.
      *
      * @param array{google_id: string, email: string, avatar: ?string, prenom: string, nom: string,
      *              entreprise: string, juridique_form: ?string, activity: ?string, telephone: ?string} $d
@@ -75,11 +69,11 @@ class InscriptionGoogle
                 'phone_number' => $d['telephone'] ?? null,
                 'habilitations' => self::habilitationsDuSouscripteur(),
                 'pack' => $estCabinet ? 'cabinet' : 'entreprise',
-                'is_active' => false,
-                'is_online' => 0,
-                'inscription_en_attente_at' => now(),
+                'is_active' => true,
+                'is_online' => 1,
             ]);
 
+            $cabinet = null;
             if ($estCabinet) {
                 $cabinet = Cabinet::create([
                     'nom' => $d['entreprise'],
@@ -95,69 +89,31 @@ class InscriptionGoogle
                 $company->associatedUsers()->syncWithoutDetaching([$user->id => ['role' => 'admin']]);
             }
 
+            // Essai gratuit de 7 jours, comme au formulaire classique.
+            $essais = app(GestionAbonnements::class);
+            $essai = $cabinet
+                ? $essais->demarrerEssai(Abonnement::TITULAIRE_CABINET, (int) $cabinet->id)
+                : $essais->demarrerEssai(Abonnement::TITULAIRE_ENTREPRISE, (int) $company->id);
+            $user->setRelation('essaiOuvert', $essai);
+
             return $user;
         });
 
-        $this->envoyerApresReponse(function () use ($user, $d, $pack) {
-            self::envoyer($user->email_adresse, new InscriptionRecueMail($d['prenom'], $d['entreprise'], $pack, $user->email_adresse));
-            foreach (self::adressesSuperAdmins() as $adresse) {
-                self::envoyer($adresse, new InscriptionANouvelleDemandeMail(
-                    trim($d['prenom'] . ' ' . $d['nom']),
-                    $user->email_adresse,
-                    $d['entreprise'],
-                    $pack,
-                    $d['telephone'] ?? null,
-                    now(),
-                    route('superadmin.access'),
-                ));
-            }
-        });
-
-        return $user;
-    }
-
-    /**
-     * Le super administrateur active le compte : fin de l'attente, essai
-     * gratuit, courriel « accès ouvert ». Sans effet hors inscription en attente.
-     */
-    public function valider(User $user): bool
-    {
-        if (!$user->inscription_en_attente_at) {
-            return false;
-        }
-
-        $user->forceFill(['inscription_en_attente_at' => null])->save();
-
-        $essais = app(GestionAbonnements::class);
-        $cabinet = Cabinet::where('user_id', $user->id)->first();
-        if ($cabinet) {
-            $essais->demarrerEssai(Abonnement::TITULAIRE_CABINET, (int) $cabinet->id);
-            $structure = $cabinet->nom;
-        } else {
-            if ($user->company_id) {
-                $essais->demarrerEssai(Abonnement::TITULAIRE_ENTREPRISE, (int) $user->company_id);
-            }
-            $structure = optional(Company::find($user->company_id))->company_name;
-        }
-
-        $this->envoyerApresReponse(function () use ($user, $structure) {
-            self::envoyer($user->email_adresse, new InscriptionAccesOuvertMail(
-                (string) $user->name,
-                (string) $structure,
+        $essai = $user->getRelation('essaiOuvert');
+        $finEssai = $essai?->date_echeance ? \Illuminate\Support\Carbon::parse($essai->date_echeance) : null;
+        $this->envoyerApresReponse(function () use ($user, $d, $pack, $finEssai) {
+            self::envoyer($user->email_adresse, new InscriptionConfirmeeMail(
+                $d['prenom'],
+                $d['entreprise'],
+                $pack,
+                $user->email_adresse,
                 Abonnement::DUREE_ESSAI_JOURS,
+                $finEssai,
                 route('login'),
             ));
         });
 
-        return true;
-    }
-
-    /** @return array<int, string> */
-    public static function adressesSuperAdmins(): array
-    {
-        return User::where('role', 'super_admin')
-            ->where('is_active', true)
-            ->pluck('email_adresse')->filter()->unique()->values()->all();
+        return $user;
     }
 
     /** Toutes les habilitations, hors section Super Admin (comme le formulaire classique). */

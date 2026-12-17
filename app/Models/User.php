@@ -39,7 +39,6 @@ class User extends Authenticatable
         'created_by_id',
         'google_id',
         'avatar',
-        'inscription_en_attente_at',
     ];
 
     protected $casts = [
@@ -48,7 +47,6 @@ class User extends Authenticatable
         'is_blocked' => 'boolean',
         'is_active' => 'boolean',
         'blocked_at' => 'datetime',
-        'inscription_en_attente_at' => 'datetime',
     ];
 
     public function creator()
@@ -94,9 +92,6 @@ class User extends Authenticatable
         if ($this->is_blocked) {
             return 'Ce compte est bloqué' . ($this->block_reason ? ' (raison : ' . $this->block_reason . ')' : '')
                 . '. Son mot de passe ne peut pas être réinitialisé : contactez l\'administrateur de ComptaFlow.';
-        }
-        if (!$this->is_active && $this->inscription_en_attente_at) {
-            return 'Votre inscription est bien prise en compte et en cours de validation. Vous recevrez un email dès que votre accès sera ouvert.';
         }
         if (!$this->is_active && !empty($this->activation_token)) {
             return 'Ce compte n\'est pas encore activé : utilisez le lien d\'activation reçu par email pour choisir votre mot de passe.';
