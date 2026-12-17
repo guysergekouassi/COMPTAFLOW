@@ -134,6 +134,10 @@ Route::post('/activation/{jeton}', [\App\Http\Controllers\ActivationCompteContro
 // ⚠️ IMPORTANT : le callback DOIT être déclaré AVANT la route dynamique {type}
 // pour éviter que Laravel ne capture 'callback' comme valeur de {type}
 Route::get('/auth/google/callback', [App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback'])->name('google.callback');
+// Adresse de retour courte : c'est celle que le serveur de production déclare
+// (GOOGLE_REDIRECT_URI) et que la console Google accepte. Sans elle, Google
+// renvoyait sur une page 404 après le choix du compte (17/12/2026).
+Route::get('/auth/callback', [App\Http\Controllers\GoogleAuthController::class, 'handleGoogleCallback'])->name('google.callback.court');
 Route::get('/auth/google/{type}', [App\Http\Controllers\GoogleAuthController::class, 'redirectToGoogle'])->name('google.redirect');
 
 // **********************************************
