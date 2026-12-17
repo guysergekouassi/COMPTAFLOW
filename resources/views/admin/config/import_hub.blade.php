@@ -71,7 +71,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="row mb-8">
                             <div class="col-12">
                                 <div class="bg-white p-8 rounded-[32px] shadow-sm d-flex align-items-center justify-content-between border border-slate-100 overflow-hidden position-relative">

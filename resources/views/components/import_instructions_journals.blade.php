@@ -26,7 +26,7 @@
                                 <tr><td>ACH</td><td>JOURNAL DES ACHATS</td><td>Achats</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td></tr>
                                 <tr><td>VEN</td><td>JOURNAL DES VENTES</td><td>Ventes</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td></tr>
                                 <tr><td>BQ1</td><td>SOCIETE GENERALE CI</td><td>Banque</td><td>521100</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td></tr>
-                                <tr><td>CSH</td><td>CAISNE PRINCIPALE</td><td>Caisse</td><td>571100</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td></tr>
+                                <tr><td>CSH</td><td>CAISSE PRINCIPALE</td><td>Caisse</td><td>571100</td><td class="text-muted italic">-</td><td class="text-muted italic">-</td></tr>
                             </tbody>
                         </table>
                     </div>

@@ -11,6 +11,7 @@ use App\Models\Company;
 use App\Models\EcritureComptable;
 use App\Models\ExerciceComptable;
 use App\Models\ImportStaging;
+use App\Services\PlanSyscohada;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -206,58 +207,27 @@ class AdminConfigController extends Controller
     {
         try {
             $user = Auth::user();
-            $digits = 8; // Default for other logic if needed
+            $companyId = (int) session('current_company_id', $user->company_id);
+            $company = Company::find($companyId);
 
-            // CHARGEMENT DU PLAN COMPTABLE SYSCOHADA COMPLET
-            // Source: config/syscohada_complet.php (870 comptes extraits de syscohada.txt)
-            $syscohadaComplet = require config_path('syscohada_complet.php');
-
-            if (empty($syscohadaComplet)) {
+            // Source unique : config/syscohada_complet.php (voir PlanSyscohada).
+            if (empty(PlanSyscohada::referentiel())) {
                 return redirect()->back()->with('error', 'Erreur: Le fichier SYSCOHADA complet est introuvable ou vide.');
             }
 
-            // Utiliser directement le référentiel complet
-            $templates = $syscohadaComplet;
+            $longueurs = ['sage_6' => 6, 'dc_knowing_8' => 8];
+            $longueur = $longueurs[$mode] ?? null; // SYSCOHADA (2-4) : numéros tels quels
 
-            // Tri par ordre croissant des clés (numéros de comptes)
-            ksort($templates);
+            // Le dossier a une longueur de compte : on ne mélange pas deux longueurs.
+            if ($longueur !== null && !empty($company?->account_digits) && (int) $company->account_digits !== $longueur) {
+                return redirect()->back()->with('error', "Ce dossier est configuré avec des comptes à {$company->account_digits} chiffres : chargez le modèle à {$company->account_digits} chiffres ou changez d'abord la longueur.");
+            }
+
+            $dejaPresents = PlanComptable::where('company_id', $companyId)->count();
 
             DB::beginTransaction();
-            $count = 0;
-            foreach ($templates as $prefix => $intitule) {
-                $numero = $prefix;
-
-                if ($mode === 'sage_6') {
-                    $numero = str_pad($prefix, 6, '0', STR_PAD_RIGHT);
-                } elseif ($mode === 'dc_knowing_8') {
-                    // Règle DC-KNOWING : padding à 8 chiffres avec des zéros
-                    $numero = str_pad($prefix, 8, '0', STR_PAD_RIGHT);
-                } else {
-                    // Mode SYSCOHADA (2-4) : on garde le numéro tel quel (longueur 2, 3 ou 4)
-                    $numero = $prefix;
-                }
-
-                // Détection intelligente de la classe et du type
-                $classe = (int)substr($prefix, 0, 1);
-                $type = in_array($classe, [1, 2, 3, 4, 5, 9]) ? 'Bilan' : 'Compte de résultat';
-
-                $exists = PlanComptable::where('company_id', session('current_company_id', $user->company_id))
-                    ->where('numero_de_compte', $numero)
-                    ->exists();
-
-                if (!$exists) {
-                    PlanComptable::create([
-                        'numero_de_compte' => $numero,
-                        'intitule' => mb_strtoupper($intitule),
-                        'type_de_compte' => $type,
-                        'classe' => $classe,
-                        'user_id' => $user->id,
-                        'company_id' => session('current_company_id', $user->company_id),
-                        'adding_strategy' => 'auto'
-                    ]);
-                    $count++;
-                }
-            }
+            // Complète le plan : les comptes déjà présents ne sont ni écrasés ni dupliqués.
+            $count = PlanSyscohada::completer($companyId, (int) $user->id, $longueur);
             DB::commit();
 
             $modeNames = [
@@ -267,7 +237,11 @@ class AdminConfigController extends Controller
             ];
             $modeName = $modeNames[$mode] ?? 'SYSCOHADA';
 
-            return redirect()->back()->with('success', "$count comptes chargés avec succès dans le format $modeName.");
+            $message = $dejaPresents > 0
+                ? "Plan complété : $count comptes ajoutés au format $modeName, les $dejaPresents comptes existants sont conservés."
+                : "$count comptes chargés avec succès dans le format $modeName.";
+
+            return redirect()->back()->with('success', $message);
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -741,6 +715,17 @@ class AdminConfigController extends Controller
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
+    /** Messages de validation des tiers, en français et compréhensibles. */
+    private const MESSAGES_TIERS = [
+        'numero_de_tiers.required' => "Le numéro du tiers est obligatoire.",
+        'numero_de_tiers.max'      => "Le numéro du tiers est trop long.",
+        'intitule.required'        => "Le nom du tiers est obligatoire.",
+        'intitule.max'             => "Le nom du tiers ne doit pas dépasser 255 caractères.",
+        'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
+        'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
+        'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de ce dossier.",
+    ];
+
     /**
      * Enregistrer un nouveau Tiers Master
      */
@@ -748,20 +733,19 @@ class AdminConfigController extends Controller
     {
         // Le compte collectif est demandé ici : un tiers saisi à la main sans
         // compte de rattachement ne sert à rien, et la base le refuse.
+        $user = Auth::user();
+        $companyId = session('current_company_id', $user->company_id);
+
+        // Le compte de rattachement doit appartenir au plan de CE dossier : un
+        // identifiant d'une autre société était accepté.
         $request->validate([
             'numero_de_tiers' => 'required|string|max:20',
             'intitule' => 'required|string|max:255',
             'type_de_tiers' => 'required|string', // On laisse plus souple pour les nouvelles catégories
-            'compte_general' => ['required', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
-        ], [
-            'intitule.required'        => "Le nom du tiers est obligatoire.",
-            'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
-            'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
-            'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de la société.",
-        ]);
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte($companyId)],
+        ], self::MESSAGES_TIERS);
 
-        $user = Auth::user();
-        $company = Company::findOrFail(session('current_company_id', $user->company_id));
+        $company = Company::findOrFail($companyId);
         $digits = $company->tier_digits ?? 8;
 
         $num = strtoupper($request->numero_de_tiers);
@@ -1110,18 +1094,16 @@ class AdminConfigController extends Controller
      */
     public function updateTier(Request $request, $id)
     {
+        $user = Auth::user();
         $request->validate([
             'numero_de_tiers' => 'required|string',
             'intitule' => 'required|string',
             'type_de_tiers' => 'required|string',
             // Compte collectif de la société consultée uniquement.
-            'compte_general' => ['nullable', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
-        ], [
-            'compte_general.exists' => "Ce compte général n'existe pas dans le plan comptable de la société.",
-        ]);
+            'compte_general' => ['required', \App\Support\ReferentielSociete::compte(\App\Support\ReferentielSociete::courante())],
+        ], self::MESSAGES_TIERS);
 
         try {
-            $user = Auth::user();
             $tier = PlanTiers::where('company_id', session('current_company_id', $user->company_id))->findOrFail($id);
             $tier->update([
                 'numero_de_tiers' => $request->numero_de_tiers,

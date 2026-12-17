@@ -125,7 +125,9 @@
 
                 <div class="content-wrapper">
                     <div class="container-xxl flex-grow-1 container-p-y">
-                        
+
+                        @include('components.messages_session')
+
                         <div class="master-header shadow-2xl">
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
@@ -149,9 +151,9 @@
                                                 <form action="{{ route('admin.config.load_syscohada6') }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="btn btn-outline-light w-100 border-2 font-bold text-[9px] px-1 py-2" 
-                                                        {{ $hasAccounts || ($mainCompany->account_digits != 6 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
-                                                        title="Comptes à 6 chiffres avec padding">
-                                                       COMPTES À 6 CHIFFRES
+                                                        {{ ($mainCompany->account_digits != 6 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
+                                                        title="{{ $hasAccounts ? 'Ajoute les comptes SYSCOHADA à 6 chiffres qui manquent : les comptes existants ne sont ni écrasés ni dupliqués' : 'Comptes à 6 chiffres avec padding' }}">
+                                                       {{ $hasAccounts ? 'COMPLÉTER LE PLAN EXISTANT (6 CHIFFRES)' : 'COMPTES À 6 CHIFFRES' }}
                                                     </button>
                                                 </form>
                                             </div>
@@ -159,9 +161,9 @@
                                                 <form action="{{ route('admin.config.load_syscohada8') }}" method="POST">
                                                     @csrf
                                                     <button type="submit" class="btn btn-outline-light w-100 border-2 font-bold text-[9px] px-1 py-2" 
-                                                        {{ $hasAccounts || ($mainCompany->account_digits != 8 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
-                                                        title="Comptes à 8 chiffres avec préfixe">
-                                                       COMPTES À 8 CHIFFRES
+                                                        {{ ($mainCompany->account_digits != 8 && !empty($mainCompany->account_digits)) ? 'disabled' : '' }} 
+                                                        title="{{ $hasAccounts ? 'Ajoute les comptes SYSCOHADA à 8 chiffres qui manquent : les comptes existants ne sont ni écrasés ni dupliqués' : 'Comptes à 8 chiffres avec préfixe' }}">
+                                                       {{ $hasAccounts ? 'COMPLÉTER LE PLAN EXISTANT (8 CHIFFRES)' : 'COMPTES À 8 CHIFFRES' }}
                                                     </button>
                                                 </form>
                                             </div>
@@ -171,8 +173,9 @@
                                         </button>
                                     </div>
 
-                                    <button class="btn btn-outline-light w-100 border-2 font-black rounded-xl" data-bs-toggle="modal" data-bs-target="#modalImportAccounts" {{ $hasAccounts ? 'disabled' : '' }}>
-                                        <i class="fa-solid fa-file-import me-2"></i> Importer Comptes (Excel/CSV)
+                                    <button class="btn btn-outline-light w-100 border-2 font-black rounded-xl" data-bs-toggle="modal" data-bs-target="#modalImportAccounts"
+                                        title="{{ $hasAccounts ? 'Les comptes déjà présents sont conservés : seuls les nouveaux numéros sont ajoutés' : '' }}">
+                                        <i class="fa-solid fa-file-import me-2"></i> {{ $hasAccounts ? 'Compléter par import (Excel/CSV)' : 'Importer Comptes (Excel/CSV)' }}
                                     </button>
                                 </div>
                             </div>

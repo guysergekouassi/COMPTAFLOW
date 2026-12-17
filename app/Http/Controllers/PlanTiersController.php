@@ -17,6 +17,35 @@ class PlanTiersController extends Controller
         $this->middleware('auth');
     }
 
+    /** Messages de validation en français, affichés tels quels à l'utilisateur. */
+    private const MESSAGES = [
+        'numero_de_tiers.required' => "Le numéro du tiers est obligatoire.",
+        'numero_de_tiers.max'      => "Le numéro du tiers est trop long.",
+        'intitule.required'        => "Le nom du tiers est obligatoire.",
+        'intitule.max'             => "Le nom du tiers ne doit pas dépasser 255 caractères.",
+        'type_de_tiers.required'   => "Choisissez la catégorie du tiers.",
+        'compte_general.required'  => "Choisissez le compte général auquel rattacher ce tiers.",
+        'compte_general.exists'    => "Ce compte général n'existe pas dans le plan comptable de ce dossier.",
+        'email.email'              => "L'adresse e-mail du tiers n'est pas valide.",
+    ];
+
+    /**
+     * Refus de validation : 422 avec les messages pour un appel JSON (la saisie
+     * lit `error`), retour au formulaire avec les erreurs sinon.
+     */
+    private function refusDeValidation(Request $request, \Illuminate\Validation\ValidationException $e)
+    {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => false,
+                'error'   => implode(' ', $e->validator->errors()->all()),
+                'errors'  => $e->errors(),
+            ], 422);
+        }
+
+        throw $e;
+    }
+
     public function getDernierNumero($racine)
 {
     try {
@@ -93,7 +122,7 @@ class PlanTiersController extends Controller
                 ],
                 'intitule' => 'required|string',
                 'type_de_tiers' => 'required',
-            ]);
+            ], self::MESSAGES);
 
             // Vérifier si le numéro de tiers existe déjà pour cette société
             $numeroExiste = PlanTiers::where('company_id', $currentCompanyId)
@@ -149,6 +178,9 @@ class PlanTiersController extends Controller
             }
 
             return redirect()->back()->with('success', 'Plan Tiers créé avec succès')->with('reload', true);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // La vraie raison du refus, et non « Une erreur est survenue ».
+            return $this->refusDeValidation($request, $e);
         } catch (\Exception $e) {
             Log::error('Échec de création du plan tiers', [
                 'company_id' => $currentCompanyId ?? null,
@@ -189,7 +221,7 @@ class PlanTiersController extends Controller
                 'email'               => 'nullable|email|max:191',
                 'telephone'           => 'nullable|string|max:50',
                 'adresse'             => 'nullable|string|max:255',
-            ]);
+            ], self::MESSAGES);
 
             $tiers = PlanTiers::where('company_id', $companyId)->findOrFail($id);
             
@@ -209,6 +241,8 @@ class PlanTiersController extends Controller
             $tiers->save();
 
             return redirect()->back()->with('success', 'Plan de tiers mis à jour avec succès.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return $this->refusDeValidation($request, $e);
         } catch (\Exception $e) {
             Log::error('Échec de mise à jour du plan tiers', ['exception' => $e]);
             return redirect()->back()->with('error', 'Une erreur est survenue lors de la mise à jour du tiers. Veuillez réessayer.');

@@ -198,9 +198,15 @@ class JournalLisible
         $base = class_basename((string) $log->model_type);
         $payload = is_array($log->payload) ? $log->payload : [];
 
+        // Écriture envoyée par une application (RH Flow, SellFlow…) : elle est
+        // nommée, et non confondue avec « Le système » ou un utilisateur.
+        $application = ($payload['acteur']['type'] ?? null) === 'application'
+            ? trim((string) ($payload['acteur']['nom'] ?? ''))
+            : '';
+
         $auteur = $log->user
             ? trim(($log->user->name ?? '') . ' ' . ($log->user->last_name ?? ''))
-            : 'Le système';
+            : ($application !== '' ? $application : 'Le système');
 
         $crud = in_array($action, ['CREATE', 'UPDATE', 'DELETE', 'RESTORE'], true);
         $objet = $this->nommerObjet($log, $payload);

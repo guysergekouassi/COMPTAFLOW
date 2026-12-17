@@ -7,6 +7,7 @@ use App\Models\PlanComptable;
 use App\Models\EcritureComptable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
+use App\Services\PlanSyscohada;
 use App\Traits\ManagesCompany;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -213,46 +214,20 @@ class PlanComptableController extends Controller
             try {
                 $user = Auth::user();
 
-                $jsonPath = storage_path('app/sous_compte.json');
-
-                if (!File::exists($jsonPath)) {
-                    return redirect()->back()->with('error', 'Fichier de plan comptable introuvable.');
+                // Plan SYSCOHADA versionné (config/syscohada_complet.php), le même que
+                // le modèle de plan : l'ancien storage/app/sous_compte.json, exclu de
+                // Git, manquait sur tout serveur installé par git pull.
+                if (empty(PlanSyscohada::referentiel())) {
+                    return redirect()->back()->with('error', 'Plan comptable SYSCOHADA de référence introuvable.');
                 }
 
-                $data = json_decode(File::get($jsonPath), true);
-
-                if (!is_array($data)) {
-                    return redirect()->back()->with('error', 'Format du fichier JSON invalide.');
-                }
-
-                $companyId = session('current_company_id', $user->company_id);
+                $companyId = (int) session('current_company_id', $user->company_id);
                 $company = \App\Models\Company::find($companyId);
-                $digits = $company->account_digits ?? 8;
+                $digits = (int) ($company->account_digits ?? 8);
 
-                foreach ($data as $numero => $intitule) {
-                    if (strlen($numero) < $digits) {
-                        $numero_formate = str_pad($numero, $digits, '0', STR_PAD_RIGHT);
-                    } else {
-                        $numero_formate = substr($numero, 0, $digits);
-                    }
+                $ajoutes = PlanSyscohada::completer($companyId, (int) $user->id, $digits);
 
-                    $existe = PlanComptable::where('numero_de_compte', $numero_formate)
-                        ->where('company_id', $companyId)
-                        ->exists();
-
-                    if (!$existe) {
-                        PlanComptable::create([
-                            'numero_de_compte' => $numero_formate,
-                            'intitule' => $intitule,
-                            'classe' => $this->determinerClasse($numero_formate),
-                            'adding_strategy' => 'auto',
-                            'user_id' => $user->id,
-                            'company_id' => $companyId,
-                        ]);
-                    }
-                }
-
-                return redirect()->back()->with('success', 'Plan comptable par défaut chargé avec succès.');
+                return redirect()->back()->with('success', "Plan comptable SYSCOHADA chargé : $ajoutes comptes ajoutés, les comptes existants sont conservés.");
             } catch (\Exception $e) {
                 return redirect()->back()->with('error', 'Erreur lors du chargement du plan par défaut : ' . $e->getMessage());
             }
