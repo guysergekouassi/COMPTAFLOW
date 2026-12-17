@@ -385,6 +385,12 @@ Route::middleware(['auth', 'exercice.context'])->group(function () {
     Route::get('/ecriture/{id}/justificatif', [\App\Http\Controllers\Api\ExternalJustificatifController::class, 'telechargerPourUtilisateur'])
         ->middleware('company.session')
         ->name('ecriture.justificatif');
+    // Rapports générés à la demande (aperçus, agent IA) : hors du dossier
+    // public, servis seulement pour la société ouverte et accessible.
+    Route::get('/rapports/{fichier}', [\App\Http\Controllers\RapportPriveController::class, 'web'])
+        ->middleware('company.session')
+        ->where('fichier', '[A-Za-z0-9]{40}\.(pdf|html|xlsx)')
+        ->name('rapport.prive');
     Route::get('/ecritures/hub', [EcritureComptableController::class, 'journalHub'])->name('ecriture.hub');
     Route::get('/accounting_entry_list', [EcritureComptableController::class, 'list'])->name('accounting_entry_list');
     // Écritures rejetées + brouillons : une seule page « À reprendre ».

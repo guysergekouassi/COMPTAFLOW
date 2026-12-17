@@ -14,6 +14,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\GrandLivreExport;
 use App\Exports\GrandLivreReportExport;
 use App\Models\ExerciceComptable;
+use App\Support\RapportPrive;
 
 class GrandLivreController extends Controller
 {
@@ -198,9 +199,6 @@ class GrandLivreController extends Controller
                     $displayMode
                 );
                 $preview = $export->previewData();
-                $fileName = 'preview_grand_livre_excel_' . uniqid() . '.html';
-                $directory = public_path('previews');
-                if (!is_dir($directory)) mkdir($directory, 0775, true);
                 $html = view('accounting.exports.preview', [
                     'title' => 'Grand livre des comptes',
                     'note' => 'Impression définitive',
@@ -212,18 +210,16 @@ class GrandLivreController extends Controller
                     'headers' => $preview['headers'],
                     'rows' => $preview['rows'],
                 ])->render();
-                file_put_contents($directory . '/' . $fileName, $html);
-                return response()->json(['success' => true, 'format' => 'excel', 'url' => asset('previews/' . $fileName)]);
+                // Aperçu rangé hors du dossier public, servi par la route authentifiée.
+                $fileName = RapportPrive::enregistrer($html, (int) $company->id, 'html');
+                return response()->json(['success' => true, 'format' => 'excel', 'url' => RapportPrive::url($fileName)]);
             }
 
 
             $titre = 'Prévisualisation Grand-livre des comptes';
 
-            $fileName = 'preview_grand_livre_' . time() . '.pdf';
-            $filePath = public_path('previews/' . $fileName);
-            if (!file_exists(public_path('previews'))) {
-                mkdir(public_path('previews'), 0777, true);
-            }
+            // Aperçu rangé hors du dossier public, nom aléatoire, route authentifiée.
+            [$fileName, $filePath] = RapportPrive::emplacement((int) $company->id, 'pdf');
 
             (new \App\Services\GrandLivrePdfService())->generate(
                 $ecritures, $soldesInitiaux, $titre, $displayMode,
@@ -233,7 +229,7 @@ class GrandLivreController extends Controller
                 $filePath
             );
 
-            return response()->json(['success' => true, 'url' => asset('previews/' . $fileName)]);
+            return response()->json(['success' => true, 'url' => RapportPrive::url($fileName)]);
 
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([

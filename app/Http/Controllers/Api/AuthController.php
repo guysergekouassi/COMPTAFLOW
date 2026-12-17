@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\AuthController as WebAuthController;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -34,13 +36,28 @@ class AuthController extends Controller
             'device_name' => 'required',
         ]);
 
+        $cle = WebAuthController::cleLimiteConnexion('api', $request->email, (string) $request->ip());
+
+        if (RateLimiter::tooManyAttempts($cle, WebAuthController::ESSAIS_MAX)) {
+            $secondes = RateLimiter::availableIn($cle);
+
+            return response()->json([
+                'message' => WebAuthController::messageTropDEssais($secondes),
+                'retry_after' => $secondes,
+            ], 429)->header('Retry-After', (string) $secondes);
+        }
+
         $user = User::where('email_adresse', $request->email)->first();
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
+            RateLimiter::hit($cle, WebAuthController::DUREE_BLOCAGE);
+
             throw ValidationException::withMessages([
                 'email' => ['Les identifiants sont incorrects.'],
             ]);
         }
+
+        RateLimiter::clear($cle);
 
         if ($user->is_blocked) {
             return response()->json([

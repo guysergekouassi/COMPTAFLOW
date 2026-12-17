@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\PieceJustificative;
 use App\Models\EcritureComptable;
 use App\Models\ExerciceComptable;
 use App\Models\JournalSaisi;
@@ -98,9 +99,9 @@ class EntryController extends Controller
             'debit' => 'nullable|numeric|min:0',
             'credit' => 'nullable|numeric|min:0',
             'reference_piece' => 'nullable|string',
-            'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'piece_justificatif' => PieceJustificative::regle(),
             'statut' => 'nullable|in:approved,pending,draft',
-        ]);
+        ], PieceJustificative::messages());
 
         $exercice = $this->getActiveExercice($companyId);
         if (!$exercice) {
@@ -109,9 +110,8 @@ class EntryController extends Controller
 
         $pieceFilename = null;
         if ($request->hasFile('piece_justificatif')) {
-            $file = $request->file('piece_justificatif');
-            $pieceFilename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('justificatifs'), $pieceFilename);
+            // Hors du dossier public, nom aléatoire, dossier de la société.
+            $pieceFilename = PieceJustificative::ranger($request->file('piece_justificatif'), (int) $companyId);
         }
 
         // Si le statut est forcé (ex: draft depuis mobile)
@@ -172,9 +172,9 @@ class EntryController extends Controller
             'lines.*.description_operation' => 'required|string',
             'lines.*.debit' => 'nullable|numeric|min:0',
             'lines.*.credit' => 'nullable|numeric|min:0',
-            'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'piece_justificatif' => PieceJustificative::regle(),
             'statut' => 'nullable|in:approved,pending,draft',
-        ]);
+        ], PieceJustificative::messages());
 
         $status = $request->statut ?? (($user->isSuperAdmin() || $user->hasPermission('admin.approvals')) ? 'approved' : 'pending');
         $exercice = $this->getActiveExercice($companyId);
@@ -187,9 +187,8 @@ class EntryController extends Controller
 
         $pieceFilename = null;
         if ($request->hasFile('piece_justificatif')) {
-            $file = $request->file('piece_justificatif');
-            $pieceFilename = time() . '_' . $file->getClientOriginalName();
-            $file->move(public_path('justificatifs'), $pieceFilename);
+            // Hors du dossier public, nom aléatoire, dossier de la société.
+            $pieceFilename = PieceJustificative::ranger($request->file('piece_justificatif'), (int) $companyId);
         }
 
         try {

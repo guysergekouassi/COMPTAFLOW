@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\PlanTiers;
+use App\Support\PieceJustificative;
 use Illuminate\Http\Request;
 use App\Models\EcritureComptable;
 use App\Models\ExerciceComptable;
@@ -77,8 +78,8 @@ class PlanTiersEcritureController extends Controller
                 'plan_analytique' => 'required|in:0,1',
                 'debit' => 'nullable|numeric|min:0',
                 'credit' => 'nullable|numeric|min:0',
-                'piece_justificatif' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
-            ]);
+                'piece_justificatif' => PieceJustificative::regle(),
+            ], PieceJustificative::messages());
 
             $ecriture->description_operation = $request->description_operation;
             $ecriture->reference_piece = $request->reference_piece;
@@ -90,28 +91,12 @@ class PlanTiersEcritureController extends Controller
 
             $message = 'Écriture mise à jour avec succès.';
 
+            // Nouvelle pièce : PDF ou image (validé plus haut), rangée hors du
+            // dossier public sous un nom aléatoire, servie par la route authentifiée.
             if ($request->hasFile('piece_justificatif')) {
-                $file = $request->file('piece_justificatif');
-                $originalName = $file->getClientOriginalName();
-
-                $existingFileName = $ecriture->piece_justificatif
-                    ? basename($ecriture->piece_justificatif)
-                    : null;
-
-                if ($existingFileName !== $originalName) {
-                    $pieceJustificatifName = time() . '_' . $originalName;
-
-                    // Vérifie si le fichier existe déjà dans le dossier pour éviter d'écraser
-                    if (File::exists(public_path('justificatifs/' . $pieceJustificatifName))) {
-                        $message = 'Le fichier existe déjà sur le disque. Veuillez renommer le fichier.';
-                    } else {
-                        $file->move(public_path('justificatifs'), $pieceJustificatifName);
-                        $ecriture->piece_justificatif = 'justificatifs/' . $pieceJustificatifName;
-                        $message = 'Écriture mise à jour avec une nouvelle pièce justificative.';
-                    }
-                } else {
-                    $message = 'Le fichier est identique à celui déjà enregistré. Aucun changement effectué.';
-                }
+                $ecriture->piece_justificatif = PieceJustificative::ranger(
+                    $request->file('piece_justificatif'), (int) $ecriture->company_id);
+                $message = 'Écriture mise à jour avec une nouvelle pièce justificative.';
             }
 
             $ecriture->save();

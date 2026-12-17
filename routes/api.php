@@ -23,10 +23,14 @@ Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/exercices/by-email/{email}', [ExerciceController::class, 'getByEmail']);
 
-    // Route spéciale pour l'Agent IA (Python)
-    Route::post('/agent/execute', [\App\Http\Controllers\AiAgentController::class, 'executeAction']);
-
     Route::middleware(['auth:sanctum', \App\Http\Middleware\VerifierEntrepriseApi::class])->group(function () {
+        // Agent IA : derrière le jeton comme le reste de l'API. La société est
+        // celle du contexte (X-Company-Id vérifié, sinon celle du compte).
+        Route::post('/agent/execute', [\App\Http\Controllers\AiAgentController::class, 'executeAction']);
+        Route::get('/rapports/{fichier}', [\App\Http\Controllers\RapportPriveController::class, 'api'])
+            ->where('fichier', '[A-Za-z0-9]{40}\.(pdf|html|xlsx)')
+            ->name('api.rapport.prive');
+
         Route::get('/user', function (Request $request) {
             return $request->user();
         });
