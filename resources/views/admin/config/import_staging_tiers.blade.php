@@ -101,10 +101,28 @@
                                     </div>
                                     <div>
                                         <h6 class="alert-heading font-black mb-1">Erreur d'importation</h6>
-                                        <p class="mb-0 text-sm font-medium">{{ session('error') }}</p>
+                                        @php $lignesErreur = array_values(array_filter(array_map('trim', explode("\n", (string) session('error'))))); @endphp
+                                        @if(count($lignesErreur) > 1)
+                                            <ul class="mb-0 ps-3 text-sm font-medium">
+                                                @foreach($lignesErreur as $ligneErreur)
+                                                    <li>{{ $ligneErreur }}</li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <p class="mb-0 text-sm font-medium">{{ session('error') }}</p>
+                                        @endif
                                     </div>
                                 </div>
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        @endif
+
+                        @php $ligneTitres = (int) (($import->mapping['_header_index'] ?? -1)); @endphp
+                        @if($ligneTitres >= 0)
+                            <div class="alert alert-info rounded-[20px] mb-4 border-0 shadow-sm text-sm">
+                                <i class="fa-solid fa-circle-info me-2"></i>
+                                La ligne {{ $ligneTitres + 1 }} du fichier contient des titres de colonnes : elle n'est pas importée.
+                                Le fichier peut commencer directement par les tiers, sans ligne de titres.
                             </div>
                         @endif
 
@@ -400,6 +418,12 @@
                                                      </td>
                                                      <td class="fw-bold search-target">
                                                          @if(!empty($row['data']['is_duplicate'])) <span class="badge bg-label-warning text-[8px] px-1 py-0">EXISTE DÉJÀ</span> @endif {{ $row['data']['intitule'] ?? 'Sans nom' }} @if(!empty($row['data']['is_duplicate']) && !empty($row['data']['existing_label'])) <div class="text-[9px] text-orange-500 font-medium italic mt-1">Existant: {{ $row['data']['existing_label'] }}</div> @endif
+                                                         @if($row['status'] == 'error' && !empty($row['errors']))
+                                                             <div class="text-[11px] text-rose-600 fw-semibold mt-1" style="white-space: normal;">
+                                                                 Ligne {{ \App\Services\Import\MessagesImport::ligne((int) ($row['index'] ?? 0)) }} :
+                                                                 {{ implode(' ', $row['errors']) }}
+                                                             </div>
+                                                         @endif
                                                      </td>
                                                      <td>
                                                          <div class="d-flex flex-column">

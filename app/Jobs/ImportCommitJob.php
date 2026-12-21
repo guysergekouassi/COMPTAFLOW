@@ -802,10 +802,11 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error("IMPORT_JOB [{$this->importId}]: " . $e->getMessage(), ['exception' => $e]);
-            $truncatedMsg = substr($e->getMessage(), 0, 1000);
+            // Le détail technique reste dans le journal ; l'écran affiche un message clair.
+            $truncatedMsg = \App\Services\Import\MessagesImport::erreurGenerale($this->importId);
             $import->update([
                 'status'    => 'error',
-                'error_log' => 'Erreur système : ' . $truncatedMsg,
+                'error_log' => $truncatedMsg,
                 'metadata'  => array_merge($import->metadata ?? [], [
                     'commit_status'   => 'error',
                     'commit_progress' => 100,
@@ -972,6 +973,18 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             $totalValid = count($validRows);
             $processed  = 0;
 
+            // Plus aucune ligne prête (le fichier ou le dossier a changé depuis
+            // l'aperçu) : on dit lesquelles et pourquoi, au lieu d'un « succès »
+            // avec 0 enregistrement.
+            if ($totalValid === 0) {
+                foreach ($rowsWithStatus as $r) {
+                    if (($r['status'] ?? '') === 'error') {
+                        $errors[] = 'Ligne ' . \App\Services\Import\MessagesImport::ligne((int) ($r['index'] ?? 0))
+                            . ' : ' . implode(' ', $r['errors'] ?? []);
+                    }
+                }
+            }
+
             foreach ($validRows as $r) {
                 $row = $r['data'];
                 $processed++;
@@ -1089,7 +1102,10 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                     }
 
                 } catch (\Throwable $e) {
-                    $errors[] = "Ligne {$r['index']}: " . $e->getMessage();
+                    Log::warning("IMPORT_JOB_REF [{$this->importId}] ligne {$r['index']} : " . $e->getMessage());
+                    $errors[] = \App\Services\Import\MessagesImport::depuisException(
+                        $e, \App\Services\Import\MessagesImport::ligne((int) $r['index']), $row ?? []
+                    );
                 }
             }
 
@@ -1162,10 +1178,11 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::error("IMPORT_JOB_REF [{$this->importId}]: " . $e->getMessage(), ['exception' => $e]);
-            $truncatedMsg = substr($e->getMessage(), 0, 1000);
+            // Le détail technique reste dans le journal ; l'écran affiche un message clair.
+            $truncatedMsg = \App\Services\Import\MessagesImport::erreurGenerale($this->importId);
             $import->update([
                 'status'    => 'error',
-                'error_log' => 'Erreur système : ' . $truncatedMsg,
+                'error_log' => $truncatedMsg,
                 'metadata'  => array_merge($import->metadata ?? [], [
                     'commit_status'   => 'error',
                     'commit_progress' => 100,

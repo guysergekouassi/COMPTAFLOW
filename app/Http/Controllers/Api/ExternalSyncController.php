@@ -1355,7 +1355,9 @@ class ExternalSyncController extends Controller
 
         $rapport = $import->fresh()->metadata['commit_report'] ?? [];
 
-        if (($rapport['status'] ?? '') === 'error') {
+        // Sans ligne valide, les erreurs de l'enregistrement répètent celles
+        // de l'aperçu, déjà dans $refus.
+        if (($rapport['status'] ?? '') === 'error' && $statuts->where('status', 'valid')->isNotEmpty()) {
             foreach ((array) ($rapport['errors'] ?? []) as $erreur) {
                 $refus[] = (self::NOMS_D_IMPORT[$type] ?? $type) . ' : ' . $erreur;
             }

@@ -13,7 +13,16 @@
                                     </div>
                                     <div>
                                         <h6 class="alert-heading font-black mb-1">Erreur d'importation</h6>
-                                        <p class="mb-0 text-sm font-medium">{{ session('error') }}</p>
+                                        @php $lignesErreur = array_values(array_filter(array_map('trim', explode("\n", (string) session('error'))))); @endphp
+                                        @if(count($lignesErreur) > 1)
+                                            <ul class="mb-0 ps-3 text-sm font-medium">
+                                                @foreach($lignesErreur as $ligneErreur)
+                                                    <li>{{ $ligneErreur }}</li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <p class="mb-0 text-sm font-medium">{{ session('error') }}</p>
+                                        @endif
                                     </div>
                                 </div>
                                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
