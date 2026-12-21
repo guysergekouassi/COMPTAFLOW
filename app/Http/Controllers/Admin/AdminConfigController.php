@@ -2379,7 +2379,7 @@ class AdminConfigController extends Controller
             return $viewStats;
         };
 
-        $cacheKey = 'import_staging_v5_' . $import->id . '_' . $import->updated_at->timestamp;
+        $cacheKey = 'import_staging_v6_' . $import->id . '_' . $import->updated_at->timestamp;
         $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
 
         if ($cachedData) {
@@ -3130,7 +3130,7 @@ class AdminConfigController extends Controller
             } elseif ($import->type == 'tiers') {
                 // Validation pour Tiers
                 if (empty(trim($row['intitule'] ?? ''))) {
-                    $errors[] = "L'intitulé du tiers est obligatoire.";
+                    $errors[] = "La " . \App\Services\Import\MessagesImport::colonne($mapping, 'intitule') . " est vide : complétez le nom du tiers ou supprimez la ligne.";
                 }
 
                 // S'assurer que les clés sont bien lues
@@ -3308,7 +3308,7 @@ class AdminConfigController extends Controller
                     if (strlen($rowCompte) != $accountDigits) {
                         // On garde l'erreur seulement si ce n'est pas numérique (donc pas standardisable automatiquement)
                         if (!is_numeric($rowCompte)) {
-                            $errors[] = "Le compte général '$rowCompte' ne respecte pas la configuration ($accountDigits chiffres).";
+                            $errors[] = "La " . \App\Services\Import\MessagesImport::colonne($mapping, 'compte_general') . " contient « $rowCompte », qui n'est pas un numéro de compte : mettez un compte de classe 4 (par exemple 401000) ou laissez la case vide.";
                         }
                     }
                 }
@@ -3327,7 +3327,10 @@ class AdminConfigController extends Controller
                 // VALIDATION CLASSE 4 OBLIGATOIRE POUR LES TIERS
                 if (!$generationPrefix) {
                     $row['numero_de_tiers'] = 'NON GÉNÉRÉ';
-                    $errors[] = "Impossible de déduire le type de tiers (Fournisseur/Client) pour la génération. Veuillez vérifier le compte collectif ou l'intitulé.";
+                    $errors[] = ($importedNum !== ''
+                            ? "La " . \App\Services\Import\MessagesImport::colonne($mapping, 'numero_de_tiers') . " contient « $importedNum », qui ne dit pas s'il s'agit d'un fournisseur ou d'un client"
+                            : "La " . \App\Services\Import\MessagesImport::colonne($mapping, 'numero_de_tiers') . " est vide")
+                        . " : mettez un numéro qui commence par 40 (fournisseur) ou 41 (client), ou remplissez le compte collectif.";
                 } else {
                     // --- GÉNÉRATION AUTOMATIQUE DU TIERS ---
                     $upperOrigNum = strtoupper($importedNum);
@@ -3405,7 +3408,7 @@ class AdminConfigController extends Controller
 
                     // ── Règle 2 : Doublon interne au fichier (Bloquant) ──
                     if (!empty($upperOrigNum2) && ($batchOriginalCounts[$upperOrigNum2] ?? 0) > 1) {
-                        $errors[] = "Doublon interne dans le fichier : le numéro original apparaît à plusieurs reprises. Veuillez supprimer une ligne ou modifier les numéros originaux.";
+                        $errors[] = "Le numéro « $importedNum » apparaît plusieurs fois dans le fichier : gardez une seule ligne pour ce tiers, ou changez le numéro.";
                     }
 
                     if (empty($errors)) {
@@ -3455,6 +3458,13 @@ class AdminConfigController extends Controller
                 // Normalisation finale du type de tiers pour l'affichage
                 if (!empty($rowType)) {
                     $row['type_de_tiers'] = $rowType;
+                }
+
+                // Le fichier commence directement par les tiers, sans ligne de
+                // titres : une ligne de titres est signalée telle quelle.
+                if (\App\Services\Import\MessagesImport::estUneLigneDeTitres($rowRaw)) {
+                    $errors = [\App\Services\Import\MessagesImport::ligneDeTitres($rowRaw, 'les tiers')];
+                    $row['numero_de_tiers'] = 'NON GÉNÉRÉ';
                 }
             } else {
                 // Validation pour Écritures
