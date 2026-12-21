@@ -127,12 +127,15 @@ class ImportMessagesClairsTest extends TestCase
 
     public function test_l_enregistrement_numerote_les_lignes_comme_le_fichier(): void
     {
-        // Aucun compte de classe 4 : l'enregistrement échoue sur chaque ligne.
+        // Aperçu valide, puis le compte collectif disparaît avant
+        // l'enregistrement : chaque ligne échoue.
+        $this->fournisseurs();
         $import = $this->importer([
             ['401001', 'FOURNISSEUR ALPHA', '401000'],
             ['401002', 'FOURNISSEUR BETA', '401000'],
         ]);
-        $this->apercu($import);
+        $this->assertSame(['valid', 'valid'], array_column($this->apercu($import), 'status'));
+        PlanComptable::withoutGlobalScopes()->where('company_id', $this->dossier->id)->delete();
 
         (new ImportCommitJob($import->id, $this->admin->id))->handle();
 
