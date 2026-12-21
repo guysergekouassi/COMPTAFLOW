@@ -2141,6 +2141,10 @@ class AdminConfigController extends Controller
             }
         }
         $allAccountsSorted = $allAccounts->sortBy('numero_de_compte')->values();
+        // Comptes collectifs des tiers : même recherche qu'à l'enregistrement.
+        $collectifsTiers = $import->type === 'tiers'
+            ? new \App\Services\Import\CompteCollectifTiers($allAccounts, $accountDigits)
+            : null;
 
         $journalsByOrigOrCode = [];
         $journalsByCode = [];
@@ -2379,7 +2383,7 @@ class AdminConfigController extends Controller
             return $viewStats;
         };
 
-        $cacheKey = 'import_staging_v5_' . $import->id . '_' . $import->updated_at->timestamp;
+        $cacheKey = 'import_staging_v6_' . $import->id . '_' . $import->updated_at->timestamp;
         $cachedData = \Illuminate\Support\Facades\Cache::get($cacheKey);
 
         if ($cachedData) {
@@ -3310,6 +3314,24 @@ class AdminConfigController extends Controller
                         if (!is_numeric($rowCompte)) {
                             $errors[] = "Le compte général '$rowCompte' ne respecte pas la configuration ($accountDigits chiffres).";
                         }
+                    }
+                }
+
+                // COMPTE COLLECTIF : il doit exister dans le plan du dossier, sinon
+                // l'enregistrement échouerait (« Aucun compte collectif de classe 4 »).
+                if ($collectifsTiers && !empty($rowCompte)) {
+                    $collectif = $collectifsTiers->trouver(
+                        [$rowCompte, $row['numero_original_compte'] ?? null],
+                        $rowType ?: null
+                    );
+                    if ($collectif) {
+                        $row['compte_collectif'] = $collectif->numero_de_compte;
+                        $row['compte_collectif_label'] = $collectif->intitule;
+                    } else {
+                        $errors[] = "Le compte collectif $rowCompte n'existe pas. Veuillez le créer au préalable."
+                            . ($collectifsTiers->aucun()
+                                ? " Le plan comptable de ce dossier ne contient aucun compte de classe 4 : importez d'abord le plan comptable."
+                                : '');
                     }
                 }
 

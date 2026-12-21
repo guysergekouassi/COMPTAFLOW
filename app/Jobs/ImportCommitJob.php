@@ -968,6 +968,7 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             $this->updateProgress($import, 15, 'Traitement des lignes…');
 
             $validRows  = array_filter($rowsWithStatus, fn($r) => ($r['status'] ?? '') === 'valid');
+            $collectifsTiers = null;
             $totalValid = count($validRows);
             $processed  = 0;
 
@@ -1015,55 +1016,20 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
                         $label = mb_strtoupper(trim($row['intitule'] ?? ''));
                         if (empty($num) || empty($label) || $num === 'NON GÉNÉRÉ') continue;
 
+                        // Même recherche que l'aperçu : le compte indiqué, sinon un
+                        // compte de la même famille dans le plan du dossier.
+                        $collectifsTiers ??= \App\Services\Import\CompteCollectifTiers::pourLaSociete($targetCompanyId, $accountDigits);
                         $compteGenNum = trim($row['compte_general'] ?? '');
-                        $compteGenId = null;
-                        if (!empty($compteGenNum)) {
-                            // Selflow transmet son numéro d'origine. Comptaflow
-                            // peut l'avoir normalisé à sa propre longueur :
-                            // retrouver le compte par l'un ou l'autre numéro.
-                            $pc = PlanComptable::where('company_id', $targetCompanyId)
-                                ->where(function ($q) use ($compteGenNum) {
-                                    $q->where('numero_de_compte', $compteGenNum)
-                                      ->orWhere('numero_original', $compteGenNum);
-                                })
-                                ->first();
-                            if ($pc) {
-                                $compteGenId = $pc->id;
-                            } else {
-                                // Fallback: check if it's already an ID
-                                if (is_numeric($compteGenNum)) {
-                                    $pcById = PlanComptable::where('company_id', $targetCompanyId)
-                                        ->where('id', (int)$compteGenNum)
-                                        ->first();
-                                    if ($pcById) {
-                                        $compteGenId = $pcById->id;
-                                    }
-                                }
-                            }
+                        $collectif = $collectifsTiers->trouver(
+                            [$compteGenNum, $row['numero_original_compte'] ?? null],
+                            $row['type_de_tiers'] ?? null
+                        );
+                        if (!$collectif) {
+                            throw new \Exception($collectifsTiers->aucun()
+                                ? "Le plan comptable de ce dossier ne contient aucun compte de classe 4 : impossible de rattacher le tiers '$num' au compte '$compteGenNum'. Importez d'abord le plan comptable."
+                                : "Le compte collectif '$compteGenNum' n'existe pas dans le plan comptable de ce dossier (tiers '$num'). Créez-le, puis relancez l'import.");
                         }
-
-                        if (!$compteGenId) {
-                            $typeTiers = $row['type_de_tiers'] ?? 'Autre';
-                            $fallbackAccountNum = in_array(strtolower($typeTiers), ['fournisseur', 'cnps', 'impots']) ? '40110000' : '41110000';
-                            $fallbackAccountNum = substr($fallbackAccountNum, 0, 3) . str_pad('0', ($accountDigits - 3), '0', STR_PAD_RIGHT);
-
-                            $pcFallback = PlanComptable::where('company_id', $targetCompanyId)
-                                ->where('numero_de_compte', $fallbackAccountNum)
-                                ->first();
-                            if ($pcFallback) {
-                                $compteGenId = $pcFallback->id;
-                            } else {
-                                // Last resort: any account starting with 4
-                                $pcAny = PlanComptable::where('company_id', $targetCompanyId)
-                                    ->where('numero_de_compte', 'LIKE', '4%')
-                                    ->first();
-                                if ($pcAny) {
-                                    $compteGenId = $pcAny->id;
-                                } else {
-                                    throw new \Exception("Aucun compte collectif de classe 4 trouvé en base pour rattacher le tiers '$num'.");
-                                }
-                            }
-                        }
+                        $compteGenId = $collectif->id;
 
                         PlanTiers::firstOrCreate(
                             ['company_id' => $targetCompanyId, 'numero_de_tiers' => $num],
