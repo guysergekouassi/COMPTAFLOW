@@ -972,6 +972,18 @@ $baseRanCounter = (int)(EcritureComptable::where('company_id', $targetCompanyId)
             $totalValid = count($validRows);
             $processed  = 0;
 
+            // Plus aucune ligne prête (le fichier ou le dossier a changé depuis
+            // l'aperçu) : on dit lesquelles et pourquoi, au lieu d'un « succès »
+            // avec 0 enregistrement.
+            if ($totalValid === 0) {
+                foreach ($rowsWithStatus as $r) {
+                    if (($r['status'] ?? '') === 'error') {
+                        $errors[] = 'Ligne ' . \App\Services\Import\MessagesImport::ligne((int) ($r['index'] ?? 0))
+                            . ' : ' . implode(' ', $r['errors'] ?? []);
+                    }
+                }
+            }
+
             foreach ($validRows as $r) {
                 $row = $r['data'];
                 $processed++;
