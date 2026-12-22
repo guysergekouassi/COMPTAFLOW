@@ -186,7 +186,7 @@
         <li>Cliquez sur <span class="btn-ui">+ Nouvel exercice</span>. La fenêtre « Nouvel Exercice » s'ouvre.</li>
         <li><b>Date de début</b> : tapez <code>01012026</code>, la date devient <code>01/01/2026</code> (ou choisissez-la dans le calendrier). La <b>Date de fin</b> est proposée d'office : un an moins un jour.</li>
         <li><b>Intitulé de l'exercice</b> : « Généré automatiquement » (EXERCICE 2026), modifiable. Cliquez sur <span class="btn-ui">Enregistrer</span>.</li>
-        <li>Dans la colonne <b>Actions</b>, cliquez sur le bouton vert <b>Activer cet exercice</b> et confirmez. Le <b>Statut</b> passe à <b>ACTIVÉ</b> et la carte « Exercice actif » le reprend.<span class="voir">Le sélecteur EXERCICE du menu latéral affiche désormais EXERCICE 2026.</span></li>
+        <li>Rien d'autre à faire : l'exercice créé est activé d'office. Son <b>Statut</b> est <b>ACTIVÉ</b> et la carte « Exercice actif » le reprend.<span class="voir">Le sélecteur EXERCICE du menu latéral affiche désormais EXERCICE 2026. Choisir une autre année dans ce sélecteur l'active aussitôt, pour vous seul : vos collègues gardent la leur.</span></li>
     </ol>
     <div class="duo">
         @include('guides.partials.capture', ['img' => 'exercices', 'titre' => 'Traitement › Exercice comptable',

@@ -112,6 +112,7 @@ class SuperAdminComptaController extends Controller
         if (method_exists($exercice, 'syncJournaux')) {
             try { $exercice->syncJournaux(); } catch (\Throwable $e) { /* sans journaux, l'exercice reste utilisable */ }
         }
+        \App\Services\ExerciceActif::garantirParDefaut($company->id);
 
         return $this->reponse($request, "L'exercice « {$exercice->intitule} » de « {$company->company_name} » a été créé.");
     }

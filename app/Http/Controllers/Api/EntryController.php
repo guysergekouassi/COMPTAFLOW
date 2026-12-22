@@ -313,12 +313,7 @@ class EntryController extends Controller
 
     private function getActiveExercice($companyId)
     {
-        return ExerciceComptable::where('company_id', $companyId)
-            ->where('is_active', 1)
-            ->first() ?? ExerciceComptable::where('company_id', $companyId)
-            ->where('cloturer', 0)
-            ->orderBy('date_debut', 'desc')
-            ->first();
+        return \App\Services\ExerciceActif::pourLeMobile($companyId);
     }
 
     private function generateGlobalSaisieNumber($companyId, $exerciceId = null)

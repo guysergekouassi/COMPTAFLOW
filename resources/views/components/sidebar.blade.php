@@ -400,21 +400,18 @@
         @if(isset($exercices) && $exercices->count() > 0 && $isComptaAccountActive)
             <div class="px-3 mb-4">
                 <div class="dropdown">
+                    {{-- L'année affichée est l'année active ; en choisir une autre l'active. --}}
                     @php
-                        $exerciceEnContexte = session('current_exercice_id') ? true : false;
+                        $intitulesEnDouble = $exercices->countBy(fn ($e) => trim($e->intitule))->filter(fn ($n) => $n > 1);
                     @endphp
-                    <button class="btn btn-white w-100 text-start d-flex align-items-center justify-content-between border shadow-sm rounded-lg py-2 px-3 {{ $exerciceEnContexte ? 'border-primary' : '' }}" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.85rem;">
+                    <button class="btn btn-white w-100 text-start d-flex align-items-center justify-content-between border shadow-sm rounded-lg py-2 px-3 border-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.85rem;">
                         <div class="d-flex align-items-center">
-                            <i class="fa-solid fa-calendar-check {{ $exerciceEnContexte ? 'text-primary' : 'text-primary' }} me-2"></i>
+                            <i class="fa-solid fa-calendar-check text-primary me-2"></i>
                             <div class="d-flex flex-column">
                                 <span class="fw-bold text-dark">{{ $exerciceActif->intitule ?? 'Exercice non défini' }}</span>
-                                {{-- <span class="text-muted" style="font-size: 0.7rem;">
-                                    @if($exerciceEnContexte)
-                                        <i class="fa-solid fa-lock me-1"></i>Exercice Sélectionné
-                                    @else
-                                        Exercice Actif (Défaut)
-                                    @endif
-                                </span> --}}
+                                @if($exerciceActif?->cloturer)
+                                    <span class="text-muted" style="font-size: 0.7rem;"><i class="fa-solid fa-lock me-1"></i>Clôturé, en consultation</span>
+                                @endif
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.7rem;"></i>
@@ -426,27 +423,18 @@
                                 <a class="dropdown-item rounded-md py-2 d-flex align-items-center justify-content-between {{ ($exerciceActif && $exerciceActif->id === $exo->id) ? 'active bg-primary text-white' : '' }}" 
                                    href="{{ route('exercice_comptable.switch', $exo->id) }}"
                                    data-exercice-switch="{{ $exo->id }}">
-                                   <span>{{ $exo->intitule }}</span>
+                                   <span>
+                                       {{ $exo->intitule }}@if($exo->cloturer) <i class="fa-solid fa-lock ms-1" style="font-size: 0.6rem;" title="Clôturé"></i>@endif
+                                       @if($intitulesEnDouble->has(trim($exo->intitule)))
+                                           <small class="d-block" style="font-size: 0.65rem;">{{ $exo->date_debut?->format('d/m/Y') }} au {{ $exo->date_fin?->format('d/m/Y') }}</small>
+                                       @endif
+                                   </span>
                                    @if($exerciceActif && $exerciceActif->id === $exo->id)
-                                       {{-- Exercice actuellement sélectionné (session ou actif) --}}
                                        <span class="badge bg-success text-white ms-2" style="font-size: 0.6rem;">ACTIVÉ</span>
-                                   @elseif($exo->is_active)
-                                       {{-- Exercice par défaut global (non sélectionné actuellement) --}}
-                                       <span class="badge bg-warning text-dark ms-2" style="font-size: 0.6rem;">PAR DÉFAUT</span>
                                    @endif
                                 </a>
                             </li>
                         @endforeach
-                        @if($exerciceEnContexte)
-                            <li><hr class="dropdown-divider"></li>
-                            <li>
-                                <a class="dropdown-item text-success font-bold rounded-md py-2" 
-                                   href="{{ route('exercice_comptable.switch', 0) }}"
-                                   data-exercice-switch="0">
-                                    <i class="fa-solid fa-arrow-rotate-left me-2"></i> Quitter le contexte
-                                </a>
-                            </li>
-                        @endif
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <a class="dropdown-item text-primary font-bold" href="{{ route('exercice_comptable') }}">
@@ -1104,8 +1092,22 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(response => response.json())
             .then(data => {
-                // Recharger complètement la page pour appliquer le nouveau contexte
-                window.location.reload();
+                // Recharger toute la page sur l'année activée. Une adresse qui
+                // porte encore l'ancienne année (?exercice_id=…) la garderait à
+                // l'écran : elle prend la nouvelle.
+                const adresse = new URL(window.location.href);
+                let changee = false;
+                ['exercice_id', 'id_exercice'].forEach(cle => {
+                    if (data.success && data.exercice && adresse.searchParams.has(cle)) {
+                        adresse.searchParams.set(cle, data.exercice.id);
+                        changee = true;
+                    }
+                });
+                if (changee) {
+                    window.location.replace(adresse.toString());
+                } else {
+                    window.location.reload();
+                }
             })
             .catch(error => {
                 console.error('Erreur lors du changement d\'exercice:', error);

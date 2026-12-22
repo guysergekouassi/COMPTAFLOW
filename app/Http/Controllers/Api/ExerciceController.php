@@ -21,9 +21,7 @@ class ExerciceController extends Controller
     public function showActive(Request $request)
     {
         $companyId = $request->header('X-Company-Id', Auth::user()->company_id);
-        $exercice = ExerciceComptable::where('company_id', $companyId)
-            ->where('is_active', 1)
-            ->first();
+        $exercice = \App\Services\ExerciceActif::pourLeMobile($companyId);
         return response()->json($exercice);
     }
 
