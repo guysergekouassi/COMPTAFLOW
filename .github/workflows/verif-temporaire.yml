@@ -7,22 +7,6 @@ permissions:
 env:
   EXT: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml, zip
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', extensions: '${{ env.EXT }}', tools: 'composer:v2' }
-      - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: |
-          printf 'APP_KEY=\n' > .env
-          php artisan key:generate --force
-      - run: php vendor/bin/phpunit --filter='GuideTelechargementTest|ExerciceActifTest' --colors=never
-      - if: always()
-        run: php artisan view:cache && php artisan view:clear
-      - if: always()
-        run: php -d memory_limit=2G vendor/bin/phpunit --colors=never
   captures:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -34,6 +18,3 @@ jobs:
       - run: bash .github/verif/preparer.sh
       - run: node .github/verif/captures.mjs
         env: { NODE_PATH: /tmp/pw/node_modules }
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: captures, path: sorties, retention-days: 2 }
