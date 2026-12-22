@@ -416,7 +416,7 @@
         <div class="modal-content" style="border: 0; border-radius: 18px; overflow: hidden;">
 
             <div class="modal-header border-0" style="background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: #fff;">
-                <h5 class="modal-title fw-bold" id="reimputConfirmLabel">
+                <h5 class="modal-title fw-bold text-white" id="reimputConfirmLabel">
                     <i class="fa-solid fa-right-left me-2"></i>Confirmer la réimputation
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
