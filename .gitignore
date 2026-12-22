@@ -85,6 +85,7 @@ tmp_*.php
 *.py
 *.cjs
 *.json
+!resources/guide/manuel.json
 !composer.json
 !package.json
 !composer.lock

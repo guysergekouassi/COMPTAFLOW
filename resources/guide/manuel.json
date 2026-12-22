@@ -1,0 +1,4707 @@
+{
+ "presentation": [
+  "Ce guide accompagne une personne qui ouvre ComptaFlow pour la première fois. Il commence par la création du compte et de l'exercice comptable, continue avec le paramétrage et la saisie, et va jusqu'à la liasse fiscale et à la clôture de l'année.",
+  "Vous n'avez besoin de rien savoir d'avance. Gardez l'application ouverte à côté du guide et avancez à votre rythme."
+ ],
+ "avant": [
+  "Chaque chapitre est construit de la même façon. Sous le titre, une ligne grise donne le chemin à suivre dans l'application. « Traitement › Nouvelle saisie » veut dire : cliquez sur **Traitement** dans la barre du haut, puis sur **Nouvelle saisie** dans le menu de gauche.",
+  "Vient ensuite l'explication, puis les étapes numérotées, à faire dans l'ordre. Les mots écrits en bleu, comme [[Enregistrer]], sont des boutons : cherchez-les dans la page et cliquez dessus.",
+  "Sur les images, les flèches montrent où regarder et où cliquer. Chaque numéro est expliqué juste en dessous. Quand une image est petite, une vue agrandie la suit.",
+  "Si une page de ce guide n'est pas dans votre menu, ce n'est pas une panne : votre administrateur ne vous a pas donné ce droit, ou votre abonnement ne la comprend pas."
+ ],
+ "demarrage": [
+  {
+   "texte": "Créez l'exercice comptable",
+   "ancre": "creer-l-exercice-comptable"
+  },
+  {
+   "texte": "Remplissez la fiche de l'entreprise",
+   "ancre": "remplir-la-fiche-de-l-entreprise"
+  },
+  {
+   "texte": "Choisissez le nombre de caractères",
+   "ancre": "choisir-le-nombre-de-caracteres"
+  },
+  {
+   "texte": "Créez vos comptes, vos tiers et vos journaux",
+   "ancre": "choisir-son-chemin-import-ou-creation"
+  },
+  {
+   "texte": "Reprenez les soldes de l'an dernier",
+   "ancre": "chemin-a-suite-importer-les-soldes-de-depart-et-les-ecritures"
+  },
+  {
+   "texte": "Passez vos écritures",
+   "ancre": "saisir-une-ecriture"
+  },
+  {
+   "texte": "Vérifiez et imprimez les états",
+   "ancre": "grand-livre-et-balance"
+  }
+ ],
+ "parties": [
+  {
+   "titre": "Entrer dans ComptaFlow",
+   "sous": "Créer son compte, se connecter, se repérer",
+   "intro": [
+    "Tout commence par un compte. Cette partie montre comment le créer, comment se connecter les jours suivants, et ce qu'il faut faire si le mot de passe est oublié.",
+    "Elle se termine par une visite de l'écran. Prenez le temps de la lire : une fois que vous savez où se trouvent la barre du haut et le menu de gauche, tout le reste du guide devient facile à suivre."
+   ],
+   "chapitres": [
+    {
+     "ancre": "creer-son-compte",
+     "titre": "Créer son compte",
+     "chemin": "Page d'accueil › Créer un compte",
+     "pourquoi": "C'est la toute première fois : vous n'avez pas encore de compte. L'essai gratuit dure 7 jours et commence le jour de l'inscription.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Étape 1 : choisir son pack"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Créer un compte]]. La page « Une solution, trois profils » s'ouvre.",
+        "Vous tenez la comptabilité d'**une seule entreprise** ? Cliquez sur [[S'inscrire comme Entreprise]].",
+        "Vous êtes un **cabinet** ou un comptable qui suit **plusieurs entreprises** ? Cliquez sur [[Créer mon Espace]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Choisir son pack",
+       "taille": "plein",
+       "image": {
+        "fichier": "inscription-packs.webp",
+        "largeur": 1600,
+        "hauteur": 1999
+       },
+       "reperes": [
+        [
+         1,
+         "**Pack Entreprise** : un seul dossier, le vôtre."
+        ],
+        [
+         2,
+         "**Pack Cabinet** : plusieurs dossiers dans un même espace."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 2 : remplir le formulaire (Pack Entreprise)"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Partie gauche, **Informations de l'Entreprise** : remplissez **Raison Sociale**, **Forme Juridique**, **Activité** et **Email Entreprise**. Une étoile rouge veut dire « obligatoire ».",
+        "Remplissez si vous le pouvez **Téléphone**, **Ville**, **Adresse complète**, **Boîte Postale** et **Pays**. Vous pourrez le faire plus tard.",
+        "Notez sur un papier le **Code d'accès de l'entreprise**. Le bouton [[Régénérer]] en propose un autre. Ce code permet d'entrer avec l'onglet « Mon Entreprise ».",
+        "Partie droite, **Compte Administrateur** : votre **Nom**, votre **Prénom**, votre **Email de Connexion**, un **Mot de passe** (8 caractères au moins) et le même mot de passe dans **Confirmer mot de passe**.",
+        "Cliquez sur [[Créer mon espace]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le formulaire d'inscription d'une entreprise",
+       "taille": "plein",
+       "image": {
+        "fichier": "inscription-formulaire.webp",
+        "largeur": 1600,
+        "hauteur": 1432
+       },
+       "reperes": [
+        [
+         1,
+         "Les informations de l'entreprise."
+        ],
+        [
+         2,
+         "Le code d'accès : à noter."
+        ],
+        [
+         3,
+         "Votre compte personnel : c'est le propriétaire, il a tous les droits."
+        ],
+        [
+         4,
+         "[[Créer mon espace]] pour terminer."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "voir",
+       "texte": "Vous êtes connecté tout de suite. Un message vert vous dit que votre essai gratuit de 7 jours commence."
+      },
+      {
+       "type": "sous",
+       "texte": "Pour un cabinet"
+      },
+      {
+       "type": "texte",
+       "texte": "Le formulaire du **Pack Cabinet** est plus court : **Nom du cabinet**, **Nom**, **Prénom**, **Email de Connexion**, **Mot de passe** et sa confirmation. Cliquez sur [[Créer mon espace Cabinet]]. Vous créerez les entreprises de vos clients après, dans **Mon Espace** (voir la partie « Mon espace »)."
+      },
+      {
+       "type": "sous",
+       "texte": "S'inscrire avec Google"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Sur la page de connexion, cliquez sur [[Se connecter avec Google]] et choisissez votre adresse.",
+        "La page **Votre entreprise** s'ouvre : tapez le **Nom de l'entreprise ou du cabinet** et votre **Prénom**, puis cliquez sur [[Continuer vers le choix du pack]].",
+        "Cliquez sur [[Choisir le Pack Entreprise]] ou [[Choisir le Pack Cabinet]]. Votre espace est créé et vous êtes connecté."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Erreur lors de la création de votre compte »** : l'adresse e-mail est souvent déjà utilisée, ou les deux mots de passe ne sont pas les mêmes. Corrigez la case signalée en rouge ; le reste de ce que vous avez tapé est gardé."
+      }
+     ]
+    },
+    {
+     "ancre": "se-connecter",
+     "titre": "Se connecter",
+     "chemin": "Page d'accueil › Connexion",
+     "pourquoi": "Il y a trois façons d'entrer : avec votre mot de passe, avec le code de l'entreprise, ou avec Google.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Avec votre e-mail et votre mot de passe"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Restez sur l'onglet **MON ESPACE COMPTABLE**.",
+        "Tapez votre **Email**, puis votre **Mot de passe**. L'œil à droite permet de voir ce que vous avez tapé.",
+        "Cliquez sur [[Se connecter]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La page de connexion",
+       "taille": "moyen",
+       "image": {
+        "fichier": "connexion.webp",
+        "largeur": 1415,
+        "hauteur": 2200
+       },
+       "reperes": [
+        [
+         1,
+         "L'onglet pour entrer avec un mot de passe."
+        ],
+        [
+         2,
+         "L'onglet pour entrer avec le code de l'entreprise."
+        ],
+        [
+         3,
+         "Si vous avez oublié votre mot de passe."
+        ],
+        [
+         4,
+         "[[Se connecter]]."
+        ],
+        [
+         5,
+         "Pour créer un compte."
+        ],
+        [
+         6,
+         "Le guide en ligne, ouvert à tous."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Cochez **Se souvenir de moi** seulement sur votre propre ordinateur, jamais sur un ordinateur partagé."
+      },
+      {
+       "type": "sous",
+       "texte": "Avec le code de l'entreprise"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur l'onglet **MON ENTREPRISE**.",
+        "Tapez l'**Email** de l'entreprise ou le vôtre, puis le **Code unique de l'entreprise** (il ressemble à ENT-XYZ-1234).",
+        "Cliquez sur [[Accéder à la comptabilité]]. Aucun mot de passe n'est demandé."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Entrer avec le code de l'entreprise",
+       "taille": "moyen",
+       "image": {
+        "fichier": "connexion-entreprise.webp",
+        "largeur": 1600,
+        "hauteur": 1962
+       },
+       "reperes": [
+        [
+         1,
+         "L'adresse e-mail."
+        ],
+        [
+         2,
+         "Le code de l'entreprise."
+        ],
+        [
+         3,
+         "[[Accéder à la comptabilité]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Où trouver le code ? Dans **Mon Espace › Mes Sociétés**, sur la carte de l'entreprise. Ne le donnez qu'aux personnes de confiance : il ouvre la comptabilité sans mot de passe."
+      },
+      {
+       "type": "sous",
+       "texte": "Mot de passe oublié"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Sur la page de connexion, cliquez sur **Mot de passe oublié ?**.",
+        "Tapez l'**Email** de votre compte et cliquez sur [[Envoyer le lien de réinitialisation]].",
+        "Ouvrez votre boîte mail et cliquez sur le lien reçu. Il marche pendant 60 minutes et une seule fois.",
+        "Tapez votre **Nouveau mot de passe** (8 caractères, avec des lettres et des chiffres), retapez-le dans **Confirmer le mot de passe**, puis cliquez sur [[Enregistrer le nouveau mot de passe]].",
+        "Reconnectez-vous avec le nouveau mot de passe."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Demander un nouveau mot de passe",
+       "taille": "plein",
+       "image": {
+        "fichier": "mot-de-passe-oublie.webp",
+        "largeur": 1600,
+        "hauteur": 812
+       },
+       "reperes": [
+        [
+         1,
+         "Tapez l'adresse e-mail de votre compte."
+        ],
+        [
+         2,
+         "Cliquez sur [[Envoyer le lien de réinitialisation]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**Le lien ne marche plus ?** Il a plus de 60 minutes ou il a déjà servi. Cliquez sur [[Demander un nouveau lien]]. **Pas de mail ?** Regardez dans les courriers indésirables."
+      },
+      {
+       "type": "sous",
+       "texte": "Se déconnecter"
+      },
+      {
+       "type": "texte",
+       "texte": "Cliquez sur le rond avec vos initiales, en haut à droite, puis sur **Déconnexion**. La petite flèche rouge en bas du menu de gauche fait la même chose."
+      }
+     ]
+    },
+    {
+     "ancre": "se-reperer-dans-l-ecran",
+     "titre": "Se repérer dans l'écran",
+     "chemin": "Après la connexion, dans une comptabilité ouverte",
+     "pourquoi": "L'écran est toujours rangé pareil. Une fois que vous savez où regarder, vous trouvez tout.",
+     "blocs": [
+      {
+       "type": "figure",
+       "legende": "Les zones de l'écran",
+       "taille": "plein",
+       "image": {
+        "fichier": "interface.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "**La barre du haut** : les grandes rubriques. Un clic change le menu de gauche."
+        ],
+        [
+         2,
+         "**Mon espace** : revenir à la liste de vos entreprises."
+        ],
+        [
+         3,
+         "**L'exercice** : l'année sur laquelle vous travaillez."
+        ],
+        [
+         4,
+         "**Le menu de gauche** : les pages de la rubrique choisie."
+        ],
+        [
+         5,
+         "**La cloche** : vos messages et alertes."
+        ],
+        [
+         6,
+         "**Vos initiales** : votre profil, les paramètres, le guide, la déconnexion."
+        ],
+        [
+         7,
+         "**La croix** : cacher ou montrer le menu de gauche."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : la barre du haut et le menu de gauche.",
+         "image": {
+          "fichier": "interface-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 886
+         }
+        },
+        {
+         "legende": "En plus grand : la cloche et vos initiales, à droite de l'écran.",
+         "image": {
+          "fichier": "interface-zoom2.webp",
+          "largeur": 1300,
+          "hauteur": 718
+         }
+        }
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Dans ce guide, **Traitement › Exercice comptable** veut dire : cliquez sur **Traitement** dans la barre du haut, puis sur **Exercice comptable** dans le menu de gauche."
+      },
+      {
+       "type": "sous",
+       "texte": "Ce que contient chaque rubrique"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Rubrique du haut",
+        "Pages du menu de gauche"
+       ],
+       "lignes": [
+        [
+         "Pilotage",
+         "Tableaux de bord, notifications, grand livre, balance, bilan, compte de résultat, flux de trésorerie, liasse fiscale, fichier XML DGI"
+        ],
+        [
+         "Traitement",
+         "Nouvelle saisie, imputation par lot, analyse et assistant IA, liste des écritures, hub des journaux, hub des tiers, lettrage, rejets et brouillons, exercice comptable"
+        ],
+        [
+         "Immo & Banque",
+         "Immobilisations, rapprochement bancaire"
+        ],
+        [
+         "Analytique",
+         "Axes, sections, règles de ventilation, balance, grand livre, résultat, rapport et états analytiques"
+        ],
+        [
+         "Paramétrage comptable",
+         "Modèle de Plan, Modèle de Tiers, Modèle des Journaux, Postes de Trésorerie"
+        ],
+        [
+         "Import / Export",
+         "Importation de données, exportation de données"
+        ],
+        [
+         "Gouvernance",
+         "Équipe & accès, contrôle & audit, tâches & validations, annulation d'imports, contrôle d'accès"
+        ],
+        [
+         "Correction Écriture",
+         "Détection de doublons, modification par lot, réimputation, copie d'écritures"
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Le menu de vos initiales"
+      },
+      {
+       "type": "figure",
+       "legende": "Le menu personnel",
+       "taille": "petit",
+       "image": {
+        "fichier": "menu-utilisateur.webp",
+        "largeur": 1300,
+        "hauteur": 1886
+       },
+       "reperes": [
+        [
+         1,
+         "**Paramètres** : la fiche de l'entreprise."
+        ],
+        [
+         2,
+         "**Guide d'utilisation** : l'aide en ligne."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "**Un menu manque ?** Votre administrateur ne vous a pas donné ce droit. **Un menu est gris avec un cadenas ?** Il n'est pas compris dans l'abonnement de l'entreprise."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Mon espace",
+   "sous": "Vos entreprises, votre équipe, vos dossiers",
+   "intro": [
+    "Mon espace est la porte d'entrée de vos comptabilités. C'est là que l'on choisit l'entreprise sur laquelle on va travailler, que l'on en crée de nouvelles et que l'on invite ses collaborateurs.",
+    "Vous y trouverez aussi la réponse à une question fréquente : qui peut tenir plusieurs entreprises, et qui n'en a qu'une."
+   ],
+   "chapitres": [
+    {
+     "ancre": "a-quoi-sert-mon-espace",
+     "titre": "À quoi sert Mon espace",
+     "chemin": "Bouton « Mon espace » en haut du menu de gauche",
+     "pourquoi": "Mon espace est votre bureau d'accueil. Vous y voyez toutes vos entreprises, vous choisissez celle sur laquelle travailler, et vous gérez l'équipe. Tout le monde y a accès, même avec le Pack Entreprise.",
+     "blocs": [
+      {
+       "type": "figure",
+       "legende": "Le menu de Mon espace",
+       "taille": "moyen",
+       "image": {
+        "fichier": "mon-espace-menu.webp",
+        "largeur": 1300,
+        "hauteur": 1789
+       },
+       "reperes": [
+        [
+         1,
+         "**Mes Sociétés** : vos entreprises."
+        ],
+        [
+         2,
+         "**Collaborateurs** : qui travaille sur quoi."
+        ],
+        [
+         3,
+         "**Informations** : mot de passe et codes."
+        ],
+        [
+         4,
+         "**Corbeille** : les sociétés supprimées."
+        ],
+        [
+         5,
+         "**Auto-générer codes** : crée les codes d'accès qui manquent."
+        ],
+        [
+         6,
+         "**Nouveau membre** : créer un collaborateur."
+        ],
+        [
+         7,
+         "**Messagerie** : écrire à l'équipe."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "L'image montre un compte **Pack Entreprise**. Avec un **Pack Cabinet**, le menu a deux lignes de plus : **Fusion & Déversement** et **Nouvelle société**."
+      },
+      {
+       "type": "sous",
+       "texte": "Le parcours, du premier jour au travail en équipe"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**J'arrive dans Mon espace.** Je clique sur **Mes Sociétés**.",
+        "**Je crée ma première société** avec [[Nouvelle]] (Pack Cabinet). Avec le Pack Entreprise, elle existe déjà : elle a été créée à l'inscription.",
+        "**J'ouvre la société** avec [[Accéder]]. Le menu change : je suis maintenant dans sa comptabilité.",
+        "**Je crée l'exercice comptable** et je fais la configuration (parties suivantes).",
+        "**Je reviens dans Mon espace** avec le bouton **Mon espace**, en haut du menu de gauche.",
+        "**Je crée un collaborateur** avec [[Nouveau membre]].",
+        "**Je lui confie une société** dans **Collaborateurs**, avec les droits que je choisis.",
+        "**Je recommence** pour chaque nouvelle société. Je peux copier le paramétrage de la première avec **Fusion & Déversement**."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Les pages du menu"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Dans le menu de gauche",
+        "À quoi ça sert"
+       ],
+       "lignes": [
+        [
+         "Tableau de bord",
+         "Le nombre de sociétés, d'écritures et de collaborateurs. Plus bas : chiffre d'affaires, ventes, trésorerie et résultat, pour toutes les sociétés ou celle que vous choisissez dans la liste."
+        ],
+        [
+         "Mes Sociétés",
+         "Chercher, ouvrir, créer ou supprimer une société."
+        ],
+        [
+         "Collaborateurs",
+         "Confier une société à quelqu'un, ou la lui retirer."
+        ],
+        [
+         "Fusion & Déversement",
+         "Copier un paramétrage d'une société vers une autre (Pack Cabinet seulement)."
+        ],
+        [
+         "Informations",
+         "Changer votre mot de passe. Voir votre cabinet, vos comptabilités, leurs codes et qui y travaille."
+        ],
+        [
+         "Corbeille",
+         "Les sociétés supprimées depuis moins de 30 jours."
+        ],
+        [
+         "Messagerie",
+         "Écrire aux personnes de vos sociétés."
+        ],
+        [
+         "Auto-générer codes",
+         "Crée le code d'accès de toutes les sociétés qui n'en ont pas."
+        ],
+        [
+         "Nouvelle société",
+         "Le même formulaire que [[Nouvelle]] (Pack Cabinet seulement)."
+        ],
+        [
+         "Nouveau membre",
+         "Créer ou retrouver un collaborateur."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "qui-peut-creer-plusieurs-entreprises",
+     "titre": "Qui peut créer plusieurs entreprises ?",
+     "chemin": "Mon espace › Mes Sociétés",
+     "pourquoi": "Tout dépend du pack choisi à l'inscription. La règle est simple : **Pack Entreprise = une seule comptabilité. Pack Cabinet = autant que vous voulez.**",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Qui êtes-vous ?",
+        "Créer une deuxième entreprise ?",
+        "Ce que vous voyez"
+       ],
+       "lignes": [
+        [
+         "**Pack Entreprise**, le propriétaire",
+         "**Non.** Une seule, créée à l'inscription.",
+         "**Nouvelle société** et **Fusion & Déversement** ne sont pas dans le menu. Le bouton [[Nouvelle]] reste visible, mais ComptaFlow refuse la création."
+        ],
+        [
+         "**Pack Entreprise**, un collaborateur",
+         "**Non.** Il suit le pack de celui qui l'a créé.",
+         "Il travaille dans la société qu'on lui confie."
+        ],
+        [
+         "**Pack Cabinet**, le gérant",
+         "**Oui.** Dossiers illimités dans l'offre actuelle.",
+         "Il voit toutes les sociétés du cabinet, même celles créées par ses collaborateurs."
+        ],
+        [
+         "**Pack Cabinet**, un collaborateur",
+         "**Oui.** Il peut créer des sociétés.",
+         "Elles appartiennent au cabinet : le gérant les voit, et lui seul peut les supprimer."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Le Pack Entreprise ne gère qu'une seule comptabilité : la création de sociétés et la fusion demandent une offre supérieure. »** C'est normal avec ce pack. Pour tenir plusieurs entreprises, écrivez au **support** : le passage au **Pack Cabinet** se fait par lui (07 67 13 19 93). Votre comptabilité actuelle est gardée."
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "**Peut-on voir plusieurs entreprises avec le Pack Entreprise ?** Oui, si d'autres personnes vous confient la leur. Elles apparaissent dans **Mes Sociétés** avec la mention « Affectée ». Mais vous ne pouvez pas en créer vous-même."
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "**Appartenir à un cabinet ne suffit pas pour voir ses dossiers.** Le gérant doit vous confier chaque société, une par une. Si votre espace est vide, ce n'est pas une panne : demandez-lui."
+      }
+     ]
+    },
+    {
+     "ancre": "ouvrir-une-societe",
+     "titre": "Ouvrir une société",
+     "chemin": "Mon espace › Mes Sociétés",
+     "pourquoi": "Une carte par société. Vous choisissez ici celle sur laquelle vous allez travailler.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Mes Sociétés**.",
+        "Cherchez la société : tapez son nom, son activité ou son code. Ou cliquez sur [[Toutes]], [[Créées]] (par vous) ou [[Affectées]] (confiées par quelqu'un).",
+        "Cliquez sur [[Accéder]]. Le menu de gauche change : vous êtes dans cette comptabilité.",
+        "Pour en sortir, cliquez sur **Mon espace** en haut du menu."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La liste de vos sociétés",
+       "taille": "plein",
+       "image": {
+        "fichier": "mon-espace-societes.webp",
+        "largeur": 1600,
+        "hauteur": 589
+       },
+       "reperes": [
+        [
+         1,
+         "**Mes Sociétés** dans le menu."
+        ],
+        [
+         2,
+         "[[Nouvelle]] : créer une société (Pack Cabinet)."
+        ],
+        [
+         3,
+         "Le code d'accès, ou « Code non généré »."
+        ],
+        [
+         4,
+         "[[Accéder]] : ouvrir cette comptabilité."
+        ],
+        [
+         5,
+         "**Auto-générer codes**."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : le menu et la carte de la société.",
+         "image": {
+          "fichier": "mon-espace-societes-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 922
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Lire une carte"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Sur la carte",
+        "Ce que ça veut dire"
+       ],
+       "lignes": [
+        [
+         "★ Propriétaire, ou → Affecté",
+         "La société est à vous, ou quelqu'un vous l'a confiée."
+        ],
+        [
+         "BLOQUÉE",
+         "L'accès à cette société est coupé. Contactez votre cabinet ou le **support**."
+        ],
+        [
+         "Le code (exemple ABC-1A2B3C)",
+         "Le code d'accès de l'entreprise. Le petit bouton à côté le copie."
+        ],
+        [
+         "Écritures, Comptes, Journaux, Tiers, Exercice",
+         "Où en est le dossier. « Aucun » exercice : il faut le créer en premier."
+        ],
+        [
+         "**Référentiel par utilisateur**",
+         "Qui a créé les comptes, les journaux et les tiers."
+        ],
+        [
+         "**Équipe**",
+         "Les initiales de ceux qui y travaillent."
+        ],
+        [
+         "Corbeille",
+         "Supprimer la société. Le bouton est bloqué si elle contient des écritures."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "creer-une-societe",
+     "titre": "Créer une société",
+     "chemin": "Mon espace › Mes Sociétés › Nouvelle",
+     "pourquoi": "Pour le Pack Cabinet. À faire une fois par client.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Nouvelle]], ou sur **Nouvelle société** en bas du menu de gauche. Une fenêtre s'ouvre.",
+        "**Nom de la société** : obligatoire. Deux sociétés ne peuvent pas avoir le même nom.",
+        "**Activité** : obligatoire. Exemple : Commerce.",
+        "**Forme juridique** : obligatoire. Exemple : SARL.",
+        "Mail, capital, téléphone, adresse, code postal, ville et pays : facultatifs. Vous pourrez les remplir plus tard dans **Paramètres**.",
+        "Cliquez sur [[Créer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le bouton pour créer une société",
+       "taille": "plein",
+       "image": {
+        "fichier": "societe-bouton.webp",
+        "largeur": 1300,
+        "hauteur": 465
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouvelle]] : cliquez ici."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "voir",
+       "texte": "Un message vert confirme la création et donne le **code** de l'entreprise. La nouvelle carte apparaît dans **Mes Sociétés**, et vous avez tous les droits dessus. Cliquez sur [[Accéder]], puis créez son exercice comptable."
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Une société porte déjà le nom… »** : ajoutez un mot pour les différencier. **« Adresse email existante »** : ce mail sert déjà à une autre société. **« Le numéro de téléphone doit contenir au moins 8 caractères »** : complétez-le ou laissez la case vide."
+      }
+     ]
+    },
+    {
+     "ancre": "creer-un-collaborateur-et-lui-confier-une-societe",
+     "titre": "Créer un collaborateur et lui confier une société",
+     "chemin": "Mon espace › Nouveau membre, puis Collaborateurs",
+     "pourquoi": "Deux temps : d'abord la personne, ensuite la société qu'on lui confie.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "1. Créer la personne"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Nouveau membre**, en bas du menu de gauche.",
+        "Elle a déjà un compte ComptaFlow ? Onglet [[Inviter]] : tapez son **Email**. Sinon, onglet [[Créer]].",
+        "Pour créer : **Prénom**, **Nom**, **Email**, **Mot de passe**.",
+        "**Étendue de l'accès** : **accès total**, ou **Restreindre** pour cocher vous-même ce qu'elle peut faire.",
+        "Validez, puis donnez-lui son e-mail et son mot de passe."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "2. Lui confier une société"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Collaborateurs**.",
+        "**ENTREPRISE CIBLE** : choisissez la société.",
+        "**COLLABORATEUR** : choisissez la personne.",
+        "**ÉTENDUE DE L'ACCÈS** : « Accès total au dossier », ou « Restreindre : habilitations à cocher ». Ces droits ne valent que pour cette société.",
+        "Cliquez sur [[Lier à l'entreprise]].",
+        "Recommencez pour chaque société à lui confier."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Confier une société",
+       "taille": "plein",
+       "image": {
+        "fichier": "mon-espace-collaborateurs.webp",
+        "largeur": 1600,
+        "hauteur": 505
+       },
+       "reperes": [
+        [
+         1,
+         "La société."
+        ],
+        [
+         2,
+         "La personne."
+        ],
+        [
+         3,
+         "Ce qu'elle pourra faire."
+        ],
+        [
+         4,
+         "[[Lier à l'entreprise]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les cases à remplir.",
+         "image": {
+          "fichier": "mon-espace-collaborateurs-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 231
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "3. Changer ou retirer"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "Icône de lien (Actions)",
+         "Confie une autre société à cette personne."
+        ],
+        [
+         "Icône rouge (Actions)",
+         "**Désaffecter** : cochez les sociétés à lui retirer, puis [[Valider]]. Ses écritures restent."
+        ],
+        [
+         "Membre du cabinet, aucun dossier confié",
+         "La personne existe mais ne voit encore aucune société."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "copier-le-parametrage-d-une-societe",
+     "titre": "Copier le paramétrage d'une société",
+     "chemin": "Mon espace › Fusion & Déversement",
+     "pourquoi": "Vous avez bien réglé une première société ? Copiez son plan, ses journaux et ses tiers dans la suivante. Pack Cabinet seulement.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Source** : la société modèle.",
+        "**Cible** : la nouvelle société.",
+        "**Éléments à copier** : cochez **Plan Comptable**, **Codes Journaux**, **Fiches Tiers**.",
+        "Cliquez sur [[Lancer le déversement]]."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Aucune écriture n'est copiée. Un compte qui existe déjà dans la cible est gardé tel quel."
+      }
+     ]
+    },
+    {
+     "ancre": "supprimer-ou-retrouver-une-societe",
+     "titre": "Supprimer ou retrouver une société",
+     "chemin": "Mon espace › Mes Sociétés, puis Corbeille",
+     "pourquoi": "Une société supprimée n'est pas perdue tout de suite : elle reste 30 jours dans la corbeille.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Sur la carte de la société, cliquez sur la **corbeille**, puis confirmez.",
+        "Pour la retrouver : menu **Corbeille**, puis [[Restaurer]]. Elle revient avec son paramétrage. Il faut redonner les accès aux collaborateurs.",
+        "[[Effacer]] la supprime tout de suite et pour toujours."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La petite corbeille, en bas de la carte d'une société",
+       "taille": "moyen",
+       "image": {
+        "fichier": "societe-corbeille.webp",
+        "largeur": 1300,
+        "hauteur": 499
+       },
+       "reperes": [
+        [
+         1,
+         "Elle supprime la société, après confirmation."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Cas",
+        "Qui peut supprimer ?"
+       ],
+       "lignes": [
+        [
+         "La société contient des écritures",
+         "Personne ne peut la supprimer."
+        ],
+        [
+         "La société appartient à un cabinet",
+         "Seul le gérant du cabinet peut la supprimer."
+        ],
+        [
+         "La société n'appartient pas à un cabinet",
+         "Seule la personne qui l'a créée peut la supprimer."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "informations-et-messagerie",
+     "titre": "Informations et Messagerie",
+     "chemin": "Mon espace › Informations, Messagerie",
+     "pourquoi": "Votre mot de passe, vos codes, et vos échanges avec l'équipe.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Informations** : pour changer votre mot de passe, tapez le **Nouveau mot de passe** (8 caractères au moins), retapez-le dans **Confirmer**, puis cliquez sur [[Changer]].",
+        "Plus bas, le tableau montre chaque comptabilité, son **code**, qui l'a créée et qui y travaille. Le gérant voit tout le cabinet ; un collaborateur voit seulement ce qui le concerne.",
+        "**Messagerie** : choisissez une personne à gauche, écrivez, envoyez."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "La première chose à faire : l'exercice comptable",
+   "sous": "Sans exercice, on ne peut ni importer ni saisir",
+   "intro": [
+    "Un exercice est une année de comptabilité. ComptaFlow range toutes vos écritures dedans, et tous vos états en sortent. Sans exercice, on ne peut ni importer ni saisir.",
+    "Cela prend une minute, et c'est la toute première chose à faire dans une nouvelle entreprise."
+   ],
+   "chapitres": [
+    {
+     "ancre": "creer-l-exercice-comptable",
+     "titre": "Créer l'exercice comptable",
+     "chemin": "Traitement › Exercice comptable",
+     "pourquoi": "Un exercice, c'est l'année comptable : en général du 1er janvier au 31 décembre. Toutes vos écritures et tous vos états sont rangés dedans. C'est donc la toute première chose à créer.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Traitement** dans la barre du haut, puis sur **Exercice comptable** en bas du menu de gauche.",
+        "Cliquez sur [[+ Nouvel exercice]]. Une fenêtre s'ouvre."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La page des exercices",
+       "taille": "plein",
+       "image": {
+        "fichier": "exercices.webp",
+        "largeur": 1600,
+        "hauteur": 698
+       },
+       "reperes": [
+        [
+         1,
+         "[[+ Nouvel exercice]] : le bouton pour créer."
+        ],
+        [
+         2,
+         "Le **statut** : ACTIVÉ veut dire « c'est mon année de travail »."
+        ],
+        [
+         3,
+         "L'exercice sur lequel vous travaillez, rappelé dans le menu."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : le bouton [[+ Nouvel exercice]] et les petites icônes de droite.",
+         "image": {
+          "fichier": "exercices-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 836
+         }
+        }
+       ]
+      },
+      {
+       "type": "etapes",
+       "debut": 3,
+       "etapes": [
+        "**Date de début** : tapez les chiffres collés, par exemple 01012026. La case affiche 01/01/2026. Vous pouvez aussi cliquer sur le petit calendrier.",
+        "**Date de fin** : elle se remplit toute seule, un an moins un jour (31/12/2026). Changez-la si votre exercice est plus court ou plus long.",
+        "**Intitulé de l'exercice** : ne touchez à rien, il est « Généré automatiquement » (EXERCICE 2026).",
+        "Cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La fenêtre « Nouvel Exercice »",
+       "taille": "moyen",
+       "image": {
+        "fichier": "exercice-nouveau.webp",
+        "largeur": 1600,
+        "hauteur": 1282
+       },
+       "reperes": [
+        [
+         1,
+         "La date de début : tapez 01012026."
+        ],
+        [
+         2,
+         "La date de fin : proposée d'office."
+        ],
+        [
+         3,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "voir",
+       "texte": "L'exercice est créé **et déjà activé** : il n'y a rien d'autre à faire. Son statut est **ACTIVÉ** et le menu de gauche affiche EXERCICE 2026. Vous pouvez continuer."
+      },
+      {
+       "type": "sous",
+       "texte": "Changer d'année pendant le travail"
+      },
+      {
+       "type": "texte",
+       "texte": "Vous avez plusieurs exercices ? On passe de l'un à l'autre dans le menu de gauche, sans revenir à la page des exercices."
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Dans le menu de gauche, cliquez sur le cadre **EXERCICE**.",
+        "Cliquez sur l'année voulue. Elle est **activée tout de suite**, et la page se recharge avec les chiffres de cette année."
+       ]
+      },
+      {
+       "type": "texte",
+       "texte": "Ce choix ne vaut que pour vous : vos collègues gardent leur année. ComptaFlow le retient pour votre prochaine connexion. Une année clôturée porte un petit cadenas et s'ouvre « en consultation » : on peut la lire, mais on ne peut plus rien y saisir."
+      },
+      {
+       "type": "figure",
+       "legende": "Changer d'exercice",
+       "taille": "petit",
+       "image": {
+        "fichier": "selecteur-exercice.webp",
+        "largeur": 1300,
+        "hauteur": 1127
+       },
+       "reperes": [
+        [
+         1,
+         "L'exercice en cours."
+        ],
+        [
+         2,
+         "Cliquez sur un autre exercice pour y passer."
+        ],
+        [
+         3,
+         "**Gérer les exercices** : revenir à la page des exercices."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Avant de saisir, regardez toujours l'année écrite dans ce cadre : c'est elle qui reçoit vos écritures."
+      },
+      {
+       "type": "sous",
+       "texte": "Tous les boutons de la page"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "[[Filtrer]]",
+         "Cherche un exercice par ses dates. [[Rechercher]] lance, [[Réinitialiser]] efface."
+        ],
+        [
+         "[[+ Nouvel exercice]]",
+         "Ouvre la fenêtre de création."
+        ],
+        [
+         "Activer cet exercice",
+         "En fait votre année de travail, comme le menu de gauche. Un exercice ouvert s'affiche aussi pour les collègues qui n'ont pas encore choisi la leur."
+        ],
+        [
+         "Proposer aussi cette année à l'équipe",
+         "Apparaît si vous travaillez à plusieurs. Ouvre cette année pour les collègues qui n'en ont pas encore choisi."
+        ],
+        [
+         "Supprimer",
+         "Efface l'exercice. On ne peut pas revenir en arrière."
+        ],
+        [
+         "Passer l'écriture de résultat",
+         "À faire en fin d'année, avant de clôturer."
+        ],
+        [
+         "Clôturer",
+         "Ferme l'année et reporte les soldes sur l'année suivante (voir la dernière partie)."
+        ],
+        [
+         "Réouvrir",
+         "Rouvre une année clôturée et supprime les reports qui avaient été créés."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Les dates chevauchent l'exercice existant »** : deux exercices ne peuvent pas couvrir les mêmes jours. Changez les dates. **« La logique comptable interdit de créer un exercice au-delà de l'année… »** : on ne peut pas créer plus loin que l'année prochaine. **Pas de bouton ?** Il vous manque le droit « Ouvrir un exercice comptable »."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Configurer le dossier",
+   "sous": "Deux chemins : par import, ou à la main",
+   "intro": [
+    "Avant la première écriture, ComptaFlow doit connaître votre entreprise, vos comptes, vos clients, vos fournisseurs et vos journaux. C'est le paramétrage. On le fait une seule fois, avec soin.",
+    "Il existe deux chemins. Le premier importe vos fichiers. Le second crée tout avec les boutons de l'application. Avant de choisir, réglez le nombre de caractères de vos numéros : c'est le réglage qui compte le plus."
+   ],
+   "chapitres": [
+    {
+     "ancre": "choisir-son-chemin-import-ou-creation",
+     "titre": "Choisir son chemin : import ou création",
+     "chemin": "Paramétrage comptable, ou Import / Export",
+     "pourquoi": "Avant la première écriture, ComptaFlow doit connaître vos comptes, vos clients, vos fournisseurs et vos journaux. Vous pouvez les importer d'un fichier ou les créer avec les boutons.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Votre situation",
+        "Le bon chemin"
+       ],
+       "lignes": [
+        [
+         "Vous avez déjà un logiciel, ou un fichier Excel ou texte",
+         "**Chemin A, l'import.** Plus rapide : tout arrive d'un coup."
+        ],
+        [
+         "Vous commencez de zéro",
+         "**Chemin B, à la main.** Un bouton charge le plan SYSCOHADA, un autre les journaux usuels ; vous ajoutez ensuite vos clients et fournisseurs."
+        ],
+        [
+         "Un peu des deux",
+         "Chargez le plan et les journaux avec les boutons, puis importez seulement vos tiers et vos écritures."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "L'ordre à respecter, quel que soit le chemin"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "L'**exercice comptable** (chapitre précédent).",
+        "La **fiche de l'entreprise** (chapitre suivant).",
+        "Le **nombre de caractères** des comptes, des tiers et des journaux. C'est le réglage à ne pas oublier : le chapitre « Choisir le nombre de caractères » l'explique.",
+        "Le **plan comptable**.",
+        "Les **tiers** : clients, fournisseurs, salariés. Ils ont besoin des comptes, donc toujours après le plan.",
+        "Les **journaux** : achats, ventes, banque, caisse.",
+        "Les **postes de trésorerie**.",
+        "Les **soldes de départ** ou les anciennes écritures, si vous en avez."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Le nombre de caractères se choisit **avant** le premier import et avant la première écriture. Après, ComptaFlow ne corrige pas les numéros déjà créés."
+      }
+     ]
+    },
+    {
+     "ancre": "remplir-la-fiche-de-l-entreprise",
+     "titre": "Remplir la fiche de l'entreprise",
+     "chemin": "Vos initiales (en haut à droite) › Paramètres",
+     "pourquoi": "Ces informations s'impriment sur vos états et sur la liasse fiscale. Vous ne les tapez qu'une fois.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur vos initiales en haut à droite, puis sur **Paramètres**.",
+        "Onglet **Entreprise** : vérifiez la **Raison sociale**, la **Forme juridique**, l'**Activité**, le **Capital social**, le **Téléphone** et l'adresse complète. Ajoutez votre **Logo** (image JPG, PNG, SVG ou WEBP).",
+        "Cliquez sur [[Enregistrer la fiche]], en bas de la page."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les paramètres de l'entreprise",
+       "taille": "plein",
+       "image": {
+        "fichier": "parametres-entreprise.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "**Entreprise** : nom, adresse, logo."
+        ],
+        [
+         2,
+         "**Identification fiscale** : ce que demande la DGI."
+        ],
+        [
+         3,
+         "**Liaison** : les outils reliés, comme SELFLOW."
+        ],
+        [
+         4,
+         "**Mon compte** : le lien vers votre profil."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : le petit menu des paramètres.",
+         "image": {
+          "fichier": "parametres-entreprise-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 556
+         }
+        }
+       ]
+      },
+      {
+       "type": "etapes",
+       "debut": 4,
+       "etapes": [
+        "Onglet **Identification fiscale** : tapez le **N° de compte contribuable (NCC)**, le **N° de télédéclarant (NTD)**, le **Centre de dépôt**, le **Régime fiscal**, le **registre du commerce**, le code d'activité, les dirigeants et les associés.",
+        "Pour ajouter un dirigeant ou un associé de plus, cliquez sur [[+ Ajouter une ligne]].",
+        "Cliquez sur [[Enregistrer l'identification]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "L'identification fiscale",
+       "taille": "plein",
+       "image": {
+        "fichier": "parametres-fiscal.webp",
+        "largeur": 1600,
+        "hauteur": 1111
+       },
+       "reperes": [
+        [
+         1,
+         "L'onglet **Identification fiscale**."
+        ],
+        [
+         2,
+         "Le NCC : 7 chiffres et une lettre, comme 1234567A."
+        ],
+        [
+         3,
+         "Le régime fiscal : il choisit la liasse, SN ou SMT."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : le NCC et le régime fiscal.",
+         "image": {
+          "fichier": "parametres-fiscal-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 745
+         }
+        }
+       ]
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Régime fiscal",
+        "Liasse préparée par ComptaFlow"
+       ],
+       "lignes": [
+        [
+         "1 ou 2 (réel normal, réel simplifié)",
+         "Liasse SN, système normal"
+        ],
+        [
+         "3 ou 4 (très petites entités)",
+         "Liasse SMT, système minimal de trésorerie"
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**Une case reste rouge** : le format n'est pas bon. Rien n'est enregistré tant qu'elle n'est pas corrigée."
+      }
+     ]
+    },
+    {
+     "ancre": "choisir-le-nombre-de-caracteres",
+     "titre": "Choisir le nombre de caractères",
+     "chemin": "Paramétrage comptable › Modèle de Plan, Modèle de Tiers, Modèle des Journaux",
+     "pourquoi": "Chaque compte, chaque tiers et chaque journal porte un numéro. Vous décidez ici de la longueur de ces numéros. ComptaFlow l'applique ensuite partout : à la main, à l'import et en saisie.",
+     "blocs": [
+      {
+       "type": "texte",
+       "texte": "C'est le réglage le plus important de tout le paramétrage. Il prend deux minutes au début, et il est long à rattraper ensuite. Il y a trois réglages, un par page."
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Ce qu'on règle",
+        "La page",
+        "Vos choix",
+        "Au départ"
+       ],
+       "lignes": [
+        [
+         "**Comptes** du plan comptable",
+         "Modèle de Plan",
+         "6, 8, 10 ou 12 chiffres",
+         "6"
+        ],
+        [
+         "**Tiers** : clients, fournisseurs…",
+         "Modèle de Tiers",
+         "De 5 à 15 caractères",
+         "6"
+        ],
+        [
+         "**Codes des journaux**",
+         "Modèle des Journaux",
+         "4, 5 ou 6 caractères",
+         "4"
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Les comptes du plan comptable"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Paramétrage comptable**, puis sur **Modèle de Plan**.",
+        "Cliquez sur [[Configurer Longueur]]. Le bouton rappelle le réglage actuel, par exemple « Actuelle: 6 ».",
+        "Dans **Longueur des Comptes**, choisissez le nombre de chiffres, puis cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le réglage des comptes",
+       "taille": "moyen",
+       "image": {
+        "fichier": "reglage-comptes.webp",
+        "largeur": 1300,
+        "hauteur": 400
+       },
+       "reperes": [
+        [
+         1,
+         "[[Configurer Longueur]], dans **Modèle de Plan**."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Avec 6 chiffres, le compte 601 s'écrit 601000. Avec 8 chiffres, il s'écrit 60100000. Prenez 6 ou 8 : ce sont les deux longueurs pour lesquelles un bouton charge tout le plan SYSCOHADA d'un coup. Avec 10 ou 12, ces boutons restent gris et il faut importer votre plan."
+      },
+      {
+       "type": "sous",
+       "texte": "Les tiers"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Paramétrage comptable**, puis sur **Modèle de Tiers**.",
+        "Cliquez sur [[Configurer Longueur]].",
+        "Dans **Longueur des Numéros**, choisissez le nombre total de caractères.",
+        "Dans **Type de Numérotation**, choisissez **Numérique** ou **Alpha-Numérique**, puis cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le réglage des tiers",
+       "taille": "moyen",
+       "image": {
+        "fichier": "reglage-tiers.webp",
+        "largeur": 1300,
+        "hauteur": 418
+       },
+       "reperes": [
+        [
+         1,
+         "[[Configurer Longueur]], dans **Modèle de Tiers**."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Type",
+        "Comment le numéro est fait",
+        "Exemple avec 6 caractères"
+       ],
+       "lignes": [
+        [
+         "**Numérique**",
+         "Le début du compte, puis un numéro d'ordre",
+         "400001, 400002…"
+        ],
+        [
+         "**Alpha-Numérique**",
+         "Le début du compte, les trois premières lettres du nom, puis un numéro d'ordre",
+         "40SOC1 pour SOCOBAT"
+        ]
+       ]
+      },
+      {
+       "type": "texte",
+       "texte": "En alpha-numérique, prenez 8 caractères si vous avez beaucoup de clients. Avec 6, il ne reste qu'un seul chiffre pour départager les noms qui commencent par les mêmes lettres. Avec 5, il n'en reste aucun."
+      },
+      {
+       "type": "sous",
+       "texte": "Les codes des journaux"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Paramétrage comptable**, puis sur **Modèle des Journaux**.",
+        "Cliquez sur [[Configurer]]. Le bouton rappelle le réglage, par exemple « Code: 4 ALPHANUM ».",
+        "Dans **Longueur des Codes**, choisissez 4, 5 ou 6 caractères, puis cliquez sur [[Enregistrer]]. Le type est toujours alphanumérique : des lettres et des chiffres."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le réglage des journaux",
+       "taille": "moyen",
+       "image": {
+        "fichier": "reglage-journaux.webp",
+        "largeur": 1300,
+        "hauteur": 540
+       },
+       "reperes": [
+        [
+         1,
+         "[[Configurer]], dans **Modèle des Journaux**."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Un code trop court est complété par un numéro. Avec 4 caractères, le journal ACH devient ACH1, BQ devient BQ01 et OD devient OD01."
+      },
+      {
+       "type": "sous",
+       "texte": "Si votre fichier n'a pas la même longueur"
+      },
+      {
+       "type": "texte",
+       "texte": "À l'import, ComptaFlow met les numéros à la longueur choisie. Un compte trop court reçoit des zéros à droite. Un compte trop long est coupé, et c'est là qu'il faut faire attention : avec 6 chiffres, 60110001 et 60110002 deviennent tous les deux 601100. Si vos comptes ont 8 chiffres et que les derniers comptent, choisissez 8."
+      },
+      {
+       "type": "sous",
+       "texte": "Et si je change d'avis plus tard ?"
+      },
+      {
+       "type": "texte",
+       "texte": "Vous pouvez changer le réglage à tout moment, mais il ne vaut que pour la suite. Les numéros déjà créés restent comme ils sont : votre dossier contient alors deux longueurs à la fois, et le même compte peut exister en double, 601000 et 60100000."
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Où vous en êtes",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "Rien n'est encore saisi ni importé",
+         "Changez le réglage, puis chargez ou importez vos données."
+        ],
+        [
+         "Le plan est chargé, mais sans écriture",
+         "Videz le plan, les tiers ou les journaux avec le bouton rouge, changez le réglage, puis rechargez."
+        ],
+        [
+         "Des écritures existent déjà",
+         "Ne changez plus. Un compte, un tiers ou un journal qui porte des écritures n'est pas effacé. Demandez conseil à votre administrateur ou au support."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Le numéro de compte doit comporter exactement 6 chiffres »** ou **« Le code journal doit comporter exactement 4 caractères »** : le numéro tapé n'a pas la longueur choisie. Complétez-le, avec des zéros à droite pour un compte."
+      }
+     ]
+    },
+    {
+     "ancre": "chemin-a-importer-le-plan-les-tiers-et-les-journaux",
+     "titre": "Chemin A : importer le plan, les tiers et les journaux",
+     "chemin": "Import / Export › Importation de données",
+     "pourquoi": "Vous donnez un fichier à ComptaFlow, vous lui dites quelle colonne contient quoi, vous vérifiez, et c'est fait.",
+     "blocs": [
+      {
+       "type": "figure",
+       "legende": "La page d'importation, onglet Référentiels",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-referentiels.webp",
+        "largeur": 1600,
+        "hauteur": 1111
+       },
+       "reperes": [
+        [
+         1,
+         "[[Guide d'importation]] : les colonnes attendues pour chaque fichier."
+        ],
+        [
+         2,
+         "**Référentiels** : plan comptable, tiers, journaux, plan analytique."
+        ],
+        [
+         3,
+         "**Mouvements (écritures)** : vos anciennes écritures."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les deux onglets, et la carte **Plan comptable**.",
+         "image": {
+          "fichier": "import-referentiels-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 784
+         }
+        }
+       ]
+      },
+      {
+       "type": "texte",
+       "texte": "Avant de commencer, avez-vous choisi le nombre de caractères ? Les numéros de votre fichier vont être mis à cette longueur. Le numéro d'origine reste gardé en mémoire."
+      },
+      {
+       "type": "sous",
+       "texte": "Préparer le fichier"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Fichier",
+        "Colonnes à avoir (en gras : obligatoires)"
+       ],
+       "lignes": [
+        [
+         "Plan comptable",
+         "**Numéro de compte**, **Intitulé**. En plus si vous voulez : Saisie analytique (Oui / Non)"
+        ],
+        [
+         "Plan tiers",
+         "**Intitulé**, **Compte général** (401000, 411000…). Le numéro et le type sont trouvés tout seuls s'ils manquent."
+        ],
+        [
+         "Codes journaux",
+         "**Code journal**, **Intitulé**, **Type**. Pour une banque ou une caisse : le compte de trésorerie (521100, 571000)."
+        ],
+        [
+         "Plan analytique",
+         "4 colonnes dans cet ordre : N° plan, Abrégé, Intitulé, N° compte analytique. Le lien **Modèle Excel** donne un fichier tout prêt."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Formats acceptés : texte (.txt, .csv, .prn), Excel (.xlsx, .xls, .xlsm, .ods, .csv), XML et HTML. Une ligne de titres en haut du fichier est reconnue et ignorée. Une ligne de titres au milieu des données est signalée : supprimez-la."
+      },
+      {
+       "type": "sous",
+       "texte": "Importer le plan comptable, pas à pas"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Onglet **Référentiels**, carte **Plan comptable** : cliquez sur **Fichier** et choisissez votre fichier.",
+        "À côté, choisissez le **Format** qui correspond (Texte, Excel/CSV, XML ou HTML).",
+        "Cliquez sur [[Charger et associer les colonnes]].",
+        "La page de **mappage** s'ouvre. Pour chaque champ de ComptaFlow, vérifiez que la bonne colonne du fichier est choisie. Regardez l'**aperçu des 10 premières lignes** en bas pour vous aider. Une colonne inutile ? Choisissez « Ignorer cette colonne ».",
+        "Cliquez sur [[Valider le mappage]]."
+       ]
+      },
+      {
+       "type": "etapes",
+       "debut": 6,
+       "etapes": [
+        "La page de contrôle s'ouvre. Une ligne verte est bonne. Une ligne rouge est à corriger : le message vous dit la ligne, la colonne et quoi faire.",
+        "Corrigez avec le crayon, supprimez avec la corbeille, ou créez le compte qui manque en cliquant dessus.",
+        "Quand il n'y a plus de rouge, cliquez sur [[Lancer la migration finale]]. Rien n'est enregistré avant ce clic.",
+        "Attendez la fin sans fermer la page."
+       ]
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "[[Ajouter une ligne]]",
+         "Ajoute à la main une ligne oubliée dans le fichier."
+        ],
+        [
+         "[[Suppression Totale]]",
+         "Retire toutes les lignes en erreur d'un coup."
+        ],
+        [
+         "[[Exporter Erreurs]]",
+         "Télécharge en Excel la liste des lignes à corriger."
+        ],
+        [
+         "[[Exporter existants]]",
+         "Télécharge les tiers déjà présents (import des tiers)."
+        ],
+        [
+         "[[Retour au mapping]]",
+         "Revient au choix des colonnes."
+        ],
+        [
+         "[[Annuler l'import]]",
+         "Abandonne tout : rien n'est enregistré."
+        ],
+        [
+         "[[Imports en cours]]",
+         "Sur la page d'importation : reprendre un import laissé en route."
+        ]
+       ]
+      },
+      {
+       "type": "texte",
+       "texte": "Recommencez avec la carte **Plan tiers**, puis la carte **Codes journaux**, dans cet ordre."
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Le compte collectif 401000 n'existe pas »** : importez d'abord le plan comptable, ou créez ce compte avec le bouton proposé. **« Doublon »** : le même numéro est deux fois dans le fichier."
+      }
+     ]
+    },
+    {
+     "ancre": "chemin-a-suite-importer-les-soldes-de-depart-et-les-ecritures",
+     "titre": "Chemin A, suite : importer les soldes de départ et les écritures",
+     "chemin": "Import / Export › Importation de données › Mouvements (écritures)",
+     "pourquoi": "Si l'entreprise existait déjà l'an dernier, il faut reprendre ses soldes. Sans eux, le bilan commence à zéro.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Préparer le fichier d'écritures"
+      },
+      {
+       "type": "texte",
+       "texte": "Une ligne du fichier = une ligne d'écriture. Les lignes d'une même pièce portent le même **N° pièce**, et leur total débit est égal à leur total crédit."
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Colonne",
+        "Ce qu'on y met"
+       ],
+       "lignes": [
+        [
+         "A : Date",
+         "020126, 02012026, 02/01/2026 ou une date Excel"
+        ],
+        [
+         "B : N° pièce",
+         "Le numéro qui regroupe les lignes"
+        ],
+        [
+         "C : Journal",
+         "ACH, VEN, BQ… et **RAN** pour les soldes de départ"
+        ],
+        [
+         "D : Référence",
+         "Le numéro de la facture"
+        ],
+        [
+         "E : Compte",
+         "601000"
+        ],
+        [
+         "F : Libellé",
+         "Achat de marchandises"
+        ],
+        [
+         "G : Débit",
+         "1500 ou 1 500 ou 1500,50"
+        ],
+        [
+         "H : Crédit",
+         "Pareil"
+        ],
+        [
+         "I : Tiers",
+         "Le client ou le fournisseur"
+        ],
+        [
+         "J et K",
+         "Seulement pour l'analytique : N° plan et N° section"
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Pour les soldes de départ : journal **RAN** (report à nouveau) et date du premier jour de l'exercice."
+      },
+      {
+       "type": "sous",
+       "texte": "Importer"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur l'onglet **Mouvements (écritures)**.",
+        "Bloc **1 Paramètres** : choisissez le **Format du fichier**, puis l'**Exercice qui reçoit les écritures**.",
+        "Bloc **2 Fichier** : cliquez sur **Sélectionner le fichier**, puis sur [[Lancer l'analyse]].",
+        "Vérifiez les colonnes et cliquez sur [[Valider le mappage]].",
+        "Sur la page de contrôle, si un compte, un journal ou un tiers manque, cliquez sur le bouton **Créer** proposé.",
+        "Quand vous lisez « Ecritures équilibrées et valides ! », cliquez sur [[Lancer la migration finale]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Importer des écritures",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-mouvements.webp",
+        "largeur": 1600,
+        "hauteur": 970
+       },
+       "reperes": [
+        [
+         1,
+         "Le format de votre fichier."
+        ],
+        [
+         2,
+         "L'exercice qui va recevoir les écritures."
+        ],
+        [
+         3,
+         "[[Lancer l'analyse]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les trois choses à remplir.",
+         "image": {
+          "fichier": "import-mouvements-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 381
+         }
+        }
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Aucun exercice ouvert : créez-en un »** : retournez au chapitre « Créer l'exercice comptable ». **« Le total débit ne correspond pas au total crédit »** : il manque une ligne ou un montant est faux dans le fichier. **Le bouton final reste gris** : il reste des erreurs."
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Vous vous êtes trompé de fichier ? Un import validé se retire en entier avec **Gouvernance › Annulation d'imports**."
+      }
+     ]
+    },
+    {
+     "ancre": "chemin-b-le-plan-comptable-a-la-main",
+     "titre": "Chemin B : le plan comptable à la main",
+     "chemin": "Paramétrage comptable › Modèle de Plan",
+     "pourquoi": "Le plan comptable est la liste de tous les comptes. ComptaFlow sait charger tout seul le plan SYSCOHADA : vous ajoutez seulement ce qui vous est propre.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Vérifiez le nombre de chiffres écrit sur le bouton [[Configurer Longueur]] (voir « Choisir le nombre de caractères »).",
+        "Cliquez sur [[COMPTES À 6 CHIFFRES]] ou [[COMPTES À 8 CHIFFRES]], selon la longueur choisie. Tous les comptes SYSCOHADA arrivent d'un coup.",
+        "Pour ajouter un compte à vous (une deuxième banque, une caisse…), cliquez sur [[Ajouter un compte général]].",
+        "Tapez le **Numéro de compte** et l'**Intitulé du compte**, puis cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le plan comptable",
+       "taille": "plein",
+       "image": {
+        "fichier": "plan-comptable.webp",
+        "largeur": 1600,
+        "hauteur": 911
+       },
+       "reperes": [
+        [
+         1,
+         "[[Ajouter un compte général]] : un compte à la fois."
+        ],
+        [
+         2,
+         "[[Configurer Longueur]] : le nombre de chiffres."
+        ],
+        [
+         3,
+         "[[Importer Comptes]] : depuis un fichier."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les boutons.",
+         "image": {
+          "fichier": "plan-comptable-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 576
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Chercher, modifier, supprimer"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "Filtres COMPTE, INTITULÉ, CLASSE, UTILISÉ PAR",
+         "Tapez ou choisissez : la liste se réduit tout de suite. [[Effacer]] remet tout."
+        ],
+        [
+         "Crayon (Modifier)",
+         "Change le numéro, l'intitulé, ou la **Saisie analytique**. Sur « Oui », la répartition s'ouvre toute seule quand on choisit ce compte en saisie."
+        ],
+        [
+         "Corbeille (Supprimer)",
+         "Efface le compte. Impossible s'il porte des écritures."
+        ],
+        [
+         "[[Marquer les comptes déjà ventilés]]",
+         "Met « Saisie analytique » à Oui sur les comptes déjà répartis dans vos écritures."
+        ],
+        [
+         "Bouton rouge avec une corbeille",
+         "Vide tout le plan. Les comptes qui portent des écritures sont gardés."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Une fois le plan chargé, les boutons 6 et 8 chiffres s'appellent **COMPLÉTER LE PLAN EXISTANT** : ils ajoutent seulement ce qui manque, sans rien écraser. Un bouton gris ne correspond pas à la longueur de votre dossier."
+      }
+     ]
+    },
+    {
+     "ancre": "chemin-b-les-clients-fournisseurs-et-autres-tiers",
+     "titre": "Chemin B : les clients, fournisseurs et autres tiers",
+     "chemin": "Paramétrage comptable › Modèle de Tiers",
+     "pourquoi": "Un tiers, c'est une personne ou une société avec qui vous avez des comptes : un client vous doit de l'argent, vous en devez à un fournisseur.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Nouveau Complice]]. C'est le bouton pour créer un tiers.",
+        "**Catégorie** : choisissez Fournisseurs, Clients, Salarié, Organisme sociaux, Impôt…",
+        "**Numéro de tiers** : il se remplit tout seul.",
+        "**Compte général** : le compte qui regroupe ces tiers (401 pour les fournisseurs, 411 pour les clients). L'œil montre tous les comptes de la classe 4.",
+        "**Nom / Intitulé** : tapez le nom, puis cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La liste des tiers",
+       "taille": "plein",
+       "image": {
+        "fichier": "plan-tiers.webp",
+        "largeur": 1600,
+        "hauteur": 911
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouveau Complice]] : créer un tiers."
+        ],
+        [
+         2,
+         "[[Importer Excel/CSV]] : depuis un fichier."
+        ],
+        [
+         3,
+         "[[Configurer Longueur]] : la forme des numéros."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les boutons.",
+         "image": {
+          "fichier": "plan-tiers-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 553
+         }
+        }
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La fenêtre de création d'un tiers",
+       "taille": "moyen",
+       "image": {
+        "fichier": "tiers-nouveau.webp",
+        "largeur": 1600,
+        "hauteur": 1614
+       },
+       "reperes": [
+        [
+         1,
+         "La catégorie en premier : elle décide du numéro."
+        ],
+        [
+         2,
+         "Le compte de rattachement."
+        ],
+        [
+         3,
+         "Le nom."
+        ],
+        [
+         4,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "Œil (Voir)",
+         "Ouvre la fiche du tiers : ses totaux, son solde, ses opérations."
+        ],
+        [
+         "Modifier",
+         "Change le nom ou le compte. Le numéro ne change plus après la création."
+        ],
+        [
+         "Supprimer",
+         "Efface le tiers. Impossible s'il a des écritures."
+        ],
+        [
+         "[[Configurer Longueur]]",
+         "Le nombre de caractères et la forme des numéros (voir « Choisir le nombre de caractères »)."
+        ],
+        [
+         "Bouton rouge avec une corbeille",
+         "Vide le répertoire. Les tiers qui ont des écritures sont gardés."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Vous pouvez aussi créer un tiers en pleine saisie, avec le petit bouton **+** à côté de « Compte tiers »."
+      }
+     ]
+    },
+    {
+     "ancre": "chemin-b-les-journaux",
+     "titre": "Chemin B : les journaux",
+     "chemin": "Paramétrage comptable › Modèle des Journaux",
+     "pourquoi": "Un journal est un cahier : un pour les achats, un pour les ventes, un pour la banque… Chaque écriture va dans un journal.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Charger par défaut]]. Six journaux sont créés : achats, ventes, banque, caisse, opérations diverses et report à nouveau. Avec 4 caractères, leurs codes sont ACH1, VEN1, BQ01, CAI1, OD01 et RAN1.",
+        "Pour en ajouter un autre, par exemple une deuxième banque, cliquez sur [[Nouveau Code]].",
+        "Choisissez le **Type** et tapez l'**Intitulé**. Le **Code Journal** se remplit tout seul, à la longueur choisie.",
+        "Pour une banque ou une caisse, choisissez le type **Trésorerie** : trois cases de plus apparaissent. Choisissez le **Compte (Classe 5)**, cochez **Banque** ou **Caisse**, et choisissez l'**État de Rapprochement**.",
+        "Cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les journaux",
+       "taille": "plein",
+       "image": {
+        "fichier": "journaux.webp",
+        "largeur": 1600,
+        "hauteur": 911
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouveau Code]] : créer un journal."
+        ],
+        [
+         2,
+         "[[Charger par défaut]] : créer les six journaux usuels."
+        ],
+        [
+         3,
+         "[[Importer Journaux]] : depuis un fichier."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les boutons.",
+         "image": {
+          "fichier": "journaux-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 576
+         }
+        }
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La fenêtre d'un nouveau journal",
+       "taille": "moyen",
+       "image": {
+        "fichier": "journal-nouveau.webp",
+        "largeur": 1600,
+        "hauteur": 1328
+       },
+       "reperes": [
+        [
+         1,
+         "Le code du journal : il se remplit tout seul."
+        ],
+        [
+         2,
+         "Le type : achats, ventes, trésorerie…"
+        ],
+        [
+         3,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Un journal de banque **doit** être de type Trésorerie et relié à un compte 52. Sinon, le rapprochement bancaire vous dira « Aucun journal de banque »."
+      }
+     ]
+    },
+    {
+     "ancre": "les-postes-de-tresorerie",
+     "titre": "Les postes de trésorerie",
+     "chemin": "Paramétrage comptable › Postes de Trésorerie",
+     "pourquoi": "Un poste dit pourquoi l'argent entre ou sort : ventes, salaires, loyer… Grâce aux postes, le tableau des flux de trésorerie se remplit.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Nouveau Poste]].",
+        "**Nom du Poste** : par exemple « Encaissements clients », « Paiement fournisseurs », « Salaires », « Loyer ».",
+        "**Catégorie** : choisissez un des trois flux (voir le tableau ci-dessous).",
+        "**Flux SYSCOHADA (TFT)** : laissez « Mappage automatique » si vous ne savez pas.",
+        "Cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les postes de trésorerie",
+       "taille": "plein",
+       "image": {
+        "fichier": "postes-tresorerie.webp",
+        "largeur": 1600,
+        "hauteur": 741
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouveau Poste]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Catégorie",
+        "Quand la choisir"
+       ],
+       "lignes": [
+        [
+         "Activités opérationnelles",
+         "Le travail de tous les jours : clients, fournisseurs, salaires, impôts, loyer"
+        ],
+        [
+         "Activités d'investissement",
+         "Acheter ou vendre du matériel, un véhicule, un terrain"
+        ],
+        [
+         "Activités de financement",
+         "Emprunts, remboursements, apports des associés"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "l-analytique-facultatif",
+     "titre": "L'analytique (facultatif)",
+     "chemin": "Analytique › Axes, Sections, Règles de ventilation",
+     "pourquoi": "À faire seulement si vous voulez savoir combien gagne chaque agence, chaque chantier ou chaque projet. Sinon, passez à la partie suivante.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Axes analytiques** › [[Nouvel axe]] : un axe est une façon de découper. Exemple : code AGE, nom Agences. [[Enregistrer]].",
+        "**Sections analytiques** › [[Nouvelle section]] : cochez l'axe, tapez le **N° compte analytique**, l'**Abrégé** et le **Nom de la Section** (Agence Nord). [[Enregistrer]].",
+        "Répétez pour chaque agence, chantier ou projet."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les sections analytiques",
+       "taille": "plein",
+       "image": {
+        "fichier": "sections-analytiques.webp",
+        "largeur": 1600,
+        "hauteur": 889
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouvelle section]]."
+        ],
+        [
+         2,
+         "[[Importer]] : depuis un fichier Excel ou texte."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les boutons.",
+         "image": {
+          "fichier": "sections-analytiques-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 288
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Répartir automatiquement avec une règle"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Règles de ventilation** : choisissez le **Compte Général** (charge ou produit).",
+        "Cliquez sur [[Ajouter une ligne]], choisissez une section et son pourcentage. Recommencez pour les autres sections.",
+        "Le total doit faire exactement **100 %**. Cliquez sur [[Enregistrer la Règle]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Une règle de ventilation",
+       "taille": "plein",
+       "image": {
+        "fichier": "regles-ventilation.webp",
+        "largeur": 1600,
+        "hauteur": 673
+       },
+       "reperes": [
+        [
+         1,
+         "Le compte concerné."
+        ],
+        [
+         2,
+         "[[Ajouter une ligne]] pour chaque section."
+        ],
+        [
+         3,
+         "[[Enregistrer la Règle]], quand le total fait 100 %."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les cases à remplir.",
+         "image": {
+          "fichier": "regles-ventilation-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 510
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Passer les écritures",
+   "sous": "Le travail de tous les jours",
+   "intro": [
+    "Voici le travail de tous les jours. Une facture arrive, un client paie, la banque prélève un loyer : chaque événement devient une écriture.",
+    "Cette partie explique la page de saisie case par case, puis donne quatre exemples complets que vous pouvez recopier. Elle présente aussi l'aide de l'intelligence artificielle, si votre abonnement la comprend."
+   ],
+   "chapitres": [
+    {
+     "ancre": "saisir-une-ecriture",
+     "titre": "Saisir une écriture",
+     "chemin": "Traitement › Nouvelle saisie",
+     "pourquoi": "C'est la page où l'on passe les écritures. Règle d'or : le total du **débit** est toujours égal au total du **crédit**.",
+     "blocs": [
+      {
+       "type": "figure",
+       "legende": "La page de saisie",
+       "taille": "plein",
+       "image": {
+        "fichier": "saisie.webp",
+        "largeur": 1600,
+        "hauteur": 842
+       },
+       "reperes": [
+        [
+         1,
+         "**JOURNAL** : le cahier (achats, ventes, banque…)."
+        ],
+        [
+         2,
+         "**MOIS**."
+        ],
+        [
+         3,
+         "**JOUR**."
+        ],
+        [
+         4,
+         "[[Scanner facture]] : l'IA lit la facture pour vous."
+        ],
+        [
+         5,
+         "**Libellé de l'opération** : ce qui s'est passé."
+        ],
+        [
+         6,
+         "La ligne à remplir : compte, tiers, montant."
+        ],
+        [
+         7,
+         "[[Ajouter la ligne]]."
+        ],
+        [
+         8,
+         "[[Valider & enregistrer]]."
+        ],
+        [
+         9,
+         "[[Enregistrer comme brouillon]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : le haut de la page.",
+         "image": {
+          "fichier": "saisie-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 140
+         }
+        },
+        {
+         "legende": "En plus grand : la ligne à remplir, à gauche.",
+         "image": {
+          "fichier": "saisie-zoom2.webp",
+          "largeur": 1300,
+          "hauteur": 423
+         }
+        },
+        {
+         "legende": "En plus grand : la ligne à remplir, à droite, et les boutons.",
+         "image": {
+          "fichier": "saisie-zoom3.webp",
+          "largeur": 1300,
+          "hauteur": 423
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "1. Remplir l'en-tête"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**EXERCICE** : il est rappelé, rien à faire.",
+        "**JOURNAL** : choisissez-le. Facture d'un fournisseur : achats. Facture à un client : ventes. Argent à la banque : banque.",
+        "**MOIS** et **JOUR** : la date de la pièce.",
+        "**N° DE SAISIE** : il se met tout seul.",
+        "Si les cases de saisie ne sont pas visibles, cliquez sur [[Nouvelle saisie]]."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "2. Remplir la première ligne"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Libellé de l'opération** : par exemple « Facture 125 fournitures ».",
+        "**Réf. pièce** : le numéro de la facture. **Pièce jointe** : cliquez pour joindre la photo ou le PDF.",
+        "**COMPTE GÉNÉRAL** : tapez le début du numéro ou du nom, puis cliquez dans la liste.",
+        "**COMPTE TIERS** : il s'ouvre seulement si le compte commence par 4. Choisissez le client ou le fournisseur.",
+        "Tapez le montant au **DÉBIT** ou au **CRÉDIT**. Jamais les deux : l'autre case se bloque.",
+        "**POSTE TRÉSORERIE** : il s'ouvre seulement si le compte commence par 5 (banque, caisse). Dites pourquoi l'argent entre ou sort.",
+        "Cliquez sur [[Ajouter la ligne]]."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "3. Ajouter les autres lignes et valider"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Recommencez pour chaque ligne de la pièce.",
+        "Regardez le bas : tant que vous lisez **Non équilibré** en rouge, il manque quelque chose. Le badge vous dit l'écart.",
+        "Quand le badge devient bon, cliquez sur [[Valider & enregistrer]]."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "voir",
+       "texte": "Un petit message « Écriture enregistrée » s'affiche, et la pièce apparaît dans le tableau **Écritures du journal**, en dessous."
+      },
+      {
+       "type": "sous",
+       "texte": "Tous les boutons de la page"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "Petit [[+]] à côté d'une liste",
+         "Crée ce qui manque sans quitter la page : un journal, un modèle, un compte, un tiers, un poste."
+        ],
+        [
+         "Bouton **%** (Assistant TVA)",
+         "Calcule la TVA à 18 %, 9 %, 0 %, ou un montant que vous tapez, et ajoute la ligne de TVA."
+        ],
+        [
+         "Bouton **Analyt.**",
+         "Répartit le montant entre vos agences ou projets."
+        ],
+        [
+         "[[Modèle]]",
+         "Enregistre la pièce comme modèle pour la réutiliser."
+        ],
+        [
+         "**MODÈLE DE SAISIE**",
+         "Choisissez un modèle : les lignes se remplissent."
+        ],
+        [
+         "[[Enregistrer comme brouillon]]",
+         "Garde la pièce pour plus tard. Vous la retrouvez dans **Rejets & brouillons**."
+        ],
+        [
+         "[[Fermer]]",
+         "Ferme les cases de saisie."
+        ],
+        [
+         "Onglet [[Liste des écritures (Consultation)]]",
+         "Montre les pièces par journal et par mois sans pouvoir les changer."
+        ],
+        [
+         "[[Déséquilibrées uniquement]]",
+         "Ne montre que les pièces fausses, à corriger."
+        ],
+        [
+         "Filtres et [[Effacer]]",
+         "Cherche par libellé, numéro, compte ou référence."
+        ],
+        [
+         "Petite flèche en haut à droite",
+         "Cache ou montre l'en-tête."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "quatre-exemples-a-recopier",
+     "titre": "Quatre exemples à recopier",
+     "chemin": "Traitement › Nouvelle saisie",
+     "pourquoi": "Voici les opérations les plus courantes. Vos numéros de comptes peuvent avoir plus de chiffres.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Exemple 1 : facture d'un fournisseur (journal des achats)"
+      },
+      {
+       "type": "texte",
+       "texte": "Vous recevez une facture de marchandises : 850 000 F hors taxe, 153 000 F de TVA, 1 003 000 F à payer."
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Compte",
+        "Tiers",
+        "Débit",
+        "Crédit"
+       ],
+       "lignes": [
+        [
+         "601 Achats de marchandises",
+         "",
+         "850 000",
+         ""
+        ],
+        [
+         "4452 TVA récupérable sur achats",
+         "",
+         "153 000",
+         ""
+        ],
+        [
+         "401 Fournisseurs",
+         "SOCOBAT SARL",
+         "",
+         "1 003 000"
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Tapez 850 000 au débit du compte 601, puis cliquez sur le bouton TVA et sur [[Calculer & Ajouter]] : la ligne 4452 se met toute seule."
+      },
+      {
+       "type": "sous",
+       "texte": "Exemple 2 : facture à un client (journal des ventes)"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Compte",
+        "Tiers",
+        "Débit",
+        "Crédit"
+       ],
+       "lignes": [
+        [
+         "411 Clients",
+         "Le client",
+         "1 180 000",
+         ""
+        ],
+        [
+         "701 Ventes de marchandises",
+         "",
+         "",
+         "1 000 000"
+        ],
+        [
+         "4431 TVA facturée sur ventes",
+         "",
+         "",
+         "180 000"
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Exemple 3 : le client paie à la banque (journal de banque)"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Compte",
+        "Tiers",
+        "Débit",
+        "Crédit"
+       ],
+       "lignes": [
+        [
+         "521 Banque (poste : Encaissements clients)",
+         "",
+         "1 180 000",
+         ""
+        ],
+        [
+         "411 Clients",
+         "Le client",
+         "",
+         "1 180 000"
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Exemple 4 : vous payez le fournisseur (journal de banque)"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Compte",
+        "Tiers",
+        "Débit",
+        "Crédit"
+       ],
+       "lignes": [
+        [
+         "401 Fournisseurs",
+         "SOCOBAT SARL",
+         "1 003 000",
+         ""
+        ],
+        [
+         "521 Banque (poste : Paiement fournisseurs)",
+         "",
+         "",
+         "1 003 000"
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Une facture et son paiement font **deux** écritures : une dans le journal des achats ou des ventes, une dans celui de la banque. Vous les relierez ensuite avec le **lettrage**."
+      },
+      {
+       "type": "sous",
+       "texte": "Si la page refuse"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Ce que dit l'écran",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "« Veuillez sélectionner un Journal de saisie dans l'en-tête. »",
+         "Choisissez le **JOURNAL** en haut."
+        ],
+        [
+         "« Veuillez sélectionner un jour de saisie. »",
+         "Choisissez le **JOUR**."
+        ],
+        [
+         "« Veuillez remplir le libellé de l'opération. »",
+         "Écrivez ce qui s'est passé."
+        ],
+        [
+         "« L'écriture … n'est pas équilibrée »",
+         "Le débit et le crédit sont différents : corrigez un montant ou ajoutez la ligne qui manque."
+        ],
+        [
+         "« Veuillez d'abord choisir un compte général »",
+         "La TVA a besoin d'un compte et d'un montant avant de calculer."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "se-faire-aider-par-l-ia",
+     "titre": "Se faire aider par l'IA",
+     "chemin": "Traitement › Nouvelle saisie › Scanner facture, et Imputation par lot",
+     "pourquoi": "L'IA lit la facture et propose l'écriture. C'est toujours vous qui vérifiez et validez. Il faut que l'IA soit comprise dans votre abonnement.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Scanner une facture"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Dans **Nouvelle saisie**, choisissez le journal et le mois, puis cliquez sur [[Scanner facture]].",
+        "Cliquez dans **Importer Facture** et choisissez la photo ou le PDF, ou glissez le fichier dedans.",
+        "Attendez la fin de « ANALYSE… ». Les lignes apparaissent dans **ÉCRITURES GÉNÉRÉES**.",
+        "Relisez chaque ligne : compte, tiers, montants. [[APPLIQUER TVA 18%]] recalcule la TVA.",
+        "Cliquez sur [[VALIDER & ENREGISTRER L'ÉCRITURE]], ou sur [[ENREGISTRER EN BROUILLON]]."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Plusieurs factures d'un coup : Imputation par lot"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Choisissez le **Journal des factures** (ou « Choisi par l'IA »), le **Journal de règlement** et le **Compte de trésorerie**.",
+        "Déposez vos factures (PDF, JPG ou PNG, 10 Mo au plus par fichier).",
+        "Une carte s'affiche par facture. Relisez chacune.",
+        "Cliquez sur [[Valider toutes les factures prêtes]]."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Analyse Comptable IA et Assistant IA Premium"
+      },
+      {
+       "type": "texte",
+       "texte": "**Analyse Comptable IA** a trois onglets : **Chat IA** (posez une question, joignez un relevé ou un tableau Excel), **Historique** (vos analyses passées) et **Projets** (un dossier avec ses fichiers et vos consignes). **Assistant IA Premium** propose plusieurs experts : choisissez-en un, tapez votre question et envoyez. Le trombone joint un fichier, le micro permet de dicter."
+      },
+      {
+       "type": "figure",
+       "legende": "Quand l'IA n'est pas dans l'abonnement",
+       "taille": "plein",
+       "image": {
+        "fichier": "ia-verrouillee.webp",
+        "largeur": 1600,
+        "hauteur": 791
+       },
+       "reperes": [
+        [
+         1,
+         "Le menu est gris avec un cadenas. Écrivez au support pour l'activer."
+        ]
+       ],
+       "zooms": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Retrouver, corriger et lettrer",
+   "sous": "Remettre la main sur une écriture",
+   "intro": [
+    "Une écriture se retrouve, se relit et se corrige. Cette partie montre où chercher, comment reprendre une saisie laissée en route, et comment corriger beaucoup de lignes d'un coup.",
+    "Elle se termine par le lettrage, qui relie chaque facture à son paiement et vous dit ce qui reste à encaisser ou à payer."
+   ],
+   "chapitres": [
+    {
+     "ancre": "retrouver-une-ecriture",
+     "titre": "Retrouver une écriture",
+     "chemin": "Traitement › Liste des écritures",
+     "pourquoi": "Toutes les pièces de l'exercice sont ici, avec le total débit, le total crédit et l'équilibre.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Tapez un mot, un montant, un numéro de compte ou de facture dans la barre de recherche. La liste se réduit tout de suite.",
+        "Choisissez au besoin un mois, un journal ou un tiers.",
+        "[[Définis]] montre les lignes de banque qui ont un poste de trésorerie, [[Non définis]] celles qui n'en ont pas."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La liste des écritures",
+       "taille": "plein",
+       "image": {
+        "fichier": "liste-ecritures.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "La barre de recherche."
+        ],
+        [
+         2,
+         "Les filtres : mois, journal, tiers."
+        ],
+        [
+         3,
+         "Le filtre des postes de trésorerie."
+        ],
+        [
+         4,
+         "Les actions sur chaque pièce."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : la recherche et les filtres.",
+         "image": {
+          "fichier": "liste-ecritures-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 470
+         }
+        },
+        {
+         "legende": "En plus grand : les postes et les actions.",
+         "image": {
+          "fichier": "liste-ecritures-zoom2.webp",
+          "largeur": 1300,
+          "hauteur": 597
+         }
+        }
+       ]
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "Œil",
+         "Voir le détail de la pièce."
+        ],
+        [
+         "Crayon",
+         "Modifier l'écriture."
+        ],
+        [
+         "Trombone ou fichier",
+         "Ouvrir le justificatif."
+        ],
+        [
+         "Corbeille",
+         "Supprimer toute la pièce, toutes ses lignes ensemble."
+        ],
+        [
+         "[[Oui]] dans la colonne An.",
+         "Voir la répartition analytique."
+        ],
+        [
+         "Entonnoir barré",
+         "Effacer tous les filtres."
+        ],
+        [
+         "**Pièces par page**",
+         "Afficher 25, 50 ou 100 pièces."
+        ],
+        [
+         "[[Tout supprimer]]",
+         "Efface **toutes** les écritures de l'exercice."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Ne cliquez jamais sur [[Tout supprimer]] pour « nettoyer » un filtre : ce bouton vide l'exercice entier."
+      }
+     ]
+    },
+    {
+     "ancre": "le-hub-des-journaux-et-le-hub-des-tiers",
+     "titre": "Le Hub des Journaux et le Hub des Tiers",
+     "chemin": "Traitement › Hub des Journaux, Hub des Tiers",
+     "pourquoi": "Deux raccourcis : cliquez sur un journal ou sur un client, et vous voyez ses écritures.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Hub des Journaux** : cliquez sur la carte d'un journal pour ouvrir ses écritures. [[Voir toutes les écritures]] ouvre tout le groupe. [[Gérer les journaux]] mène au paramétrage.",
+        "**Hub des Tiers** : cherchez un nom ou un numéro, puis cliquez sur la carte. [[Plan tiers]] mène à la liste des tiers."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les deux Hubs dans le menu",
+       "taille": "moyen",
+       "image": {
+        "fichier": "hub-menu.webp",
+        "largeur": 1300,
+        "hauteur": 623
+       },
+       "reperes": [
+        [
+         1,
+         "**Hub des Journaux**."
+        ],
+        [
+         2,
+         "**Hub des Tiers**."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "La fiche d'un tiers"
+      },
+      {
+       "type": "texte",
+       "texte": "Dans **Modèle de Tiers**, l'œil ouvre la fiche : nombre d'écritures, total débit, total crédit, solde et historique. [[Modifier le profil]] permet d'ajouter le NCC, le RCCM, le régime d'imposition, le téléphone, l'e-mail et l'adresse."
+      }
+     ]
+    },
+    {
+     "ancre": "reprendre-un-brouillon-ou-une-ecriture-refusee",
+     "titre": "Reprendre un brouillon ou une écriture refusée",
+     "chemin": "Traitement › Rejets & brouillons",
+     "pourquoi": "Rien n'est perdu : ce que vous avez laissé en route et ce qu'on vous a refusé vous attend ici.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Onglet [[Rejetées]] : lisez le **Motif** (montant erroné, comptes incorrects…). Cliquez sur [[Corriger]], corrigez, puis validez de nouveau.",
+        "Onglet [[Brouillons]] : cliquez sur [[Reprendre]] pour finir la saisie, ou sur [[Supprimer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Rejets et brouillons",
+       "taille": "plein",
+       "image": {
+        "fichier": "rejets-brouillons.webp",
+        "largeur": 1600,
+        "hauteur": 421
+       },
+       "reperes": [
+        [
+         1,
+         "Les pièces refusées."
+        ],
+        [
+         2,
+         "Les saisies à finir."
+        ]
+       ],
+       "zooms": []
+      }
+     ]
+    },
+    {
+     "ancre": "corriger-plusieurs-ecritures-a-la-fois",
+     "titre": "Corriger plusieurs écritures à la fois",
+     "chemin": "Correction Écriture",
+     "pourquoi": "Quatre outils pour corriger en une fois, sans tout retaper.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Détection de doublons"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Ouvrez **Correction Écriture › Détection de doublons**. Les pièces de même date, même journal et même montant sont regroupées.",
+        "Comparez avec l'œil. Supprimez la pièce en trop avec la corbeille : toutes ses lignes partent ensemble."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les doublons",
+       "taille": "plein",
+       "image": {
+        "fichier": "correction-doublons.webp",
+        "largeur": 1600,
+        "hauteur": 555
+       },
+       "reperes": [
+        [
+         1,
+         "Les filtres : mot, journal, mois, montant minimum."
+        ],
+        [
+         2,
+         "Les groupes de pièces identiques s'affichent ici."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Modification par lot"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Filtrez, puis cochez les lignes. **Maj + clic** coche toutes les lignes entre deux clics.",
+        "En bas, choisissez ce que vous changez : [[Compte général]], [[Tiers]], [[Libellé]] ou [[Référence]].",
+        "Tapez la nouvelle valeur et cliquez sur [[Appliquer]]."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Réimputation : changer de compte"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Choisissez le compte mal utilisé, un journal, des dates si besoin.",
+        "Cochez les lignes ou **Tout sélectionner**.",
+        "Choisissez le **Nouveau compte général**, cliquez sur [[Appliquer la réimputation]], puis sur [[Confirmer la réimputation]]."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Seul le compte change. Les montants, les dates, les journaux et les numéros restent les mêmes."
+      },
+      {
+       "type": "sous",
+       "texte": "Copie d'écritures : ce qui revient chaque mois"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Choisissez le **Journal d'origine** et le **Mois d'origine**, puis [[Afficher les écritures]].",
+        "Cochez les lignes, ou cliquez sur [[Tout le journal]].",
+        "Choisissez le **Journal de destination** et un ou plusieurs **mois de destination**.",
+        "Cliquez sur [[Vérifier d'abord]], lisez le résultat, puis sur [[Recopier]]."
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "lettrer-relier-une-facture-et-son-paiement",
+     "titre": "Lettrer : relier une facture et son paiement",
+     "chemin": "Traitement › Lettrage des Tiers",
+     "pourquoi": "Lettrer, c'est dire « cette facture est payée par ce règlement ». Ce qui n'est pas lettré est ce qui reste à payer ou à encaisser.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**SÉLECTIONNER UN TIERS** : choisissez le client ou le fournisseur.",
+        "Deux colonnes s'affichent : **Débit** à gauche, **Crédit** à droite.",
+        "Cochez la facture d'un côté et le paiement de l'autre.",
+        "Regardez l'**Écart** en bas. Quand il est à 0, cliquez sur [[Lettrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le lettrage",
+       "taille": "plein",
+       "image": {
+        "fichier": "lettrage.webp",
+        "largeur": 1600,
+        "hauteur": 724
+       },
+       "reperes": [
+        [
+         1,
+         "Choisissez d'abord le client ou le fournisseur."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**Le client n'apparaît pas, ou n'a pas de ligne ?** Son nom n'a pas été mis dans « Compte tiers » à la saisie. Corrigez avec **Modification par lot**, champ **Tiers**. Pour revoir ce qui est déjà fait, cochez **Afficher les écritures lettrées**."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Banque et immobilisations",
+   "sous": "Vérifier la banque, suivre le matériel",
+   "intro": [
+    "Une fois par mois, on vérifie que la banque et la comptabilité disent la même chose. C'est le rapprochement bancaire.",
+    "Une fois par an, on calcule la valeur que perdent les biens durables de l'entreprise, comme un véhicule ou un ordinateur. ComptaFlow fait le calcul ; il vous reste à enregistrer les biens."
+   ],
+   "chapitres": [
+    {
+     "ancre": "le-rapprochement-bancaire",
+     "titre": "Le rapprochement bancaire",
+     "chemin": "Immo & Banque › Rapprochement Bancaire",
+     "pourquoi": "Chaque mois, vous vérifiez que la banque et votre comptabilité disent la même chose.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Bloc **1 Banque** : choisissez le **Journal de banque**.",
+        "Bloc **2 Relevé bancaire** : cliquez et choisissez le relevé donné par la banque (Excel ou CSV).",
+        "Bloc **3 Colonnes du relevé** : elles sont trouvées toutes seules. En cas d'erreur, cliquez sur **Vérifier ou modifier** et choisissez les colonnes Date, Libellé, Débit et Crédit.",
+        "Bloc **4 Période et solde** : vérifiez **Du** et **Au**, tapez le **Solde du relevé en fin de période**, laissez l'**Écart de dates toléré**.",
+        "Cliquez sur [[Rapprocher]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Préparer un rapprochement",
+       "taille": "plein",
+       "image": {
+        "fichier": "rapprochement.webp",
+        "largeur": 1600,
+        "hauteur": 871
+       },
+       "reperes": [
+        [
+         1,
+         "Le journal de banque."
+        ],
+        [
+         2,
+         "Le relevé."
+        ],
+        [
+         3,
+         "Les colonnes."
+        ],
+        [
+         4,
+         "Les dates et le solde."
+        ],
+        [
+         5,
+         "[[Rapprocher]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Lire le résultat"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Rapprochement équilibré** : tout va bien.",
+        "**Écart non expliqué** : regardez les lignes qui n'ont pas trouvé leur paire. Du côté de la banque, ce sont souvent des frais à saisir. Du côté de la comptabilité, des chèques pas encore passés.",
+        "Pour relier deux lignes à la main, cochez-en une de chaque côté, puis cliquez sur [[Rapprocher ces deux lignes]].",
+        "Une paire est fausse ? Cliquez sur [[Défaire]]."
+       ]
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "[[Relancer l'automatique]]",
+         "Refait la recherche des paires, par exemple après une nouvelle saisie."
+        ],
+        [
+         "[[Modifier]]",
+         "Corrige le solde du relevé."
+        ],
+        [
+         "[[Excel]] et [[PDF]]",
+         "Télécharge l'état de rapprochement."
+        ],
+        [
+         "[[Nouveau]]",
+         "Commence un autre rapprochement."
+        ],
+        [
+         "**Derniers rapprochements**",
+         "Les 10 plus récents : [[Ouvrir]] ou supprimer."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "les-immobilisations",
+     "titre": "Les immobilisations",
+     "chemin": "Immo & Banque › Immobilisations",
+     "pourquoi": "Ce que l'entreprise garde plusieurs années : véhicule, ordinateur, machine. ComptaFlow calcule combien il perd de valeur chaque année : c'est l'amortissement.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Nouvelle immobilisation]]. Si l'achat est déjà saisi, regardez le cadre **Écritures à immobiliser** et cliquez sur [[Créer la fiche]] : tout est déjà rempli.",
+        "**Identification** : le **Libellé du bien** et sa **Catégorie** (Corporelle, Incorporelle, Financière).",
+        "**Comptes Comptables** : le compte du bien (classe 2), son compte d'amortissement (28) et le compte de dotation (68).",
+        "**Valeurs & Dates** : la date d'achat, le prix, la date de mise en service.",
+        "**Amortissement** : la **Durée** en années et la **Méthode** (Linéaire : la même somme chaque année).",
+        "Cliquez sur [[Enregistrer l'Immobilisation]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le registre des immobilisations",
+       "taille": "plein",
+       "image": {
+        "fichier": "immobilisations.webp",
+        "largeur": 1600,
+        "hauteur": 791
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouvelle immobilisation]]."
+        ],
+        [
+         2,
+         "[[Comptabiliser les dotations]] : une fois par an."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les deux boutons.",
+         "image": {
+          "fichier": "immobilisations-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 357
+         }
+        }
+       ]
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "Clic sur une ligne",
+         "Ouvre le **plan d'amortissement**, année par année."
+        ],
+        [
+         "[[Recalculer le plan]]",
+         "Refait le calcul après un changement."
+        ],
+        [
+         "[[PDF]]",
+         "Imprime le plan."
+        ],
+        [
+         "[[Modifier]]",
+         "Change le nom, le fournisseur, la facture. Le prix et la durée ne changent plus."
+        ],
+        [
+         "[[Comptabiliser les dotations]]",
+         "En fin d'année, passe les écritures d'amortissement."
+        ],
+        [
+         "**Contrôle comptabilité ↔ registre**",
+         "Doit afficher zéro écart : la comptabilité et les fiches disent la même chose."
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Lire et imprimer les états",
+   "sous": "Tous les états portent sur l'exercice choisi",
+   "intro": [
+    "Vos écritures sont passées : il est temps d'en voir le résultat. La balance, le grand livre, le bilan, le compte de résultat et les flux de trésorerie se construisent tout seuls.",
+    "Tous ces états portent sur l'exercice choisi dans le menu de gauche. Si un état paraît vide, regardez d'abord cette année-là."
+   ],
+   "chapitres": [
+    {
+     "ancre": "le-tableau-de-bord",
+     "titre": "Le tableau de bord",
+     "chemin": "Pilotage › Tableau de bord Admin, Tableau de bord personnel",
+     "pourquoi": "Les grands chiffres en un coup d'œil. Le tableau Admin montre toute l'entreprise, le tableau personnel vos propres saisies.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Chiffre",
+        "Ce qu'il veut dire"
+       ],
+       "lignes": [
+        [
+         "Résultat de l'exercice",
+         "Bénéfice ou perte depuis le début de l'année"
+        ],
+        [
+         "Chiffre d'affaires",
+         "Ce que vous avez vendu (comptes 70)"
+        ],
+        [
+         "Charges",
+         "Ce que vous avez dépensé"
+        ],
+        [
+         "Excédent brut d'exploitation",
+         "Ce que rapporte l'activité avant les amortissements et les intérêts"
+        ],
+        [
+         "Trésorerie nette",
+         "L'argent en banque et en caisse"
+        ],
+        [
+         "Activité mois par mois",
+         "Un graphique des ventes, charges et résultats"
+        ],
+        [
+         "Où part l'argent",
+         "Vos plus grosses dépenses"
+        ],
+        [
+         "Points d'attention",
+         "Ce qui mérite d'être vérifié"
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le tableau de bord d'un collaborateur",
+       "taille": "plein",
+       "image": {
+        "fichier": "comptable-tableau.webp",
+        "largeur": 1600,
+        "hauteur": 889
+       },
+       "reperes": [
+        [
+         1,
+         "Le résultat de l'exercice."
+        ],
+        [
+         2,
+         "Les quatre grands chiffres, avec leur évolution."
+        ]
+       ],
+       "zooms": []
+      }
+     ]
+    },
+    {
+     "ancre": "grand-livre-et-balance",
+     "titre": "Grand livre et balance",
+     "chemin": "Pilotage › Grand livre, Grand livre des tiers, Balance, Balance des tiers",
+     "pourquoi": "La **balance** donne le solde de chaque compte. Le **grand livre** donne toutes les écritures de chaque compte. Les quatre pages marchent de la même façon.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**PÉRIODE** : tapez **Du** et **Au**, ou cliquez sur [[Exercice]], [[T1]], [[T2]], [[T3]] ou [[T4]] (les trimestres).",
+        "**PLAGE DE COMPTES** : laissez **Tous les comptes**, ou choisissez **Du compte** et **Au compte**.",
+        "**OPTIONS** : pour la balance, 4, 6 ou 8 colonnes. **Numéros de compte affichés** : ceux d'origine, ceux de ComptaFlow, ou les deux.",
+        "**Format** : [[PDF]] pour imprimer, [[Excel]] pour travailler dessus, [[CSV]] pour un autre logiciel.",
+        "[[Prévisualiser]] pour regarder, puis [[Générer]] pour créer le document."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Demander une balance",
+       "taille": "plein",
+       "image": {
+        "fichier": "balance.webp",
+        "largeur": 1600,
+        "hauteur": 892
+       },
+       "reperes": [
+        [
+         1,
+         "Les raccourcis de période."
+        ],
+        [
+         2,
+         "Tous les comptes, ou une partie."
+        ],
+        [
+         3,
+         "4, 6 ou 8 colonnes."
+        ],
+        [
+         4,
+         "Le format du fichier."
+        ],
+        [
+         5,
+         "[[Prévisualiser]]."
+        ],
+        [
+         6,
+         "[[Générer]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les choix à faire.",
+         "image": {
+          "fichier": "balance-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 1439
+         }
+        }
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "voir",
+       "texte": "Le document s'ajoute à droite, dans **documents générés**. Les petits boutons permettent de le voir, de le télécharger ou de le supprimer."
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Commencez toujours par la balance. Si elle est équilibrée, les autres états le seront aussi."
+      }
+     ]
+    },
+    {
+     "ancre": "bilan-compte-de-resultat-et-compte-d-exploitation",
+     "titre": "Bilan, compte de résultat et compte d'exploitation",
+     "chemin": "Pilotage › Bilan Actif/Passif, Compte de Résultat, Compte d'Exp. Mensuel",
+     "pourquoi": "Le **bilan** montre ce que l'entreprise possède et ce qu'elle doit. Le **compte de résultat** montre si elle gagne ou perd de l'argent.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Choisissez la période : **Tout l'exercice**, ou un mois.",
+        "Allumez **Comptes** pour voir le détail des comptes sous chaque ligne.",
+        "Allumez **N-1** (bilan) pour comparer avec l'année précédente.",
+        "Choisissez [[Couleur]] ou [[Noir & blanc]], puis [[Télécharger]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le bilan",
+       "taille": "plein",
+       "image": {
+        "fichier": "bilan.webp",
+        "largeur": 1600,
+        "hauteur": 774
+       },
+       "reperes": [
+        [
+         1,
+         "La période."
+        ],
+        [
+         2,
+         "Le détail des comptes."
+        ],
+        [
+         3,
+         "L'année précédente."
+        ],
+        [
+         4,
+         "Couleur ou noir et blanc."
+        ],
+        [
+         5,
+         "[[Télécharger]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les options et le bouton.",
+         "image": {
+          "fichier": "bilan-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 335
+         }
+        }
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le compte de résultat",
+       "taille": "plein",
+       "image": {
+        "fichier": "compte-resultat.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "La période et les options."
+        ],
+        [
+         2,
+         "[[Télécharger]]."
+        ],
+        [
+         3,
+         "Le résultat net : ce que vous avez gagné."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les options et le résultat.",
+         "image": {
+          "fichier": "compte-resultat-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 357
+         }
+        }
+       ]
+      },
+      {
+       "type": "texte",
+       "texte": "Le **Compte d'Exp. Mensuel** montre la même chose mois par mois. L'interrupteur **Vue en Masse / Vue Détaillée** regroupe ou détaille les lignes."
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**Le bilan n'est pas équilibré ?** Une pièce est fausse : dans **Nouvelle saisie**, cliquez sur [[Déséquilibrées uniquement]]. **La colonne N-1 est vide ?** L'année précédente n'est pas dans ComptaFlow : importez-la."
+      }
+     ]
+    },
+    {
+     "ancre": "les-flux-de-tresorerie-tft",
+     "titre": "Les flux de trésorerie (TFT)",
+     "chemin": "Pilotage › Flux de Trésorerie (TFT), TFT Mensuel",
+     "pourquoi": "Ces tableaux montrent d'où vient l'argent et où il va, en trois familles : opérationnel, investissement, financement.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Ouvrez **TFT Mensuel** pour voir chaque mois, ou **Flux de Trésorerie (TFT)** pour le modèle SYSCOHADA.",
+        "Choisissez **Vue en Masse** (les totaux) ou **Vue Détaillée** (chaque poste).",
+        "Cliquez sur [[Télécharger]] pour l'avoir en PDF ou en Excel."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le TFT mensuel",
+       "taille": "plein",
+       "image": {
+        "fichier": "tft-mensuel.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "Vue en masse ou détaillée."
+        ],
+        [
+         2,
+         "[[Télécharger]]."
+        ],
+        [
+         3,
+         "Les cinq totaux."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les options.",
+         "image": {
+          "fichier": "tft-mensuel-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 403
+         }
+        }
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**Le TFT mensuel est vide ou incomplet ?** Les lignes de banque et de caisse n'ont pas de poste de trésorerie. C'est souvent le cas après un import. Dans la **Liste des écritures**, cliquez sur [[Non définis]], puis donnez un poste à chaque ligne."
+      }
+     ]
+    },
+    {
+     "ancre": "les-etats-analytiques",
+     "titre": "Les états analytiques",
+     "chemin": "Analytique",
+     "pourquoi": "À lire seulement si vous avez réparti vos charges et vos ventes par agence, chantier ou projet.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Page",
+        "Ce qu'elle montre"
+       ],
+       "lignes": [
+        [
+         "Balance analytique, Grand livre analytique",
+         "La balance et le grand livre d'un axe ou d'une section, en PDF ou en Excel"
+        ],
+        [
+         "Résultat analytique",
+         "Ce que gagne ou perd chaque section"
+        ],
+        [
+         "Rapport analytique",
+         "Trois vues : grand tableau (A), tous les axes (B), tableau de bord (C)"
+        ],
+        [
+         "États analytiques",
+         "Tous les états en onglets : balance, grand livre, exploitation, résultat, bilan, flux de trésorerie"
+        ],
+        [
+         "Exploitation mensuelle, Bilan et TFT analytiques",
+         "Chaque état sur sa propre page"
+        ]
+       ]
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Choisissez l'**axe**, puis la **section** (ou « Toutes »).",
+        "Choisissez les dates, puis cliquez sur [[Calculer]].",
+        "Cliquez sur [[PDF]] pour l'imprimer."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les états analytiques",
+       "taille": "plein",
+       "image": {
+        "fichier": "analytique-etats.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "Les onglets : un par état."
+        ],
+        [
+         2,
+         "L'axe, la section et les dates."
+        ],
+        [
+         3,
+         "[[Calculer]]."
+        ],
+        [
+         4,
+         "[[PDF]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les onglets et les choix.",
+         "image": {
+          "fichier": "analytique-etats-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 564
+         }
+        }
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "La colonne **Non ventilé** montre ce que vous n'avez pas réparti. Plus elle est petite, plus vos chiffres par agence sont justes."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "La liasse fiscale",
+   "sous": "Préparer la déclaration annuelle à la DGI",
+   "intro": [
+    "La liasse est l'ensemble des documents à remettre chaque année à l'administration fiscale. ComptaFlow la remplit à partir de vos écritures.",
+    "Vous complétez ce que la comptabilité ne peut pas savoir, vous corrigez les écarts signalés, puis vous téléchargez le PDF et le fichier à déposer."
+   ],
+   "chapitres": [
+    {
+     "ancre": "remplir-la-liasse-fiscale",
+     "titre": "Remplir la liasse fiscale",
+     "chemin": "Pilotage › Liasse Fiscale",
+     "pourquoi": "ComptaFlow remplit la liasse tout seul à partir de vos écritures. Vous tapez seulement ce que la comptabilité ne sait pas.",
+     "blocs": [
+      {
+       "type": "figure",
+       "legende": "La liasse fiscale",
+       "taille": "plein",
+       "image": {
+        "fichier": "liasse.webp",
+        "largeur": 1600,
+        "hauteur": 1000
+       },
+       "reperes": [
+        [
+         1,
+         "**SN** (système normal) ou **SMT** (système minimal)."
+        ],
+        [
+         2,
+         "**Contrôles** : ce qui ne va pas."
+        ],
+        [
+         3,
+         "**Identification** : les informations de l'entreprise."
+        ],
+        [
+         4,
+         "**Saisies et notes** : les textes à compléter."
+        ],
+        [
+         5,
+         "**Fichier XML DGI**."
+        ],
+        [
+         6,
+         "**Voir tout** : lire toute la liasse en grand."
+        ],
+        [
+         7,
+         "[[Télécharger la liasse]]."
+        ],
+        [
+         8,
+         "**Voir** : cette page en grand."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : tous les boutons de la liasse.",
+         "image": {
+          "fichier": "liasse-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 366
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Pas à pas"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Choisissez [[SN]] ou [[SMT]]. ComptaFlow propose celle de votre régime fiscal.",
+        "Dans **NAVIGATION**, à gauche, cliquez sur une feuille pour l'ouvrir. Tapez un mot pour la chercher.",
+        "Les cases **jaune clair** sont à remplir. Cliquez dedans, tapez, puis appuyez sur Entrée. « Enregistré » s'affiche.",
+        "Cliquez sur [[Saisies et notes]] pour les textes longs, les effectifs, l'impôt et les commentaires. Cliquez sur [[Enregistrer]] à la fin.",
+        "Onglet **Fiche R4** : cochez **A** pour imprimer une note, **N/A** pour la retirer."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La fiche R4, dans Saisies et notes",
+       "taille": "plein",
+       "image": {
+        "fichier": "liasse-r4.webp",
+        "largeur": 1555,
+        "hauteur": 2200
+       },
+       "reperes": [
+        [
+         1,
+         "Les onglets."
+        ],
+        [
+         2,
+         "Les cases A et N/A."
+        ],
+        [
+         3,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Vérifier avec les contrôles"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Contrôles]].",
+        "Lisez chaque point : ce qui était attendu, ce qui est obtenu, et comment corriger.",
+        "Cliquez sur **Saisir sur la feuille** ou **Voir la page** : vous arrivez au bon endroit."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les contrôles de cohérence",
+       "taille": "moyen",
+       "image": {
+        "fichier": "liasse-controles.webp",
+        "largeur": 1600,
+        "hauteur": 2069
+       },
+       "reperes": [
+        [
+         1,
+         "Le nombre d'écarts à corriger."
+        ],
+        [
+         2,
+         "Chaque point dit où il se trouve et comment le corriger."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Couleur",
+        "Que faire"
+       ],
+       "lignes": [
+        [
+         "Écart (rouge)",
+         "À corriger avant de déposer."
+        ],
+        [
+         "À vérifier (orange)",
+         "Regardez, puis corrigez ou justifiez."
+        ],
+        [
+         "Information, satisfait (vert)",
+         "Rien à faire."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Télécharger"
+      },
+      {
+       "type": "texte",
+       "texte": "Cliquez sur [[Télécharger la liasse]] pour avoir un seul PDF. La petite flèche à côté donne les pages de garde seules et les états **301** et **302**, que vous déposez vous-même avec [[Choisir le PDF]]. Vous pouvez imprimer en [[Couleur]] ou en [[Noir & blanc]]."
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "[[Masquer l'en-tête]]",
+         "Agrandit la feuille à l'écran."
+        ],
+        [
+         "[[PDF de cette page]]",
+         "Télécharge une seule feuille."
+        ],
+        [
+         "Flèches, + et −",
+         "En plein écran : page suivante, zoom. La touche Échap ferme."
+        ],
+        [
+         "[[Proposer]] et [[IA]]",
+         "Dans les commentaires : ComptaFlow écrit un texte, vous le corrigez."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "quand-l-annee-precedente-manque",
+     "titre": "Quand l'année précédente manque",
+     "chemin": "Pilotage › Liasse Fiscale, encadré du haut",
+     "pourquoi": "C'est votre première année dans ComptaFlow ? La colonne N-1 est vide. ComptaFlow peut la refaire à partir de vos soldes de départ.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Lisez l'encadré : il dit combien de soldes de départ il a trouvés.",
+        "À la question « Reconstruire l'ouverture à partir des à-nouveaux ? », cliquez sur [[Oui]].",
+        "Attendez la fin des quatre étapes. En cas de problème, la raison s'affiche.",
+        "Vous corrigez un solde plus tard ? Cliquez sur [[Relancer la reconstruction]]. Pour revenir en arrière : [[Annuler la reconstruction]]."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Le bouton demande un droit particulier. Si vous lisez « Demandez à votre administrateur », il doit vous le donner dans **Équipe & accès**. Le compte de résultat de l'année précédente, lui, ne se refait pas : importez l'exercice complet pour l'avoir."
+      }
+     ]
+    },
+    {
+     "ancre": "le-fichier-xml-pour-e-impots",
+     "titre": "Le fichier XML pour e-impots",
+     "chemin": "Pilotage › Fichier XML DGI",
+     "pourquoi": "C'est le fichier à déposer sur le site de la DGI. Il reprend exactement votre liasse.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Regardez les **Contrôles bloquants**. À côté de chacun, cliquez sur **Corriger** : la bonne feuille s'ouvre.",
+        "Recommencez jusqu'à ce qu'il n'y en ait plus.",
+        "Regardez l'**Aperçu du fichier**, par tableau ou en XML brut.",
+        "Cliquez sur [[Générer et télécharger]]. Le fichier reste aussi dans **Fichiers générés**."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le fichier XML DGI",
+       "taille": "plein",
+       "image": {
+        "fichier": "liasse-xml.webp",
+        "largeur": 1600,
+        "hauteur": 1111
+       },
+       "reperes": [
+        [
+         1,
+         "[[Générer et télécharger]], possible quand tout est corrigé."
+        ],
+        [
+         2,
+         "Les points bloquants, avec leur lien **Corriger**."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : le bouton de génération.",
+         "image": {
+          "fichier": "liasse-xml-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 377
+         }
+        }
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "ComptaFlow prépare le fichier, il ne le dépose pas. Avant votre premier dépôt, faites vérifier le fichier par votre centre des impôts."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Organiser et surveiller",
+   "sous": "L'équipe, les tâches, les sauvegardes",
+   "intro": [
+    "Une comptabilité se tient souvent à plusieurs. Cette partie explique comment donner des droits à chacun, confier un travail et valider les écritures des autres.",
+    "Vous y verrez aussi comment savoir qui a fait quoi, annuler un import et garder une copie de vos données."
+   ],
+   "chapitres": [
+    {
+     "ancre": "l-equipe-et-ses-droits",
+     "titre": "L'équipe et ses droits",
+     "chemin": "Gouvernance › Équipe & accès, Contrôle d'accès",
+     "pourquoi": "Chaque personne a son compte et ne voit que les pages que vous lui ouvrez.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Ajouter une personne"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Ajouter un utilisateur]].",
+        "**Type de compte** : **Administrateur** (tout), **Admin secondaire** (gère seulement ce que vous cochez) ou **Comptable / collaborateur** (travaille sur ce que vous cochez).",
+        "Tapez le **Prénom**, le **Nom**, l'**Adresse email** et un **Mot de passe provisoire**. Le petit bouton à côté en fabrique un.",
+        "Vérifiez les **Habilitations** cochées et le **Récapitulatif**, puis cliquez sur [[Créer le compte]].",
+        "Donnez le mot de passe provisoire à la personne : elle le changera dans son profil."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "L'équipe",
+       "taille": "plein",
+       "image": {
+        "fichier": "equipe.webp",
+        "largeur": 1600,
+        "hauteur": 471
+       },
+       "reperes": [
+        [
+         1,
+         "**Membres** : la liste."
+        ],
+        [
+         2,
+         "**Habilitations** : les droits de chacun."
+        ],
+        [
+         3,
+         "**Ajouter un utilisateur**."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les onglets et les actions.",
+         "image": {
+          "fichier": "equipe-zoom1.webp",
+          "largeur": 1300,
+          "hauteur": 583
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Changer les droits"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Onglet **Habilitations** : cliquez sur la personne à gauche.",
+        "**Accès total** ouvre tout. **Accès personnalisé** ouvre seulement les pages cochées.",
+        "Cochez ou décochez, puis cliquez sur [[Enregistrer les habilitations]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les habilitations",
+       "taille": "plein",
+       "image": {
+        "fichier": "habilitations.webp",
+        "largeur": 1600,
+        "hauteur": 1111
+       },
+       "reperes": [
+        [
+         1,
+         "La personne choisie."
+        ],
+        [
+         2,
+         "Accès total ou personnalisé."
+        ],
+        [
+         3,
+         "Les droits, rubrique par rubrique."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : la personne et ses droits.",
+         "image": {
+          "fichier": "habilitations-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 1055
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Couper un accès"
+      },
+      {
+       "type": "texte",
+       "texte": "Dans **Contrôle d'accès**, choisissez la personne, puis le geste qu'il faut :"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Bouton ou zone",
+        "Ce que ça fait"
+       ],
+       "lignes": [
+        [
+         "[[Suspendre]]",
+         "Coupe tout de suite, pour un temps. Le motif est obligatoire. [[Rétablir]] rouvre."
+        ],
+        [
+         "[[Désactiver]]",
+         "La personne ne peut plus se connecter. Ses écritures restent. [[Activer]] rouvre."
+        ],
+        [
+         "[[Révoquer]]",
+         "Retire la personne de cette entreprise."
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le contrôle d'accès",
+       "taille": "plein",
+       "image": {
+        "fichier": "controle-acces.webp",
+        "largeur": 1600,
+        "hauteur": 656
+       },
+       "reperes": [
+        [
+         1,
+         "Choisissez la personne."
+        ],
+        [
+         2,
+         "Ce qu'elle peut ouvrir."
+        ],
+        [
+         3,
+         "Les gestes possibles."
+        ]
+       ],
+       "zooms": []
+      }
+     ]
+    },
+    {
+     "ancre": "les-taches-et-les-validations",
+     "titre": "Les tâches et les validations",
+     "chemin": "Gouvernance › Tâches & validations",
+     "pourquoi": "Pour confier un travail, dire où l'on en est, et accepter ou refuser les écritures des autres.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Mes tâches** : ce qu'on vous a confié. Cliquez sur l'avancement pour le mettre à jour.",
+        "**Tâches confiées** : tapez la **Tâche**, cochez la personne, mettez une **Échéance** et une **Priorité**, puis cliquez sur [[Confier la tâche]].",
+        "**Validations** : cliquez sur [[Voir]] pour lire la pièce, puis sur [[Valider]]. Pour refuser, cliquez sur **Rejeter**, choisissez le **Motif du rejet** et cliquez sur [[Confirmer le rejet]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les tâches et validations",
+       "taille": "plein",
+       "image": {
+        "fichier": "taches.webp",
+        "largeur": 1600,
+        "hauteur": 589
+       },
+       "reperes": [
+        [
+         1,
+         "Mes tâches."
+        ],
+        [
+         2,
+         "Tâches confiées."
+        ],
+        [
+         3,
+         "Validations."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Pour un débutant, ne lui donnez pas le droit « valider les écritures » : ses pièces passeront d'abord par vous."
+      }
+     ]
+    },
+    {
+     "ancre": "savoir-qui-a-fait-quoi-et-reparer-une-erreur",
+     "titre": "Savoir qui a fait quoi, et réparer une erreur",
+     "chemin": "Gouvernance › Contrôle & audit, Annulation d'imports",
+     "pourquoi": "ComptaFlow garde la trace de tout ce qui est créé, modifié ou supprimé.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Onglet",
+        "Ce qu'il montre"
+       ],
+       "lignes": [
+        [
+         "Journal d'activité",
+         "Qui a fait quoi, et quand. Filtrez par personne, par date ou par action. [[Exporter]] donne un fichier Excel."
+        ],
+        [
+         "Audit de l'IA",
+         "Les documents lus par l'IA et leur taux de réussite."
+        ],
+        [
+         "Éléments supprimés",
+         "Ce qui a été supprimé, consultable pendant 30 jours."
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Contrôle et audit",
+       "taille": "plein",
+       "image": {
+        "fichier": "controle-audit.webp",
+        "largeur": 1600,
+        "hauteur": 623
+       },
+       "reperes": [
+        [
+         1,
+         "Les trois onglets."
+        ],
+        [
+         2,
+         "Les filtres."
+        ],
+        [
+         3,
+         "[[Exporter]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : les filtres et [[Exporter]].",
+         "image": {
+          "fichier": "controle-audit-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 226
+         }
+        }
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Annuler un import"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Ouvrez **Annulation d'imports**.",
+        "Sur la ligne du mauvais import, cliquez sur [[Annuler]]. Vous pouvez aussi en cocher plusieurs, puis [[Annuler la sélection]].",
+        "Lisez le résumé, puis cliquez sur [[Retirer ces écritures]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Annuler un import",
+       "taille": "plein",
+       "image": {
+        "fichier": "annulation-imports.webp",
+        "largeur": 1600,
+        "hauteur": 778
+       },
+       "reperes": [
+        [
+         1,
+         "Cochez un ou plusieurs imports."
+        ],
+        [
+         2,
+         "[[Annuler]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Seules les écritures de cet import partent. Tout ce que vous aviez avant reste en place."
+      }
+     ]
+    },
+    {
+     "ancre": "exporter-et-garder-une-copie",
+     "titre": "Exporter et garder une copie",
+     "chemin": "Import / Export › Exportation de données",
+     "pourquoi": "Pour garder une sauvegarde chez vous, ou donner vos chiffres à quelqu'un d'autre.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Onglet **Référentiels** : choisissez le format de la carte voulue (plan, tiers, journaux, analytique), puis [[Exporter]].",
+        "Onglet **Mouvements (écritures)** : choisissez la **Période**, le **Journal** et le **Statut** (« Validées uniquement » est conseillé).",
+        "Choisissez **Excel**, **CSV** ou **Texte**, puis cliquez sur [[Générer l'export]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "L'exportation",
+       "taille": "plein",
+       "image": {
+        "fichier": "export.webp",
+        "largeur": 1600,
+        "hauteur": 917
+       },
+       "reperes": [
+        [
+         1,
+         "**Référentiels**."
+        ],
+        [
+         2,
+         "**Mouvements (écritures)**."
+        ],
+        [
+         3,
+         "Le format, puis [[Exporter]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Un fichier exporté peut être réimporté tel quel, dans ce dossier ou dans un autre. Faites une copie avant chaque clôture."
+      }
+     ]
+    },
+    {
+     "ancre": "messages-notifications-et-profil",
+     "titre": "Messages, notifications et profil",
+     "chemin": "Pilotage › Notifications, et vos initiales › Mon profil",
+     "pourquoi": "Discuter avec l'équipe et gérer votre compte.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "La **cloche** affiche un chiffre rouge quand quelque chose vous attend. Cliquez dessus.",
+        "Onglet **Discussions** : choisissez une personne, tapez votre message, appuyez sur Entrée.",
+        "Onglet **Notifications** : les tâches et les écritures à valider. [[Tout marquer comme lu]] efface le chiffre rouge."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Messages et notifications",
+       "taille": "plein",
+       "image": {
+        "fichier": "notifications.webp",
+        "largeur": 1600,
+        "hauteur": 741
+       },
+       "reperes": [
+        [
+         1,
+         "Les deux onglets."
+        ],
+        [
+         2,
+         "Choisissez une personne."
+        ],
+        [
+         3,
+         "La conversation s'ouvre ici."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Mon profil"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Zone",
+        "Ce qu'on y fait"
+       ],
+       "lignes": [
+        [
+         "Photo",
+         "[[Ajouter]] ou changer votre photo"
+        ],
+        [
+         "Informations personnelles",
+         "Nom, prénom, e-mail, puis [[Enregistrer]]"
+        ],
+        [
+         "Mot de passe",
+         "L'actuel, le nouveau, la confirmation, puis [[Changer le mot de passe]]"
+        ],
+        [
+         "Sessions et sécurité",
+         "[[Fermer les autres sessions]] déconnecte vos autres appareils"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "l-abonnement",
+     "titre": "L'abonnement",
+     "chemin": "Bandeau en haut des pages",
+     "pourquoi": "ComptaFlow vous prévient avant la fin de l'essai ou de l'abonnement.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Ce que vous lisez",
+        "Ce que ça veut dire"
+       ],
+       "lignes": [
+        [
+         "« Essai gratuit : il se termine dans … jours »",
+         "L'essai de 7 jours est en cours. Choisissez une offre avant la fin."
+        ],
+        [
+         "« Votre abonnement arrive à échéance »",
+         "Contactez votre cabinet ou le **support** pour renouveler."
+        ],
+        [
+         "Page « Accès suspendu »",
+         "L'accès est coupé, mais vos données sont gardées. Le rétablir concerne le **support**. [[Voir les offres]] ou [[Mes autres dossiers]]."
+        ],
+        [
+         "« Abonnement supérieur requis »",
+         "L'IA n'est pas comprise. L'ajouter concerne le **support** : [[Écrire à l'assistance]] ou [[WhatsApp]]."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Le support"
+      },
+      {
+       "type": "texte",
+       "texte": "Le changement de pack, le renouvellement, un accès coupé ou un module à ajouter : tout cela concerne le **support** de DC-KNOWING, au 07 67 13 19 93 ou à it.dcknowing@gmail.com. Dites le nom de votre société, ce que vous vouliez faire et le message que vous lisez."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Terminer l'année",
+   "sous": "Clôturer l'exercice et ouvrir le suivant",
+   "intro": [
+    "Clôturer, c'est fermer le livre de l'année. On ne peut plus rien y écrire, et les soldes passent sur l'année suivante.",
+    "Cela se prépare. La liste des vérifications à faire avant se trouve au début du chapitre."
+   ],
+   "chapitres": [
+    {
+     "ancre": "cloturer-l-exercice",
+     "titre": "Clôturer l'exercice",
+     "chemin": "Traitement › Exercice comptable",
+     "pourquoi": "Clôturer, c'est fermer le livre de l'année. On ne peut plus rien y écrire, et les soldes passent sur l'année suivante.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Avant de clôturer"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Finissez les **Rejets & brouillons** et les écritures à valider.",
+        "Passez les amortissements : **Immobilisations** › [[Comptabiliser les dotations]].",
+        "Cherchez les **doublons** et rapprochez toutes les banques.",
+        "Vérifiez la **balance**, puis le bilan, le compte de résultat et la liasse.",
+        "Faites une copie avec **Exportation de données**."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Clôturer"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Dans la colonne **Actions**, cliquez sur **Passer l'écriture de résultat**. Le bénéfice ou la perte est enregistré. On ne le fait qu'une fois.",
+        "Cliquez sur le cadenas **Clôturer**.",
+        "Lisez la fenêtre, puis cliquez sur [[Clôturer]].",
+        "C'est fini : l'exercice suivant est **activé tout seul**, le menu de gauche l'affiche. S'il n'existait pas, ComptaFlow l'a créé."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Le texte de la fenêtre dit deux choses différentes sur l'écriture de résultat. Retenez ceci : passez-la **avant**, sinon ComptaFlow refuse la clôture."
+      },
+      {
+       "type": "figure",
+       "legende": "La fenêtre de clôture",
+       "taille": "moyen",
+       "image": {
+        "fichier": "cloture.webp",
+        "largeur": 1600,
+        "hauteur": 1481
+       },
+       "reperes": [
+        [
+         1,
+         "Ce que la clôture va écrire."
+        ],
+        [
+         2,
+         "[[Clôturer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Si la clôture est refusée",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "« Il reste … écritures en attente de validation »",
+         "Validez-les ou rejetez-les d'abord."
+        ],
+        [
+         "« Veuillez d'abord passer l'écriture de résultat… »",
+         "Faites la première étape ci-dessus."
+        ],
+        [
+         "« La clôture anticipée est impossible… »",
+         "Des écritures sont datées dans le futur : corrigez leurs dates."
+        ],
+        [
+         "« L'exercice suivant est déjà clôturé »",
+         "Rouvrez d'abord l'année suivante."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "**Réouvrir** un exercice supprime les reports créés à la clôture. Corrigez, puis clôturez de nouveau."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Aide",
+   "sous": "Questions fréquentes, vocabulaire et dernière note",
+   "intro": [
+    "Les problèmes les plus courants et leur solution, puis les mots de la comptabilité expliqués simplement.",
+    "Une dernière note parle des images de ce guide et des mises à jour de l'application."
+   ],
+   "chapitres": [
+    {
+     "ancre": "questions-frequentes",
+     "titre": "Questions fréquentes",
+     "chemin": "",
+     "pourquoi": "Les problèmes les plus courants, et quoi faire.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Problème",
+        "Solution"
+       ],
+       "lignes": [
+        [
+         "Mes états sont vides.",
+         "Regardez l'exercice choisi dans le menu de gauche. C'est peut-être la mauvaise année."
+        ],
+        [
+         "Je ne vois pas un menu du guide.",
+         "Demandez ce droit à votre administrateur, dans **Équipe & accès › Habilitations**."
+        ],
+        [
+         "[[Valider & enregistrer]] ne marche pas.",
+         "Le débit et le crédit sont différents, ou une ligne n'a pas de compte."
+        ],
+        [
+         "J'ai importé le mauvais fichier.",
+         "**Gouvernance › Annulation d'imports**."
+        ],
+        [
+         "Je me suis trompé de compte sur beaucoup de lignes.",
+         "**Correction Écriture › Réimputation**."
+        ],
+        [
+         "Le TFT mensuel est vide.",
+         "Les lignes de banque n'ont pas de poste de trésorerie. Voir « Les flux de trésorerie »."
+        ],
+        [
+         "Aucun journal de banque dans le rapprochement.",
+         "Créez un journal de type Trésorerie, relié à un compte 52."
+        ],
+        [
+         "Le fichier XML ne se crée pas.",
+         "Un contrôle bloquant reste à corriger. Le NCC est-il rempli ?"
+        ],
+        [
+         "« Votre session a expiré »",
+         "Vous êtes resté longtemps sans rien faire. Appuyez sur F5 et reconnectez-vous."
+        ],
+        [
+         "Le code « Mon Entreprise » est refusé.",
+         "Vérifiez les majuscules et les tirets, puis regardez le code sur la carte de la société."
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "les-mots-de-la-comptabilite",
+     "titre": "Les mots de la comptabilité",
+     "chemin": "",
+     "pourquoi": "Le vocabulaire utilisé dans ce manuel.",
+     "blocs": [
+      {
+       "type": "tableau",
+       "tete": [
+        "Mot",
+        "En clair"
+       ],
+       "lignes": [
+        [
+         "À-nouveaux (RAN)",
+         "Les soldes repris au début de l'année"
+        ],
+        [
+         "Amortissement",
+         "La valeur que perd un bien chaque année"
+        ],
+        [
+         "Axe, section",
+         "Un axe est une façon de découper (par agence) ; une section est une case (Agence Nord)"
+        ],
+        [
+         "Balance",
+         "La liste des comptes avec leur solde"
+        ],
+        [
+         "Brouillon",
+         "Une écriture commencée, pas encore validée"
+        ],
+        [
+         "Clôture",
+         "La fermeture de l'année"
+        ],
+        [
+         "Compte collectif",
+         "Un compte qui regroupe des tiers : 401, 411"
+        ],
+        [
+         "Crédit, débit",
+         "Les deux colonnes d'une écriture ; elles sont toujours égales"
+        ],
+        [
+         "Exercice",
+         "L'année comptable"
+        ],
+        [
+         "Grand livre",
+         "Toutes les écritures, compte par compte"
+        ],
+        [
+         "Habilitation",
+         "Un droit donné à une personne"
+        ],
+        [
+         "Journal",
+         "Un cahier pour un type d'écritures"
+        ],
+        [
+         "Lettrage",
+         "Relier une facture et son paiement"
+        ],
+        [
+         "Liasse fiscale",
+         "Les documents annuels pour la DGI"
+        ],
+        [
+         "NCC",
+         "Le numéro de contribuable"
+        ],
+        [
+         "Pièce",
+         "Toutes les lignes d'une même opération"
+        ],
+        [
+         "Poste de trésorerie",
+         "La raison d'une entrée ou d'une sortie d'argent"
+        ],
+        [
+         "SN, SMT",
+         "Système normal, système minimal de trésorerie"
+        ],
+        [
+         "SYSCOHADA",
+         "Les règles comptables communes à 17 pays d'Afrique"
+        ],
+        [
+         "TFT",
+         "Le tableau des flux de trésorerie"
+        ],
+        [
+         "Tiers",
+         "Un client, un fournisseur, un salarié, un organisme"
+        ]
+       ]
+      }
+     ]
+    },
+    {
+     "ancre": "les-visuels-peuvent-changer",
+     "titre": "Les visuels peuvent changer",
+     "chemin": "",
+     "pourquoi": "ComptaFlow est amélioré régulièrement.",
+     "blocs": [
+      {
+       "type": "texte",
+       "texte": "Les images de ce guide sont de vraies captures de ComptaFlow, prises en décembre 2026 dans des sociétés d'exemple. Au fil des mises à jour, un bouton peut changer de place, de couleur ou de nom, et de nouvelles pages peuvent apparaître. Les étapes, elles, restent les mêmes : exercice, configuration, écritures, états."
+      },
+      {
+       "type": "texte",
+       "texte": "Si votre écran ne ressemble plus à l'image, cherchez le nom du bouton dans la page, ou écrivez à l'assistance."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

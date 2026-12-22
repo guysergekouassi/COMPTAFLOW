@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\GuideManuel;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -10,9 +11,9 @@ use Illuminate\Support\Facades\Auth;
  * Une seule page, publique (accessible sans connexion depuis la landing et la
  * page de connexion, et depuis le menu utilisateur dans l'application).
  * Le bouton « Télécharger en PDF » sert un fichier statique commité,
- * public/assets/guide/guide-comptaflow.pdf, produit par Chromium à partir de la vue
- * guides.guide_pdf : le serveur de production n'a pas besoin de navigateur.
- * Régénération : php artisan guide:pdf (voir app/Console/Commands/GenererGuidePdf.php).
+ * public/assets/guide/guide-comptaflow.pdf : c'est le manuel de l'utilisateur, qui a
+ * le même plan et le même texte que la page. Le contenu de la page est dans
+ * resources/guide/manuel.json (voir App\Support\GuideManuel).
  */
 class GuideController extends Controller
 {
@@ -22,73 +23,10 @@ class GuideController extends Controller
     /** Nom proposé au téléchargement. */
     public const NOM_PDF = 'Guide-ComptaFlow.pdf';
 
-    /**
-     * Parties et chapitres du guide (identifiant d'ancre => titre).
-     * Doit rester aligné avec resources/views/guides/partials/contenu.blade.php.
-     */
-    public const PARTIES = [
-        'Démarrer' => [
-            'inscription' => "Créer son compte et démarrer l'essai",
-            'connexion' => 'Se connecter, mot de passe oublié',
-            'interface' => "Se repérer dans l'écran",
-            'mon-espace' => 'Mon Espace : choisir sa comptabilité',
-        ],
-        'Configurer le dossier' => [
-            'identification' => "Identifier l'entreprise",
-            'exercice' => "Créer et activer l'exercice",
-            'plan-comptable' => 'Le plan comptable',
-            'plan-tiers' => 'Le plan tiers',
-            'journaux' => 'Les journaux',
-            'postes-tresorerie' => 'Les postes de trésorerie',
-            'analytique' => 'Axes, sections et règles analytiques',
-            'reprise' => "Importer la balance d'ouverture et les données",
-        ],
-        'Travailler au quotidien' => [
-            'saisie' => 'Passer une écriture (Nouvelle saisie)',
-            'ia' => 'Scan IA, imputation par lot et assistants',
-            'consultation' => 'Retrouver, valider et reprendre les écritures',
-            'corrections' => 'Corriger des écritures',
-            'lettrage' => 'Lettrer les tiers',
-            'rapprochement' => 'Rapprocher la banque',
-            'immobilisations' => 'Immobilisations et amortissements',
-        ],
-        'Éditer les états' => [
-            'etats-comptables' => 'Balance et grand livre',
-            'etats-financiers' => 'Bilan, compte de résultat et TFT',
-            'plan-tresorerie' => 'Plan de trésorerie par postes',
-            'etats-analytiques' => 'États analytiques',
-        ],
-        'Liasse fiscale' => [
-            'liasse' => 'Liasse fiscale SN / SMT',
-            'liasse-n1' => "Exercice N-1 absent : reconstruire l'ouverture",
-            'xml-dgi' => 'Fichier XML DGI (e-impots)',
-        ],
-        'Clôturer et organiser' => [
-            'cloture' => "Clôturer l'exercice",
-            'equipe' => 'Équipe & accès, habilitations',
-            'gouvernance' => 'Tâches, audit, corbeille et annulations',
-            'notifications' => 'Notifications et messagerie',
-            'abonnement' => "Abonnement, essai et options d'IA",
-            'cabinet' => 'Cabinet : plusieurs dossiers',
-        ],
-        'Aide' => [
-            'faq' => 'Questions fréquentes et dépannage',
-            'glossaire' => 'Glossaire',
-        ],
-    ];
-
     /** Chapitres numérotés à plat : ancre => [numéro, titre, partie]. */
     public static function chapitres(): array
     {
-        $liste = [];
-        $n = 0;
-        foreach (self::PARTIES as $partie => $chapitres) {
-            foreach ($chapitres as $ancre => $titre) {
-                $liste[$ancre] = [++$n, $titre, $partie];
-            }
-        }
-
-        return $liste;
+        return GuideManuel::chapitres();
     }
 
     /**
@@ -97,7 +35,7 @@ class GuideController extends Controller
     public function index()
     {
         return view('guides.guide', [
-            'parties' => self::PARTIES,
+            'manuel' => GuideManuel::contenu(),
             'chapitres' => self::chapitres(),
             'pdfDisponible' => is_file(public_path(self::FICHIER_PDF)),
             'image' => fn (string $nom) => asset('assets/guide/images/' . $nom),
@@ -105,7 +43,7 @@ class GuideController extends Controller
     }
 
     /**
-     * Télécharge le PDF commité (rendu Chromium, fidèle à la page).
+     * Télécharge le PDF commité (le manuel de l'utilisateur).
      */
     public function telecharger()
     {
