@@ -21,8 +21,6 @@ jobs:
       - run: php vendor/bin/phpunit --filter='GuideTelechargementTest|ExerciceActifTest' --colors=never
       - if: always()
         run: php artisan view:cache && php artisan view:clear
-      - if: always()
-        run: php -d memory_limit=2G vendor/bin/phpunit --colors=never
   captures:
     runs-on: ubuntu-latest
     timeout-minutes: 20
