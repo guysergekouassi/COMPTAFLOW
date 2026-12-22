@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\GuideController;
 use App\Models\User;
+use App\Support\GuideManuel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -24,7 +25,8 @@ class GuideTelechargementTest extends TestCase
             ->assertSee('Télécharger en PDF')
             ->assertSee(route('guide.telecharger'), false)
             ->assertSee('Se connecter')
-            ->assertSee('Liasse fiscale SN / SMT')
+            ->assertSee('Remplir la liasse fiscale')
+            ->assertSee('Choisir le nombre de caractères')
             ->assertSee('Valider &amp; enregistrer', false);
     }
 
@@ -52,6 +54,25 @@ class GuideTelechargementTest extends TestCase
         foreach (array_unique($m[1]) as $image) {
             $this->assertFileExists(public_path('assets/guide/images/' . $image));
         }
+    }
+
+    public function test_le_guide_suit_le_plan_du_manuel(): void
+    {
+        $parties = array_column(GuideManuel::contenu()['parties'], 'titre');
+
+        $this->assertCount(12, $parties);
+        $this->assertSame("La première chose à faire : l'exercice comptable", $parties[2]);
+        $this->assertSame('Configurer le dossier', $parties[3]);
+        $this->assertSame('Passer les écritures', $parties[4]);
+        $this->assertSame('4.3', GuideController::chapitres()['choisir-le-nombre-de-caracteres'][0]);
+    }
+
+    public function test_les_textes_du_guide_sont_echappes_et_mis_en_forme(): void
+    {
+        $this->assertSame(
+            '<b>Gras</b> et <span class="btn-ui">Valider &amp; enregistrer</span> &lt;script&gt;',
+            GuideManuel::texte('**Gras** et [[Valider & enregistrer]] <script>')
+        );
     }
 
     public function test_pdf_commite_present(): void

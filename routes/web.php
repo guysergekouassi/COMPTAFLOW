@@ -86,7 +86,7 @@ Route::post('/inscription/submit', [LandingController::class, 'registerSubmit'])
 Route::get('/confidentialite', [LandingController::class, 'confidentialite'])->name('landing.confidentialite');
 Route::get('/conditions-utilisation', [LandingController::class, 'conditions'])->name('landing.conditions');
 // Guide d'utilisation : public (landing, connexion) et dans l'application.
-// Le PDF est un fichier statique produit par `php artisan guide:pdf`.
+// Le PDF est un fichier statique : le manuel de l'utilisateur.
 Route::get('/guide', [App\Http\Controllers\GuideController::class, 'index'])->name('guide.index');
 Route::get('/guide/telecharger', [App\Http\Controllers\GuideController::class, 'telecharger'])->name('guide.telecharger');
 // Anciennes adresses des guides par rôle
