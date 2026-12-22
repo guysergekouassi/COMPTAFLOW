@@ -1,0 +1,36 @@
+name: Verification temporaire
+on:
+  push:
+    branches: [verif-lisibilite-couleurs]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [lisibilite-fiche-tiers-et-reimputation, main]
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml, zip
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: |
+          printf 'APP_KEY=\nAPP_LOCALE=fr\n' > .env
+          php artisan key:generate --force
+      - name: Compiler toutes les vues
+        run: php artisan view:cache && php artisan view:clear
+      - name: Partie de la suite
+        run: |
+          { echo '<?xml version="1.0"?><phpunit bootstrap="vendor/autoload.php" colors="false"><testsuites><testsuite name="p">'; \
+            find tests -name '*Test.php' | sort | awk 'NR%6==${{ matrix.part }}{print "<file>"$0"</file>"}'; \
+            echo '</testsuite></testsuites>'; sed -n '/<php>/,/<\/php>/p' phpunit.xml; echo '</phpunit>'; } > partie.xml
+          php -d memory_limit=2G vendor/bin/phpunit -c partie.xml
