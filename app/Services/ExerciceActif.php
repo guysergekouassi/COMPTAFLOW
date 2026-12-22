@@ -34,24 +34,29 @@ class ExerciceActif
     private const TABLE = 'exercices_actifs';
     private const SESSION = 'current_exercice_id';
 
-    /** L'exercice actif de la personne : son choix, sinon celui de l'entreprise. */
-    public static function pour(int|string|null $companyId, ?User $user = null): ?ExerciceComptable
+    /**
+     * L'exercice actif de la personne : son choix, sinon celui de l'entreprise.
+     *
+     * $autreDossier : pour lister plusieurs entreprises (Mon espace), hors de
+     * celle qui est ouverte ; l'appelant a déjà vérifié l'accès.
+     */
+    public static function pour(int|string|null $companyId, ?User $user = null, bool $autreDossier = false): ?ExerciceComptable
     {
-        return self::choisi($companyId, $user) ?? self::parDefaut($companyId);
+        return self::choisi($companyId, $user, $autreDossier) ?? self::parDefaut($companyId, $autreDossier);
     }
 
     /**
      * L'exercice que la personne a elle-même activé (session en cours, sinon
      * dernier choix enregistré) ; null si elle n'a rien choisi.
      */
-    public static function choisi(int|string|null $companyId, ?User $user = null): ?ExerciceComptable
+    public static function choisi(int|string|null $companyId, ?User $user = null, bool $autreDossier = false): ?ExerciceComptable
     {
         if (!$companyId) {
             return null;
         }
 
         $id = session(self::SESSION);
-        if ($id && ($exercice = self::exercices($companyId)->whereKey($id)->first())) {
+        if ($id && ($exercice = self::exercices($companyId, $autreDossier)->whereKey($id)->first())) {
             return $exercice;
         }
 
@@ -62,19 +67,19 @@ class ExerciceActif
 
         $id = DB::table(self::TABLE)->where('user_id', $user->id)->where('company_id', $companyId)->value('exercice_id');
 
-        return $id ? self::exercices($companyId)->whereKey($id)->first() : null;
+        return $id ? self::exercices($companyId, $autreDossier)->whereKey($id)->first() : null;
     }
 
     /** L'exercice de l'entreprise : celui par défaut, sinon le dernier ouvert, sinon le dernier. */
-    public static function parDefaut(int|string|null $companyId): ?ExerciceComptable
+    public static function parDefaut(int|string|null $companyId, bool $autreDossier = false): ?ExerciceComptable
     {
         if (!$companyId) {
             return null;
         }
 
-        return self::exercices($companyId)->where('is_active', 1)->first()
-            ?? self::exercices($companyId)->where('cloturer', 0)->orderByDesc('date_debut')->first()
-            ?? self::exercices($companyId)->orderByDesc('date_debut')->first();
+        return self::exercices($companyId, $autreDossier)->where('is_active', 1)->first()
+            ?? self::exercices($companyId, $autreDossier)->where('cloturer', 0)->orderByDesc('date_debut')->first()
+            ?? self::exercices($companyId, $autreDossier)->orderByDesc('date_debut')->first();
     }
 
     /**
@@ -212,8 +217,10 @@ class ExerciceActif
     }
 
     /** Les exercices de l'entreprise que la personne peut voir (les clôturés sont cachés aux accès limités). */
-    private static function exercices(int|string $companyId)
+    private static function exercices(int|string $companyId, bool $autreDossier)
     {
-        return ExerciceComptable::withoutGlobalScope(TenantScope::class)->where('company_id', $companyId);
+        return ExerciceComptable::query()
+            ->when($autreDossier, fn ($q) => $q->withoutGlobalScope(TenantScope::class))
+            ->where('company_id', $companyId);
     }
 }
