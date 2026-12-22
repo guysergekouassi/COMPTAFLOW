@@ -51,9 +51,30 @@
     {
      "ancre": "creer-son-compte",
      "titre": "Créer son compte",
-     "chemin": "Page d'accueil › Créer un compte",
+     "chemin": "Page d'accueil › Essai gratuit 7 jours",
      "pourquoi": "C'est la toute première fois : vous n'avez pas encore de compte. L'essai gratuit dure 7 jours et commence le jour de l'inscription.",
      "blocs": [
+      {
+       "type": "figure",
+       "legende": "La page d'accueil de ComptaFlow",
+       "taille": "plein",
+       "image": {
+        "fichier": "accueil.webp",
+        "largeur": 1600,
+        "hauteur": 703
+       },
+       "reperes": [
+        [
+         1,
+         "[[Essai gratuit 7 jours]] : pour créer un compte."
+        ],
+        [
+         2,
+         "[[Connexion]] : si vous avez déjà un compte."
+        ]
+       ],
+       "zooms": []
+      },
       {
        "type": "sous",
        "texte": "Étape 1 : choisir son pack"
@@ -62,7 +83,7 @@
        "type": "etapes",
        "debut": 1,
        "etapes": [
-        "Cliquez sur [[Créer un compte]]. La page « Une solution, trois profils » s'ouvre.",
+        "Sur la page d'accueil, cliquez sur [[Essai gratuit 7 jours]]. La page « Une solution, trois profils » s'ouvre.",
         "Vous tenez la comptabilité d'**une seule entreprise** ? Cliquez sur [[S'inscrire comme Entreprise]].",
         "Vous êtes un **cabinet** ou un comptable qui suit **plusieurs entreprises** ? Cliquez sur [[Créer mon Espace]]."
        ]
@@ -144,6 +165,27 @@
       {
        "type": "texte",
        "texte": "Le formulaire du **Pack Cabinet** est plus court : **Nom du cabinet**, **Nom**, **Prénom**, **Email de Connexion**, **Mot de passe** et sa confirmation. Cliquez sur [[Créer mon espace Cabinet]]. Vous créerez les entreprises de vos clients après, dans **Mon Espace** (voir la partie « Mon espace »)."
+      },
+      {
+       "type": "figure",
+       "legende": "Le formulaire d'inscription d'un cabinet",
+       "taille": "plein",
+       "image": {
+        "fichier": "inscription-cabinet.webp",
+        "largeur": 1300,
+        "hauteur": 1486
+       },
+       "reperes": [
+        [
+         1,
+         "Le nom du cabinet."
+        ],
+        [
+         2,
+         "[[Créer mon espace Cabinet]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "sous",
@@ -529,6 +571,31 @@
        "texte": "L'image montre un compte **Pack Entreprise**. Avec un **Pack Cabinet**, le menu a deux lignes de plus : **Fusion & Déversement** et **Nouvelle société**."
       },
       {
+       "type": "figure",
+       "legende": "L'accueil de Mon espace",
+       "taille": "plein",
+       "image": {
+        "fichier": "mon-espace-tableau.webp",
+        "largeur": 1600,
+        "hauteur": 773
+       },
+       "reperes": [
+        [
+         1,
+         "Vos chiffres : sociétés, écritures, collaborateurs."
+        ],
+        [
+         2,
+         "Les indicateurs, pour toutes les sociétés ou pour une seule."
+        ],
+        [
+         3,
+         "Le menu de Mon espace."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "sous",
        "texte": "Le parcours, du premier jour au travail en équipe"
       },
@@ -791,6 +858,27 @@
        "zooms": []
       },
       {
+       "type": "figure",
+       "legende": "La fenêtre de création d'une société",
+       "taille": "moyen",
+       "image": {
+        "fichier": "societe-nouvelle.webp",
+        "largeur": 1600,
+        "hauteur": 1079
+       },
+       "reperes": [
+        [
+         1,
+         "Les trois cases obligatoires."
+        ],
+        [
+         2,
+         "[[Créer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "note",
        "genre": "voir",
        "texte": "Un message vert confirme la création et donne le **code** de l'entreprise. La nouvelle carte apparaît dans **Mes Sociétés**, et vous avez tous les droits dessus. Cliquez sur [[Accéder]], puis créez son exercice comptable."
@@ -822,6 +910,31 @@
         "**Étendue de l'accès** : **accès total**, ou **Restreindre** pour cocher vous-même ce qu'elle peut faire.",
         "Validez, puis donnez-lui son e-mail et son mot de passe."
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Créer un collaborateur",
+       "taille": "moyen",
+       "image": {
+        "fichier": "membre-nouveau.webp",
+        "largeur": 1600,
+        "hauteur": 954
+       },
+       "reperes": [
+        [
+         1,
+         "[[Inviter]] ou [[Créer]]."
+        ],
+        [
+         2,
+         "Ses informations."
+        ],
+        [
+         3,
+         "Ses droits."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "sous",
@@ -921,6 +1034,31 @@
        ]
       },
       {
+       "type": "figure",
+       "legende": "Copier un paramétrage",
+       "taille": "plein",
+       "image": {
+        "fichier": "mon-espace-fusion.webp",
+        "largeur": 1600,
+        "hauteur": 706
+       },
+       "reperes": [
+        [
+         1,
+         "La société modèle."
+        ],
+        [
+         2,
+         "La société qui reçoit."
+        ],
+        [
+         3,
+         "[[Lancer le déversement]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "note",
        "genre": "info",
        "texte": "Aucune écriture n'est copiée. Un compte qui existe déjà dans la cible est gardé tel quel."
@@ -979,6 +1117,27 @@
          "Seule la personne qui l'a créée peut la supprimer."
         ]
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "La corbeille des sociétés",
+       "taille": "plein",
+       "image": {
+        "fichier": "mon-espace-corbeille.webp",
+        "largeur": 1600,
+        "hauteur": 706
+       },
+       "reperes": [
+        [
+         1,
+         "Une société reste ici 30 jours."
+        ],
+        [
+         2,
+         "Vos sociétés supprimées s'affichent ici, avec [[Restaurer]] et [[Effacer]]."
+        ]
+       ],
+       "zooms": []
       }
      ]
     },
@@ -996,6 +1155,27 @@
         "Plus bas, le tableau montre chaque comptabilité, son **code**, qui l'a créée et qui y travaille. Le gérant voit tout le cabinet ; un collaborateur voit seulement ce qui le concerne.",
         "**Messagerie** : choisissez une personne à gauche, écrivez, envoyez."
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "La page Informations",
+       "taille": "plein",
+       "image": {
+        "fichier": "mon-espace-informations.webp",
+        "largeur": 1600,
+        "hauteur": 706
+       },
+       "reperes": [
+        [
+         1,
+         "Changer son mot de passe."
+        ],
+        [
+         2,
+         "Les comptabilités et leurs codes."
+        ]
+       ],
+       "zooms": []
       }
      ]
     }
@@ -1681,14 +1861,65 @@
        ]
       },
       {
+       "type": "figure",
+       "legende": "Dire quelle colonne contient quoi",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-mappage.webp",
+        "largeur": 1600,
+        "hauteur": 869
+       },
+       "reperes": [
+        [
+         1,
+         "Le champ de ComptaFlow et la colonne choisie."
+        ],
+        [
+         2,
+         "L'aperçu de votre fichier."
+        ],
+        [
+         3,
+         "[[Valider le mappage]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "etapes",
        "debut": 6,
        "etapes": [
         "La page de contrôle s'ouvre. Une ligne verte est bonne. Une ligne rouge est à corriger : le message vous dit la ligne, la colonne et quoi faire.",
         "Corrigez avec le crayon, supprimez avec la corbeille, ou créez le compte qui manque en cliquant dessus.",
+        "Regardez la première ligne. Si elle contient les titres de votre fichier (« Compte », « Intitulé »), supprimez-la avec la corbeille.",
         "Quand il n'y a plus de rouge, cliquez sur [[Lancer la migration finale]]. Rien n'est enregistré avant ce clic.",
         "Attendez la fin sans fermer la page."
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Vérifier avant d'enregistrer",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-controle.webp",
+        "largeur": 1600,
+        "hauteur": 869
+       },
+       "reperes": [
+        [
+         1,
+         "Le résumé : prêt, ou erreurs à corriger."
+        ],
+        [
+         2,
+         "Le crayon pour modifier une ligne."
+        ],
+        [
+         3,
+         "[[Lancer la migration finale]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "tableau",
@@ -1917,6 +2148,31 @@
          }
         }
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "La fenêtre d'ajout d'un compte",
+       "taille": "moyen",
+       "image": {
+        "fichier": "compte-nouveau.webp",
+        "largeur": 1300,
+        "hauteur": 920
+       },
+       "reperes": [
+        [
+         1,
+         "Le numéro."
+        ],
+        [
+         2,
+         "Le nom du compte."
+        ],
+        [
+         3,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "sous",
@@ -2228,6 +2484,27 @@
         "**Sections analytiques** › [[Nouvelle section]] : cochez l'axe, tapez le **N° compte analytique**, l'**Abrégé** et le **Nom de la Section** (Agence Nord). [[Enregistrer]].",
         "Répétez pour chaque agence, chantier ou projet."
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les axes analytiques",
+       "taille": "plein",
+       "image": {
+        "fichier": "axes-analytiques.webp",
+        "largeur": 1600,
+        "hauteur": 703
+       },
+       "reperes": [
+        [
+         1,
+         "[[Nouvel axe]]."
+        ],
+        [
+         2,
+         "[[Sections]] : aller aux sections."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "figure",
@@ -2741,6 +3018,23 @@
         ]
        ],
        "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "Si vous ouvrez une page d'IA sans l'abonnement",
+       "taille": "plein",
+       "image": {
+        "fichier": "ia-abonnement.webp",
+        "largeur": 1600,
+        "hauteur": 675
+       },
+       "reperes": [
+        [
+         1,
+         "[[Écrire à l'assistance]] ou [[WhatsApp]] : le support l'ajoute."
+        ]
+       ],
+       "zooms": []
       }
      ]
     }
@@ -2899,12 +3193,75 @@
        "zooms": []
       },
       {
+       "type": "figure",
+       "legende": "Le Hub des Journaux",
+       "taille": "plein",
+       "image": {
+        "fichier": "hub-journaux.webp",
+        "largeur": 1600,
+        "hauteur": 703
+       },
+       "reperes": [
+        [
+         1,
+         "Chercher un journal."
+        ],
+        [
+         2,
+         "Une carte par journal, avec son nombre de pièces."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "Le Hub des Tiers",
+       "taille": "plein",
+       "image": {
+        "fichier": "hub-tiers.webp",
+        "largeur": 1600,
+        "hauteur": 703
+       },
+       "reperes": [
+        [
+         1,
+         "Chercher un client ou un fournisseur."
+        ],
+        [
+         2,
+         "Une carte par tiers."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "sous",
        "texte": "La fiche d'un tiers"
       },
       {
        "type": "texte",
        "texte": "Dans **Modèle de Tiers**, l'œil ouvre la fiche : nombre d'écritures, total débit, total crédit, solde et historique. [[Modifier le profil]] permet d'ajouter le NCC, le RCCM, le régime d'imposition, le téléphone, l'e-mail et l'adresse."
+      },
+      {
+       "type": "figure",
+       "legende": "La fiche d'un tiers",
+       "taille": "plein",
+       "image": {
+        "fichier": "fiche-tiers.webp",
+        "largeur": 1600,
+        "hauteur": 797
+       },
+       "reperes": [
+        [
+         1,
+         "Les totaux et le solde."
+        ],
+        [
+         2,
+         "[[Modifier le profil]]."
+        ]
+       ],
+       "zooms": []
       }
      ]
     },
@@ -2998,6 +3355,40 @@
        ]
       },
       {
+       "type": "figure",
+       "legende": "Changer plusieurs lignes",
+       "taille": "plein",
+       "image": {
+        "fichier": "modification-lot.webp",
+        "largeur": 1600,
+        "hauteur": 695
+       },
+       "reperes": [
+        [
+         1,
+         "Les filtres."
+        ],
+        [
+         2,
+         "Les cases à cocher."
+        ],
+        [
+         3,
+         "Le champ à changer, puis [[Appliquer]]."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : la barre du bas, avec le champ à changer.",
+         "image": {
+          "fichier": "modification-lot-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 111
+         }
+        }
+       ]
+      },
+      {
        "type": "sous",
        "texte": "Réimputation : changer de compte"
       },
@@ -3008,6 +3399,40 @@
         "Choisissez le compte mal utilisé, un journal, des dates si besoin.",
         "Cochez les lignes ou **Tout sélectionner**.",
         "Choisissez le **Nouveau compte général**, cliquez sur [[Appliquer la réimputation]], puis sur [[Confirmer la réimputation]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La réimputation",
+       "taille": "plein",
+       "image": {
+        "fichier": "reimputation.webp",
+        "largeur": 1600,
+        "hauteur": 789
+       },
+       "reperes": [
+        [
+         1,
+         "Le compte à corriger."
+        ],
+        [
+         2,
+         "Les lignes cochées."
+        ],
+        [
+         3,
+         "Le nouveau compte."
+        ]
+       ],
+       "zooms": [
+        {
+         "legende": "En plus grand : la barre du bas.",
+         "image": {
+          "fichier": "reimputation-zoom1.webp",
+          "largeur": 1600,
+          "hauteur": 154
+         }
+        }
        ]
       },
       {
@@ -3028,6 +3453,31 @@
         "Choisissez le **Journal de destination** et un ou plusieurs **mois de destination**.",
         "Cliquez sur [[Vérifier d'abord]], lisez le résultat, puis sur [[Recopier]]."
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Copier des écritures",
+       "taille": "plein",
+       "image": {
+        "fichier": "copie.webp",
+        "largeur": 1600,
+        "hauteur": 821
+       },
+       "reperes": [
+        [
+         1,
+         "D'où l'on copie."
+        ],
+        [
+         2,
+         "Où l'on copie."
+        ],
+        [
+         3,
+         "[[Vérifier d'abord]], puis [[Recopier]]."
+        ]
+       ],
+       "zooms": []
       }
      ]
     },
@@ -3060,6 +3510,31 @@
         [
          1,
          "Choisissez d'abord le client ou le fournisseur."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "Cocher et lettrer",
+       "taille": "plein",
+       "image": {
+        "fichier": "lettrage-coche.webp",
+        "largeur": 1600,
+        "hauteur": 695
+       },
+       "reperes": [
+        [
+         1,
+         "La facture."
+        ],
+        [
+         2,
+         "Le paiement."
+        ],
+        [
+         3,
+         "[[Lettrer]], quand l'écart est à 0."
         ]
        ],
        "zooms": []
@@ -3146,6 +3621,31 @@
        ]
       },
       {
+       "type": "figure",
+       "legende": "Le résultat d'un rapprochement",
+       "taille": "plein",
+       "image": {
+        "fichier": "rapprochement-resultat.webp",
+        "largeur": 1600,
+        "hauteur": 871
+       },
+       "reperes": [
+        [
+         1,
+         "Les soldes et l'écart."
+        ],
+        [
+         2,
+         "Les lignes sans jumelle : cochez-en une de chaque côté pour les rapprocher vous-même."
+        ],
+        [
+         3,
+         "Les exports [[Excel]] et [[PDF]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "tableau",
        "tete": [
         "Bouton ou zone",
@@ -3223,6 +3723,31 @@
          }
         }
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "La fiche d'une immobilisation",
+       "taille": "plein",
+       "image": {
+        "fichier": "immobilisation-nouvelle.webp",
+        "largeur": 1600,
+        "hauteur": 816
+       },
+       "reperes": [
+        [
+         1,
+         "Le nom et la catégorie."
+        ],
+        [
+         2,
+         "Les trois comptes."
+        ],
+        [
+         3,
+         "[[Enregistrer l'Immobilisation]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "tableau",
@@ -3511,6 +4036,27 @@
        "texte": "Le **Compte d'Exp. Mensuel** montre la même chose mois par mois. L'interrupteur **Vue en Masse / Vue Détaillée** regroupe ou détaille les lignes."
       },
       {
+       "type": "figure",
+       "legende": "Le compte d'exploitation mensuel",
+       "taille": "plein",
+       "image": {
+        "fichier": "exploitation-mensuelle.webp",
+        "largeur": 1600,
+        "hauteur": 789
+       },
+       "reperes": [
+        [
+         1,
+         "Vue en masse ou détaillée."
+        ],
+        [
+         2,
+         "[[Télécharger]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
        "type": "note",
        "genre": "erreur",
        "texte": "**Le bilan n'est pas équilibré ?** Une pièce est fausse : dans **Nouvelle saisie**, cliquez sur [[Déséquilibrées uniquement]]. **La colonne N-1 est vide ?** L'année précédente n'est pas dans ComptaFlow : importez-la."
@@ -3565,6 +4111,27 @@
          }
         }
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le tableau des flux de trésorerie",
+       "taille": "plein",
+       "image": {
+        "fichier": "tft.webp",
+        "largeur": 1600,
+        "hauteur": 789
+       },
+       "reperes": [
+        [
+         1,
+         "Vue en masse ou détaillée."
+        ],
+        [
+         2,
+         "[[Télécharger]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "note",
@@ -3654,6 +4221,27 @@
          }
         }
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le rapport analytique",
+       "taille": "plein",
+       "image": {
+        "fichier": "rapport-analytique.webp",
+        "largeur": 1600,
+        "hauteur": 789
+       },
+       "reperes": [
+        [
+         1,
+         "Les vues A, B et C."
+        ],
+        [
+         2,
+         "[[Calculer]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "note",
@@ -4002,6 +4590,31 @@
          }
         }
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Ajouter un utilisateur",
+       "taille": "plein",
+       "image": {
+        "fichier": "utilisateur-nouveau.webp",
+        "largeur": 1600,
+        "hauteur": 709
+       },
+       "reperes": [
+        [
+         1,
+         "Le type de compte."
+        ],
+        [
+         2,
+         "L'identité et le mot de passe provisoire."
+        ],
+        [
+         3,
+         "[[Créer le compte]]."
+        ]
+       ],
+       "zooms": []
       },
       {
        "type": "sous",
@@ -4370,6 +4983,31 @@
          "[[Fermer les autres sessions]] déconnecte vos autres appareils"
         ]
        ]
+      },
+      {
+       "type": "figure",
+       "legende": "Mon profil",
+       "taille": "plein",
+       "image": {
+        "fichier": "profil.webp",
+        "largeur": 1600,
+        "hauteur": 898
+       },
+       "reperes": [
+        [
+         1,
+         "Vos informations."
+        ],
+        [
+         2,
+         "Votre mot de passe."
+        ],
+        [
+         3,
+         "**Sessions et sécurité**."
+        ]
+       ],
+       "zooms": []
       }
      ]
     },
