@@ -96,6 +96,10 @@ class ComptaAccountController extends Controller
                  $exercice->syncJournaux();
             }
 
+            // Un exercice créé est activé d'office.
+            \App\Services\ExerciceActif::garantirParDefaut($exercice->company_id);
+            \App\Services\ExerciceActif::activer($exercice->refresh());
+
             DB::commit();
 
             return redirect()->route('admin.dashboard')->with('success', 'Comptabilité (Exercice) créée avec succès.');

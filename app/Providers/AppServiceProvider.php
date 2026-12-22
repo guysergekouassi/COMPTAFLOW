@@ -70,27 +70,18 @@ class AppServiceProvider extends ServiceProvider
                 $exercices = ExerciceComptable::where('company_id', $currentCompanyId)
                     ->orderBy('date_debut', 'desc')
                     ->get()
+                    // Deux exercices courts de la même année portent le même
+                    // intitulé : seuls de vrais doublons (mêmes dates) se masquent.
                     ->unique(function ($item) {
-                        return trim($item->intitule);
+                        return trim($item->intitule) . '|' . $item->date_debut?->format('Y-m-d') . '|' . $item->date_fin?->format('Y-m-d');
                     });
 
                 $code_journaux = CodeJournal::where('company_id', $currentCompanyId)
                     ->get()
                     ->unique('code_journal');
 
-                // LOGIQUE DE CONTEXTE UTILISATEUR : Priorité à la session
-                $sessionExerciceId = session('current_exercice_id');
-                
-                if ($sessionExerciceId) {
-                    $exerciceActif = $exercices->firstWhere('id', $sessionExerciceId);
-                }
-                
-                // Fallback : Si pas de session (ou invalide), on prend celui marqué "actif" en DB, ou le dernier créé
-                if (empty($exerciceActif)) {
-                    $exerciceActif = $exercices->where('is_active', true)->first() 
-                                  ?? $exercices->where('cloturer', 0)->first() 
-                                  ?? $exercices->first();
-                }
+                // L'année affichée ici est l'année active, la même que partout.
+                $exerciceActif = \App\Services\ExerciceActif::pour($currentCompanyId, $user);
 
                 // Companies for switch
                 if ($user->role === 'super_admin') {

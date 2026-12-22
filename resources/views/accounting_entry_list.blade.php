@@ -148,7 +148,7 @@
                 <span class="el-exo" title="Exercice de travail">
                   <i class="bx bx-calendar"></i>
                   {{ $exerciceActif->intitule ?? 'Aucun exercice' }}
-                  @if($exerciceActif?->is_active)<span class="on" title="Exercice actif"></span>@endif
+                  @if($exerciceActif && !$exerciceActif->cloturer)<span class="on" title="Exercice actif"></span>@endif
                   @if($exerciceActif)
                     <small>{{ \Carbon\Carbon::parse($exerciceActif->date_debut)->format('d/m/Y') }} – {{ \Carbon\Carbon::parse($exerciceActif->date_fin)->format('d/m/Y') }}</small>
                   @endif

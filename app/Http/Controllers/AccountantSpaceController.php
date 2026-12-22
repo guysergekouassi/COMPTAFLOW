@@ -186,11 +186,7 @@ class AccountantSpaceController extends Controller
             $journalsCount = DB::table('code_journals')->where('company_id', $comp->id)->count();
 
             // Exercice comptable actif
-            $exerciceActif = DB::table('exercices_comptables')
-                ->where('company_id', $comp->id)
-                ->where('cloturer', 0)
-                ->orderBy('date_debut', 'desc')
-                ->first();
+            $exerciceActif = \App\Services\ExerciceActif::pour($comp->id, $user, autreDossier: true);
 
             // Utilisateurs affectés à cette entreprise (pivot + rattachement historique)
             $assignedUsers = DB::table('company_user')

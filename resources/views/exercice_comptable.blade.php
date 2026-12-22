@@ -710,7 +710,7 @@
                                         return `
                                             <div class="status-active-badge mx-auto">
                                                 <span class="active-dot"></span>
-                                                Activé
+                                                ${row.cloturer ? 'Activé (clôturé)' : 'Activé'}
                                             </div>
                                         `;
                                     }
@@ -752,7 +752,15 @@
                                                         data-bs-toggle="tooltip"
                                                         title="Activer cet exercice">
                                                     <i class="bx bx-power-off fs-5"></i>
-                                                </button>` : ''
+                                                </button>` : (row.a_proposer_a_l_equipe ? `
+                                                <button type="button"
+                                                        class="w-10 h-10 flex items-center justify-center rounded-xl border border-emerald-100 text-emerald-600 hover:bg-emerald-600 hover:text-white transition shadow-sm bg-white btn-action activate-btn"
+                                                        data-id="${row.id}"
+                                                        data-equipe="1"
+                                                        data-bs-toggle="tooltip"
+                                                        title="Proposer aussi cette année à l'équipe">
+                                                    <i class="bx bx-group fs-5"></i>
+                                                </button>` : '')
                                             }
                                             ${!row.cloturer ? `
                                                 <button type="button"
@@ -1063,17 +1071,14 @@
                                 console.log('Réponse du serveur:', responseData);
 
                                 if (responseData.success) {
-                                    // Recharger les données du tableau
-                                    dataTable.ajax.reload();
-
-                                    // Fermer le modal et réinitialiser le formulaire, puis
-                                    // afficher le succès dans la page (et non dans la
-                                    // fenêtre qui se ferme)
+                                    // Le nouvel exercice est activé : toute la page se
+                                    // recharge pour que la barre latérale montre la même
+                                    // année. Le message de succès s'affiche au retour.
                                     if (modalInstance) {
                                         modalInstance.hide();
                                     }
                                     this.reset();
-                                    showAlert('success', responseData.message || 'Exercice enregistré avec succès');
+                                    window.location.reload();
                                 } else {
                                     throw new Error(responseData.message || 'Une erreur est survenue');
                                 }
@@ -1094,15 +1099,18 @@
                     if (e.target.closest('.activate-btn')) {
                         const btn = e.target.closest('.activate-btn');
                         const id = btn.getAttribute('data-id');
+                        const equipe = btn.getAttribute('data-equipe') === '1';
                         const form = document.getElementById('activateForm');
                         
                         if (id && form) {
                             Swal.fire({
-                                title: 'Activer l\'exercice ?',
-                                text: "Cet exercice deviendra l'exercice par défaut de l'entreprise pour toutes les saisies.",
+                                title: equipe ? 'Proposer cette année à l\'équipe ?' : 'Activer l\'exercice ?',
+                                text: equipe
+                                    ? "Elle s'ouvrira pour les collègues qui n'ont pas encore choisi d'année. Les autres gardent la leur."
+                                    : "Vous travaillerez sur cette année. S'il est ouvert, l'exercice s'affichera aussi pour les collègues qui n'ont pas encore choisi la leur.",
                                 icon: 'question',
                                 showCancelButton: true,
-                                confirmButtonText: 'Oui, activer',
+                                confirmButtonText: equipe ? 'Oui, proposer' : 'Oui, activer',
                                 cancelButtonText: 'Annuler',
                                 customClass: {
                                     confirmButton: 'btn btn-primary rounded-xl px-4 me-2',

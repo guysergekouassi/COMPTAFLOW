@@ -84,11 +84,11 @@ class EcritureComptableController extends Controller
             $data['annee'] = date('Y', strtotime($exerciceActif->date_debut));
         }
 
-        // LISTER UNIQUEMENT L'EXERCICE ACTIF (ou tous si aucun actif n'est défini pour permettre la sélection)
-        $exercicesVisibles = ExerciceComptable::where('company_id', $activeCompanyId);
-        if (ExerciceComptable::where('company_id', $activeCompanyId)->where('is_active', 1)->exists()) {
-            $exercicesVisibles->where('is_active', 1);
-        }
+        // Lister uniquement l'exercice actif de la personne (ou tous si aucun
+        // n'est défini, pour permettre la sélection). Avant, l'exercice par
+        // défaut de l'entreprise s'affichait ici même après un changement d'année.
+        $exercicesVisibles = ExerciceComptable::where('company_id', $activeCompanyId)
+            ->when($exerciceActif, fn ($q) => $q->whereKey($exerciceActif->id));
         $exercicesVisibles = $exercicesVisibles->get();
 
         $plansComptables = PlanComptable::where('company_id', $activeCompanyId)->select('id', 'numero_de_compte', 'intitule', 'numero_original')->orderBy('numero_de_compte')->get();
@@ -424,16 +424,7 @@ class EcritureComptableController extends Controller
             $activeCompanyId = session('current_company_id', $user->company_id);
 
             // Récupérer l'exercice comptable actif
-            $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                ->where('is_active', 1)
-                ->first();
-
-            if (!$exerciceActif) {
-                $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)
-                    ->where('cloturer', 0)
-                    ->orderBy('date_debut', 'desc')
-                    ->first();
-            }
+            $exerciceActif = ListeEcritures::exerciceCourant($activeCompanyId);
 
             if (!$exerciceActif || $exerciceActif->cloturer) {
                 return response()->json([
@@ -668,8 +659,7 @@ class EcritureComptableController extends Controller
             if ($exerciceIdFromInput) {
                 $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)->find($exerciceIdFromInput);
             } else {
-                $exerciceActif = ExerciceComptable::where('company_id', $activeCompanyId)->where('is_active', 1)->first() 
-                                ?? ExerciceComptable::where('company_id', $activeCompanyId)->where('cloturer', 0)->orderBy('date_debut', 'desc')->first();
+                $exerciceActif = ListeEcritures::exerciceCourant($activeCompanyId);
             }
 
             if (!$exerciceActif || $exerciceActif->cloturer) {

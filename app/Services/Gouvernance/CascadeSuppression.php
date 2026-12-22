@@ -33,6 +33,7 @@ class CascadeSuppression
         'cabinet_user' => 'rattachement(s) à des cabinets',
         'ecriture_comptables' => 'écriture(s) comptable(s)',
         'exercices_comptables' => 'exercice(s) comptable(s)',
+        'exercices_actifs' => "choix d'année enregistré(s)",
         'journaux_saisis' => 'journal(aux) de saisie',
         'code_journals' => 'code(s) journal',
         'plan_comptables' => 'compte(s) du plan comptable',
