@@ -60,11 +60,28 @@ class GuideTelechargementTest extends TestCase
     {
         $parties = array_column(GuideManuel::contenu()['parties'], 'titre');
 
-        $this->assertCount(12, $parties);
+        $this->assertCount(13, $parties);
         $this->assertSame("La première chose à faire : l'exercice comptable", $parties[2]);
         $this->assertSame('Configurer le dossier', $parties[3]);
-        $this->assertSame('Passer les écritures', $parties[4]);
+        $this->assertSame('Importer ses données', $parties[4]);
+        $this->assertSame('Passer les écritures', $parties[5]);
         $this->assertSame('4.3', GuideController::chapitres()['choisir-le-nombre-de-caracteres'][0]);
+    }
+
+    /** Chaque import de l'application a son chapitre, jusqu'à la validation et l'annulation. */
+    public function test_tous_les_imports_ont_leur_chapitre(): void
+    {
+        $chapitres = GuideController::chapitres();
+
+        foreach ([
+            'importer-le-plan-comptable', 'importer-les-tiers', 'importer-les-codes-journaux',
+            'importer-le-plan-analytique-facultatif', 'importer-les-ecritures', 'importer-les-soldes-de-depart',
+            'importer-un-releve-bancaire', 'reprendre-ou-abandonner-un-import-en-route',
+            'annuler-un-import-deja-valide', 'les-messages-d-erreur-d-un-import-et-quoi-faire',
+        ] as $ancre) {
+            $this->assertArrayHasKey($ancre, $chapitres);
+            $this->assertStringStartsWith('5.', $chapitres[$ancre][0]);
+        }
     }
 
     public function test_les_textes_du_guide_sont_echappes_et_mis_en_forme(): void
