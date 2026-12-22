@@ -393,10 +393,7 @@ class ReportController extends Controller
 
     private function getActiveExerciceId($companyId)
     {
-        $ex = ExerciceComptable::where('company_id', $companyId)
-            ->where('is_active', 1)
-            ->first();
-        return $ex ? $ex->id : null;
+        return \App\Services\ExerciceActif::pourLeMobile($companyId)?->id;
     }
 
     /**

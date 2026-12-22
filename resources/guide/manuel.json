@@ -1039,7 +1039,7 @@
         ],
         [
          2,
-         "Le **statut** : ACTIVÉ veut dire « c'est l'exercice de travail »."
+         "Le **statut** : ACTIVÉ veut dire « c'est mon année de travail »."
         ],
         [
          3,
@@ -1114,6 +1114,10 @@
        ]
       },
       {
+       "type": "texte",
+       "texte": "Ce choix ne vaut que pour vous : vos collègues gardent leur année. Une année clôturée s'ouvre en consultation, avec un petit cadenas : on peut la lire, mais on ne peut plus rien y saisir."
+      },
+      {
        "type": "figure",
        "legende": "Changer d'exercice",
        "taille": "petit",
@@ -1164,7 +1168,7 @@
         ],
         [
          "Activer cet exercice",
-         "En fait l'exercice de travail. Le menu de gauche fait la même chose."
+         "En fait votre année de travail, comme le menu de gauche. Un exercice ouvert s'affiche aussi pour les collègues qui n'ont pas encore choisi la leur."
         ],
         [
          "Supprimer",

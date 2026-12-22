@@ -13,6 +13,7 @@ use App\Models\Company;
 use App\Models\EcritureComptable;
 use App\Services\AccountingReportingService;
 use App\Services\ComptesDeResultat;
+use App\Services\ExerciceActif;
 use App\Services\ImmobilisationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -61,8 +62,8 @@ public function index()
         ->where('company_id', $companyId)
         ->get();
     
-    // Définir l'exercice par défaut pour le modal
-    $exerciceActif = $exercices->first();
+    // L'année active de la personne, la même que dans la barre latérale
+    $exerciceActif = ExerciceActif::pour($companyId, $user);
 
     // IMPORTANT: On passe bien les 3 variables à la vue
     return view('exercice_comptable', compact('exercices', 'code_journaux', 'exerciceActif'));
@@ -102,9 +103,14 @@ public function index()
             }
         }
 
+        // « Activé » : l'année sur laquelle la personne travaille, celle que
+        // montre la barre latérale. « Par défaut » : celle de l'entreprise.
+        $actif = ExerciceActif::pour($companyId, $user)?->id;
+        $enEquipe = !ExerciceActif::seuleSurLeDossier($user, $companyId);
+
         $exercices = $query->orderBy('date_debut', 'desc')
             ->get()
-            ->map(function ($exercice) {
+            ->map(function ($exercice) use ($actif, $enEquipe) {
                 $dateDebut = Carbon::parse($exercice->date_debut);
                 $dateFin = Carbon::parse($exercice->date_fin);
 
@@ -119,7 +125,8 @@ public function index()
                     // Repli pour les anciens exercices enregistrés sans intitulé
                     'intitule' => $exercice->intitule ?: $this->genererIntitule($dateDebut),
                     'nb_mois' => $this->calculerNbMois($exercice->date_debut, $exercice->date_fin),
-                    'is_active' => (bool) $exercice->is_active,
+                    'is_active' => (int) $exercice->id === (int) $actif,
+                    'a_proposer_a_l_equipe' => $enEquipe && !$exercice->is_active && !$exercice->cloturer,
                     'nombre_journaux_saisis' => $exercice->nombre_journaux_saisis ?? 0,
                     'cloturer' => (bool) $exercice->cloturer,
                     'resultat_passe' => $this->resultatEstPasse($exercice)
@@ -193,7 +200,7 @@ public function index()
             $exercice->company_id = $companyId;
             $exercice->nombre_journaux_saisis = 0;
             $exercice->cloturer = 0;
-            $exercice->is_active = 0; // Pas actif par défaut
+            $exercice->is_active = 0; // Activé juste après, pour la personne qui le crée
             $exercice->save();
 
             if (method_exists($exercice, 'syncJournaux')) {
@@ -205,13 +212,23 @@ public function index()
                 $this->immobilisationService->syncOrphanAmortissements($exercice);
             }
 
+            // Un exercice créé est activé d'office : aucune étape de plus.
+            ExerciceActif::garantirParDefaut($companyId);
+            ExerciceActif::activer($exercice->refresh());
+
             DB::commit();
 
+            $message = 'Exercice « ' . $exercice->intitule . ' » créé du '
+                . $dateDebut->format('d/m/Y') . ' au ' . $dateFin->format('d/m/Y')
+                . ' et activé : vous travaillez maintenant dessus.';
+
             if ($request->ajax() || $request->wantsJson()) {
+                // La page se recharge (barre latérale comprise) et affiche ce message.
+                session()->flash('success', $message);
+
                 return response()->json([
                     'success' => true,
-                    'message' => 'Exercice « ' . $exercice->intitule . ' » créé du '
-                        . $dateDebut->format('d/m/Y') . ' au ' . $dateFin->format('d/m/Y') . '.',
+                    'message' => $message,
                     'exercice' => [
                         'id' => $exercice->id,
                         'intitule' => $exercice->intitule,
@@ -221,7 +238,7 @@ public function index()
                 ]);
             }
 
-            return redirect()->route('exercice_comptable')->with('success', 'Exercice créé avec succès');
+            return redirect()->route('exercice_comptable')->with('success', $message);
 
         } catch (ValidationException $e) {
             if ($request->ajax() || $request->wantsJson()) {
@@ -244,6 +261,11 @@ public function index()
         }
     }
 
+    /**
+     * Activer un exercice depuis la page des exercices : pour soi, comme dans
+     * la barre latérale, et par défaut pour les personnes de l'entreprise qui
+     * n'ont pas encore choisi d'année (sauf exercice clôturé : consultation).
+     */
     public function activate($id)
     {
         if (!Auth::user()->hasPermission('exercice_comptable')) {
@@ -252,30 +274,35 @@ public function index()
 
         $user = Auth::user();
         $companyId = session('current_company_id', $user->company_id);
+        $exercice = ExerciceComptable::where('company_id', $companyId)->findOrFail($id);
 
         try {
-            DB::beginTransaction();
-
-            // Désactiver tous les autres exercices de la société
-            ExerciceComptable::where('company_id', $companyId)->update(['is_active' => false]);
-
-            // Activer l'exercice sélectionné
-            $exercice = ExerciceComptable::where('company_id', $companyId)->findOrFail($id);
-            $exercice->is_active = true;
-            $exercice->save();
-
-            DB::commit();
-
-            return back()->with('success', "L'exercice \"{$exercice->intitule}\" est désormais l'exercice actif PAR DÉFAUT de l'entreprise.");
+            DB::transaction(function () use ($exercice) {
+                if (!$exercice->cloturer) {
+                    ExerciceActif::definirParDefaut($exercice);
+                }
+                ExerciceActif::activer($exercice);
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
+            Log::error('Activation exercice : ' . $e->getMessage());
+
             return back()->with('error', 'Erreur lors de l\'activation.');
         }
+
+        return back()->with('success', $this->annonceActivation($exercice));
+    }
+
+    /** Ce que la personne lit après avoir basculé sur une année. */
+    private function annonceActivation(ExerciceComptable $exercice): string
+    {
+        return "L'exercice « {$exercice->intitule} » est activé"
+            . ($exercice->cloturer ? ' en consultation : il est clôturé, aucune écriture ne peut y être saisie.' : ' : vous travaillez maintenant dessus.');
     }
 
     /**
-     * Basculer sur un exercice spécifique (Contextuel par Session)
-     * Si $id = 0 ou null, quitte le contexte et revient à l'exercice actif par défaut
+     * Basculer sur une année l'active, pour la personne qui bascule : il n'y a
+     * rien à refaire dans la page des exercices (voir ExerciceActif).
+     * Si $id = 0, la personne suit de nouveau l'exercice de l'entreprise.
      */
     public function switch($id)
     {
@@ -284,16 +311,12 @@ public function index()
 
         // Si l'utilisateur veut quitter le contexte d'exercice
         if ($id == 0 || $id == 'default') {
-            session()->forget('current_exercice_id');
-            
-            // Récupérer l'exercice actif par défaut
-            $exerciceActif = ExerciceComptable::where('company_id', $companyId)
-                ->where('is_active', 1)
-                ->first();
-            
-            $message = $exerciceActif 
-                ? "Vous êtes revenu à l'exercice par défaut : {$exerciceActif->intitule}"
-                : "Contexte d'exercice réinitialisé.";
+            ExerciceActif::oublierLeChoix($companyId);
+            $exerciceActif = ExerciceActif::parDefaut($companyId);
+
+            $message = $exerciceActif
+                ? $this->annonceActivation($exerciceActif)
+                : "Aucun exercice dans cette entreprise.";
             
             // Support AJAX
             if (request()->ajax() || request()->wantsJson()) {
@@ -322,10 +345,9 @@ public function index()
             return back()->with('error', 'Exercice introuvable ou non autorisé.');
         }
 
-        // Mise à jour de la session contextuelle
-        session(['current_exercice_id' => $exercice->id]);
+        ExerciceActif::activer($exercice);
 
-        $message = "Vous travaillez maintenant sur l'exercice : {$exercice->intitule}";
+        $message = $this->annonceActivation($exercice);
         
         // Support AJAX
         if (request()->ajax() || request()->wantsJson()) {
@@ -677,8 +699,11 @@ public function index()
             // 8. Marquer comme clôturé
             $exercice->update(['cloturer' => 1]);
 
+            // L'exercice suivant est activé d'office, sans passer par la page.
+            ExerciceActif::apresCloture($exercice, $nextExercice);
+
             DB::commit();
-            return back()->with('success', 'Exercice clôturé avec succès. L\'exercice ' . $nextExercice->intitule . ' a été créé/utilisé pour les reports à nouveau.');
+            return back()->with('success', 'Exercice clôturé avec succès. L\'exercice ' . $nextExercice->intitule . ' a reçu les reports à nouveau et il est maintenant activé.');
 
         } catch (\Exception $e) {
             DB::rollBack();
@@ -741,7 +766,9 @@ public function index()
             return back()->with('error', 'Action non autorisée : habilitation « Exercice comptable » requise.');
         }
         $exercice = ExerciceComptable::findOrFail($id);
+        $companyId = $exercice->company_id;
         $exercice->delete();
+        ExerciceActif::garantirParDefaut($companyId);
 
         return redirect()->back()->with('success', 'L\'exercice comptable a été supprimé avec succès.');
     }

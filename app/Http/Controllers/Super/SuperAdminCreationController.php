@@ -211,6 +211,7 @@ class SuperAdminCreationController extends Controller
                     ])->save();
                     try { $exercice->syncJournaux(); } catch (\Throwable $e) { /* l'exercice reste utilisable */ }
                 }
+                \App\Services\ExerciceActif::garantirParDefaut($company->id);
 
                 return [$company, $admin, $periodes->count()];
             });

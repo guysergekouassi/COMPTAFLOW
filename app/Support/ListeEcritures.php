@@ -35,21 +35,12 @@ class ListeEcritures
     public const JOURNAUX_SANS_TYPE = 'Autres';
 
     /**
-     * Exercice de travail : celui choisi en session (s'il appartient bien à
-     * la société), sinon l'exercice actif, sinon le dernier non clôturé.
+     * Exercice de travail : l'année active de la personne (celle de la barre
+     * latérale), voir ExerciceActif.
      */
     public static function exerciceCourant($companyId): ?ExerciceComptable
     {
-        $id = session('current_exercice_id');
-        if ($id) {
-            $exercice = ExerciceComptable::where('id', $id)->where('company_id', $companyId)->first();
-            if ($exercice) {
-                return $exercice;
-            }
-        }
-
-        return ExerciceComptable::where('company_id', $companyId)->where('is_active', 1)->first()
-            ?? ExerciceComptable::where('company_id', $companyId)->where('cloturer', 0)->orderBy('date_debut', 'desc')->first();
+        return \App\Services\ExerciceActif::pour($companyId);
     }
 
     /**

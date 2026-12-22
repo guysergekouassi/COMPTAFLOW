@@ -46,12 +46,7 @@ class ScanController extends Controller
             ->select('id', 'numero_de_tiers', 'intitule', 'compte_general')
             ->get();
         
-        $exerciceActif = ExerciceComptable::where('company_id', $companyId)
-            ->where('is_active', 1)
-            ->first() ?? ExerciceComptable::where('company_id', $companyId)
-            ->where('cloturer', 0)
-            ->orderBy('date_debut', 'desc')
-            ->first();
+        $exerciceActif = \App\Services\ExerciceActif::pourLeMobile($companyId);
 
         $axes = AxeAnalytique::where('company_id', $companyId)->with('sections')->get();
 
