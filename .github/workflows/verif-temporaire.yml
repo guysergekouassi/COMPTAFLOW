@@ -1,0 +1,36 @@
+name: Verification temporaire
+on:
+  push:
+    branches: [verif-activation-exercice]
+permissions:
+  contents: read
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, activation-exercice-automatique]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, intl, mbstring, openssl, pdo, pdo_sqlite, tokenizer, xml, zip
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: |
+          printf 'APP_KEY=\n' > .env
+          php artisan key:generate --force
+      - name: Tests cibles
+        if: matrix.ref != 'main'
+        run: php vendor/bin/phpunit --filter='ExerciceActifTest|EntreeDansLaComptabiliteTest|BaseNonMigreeTest' --colors=never
+      - name: Suite complete
+        if: always()
+        run: php -d memory_limit=2G vendor/bin/phpunit --colors=never
+      - name: Vues Blade
+        if: always()
+        run: php artisan view:cache
