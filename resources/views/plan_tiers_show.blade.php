@@ -247,8 +247,11 @@
     .tiers-actions-bouton {
         background: rgba(255, 255, 255, 0.12);
         border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
         color: #ffffff;
     }
+
+    .tiers-actions-bouton + .tiers-actions-bouton { margin-top: 0.75rem; }
 
     .tiers-actions-bouton:hover {
         background: rgba(255, 255, 255, 0.22);
@@ -511,11 +514,11 @@
                                         <h4 class="text-white text-lg font-black mb-4 flex items-center gap-3">
                                             <i class="bx bxs-zap text-amber-300"></i> Actions Rapides
                                         </h4>
-                                        <div class="space-y-3">
-                                            <button class="tiers-actions-bouton w-full py-3 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-between group/btn">
+                                        <div>
+                                            <button class="tiers-actions-bouton w-full py-3 px-4 font-bold text-sm transition-all flex items-center justify-between group/btn">
                                                 Nouveau Règlement <i class="bx bx-plus-circle text-lg opacity-50 group-hover/btn:opacity-100 transition"></i>
                                             </button>
-                                            <button class="tiers-actions-bouton w-full py-3 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-between group/btn">
+                                            <button class="tiers-actions-bouton w-full py-3 px-4 font-bold text-sm transition-all flex items-center justify-between group/btn">
                                                 Générer Extrait <i class="bx bx-file-blank text-lg opacity-50 group-hover/btn:opacity-100 transition"></i>
                                             </button>
                                         </div>
