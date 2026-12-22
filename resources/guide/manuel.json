@@ -1115,7 +1115,7 @@
       },
       {
        "type": "texte",
-       "texte": "Ce choix ne vaut que pour vous : vos collègues gardent leur année. Une année clôturée s'ouvre en consultation, avec un petit cadenas : on peut la lire, mais on ne peut plus rien y saisir."
+       "texte": "Ce choix ne vaut que pour vous : vos collègues gardent leur année. ComptaFlow le retient pour votre prochaine connexion. Une année clôturée porte un petit cadenas et s'ouvre « en consultation » : on peut la lire, mais on ne peut plus rien y saisir."
       },
       {
        "type": "figure",
@@ -1169,6 +1169,10 @@
         [
          "Activer cet exercice",
          "En fait votre année de travail, comme le menu de gauche. Un exercice ouvert s'affiche aussi pour les collègues qui n'ont pas encore choisi la leur."
+        ],
+        [
+         "Proposer aussi cette année à l'équipe",
+         "Apparaît si vous travaillez à plusieurs. Ouvre cette année pour les collègues qui n'en ont pas encore choisi."
         ],
         [
          "Supprimer",
@@ -4448,7 +4452,7 @@
         "Dans la colonne **Actions**, cliquez sur **Passer l'écriture de résultat**. Le bénéfice ou la perte est enregistré. On ne le fait qu'une fois.",
         "Cliquez sur le cadenas **Clôturer**.",
         "Lisez la fenêtre, puis cliquez sur [[Clôturer]].",
-        "Dans le menu de gauche, passez sur l'exercice suivant pour continuer à travailler. S'il n'existait pas, ComptaFlow l'a créé."
+        "C'est fini : l'exercice suivant est **activé tout seul**, le menu de gauche l'affiche. S'il n'existait pas, ComptaFlow l'a créé."
        ]
       },
       {
