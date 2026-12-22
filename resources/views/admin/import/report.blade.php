@@ -101,7 +101,7 @@
                         <!-- 3. ERREURS BLOQUANTES -->
                         @if(!empty($report['errors']))
                         <div class="card border-0 shadow-sm rounded-xl overflow-hidden mb-4">
-                            <div class="card-header bg-red-500 text-white font-bold py-3">
+                            <div class="card-header bg-danger text-white font-bold py-3">
                                 <i class="fa-solid fa-bug me-2"></i> Erreurs Bloquantes
                             </div>
                             <div class="card-body bg-red-50 p-0">

@@ -30,6 +30,7 @@
     }
     
     .guide-header h1 {
+        color: white;
         font-size: 2.5rem;
         font-weight: 800;
         margin-bottom: 10px;

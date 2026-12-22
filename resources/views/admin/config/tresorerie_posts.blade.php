@@ -105,7 +105,7 @@
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
                                     <span class="badge-info-gold mb-4 d-inline-block">Configuration de la Trésorerie</span>
-                                    <h1 class="font-black mb-2 tracking-tighter">Postes de Trésorerie</h1>
+                                    <h1 class="text-white font-black mb-2 tracking-tighter">Postes de Trésorerie</h1>
                                     <p class="opacity-70 font-medium">Définissez ici les rubriques budgétaires et flux de trésorerie pour l'entreprise <strong>{{ $mainCompany->name }}</strong>.</p>
                                 </div>
                                 <div class="col-lg-4 text-end">

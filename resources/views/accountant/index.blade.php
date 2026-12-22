@@ -1855,7 +1855,7 @@ document.getElementById('chat-msg-input')?.addEventListener('keydown', e => {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border:0; border-radius:18px; overflow:hidden;">
             <div class="modal-header border-0" style="background:linear-gradient(135deg,#b91c1c,#ef4444); color:#fff;">
-                <h5 class="modal-title fw-bold"><i class="fas fa-trash me-2"></i>Supprimer la comptabilité</h5>
+                <h5 class="modal-title fw-bold text-white"><i class="fas fa-trash me-2"></i>Supprimer la comptabilité</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body p-4">

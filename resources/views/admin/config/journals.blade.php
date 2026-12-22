@@ -154,7 +154,7 @@
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
                                     <span class="badge border border-emerald-400 text-emerald-100 mb-4 d-inline-block rounded-pill px-4 py-1 text-xs font-black uppercase">Standardisation Flux</span>
-                                    <h1 class="font-black mb-2 tracking-tighter">Modèle des Journaux</h1>
+                                    <h1 class="text-white font-black mb-2 tracking-tighter">Modèle des Journaux</h1>
                                     <p class="opacity-70 font-medium">Configurez les codes journaux (ACH, VEN, CSH) standards du groupe. Cette structure garantit la cohérence des rapports consolidés à travers toutes vos filiales.</p>
                                 </div>
                                 <div class="col-lg-4 text-end d-flex flex-column gap-2 border-start border-white/10 ps-6">
