@@ -132,7 +132,7 @@
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
                                     <span class="badge-info-gold mb-4 d-inline-block">Architecture du Groupe</span>
-                                    <h1 class="font-black mb-2 tracking-tighter">Modèle de Plan Comptable</h1>
+                                    <h1 class="text-white font-black mb-2 tracking-tighter">Modèle de Plan Comptable</h1>
                                     <p class="opacity-70 font-medium">Configurez ici le plan comptable de référence qui sera chargé par vos filiales. Toute modification ici sera disponible en "chargement" pour les comptables.</p>
                                 </div>
                                 <div class="col-lg-4 text-end d-flex flex-column gap-2 border-start border-white/10 ps-6">

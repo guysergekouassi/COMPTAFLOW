@@ -78,6 +78,24 @@
         .modal-header.bg-slate-900 { background-color: #0f172a !important; }
         .modal-header.bg-emerald-900 .modal-title,
         .modal-header.bg-slate-900 .modal-title { color: #ffffff !important; }
+
+        /* Fonds employés par les pages mais absents de la feuille compilée des
+           serveurs : une coche ou un point de couleur y restait blanc sur
+           blanc. Posés dans la couche « utilities » de Tailwind, ils ne
+           passent devant aucune autre règle (hover:, Bootstrap, thème). */
+        @layer utilities {
+            .bg-emerald-500 { background-color: #10b981; }
+            .bg-rose-500 { background-color: #f43f5e; }
+            .bg-amber-500 { background-color: #f59e0b; }
+            .bg-indigo-600 { background-color: #4f46e5; }
+        }
+
+        /* « bg-soft-primary » n'existe ni dans Bootstrap ni dans le thème : le
+           badge gardait son fond violet plein, de la même couleur que son texte. */
+        .badge.bg-soft-primary {
+            background-color: #eff6ff;
+            color: #1d4ed8 !important;
+        }
     </style>
 
     @include('components.echelle_affichage')

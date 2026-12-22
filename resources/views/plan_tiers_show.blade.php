@@ -210,6 +210,52 @@
         background: rgba(255, 255, 255, 0.25);
         transform: translateY(-2px);
     }
+
+    /* Blocs posés sur un fond bleu : leurs couleurs sont écrites ici, car
+       « bg-white/20 » ou « !text-indigo-700 » manquent dans la feuille compilée
+       des serveurs, et la règle globale [class*="bg-white"] (components/head)
+       rendait ces fonds translucides entièrement blancs. */
+    .btn-premium-clair {
+        background: #ffffff;
+        color: #4338ca;
+        border: 1px solid #ffffff;
+    }
+
+    .btn-premium-clair:hover {
+        background: #eef2ff;
+        transform: translateY(-2px);
+    }
+
+    .tiers-embleme {
+        width: 5rem;
+        height: 5rem;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .glass-card.tiers-actions {
+        position: relative;
+        background: linear-gradient(135deg, #2563eb, #4338ca);
+        color: #ffffff;
+    }
+
+    .tiers-actions-bouton {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 12px;
+        color: #ffffff;
+    }
+
+    .tiers-actions-bouton + .tiers-actions-bouton { margin-top: 0.75rem; }
+
+    .tiers-actions-bouton:hover {
+        background: rgba(255, 255, 255, 0.22);
+    }
 </style>
 
 <body>
@@ -229,7 +275,7 @@
                         <div class="header-immersive">
                             <div class="flex flex-col lg:flex-row items-center justify-between gap-8 relative z-10">
                                 <div class="flex flex-col md:flex-row items-center gap-8">
-                                    <div class="w-28 h-28 bg-white/20 backdrop-blur-xl rounded-[32px] flex items-center justify-center border border-white/30 shadow-2xl group transition-all duration-500 hover:rotate-6">
+                                    <div class="tiers-embleme shadow-2xl">
                                         @if(\Illuminate\Support\Str::contains(strtolower($tier->type_de_tiers), 'client'))
                                             <i class="bx bx-user text-5xl text-white"></i>
                                         @elseif(\Illuminate\Support\Str::contains(strtolower($tier->type_de_tiers), 'fournisseur'))
@@ -245,7 +291,7 @@
                                                 <i class="bx bx-hash"></i> {{ $tier->numero_de_tiers }}
                                             </span>
                                         </div>
-                                        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tighter mb-2">{{ $tier->intitule }}</h1>
+                                        <h1 class="text-white text-4xl md:text-5xl font-extrabold tracking-tighter mb-2">{{ $tier->intitule }}</h1>
                                         <p class="text-white/70 font-medium flex items-center justify-center md:justify-start gap-2">
                                             <i class="bx bx-map-pin"></i> Siège Social • Côte d'Ivoire
                                         </p>
@@ -256,7 +302,7 @@
                                     <a href="{{ route('plan_tiers') }}" class="btn-premium-action btn-premium-glass">
                                         <i class="bx bx-chevron-left text-lg"></i> Retour
                                     </a>
-                                    <button data-bs-toggle="modal" data-bs-target="#modalCenterUpdate" class="btn-premium-action bg-white !text-indigo-700 hover:bg-white/90">
+                                    <button data-bs-toggle="modal" data-bs-target="#modalCenterUpdate" class="btn-premium-action btn-premium-clair">
                                         <i class="bx bx-edit-alt text-lg"></i> Modifier le profil
                                     </button>
                                 </div>
@@ -463,16 +509,16 @@
                                     </div>
                                 </div>
 
-                                <div class="glass-card p-1 bg-gradient-to-br from-blue-600 to-indigo-700 text-white overflow-hidden group">
+                                <div class="glass-card tiers-actions p-1 overflow-hidden group">
                                     <div class="p-7">
-                                        <h4 class="text-lg font-black mb-4 flex items-center gap-3">
+                                        <h4 class="text-white text-lg font-black mb-4 flex items-center gap-3">
                                             <i class="bx bxs-zap text-amber-300"></i> Actions Rapides
                                         </h4>
-                                        <div class="space-y-3">
-                                            <button class="w-full py-3 px-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold text-sm transition-all flex items-center justify-between group/btn">
+                                        <div>
+                                            <button class="tiers-actions-bouton w-full py-3 px-4 font-bold text-sm transition-all flex items-center justify-between group/btn">
                                                 Nouveau Règlement <i class="bx bx-plus-circle text-lg opacity-50 group-hover/btn:opacity-100 transition"></i>
                                             </button>
-                                            <button class="w-full py-3 px-4 bg-white/10 hover:bg-white/20 rounded-xl font-bold text-sm transition-all flex items-center justify-between group/btn">
+                                            <button class="tiers-actions-bouton w-full py-3 px-4 font-bold text-sm transition-all flex items-center justify-between group/btn">
                                                 Générer Extrait <i class="bx bx-file-blank text-lg opacity-50 group-hover/btn:opacity-100 transition"></i>
                                             </button>
                                         </div>

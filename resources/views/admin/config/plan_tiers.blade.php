@@ -131,7 +131,7 @@
                             <div class="row align-items-center">
                                 <div class="col-lg-8">
                                     <span class="badge-tiers-indigo mb-4 d-inline-block">Partenaires du Groupe</span>
-                                    <h1 class="font-black mb-2 tracking-tighter">Modèle de Plan Tiers</h1>
+                                    <h1 class="text-white font-black mb-2 tracking-tighter">Modèle de Plan Tiers</h1>
                                     <p class="opacity-70 font-medium">Définissez vos clients, fournisseurs et partenaires stratégiques au niveau groupe. Ils seront instantanément disponibles pour toutes vos comptabilités filiales.</p>
                                 </div>
                                 <div class="col-lg-4 text-end d-flex flex-column gap-2 border-start border-white/10 ps-6">
