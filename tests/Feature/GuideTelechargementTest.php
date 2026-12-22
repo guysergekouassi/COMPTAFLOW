@@ -75,6 +75,21 @@ class GuideTelechargementTest extends TestCase
         );
     }
 
+    /** Le guide des utilisateurs ne parle jamais du super admin : cela concerne le support. */
+    public function test_le_guide_ne_montre_rien_du_super_admin(): void
+    {
+        $this->artisan('migrate');
+        $motif = '/super[\s_-]*admin/i';
+
+        $this->assertDoesNotMatchRegularExpression($motif, $this->get('/guide')->assertOk()->getContent());
+
+        foreach (['admin', 'comptable'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $this->assertDoesNotMatchRegularExpression($motif, $this->actingAs($user)->get('/guide')->assertOk()->getContent(), $role);
+            $this->assertNotSame(200, $this->actingAs($user)->get('/guide/superadmin')->getStatusCode(), $role);
+        }
+    }
+
     public function test_pdf_commite_present(): void
     {
         $chemin = public_path(GuideController::FICHIER_PDF);

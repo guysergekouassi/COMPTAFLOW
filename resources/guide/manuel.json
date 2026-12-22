@@ -640,7 +640,7 @@
       {
        "type": "note",
        "genre": "erreur",
-       "texte": "**« Le Pack Entreprise ne gère qu'une seule comptabilité : la création de sociétés et la fusion demandent une offre supérieure. »** C'est normal avec ce pack. Pour tenir plusieurs entreprises, demandez à DC-KNOWING de passer au **Pack Cabinet** (07 67 13 19 93). Votre comptabilité actuelle est gardée."
+       "texte": "**« Le Pack Entreprise ne gère qu'une seule comptabilité : la création de sociétés et la fusion demandent une offre supérieure. »** C'est normal avec ce pack. Pour tenir plusieurs entreprises, écrivez au **support** : le passage au **Pack Cabinet** se fait par lui (07 67 13 19 93). Votre comptabilité actuelle est gardée."
       },
       {
        "type": "note",
@@ -729,7 +729,7 @@
         ],
         [
          "BLOQUÉE",
-         "L'accès à cette société est coupé. Contactez DC-KNOWING ou votre cabinet."
+         "L'accès à cette société est coupé. Contactez votre cabinet ou le **support**."
         ],
         [
          "Le code (exemple ABC-1A2B3C)",
@@ -1576,7 +1576,7 @@
         ],
         [
          "Des écritures existent déjà",
-         "Ne changez plus. Un compte, un tiers ou un journal qui porte des écritures n'est pas effacé. Demandez conseil à votre administrateur ou à DC-KNOWING."
+         "Ne changez plus. Un compte, un tiers ou un journal qui porte des écritures n'est pas effacé. Demandez conseil à votre administrateur ou au support."
         ]
        ]
       },
@@ -2737,7 +2737,7 @@
        "reperes": [
         [
          1,
-         "Le menu est gris avec un cadenas. Écrivez à l'assistance pour l'activer."
+         "Le menu est gris avec un cadenas. Écrivez au support pour l'activer."
         ]
        ],
        "zooms": []
@@ -4392,21 +4392,25 @@
         ],
         [
          "« Votre abonnement arrive à échéance »",
-         "Contactez DC-KNOWING ou votre cabinet pour renouveler."
+         "Contactez votre cabinet ou le **support** pour renouveler."
         ],
         [
          "Page « Accès suspendu »",
-         "L'accès est coupé, mais vos données sont gardées. [[Voir les offres]] ou [[Mes autres dossiers]]."
+         "L'accès est coupé, mais vos données sont gardées. Le rétablir concerne le **support**. [[Voir les offres]] ou [[Mes autres dossiers]]."
         ],
         [
          "« Abonnement supérieur requis »",
-         "L'IA n'est pas comprise. [[Écrire à l'assistance]] ou [[WhatsApp]]."
+         "L'IA n'est pas comprise. L'ajouter concerne le **support** : [[Écrire à l'assistance]] ou [[WhatsApp]]."
         ]
        ]
       },
       {
+       "type": "sous",
+       "texte": "Le support"
+      },
+      {
        "type": "texte",
-       "texte": "Assistance DC-KNOWING : 07 67 13 19 93, it.dcknowing@gmail.com."
+       "texte": "Le changement de pack, le renouvellement, un accès coupé ou un module à ajouter : tout cela concerne le **support** de DC-KNOWING, au 07 67 13 19 93 ou à it.dcknowing@gmail.com. Dites le nom de votre société, ce que vous vouliez faire et le message que vous lisez."
       }
      ]
     }
