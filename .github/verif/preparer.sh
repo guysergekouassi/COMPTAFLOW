@@ -1,4 +1,5 @@
 set -e
+mkdir -p storage/framework/{sessions,views,cache/data} storage/logs
 touch /tmp/demo.sqlite
 printf 'APP_NAME=ComptaFlow\nAPP_ENV=local\nAPP_DEBUG=true\nAPP_URL=http://127.0.0.1:8000\nAPP_KEY=\nDB_CONNECTION=sqlite\nDB_DATABASE=/tmp/demo.sqlite\nSESSION_DRIVER=file\nCACHE_STORE=file\nQUEUE_CONNECTION=sync\nMAIL_MAILER=array\nAPP_LOCALE=fr\n' > .env
 php artisan key:generate --force
