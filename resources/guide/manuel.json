@@ -28,7 +28,7 @@
   },
   {
    "texte": "Reprenez les soldes de l'an dernier",
-   "ancre": "chemin-a-suite-importer-les-soldes-de-depart-et-les-ecritures"
+   "ancre": "importer-les-soldes-de-depart"
   },
   {
    "texte": "Passez vos écritures",
@@ -1386,7 +1386,7 @@
    "sous": "Deux chemins : par import, ou à la main",
    "intro": [
     "Avant la première écriture, ComptaFlow doit connaître votre entreprise, vos comptes, vos clients, vos fournisseurs et vos journaux. C'est le paramétrage. On le fait une seule fois, avec soin.",
-    "Il existe deux chemins. Le premier importe vos fichiers. Le second crée tout avec les boutons de l'application. Avant de choisir, réglez le nombre de caractères de vos numéros : c'est le réglage qui compte le plus."
+    "Il existe deux chemins. Le chemin A importe vos fichiers : il a sa propre partie, juste après. Le chemin B crée tout avec les boutons de l'application, et il est expliqué ici. Avant de choisir, réglez le nombre de caractères de vos numéros : c'est le réglage qui compte le plus."
    ],
    "chapitres": [
     {
@@ -1404,7 +1404,7 @@
        "lignes": [
         [
          "Vous avez déjà un logiciel, ou un fichier Excel ou texte",
-         "**Chemin A, l'import.** Plus rapide : tout arrive d'un coup."
+         "**Chemin A, l'import.** Plus rapide : tout arrive d'un coup. Il a sa partie à lui, juste après celle-ci : « Importer ses données »."
         ],
         [
          "Vous commencez de zéro",
@@ -1764,338 +1764,6 @@
        "type": "note",
        "genre": "erreur",
        "texte": "**« Le numéro de compte doit comporter exactement 6 chiffres »** ou **« Le code journal doit comporter exactement 4 caractères »** : le numéro tapé n'a pas la longueur choisie. Complétez-le, avec des zéros à droite pour un compte."
-      }
-     ]
-    },
-    {
-     "ancre": "chemin-a-importer-le-plan-les-tiers-et-les-journaux",
-     "titre": "Chemin A : importer le plan, les tiers et les journaux",
-     "chemin": "Import / Export › Importation de données",
-     "pourquoi": "Vous donnez un fichier à ComptaFlow, vous lui dites quelle colonne contient quoi, vous vérifiez, et c'est fait.",
-     "blocs": [
-      {
-       "type": "figure",
-       "legende": "La page d'importation, onglet Référentiels",
-       "taille": "plein",
-       "image": {
-        "fichier": "import-referentiels.webp",
-        "largeur": 1600,
-        "hauteur": 1111
-       },
-       "reperes": [
-        [
-         1,
-         "[[Guide d'importation]] : les colonnes attendues pour chaque fichier."
-        ],
-        [
-         2,
-         "**Référentiels** : plan comptable, tiers, journaux, plan analytique."
-        ],
-        [
-         3,
-         "**Mouvements (écritures)** : vos anciennes écritures."
-        ]
-       ],
-       "zooms": [
-        {
-         "legende": "En plus grand : les deux onglets, et la carte **Plan comptable**.",
-         "image": {
-          "fichier": "import-referentiels-zoom1.webp",
-          "largeur": 1300,
-          "hauteur": 784
-         }
-        }
-       ]
-      },
-      {
-       "type": "texte",
-       "texte": "Avant de commencer, avez-vous choisi le nombre de caractères ? Les numéros de votre fichier vont être mis à cette longueur. Le numéro d'origine reste gardé en mémoire."
-      },
-      {
-       "type": "sous",
-       "texte": "Préparer le fichier"
-      },
-      {
-       "type": "tableau",
-       "tete": [
-        "Fichier",
-        "Colonnes à avoir (en gras : obligatoires)"
-       ],
-       "lignes": [
-        [
-         "Plan comptable",
-         "**Numéro de compte**, **Intitulé**. En plus si vous voulez : Saisie analytique (Oui / Non)"
-        ],
-        [
-         "Plan tiers",
-         "**Intitulé**, **Compte général** (401000, 411000…). Le numéro et le type sont trouvés tout seuls s'ils manquent."
-        ],
-        [
-         "Codes journaux",
-         "**Code journal**, **Intitulé**, **Type**. Pour une banque ou une caisse : le compte de trésorerie (521100, 571000)."
-        ],
-        [
-         "Plan analytique",
-         "4 colonnes dans cet ordre : N° plan, Abrégé, Intitulé, N° compte analytique. Le lien **Modèle Excel** donne un fichier tout prêt."
-        ]
-       ]
-      },
-      {
-       "type": "note",
-       "genre": "info",
-       "texte": "Formats acceptés : texte (.txt, .csv, .prn), Excel (.xlsx, .xls, .xlsm, .ods, .csv), XML et HTML. Une ligne de titres en haut du fichier est reconnue et ignorée. Une ligne de titres au milieu des données est signalée : supprimez-la."
-      },
-      {
-       "type": "sous",
-       "texte": "Importer le plan comptable, pas à pas"
-      },
-      {
-       "type": "etapes",
-       "debut": 1,
-       "etapes": [
-        "Onglet **Référentiels**, carte **Plan comptable** : cliquez sur **Fichier** et choisissez votre fichier.",
-        "À côté, choisissez le **Format** qui correspond (Texte, Excel/CSV, XML ou HTML).",
-        "Cliquez sur [[Charger et associer les colonnes]].",
-        "La page de **mappage** s'ouvre. Pour chaque champ de ComptaFlow, vérifiez que la bonne colonne du fichier est choisie. Regardez l'**aperçu des 10 premières lignes** en bas pour vous aider. Une colonne inutile ? Choisissez « Ignorer cette colonne ».",
-        "Cliquez sur [[Valider le mappage]]."
-       ]
-      },
-      {
-       "type": "figure",
-       "legende": "Dire quelle colonne contient quoi",
-       "taille": "plein",
-       "image": {
-        "fichier": "import-mappage.webp",
-        "largeur": 1600,
-        "hauteur": 869
-       },
-       "reperes": [
-        [
-         1,
-         "Le champ de ComptaFlow et la colonne choisie."
-        ],
-        [
-         2,
-         "L'aperçu de votre fichier."
-        ],
-        [
-         3,
-         "[[Valider le mappage]]."
-        ]
-       ],
-       "zooms": []
-      },
-      {
-       "type": "etapes",
-       "debut": 6,
-       "etapes": [
-        "La page de contrôle s'ouvre. Une ligne verte est bonne. Une ligne rouge est à corriger : le message vous dit la ligne, la colonne et quoi faire.",
-        "Corrigez avec le crayon, supprimez avec la corbeille, ou créez le compte qui manque en cliquant dessus.",
-        "Regardez la première ligne. Si elle contient les titres de votre fichier (« Compte », « Intitulé »), supprimez-la avec la corbeille.",
-        "Quand il n'y a plus de rouge, cliquez sur [[Lancer la migration finale]]. Rien n'est enregistré avant ce clic.",
-        "Attendez la fin sans fermer la page."
-       ]
-      },
-      {
-       "type": "figure",
-       "legende": "Vérifier avant d'enregistrer",
-       "taille": "plein",
-       "image": {
-        "fichier": "import-controle.webp",
-        "largeur": 1600,
-        "hauteur": 869
-       },
-       "reperes": [
-        [
-         1,
-         "Le résumé : prêt, ou erreurs à corriger."
-        ],
-        [
-         2,
-         "Le crayon pour modifier une ligne."
-        ],
-        [
-         3,
-         "[[Lancer la migration finale]]."
-        ]
-       ],
-       "zooms": []
-      },
-      {
-       "type": "tableau",
-       "tete": [
-        "Bouton ou zone",
-        "Ce que ça fait"
-       ],
-       "lignes": [
-        [
-         "[[Ajouter une ligne]]",
-         "Ajoute à la main une ligne oubliée dans le fichier."
-        ],
-        [
-         "[[Suppression Totale]]",
-         "Retire toutes les lignes en erreur d'un coup."
-        ],
-        [
-         "[[Exporter Erreurs]]",
-         "Télécharge en Excel la liste des lignes à corriger."
-        ],
-        [
-         "[[Exporter existants]]",
-         "Télécharge les tiers déjà présents (import des tiers)."
-        ],
-        [
-         "[[Retour au mapping]]",
-         "Revient au choix des colonnes."
-        ],
-        [
-         "[[Annuler l'import]]",
-         "Abandonne tout : rien n'est enregistré."
-        ],
-        [
-         "[[Imports en cours]]",
-         "Sur la page d'importation : reprendre un import laissé en route."
-        ]
-       ]
-      },
-      {
-       "type": "texte",
-       "texte": "Recommencez avec la carte **Plan tiers**, puis la carte **Codes journaux**, dans cet ordre."
-      },
-      {
-       "type": "note",
-       "genre": "erreur",
-       "texte": "**« Le compte collectif 401000 n'existe pas »** : importez d'abord le plan comptable, ou créez ce compte avec le bouton proposé. **« Doublon »** : le même numéro est deux fois dans le fichier."
-      }
-     ]
-    },
-    {
-     "ancre": "chemin-a-suite-importer-les-soldes-de-depart-et-les-ecritures",
-     "titre": "Chemin A, suite : importer les soldes de départ et les écritures",
-     "chemin": "Import / Export › Importation de données › Mouvements (écritures)",
-     "pourquoi": "Si l'entreprise existait déjà l'an dernier, il faut reprendre ses soldes. Sans eux, le bilan commence à zéro.",
-     "blocs": [
-      {
-       "type": "sous",
-       "texte": "Préparer le fichier d'écritures"
-      },
-      {
-       "type": "texte",
-       "texte": "Une ligne du fichier = une ligne d'écriture. Les lignes d'une même pièce portent le même **N° pièce**, et leur total débit est égal à leur total crédit."
-      },
-      {
-       "type": "tableau",
-       "tete": [
-        "Colonne",
-        "Ce qu'on y met"
-       ],
-       "lignes": [
-        [
-         "A : Date",
-         "020126, 02012026, 02/01/2026 ou une date Excel"
-        ],
-        [
-         "B : N° pièce",
-         "Le numéro qui regroupe les lignes"
-        ],
-        [
-         "C : Journal",
-         "ACH, VEN, BQ… et **RAN** pour les soldes de départ"
-        ],
-        [
-         "D : Référence",
-         "Le numéro de la facture"
-        ],
-        [
-         "E : Compte",
-         "601000"
-        ],
-        [
-         "F : Libellé",
-         "Achat de marchandises"
-        ],
-        [
-         "G : Débit",
-         "1500 ou 1 500 ou 1500,50"
-        ],
-        [
-         "H : Crédit",
-         "Pareil"
-        ],
-        [
-         "I : Tiers",
-         "Le client ou le fournisseur"
-        ],
-        [
-         "J et K",
-         "Seulement pour l'analytique : N° plan et N° section"
-        ]
-       ]
-      },
-      {
-       "type": "note",
-       "genre": "astuce",
-       "texte": "Pour les soldes de départ : journal **RAN** (report à nouveau) et date du premier jour de l'exercice."
-      },
-      {
-       "type": "sous",
-       "texte": "Importer"
-      },
-      {
-       "type": "etapes",
-       "debut": 1,
-       "etapes": [
-        "Cliquez sur l'onglet **Mouvements (écritures)**.",
-        "Bloc **1 Paramètres** : choisissez le **Format du fichier**, puis l'**Exercice qui reçoit les écritures**.",
-        "Bloc **2 Fichier** : cliquez sur **Sélectionner le fichier**, puis sur [[Lancer l'analyse]].",
-        "Vérifiez les colonnes et cliquez sur [[Valider le mappage]].",
-        "Sur la page de contrôle, si un compte, un journal ou un tiers manque, cliquez sur le bouton **Créer** proposé.",
-        "Quand vous lisez « Ecritures équilibrées et valides ! », cliquez sur [[Lancer la migration finale]]."
-       ]
-      },
-      {
-       "type": "figure",
-       "legende": "Importer des écritures",
-       "taille": "plein",
-       "image": {
-        "fichier": "import-mouvements.webp",
-        "largeur": 1600,
-        "hauteur": 970
-       },
-       "reperes": [
-        [
-         1,
-         "Le format de votre fichier."
-        ],
-        [
-         2,
-         "L'exercice qui va recevoir les écritures."
-        ],
-        [
-         3,
-         "[[Lancer l'analyse]]."
-        ]
-       ],
-       "zooms": [
-        {
-         "legende": "En plus grand : les trois choses à remplir.",
-         "image": {
-          "fichier": "import-mouvements-zoom1.webp",
-          "largeur": 1600,
-          "hauteur": 381
-         }
-        }
-       ]
-      },
-      {
-       "type": "note",
-       "genre": "erreur",
-       "texte": "**« Aucun exercice ouvert : créez-en un »** : retournez au chapitre « Créer l'exercice comptable ». **« Le total débit ne correspond pas au total crédit »** : il manque une ligne ou un montant est faux dans le fichier. **Le bouton final reste gris** : il reste des erreurs."
-      },
-      {
-       "type": "note",
-       "genre": "astuce",
-       "texte": "Vous vous êtes trompé de fichier ? Un import validé se retire en entier avec **Gouvernance › Annulation d'imports**."
       }
      ]
     },
@@ -2588,6 +2256,2181 @@
    ]
   },
   {
+   "titre": "Importer ses données",
+   "sous": "Le chemin A, du fichier jusqu'à la validation",
+   "intro": [
+    "Vous avez déjà vos comptes, vos clients ou vos écritures dans un autre logiciel ou dans Excel ? Ne les retapez pas. Cette partie montre comment les faire entrer dans ComptaFlow, un fichier après l'autre.",
+    "Chaque import est suivi du début à la fin : le fichier à préparer, les colonnes à associer, les erreurs à corriger, la validation, et l'endroit où voir le résultat. À la fin, vous saurez aussi reprendre un import, en annuler un, et comprendre chaque message."
+   ],
+   "chapitres": [
+    {
+     "ancre": "le-chemin-d-un-import-du-debut-a-la-fin",
+     "titre": "Le chemin d'un import, du début à la fin",
+     "chemin": "Import / Export › Importation de données",
+     "pourquoi": "Importer, c'est donner un fichier à ComptaFlow au lieu de tout taper. Le chemin est le même pour les comptes, les tiers, les journaux et les écritures. Apprenez-le une fois, il sert à chaque fois.",
+     "blocs": [
+      {
+       "type": "figure",
+       "legende": "Les six étapes d'un import",
+       "taille": "plein",
+       "image": {
+        "fichier": "schema-import.webp",
+        "largeur": 1600,
+        "hauteur": 770
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Retenez surtout ceci : **rien n'est enregistré avant [[Lancer la migration finale]]**. Jusque-là, vous pouvez vous tromper, corriger, revenir en arrière ou tout abandonner. Votre comptabilité ne bouge pas."
+      },
+      {
+       "type": "sous",
+       "texte": "Dans quel ordre importer"
+      },
+      {
+       "type": "figure",
+       "legende": "L'ordre des imports : chacun a besoin de celui d'avant",
+       "taille": "plein",
+       "image": {
+        "fichier": "schema-ordre.webp",
+        "largeur": 1600,
+        "hauteur": 300
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Si vous importez les tiers avant les comptes, ComptaFlow ne trouve pas le compte 401000 et met les lignes en rouge. Ce n'est pas grave, mais vous perdez du temps. Suivez l'ordre."
+      },
+      {
+       "type": "sous",
+       "texte": "Avant tout : le nombre de caractères"
+      },
+      {
+       "type": "texte",
+       "texte": "C'est l'étape 1 du dessin, et la plus oubliée. À l'import, ComptaFlow met tous les numéros à la longueur que vous avez choisie. Vérifiez-la d'abord, avec le bouton [[Configurer Longueur]] ou [[Configurer]] de chaque page."
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Ce qu'on importe",
+        "Exemple de réglage",
+        "Ce que fait ComptaFlow"
+       ],
+       "lignes": [
+        [
+         "Comptes",
+         "6 chiffres",
+         "6275 devient 627500"
+        ],
+        [
+         "Tiers",
+         "6 caractères",
+         "FEXPAP devient 400059"
+        ],
+        [
+         "Codes journaux",
+         "4 caractères",
+         "ZB1 devient ZB01"
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Un numéro trop long est **coupé**. Avec 6 chiffres, 60110001 et 60110002 donnent tous les deux 601100. Si vos comptes ont 8 chiffres utiles, réglez 8 **avant** d'importer. Tout est expliqué au chapitre « Choisir le nombre de caractères »."
+      },
+      {
+       "type": "sous",
+       "texte": "Où se trouve la page"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Import / Export** dans la barre du haut.",
+        "Cliquez sur **Importation de données** dans le menu de gauche.",
+        "Restez sur l'onglet **Référentiels** pour les comptes, les tiers, les journaux et l'analytique. Prenez l'onglet **Mouvements (écritures)** pour les écritures et les soldes de départ."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La page d'importation, onglet Référentiels : une carte par fichier",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-cartes.webp",
+        "largeur": 1600,
+        "hauteur": 876
+       },
+       "reperes": [
+        [
+         1,
+         "**Plan comptable** : à importer en premier."
+        ],
+        [
+         2,
+         "**Plan tiers** : clients, fournisseurs, salariés."
+        ],
+        [
+         3,
+         "**Codes journaux** : achats, ventes, banque, caisse."
+        ],
+        [
+         4,
+         "**Plan analytique** : facultatif."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Les boutons [[Importer Comptes]], [[Importer Excel/CSV]] et [[Importer Journaux]] des pages **Paramétrage comptable** ouvrent le même chemin."
+      }
+     ]
+    },
+    {
+     "ancre": "preparer-un-bon-fichier",
+     "titre": "Préparer un bon fichier",
+     "chemin": "Dans Excel, ou dans votre ancien logiciel",
+     "pourquoi": "Un fichier bien rangé s'importe en cinq minutes. Prenez le temps de le relire avant.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Les règles simples"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Une ligne par compte, par tiers, par journal ou par ligne d'écriture.",
+        "Une information par colonne, et toujours la même colonne du haut en bas.",
+        "Une seule ligne de titres, tout en haut. Pas de titre au milieu, pas de ligne « Total » en bas.",
+        "Un seul tableau par fichier. Dans Excel, ComptaFlow lit seulement la **première feuille**.",
+        "Pas de cellules fusionnées, pas de lignes vides."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Choisir le format"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Format",
+        "Le nom du fichier finit par",
+        "Quand le choisir"
+       ],
+       "lignes": [
+        [
+         "**Texte**",
+         ".txt, .csv, .prn",
+         "Le plus courant quand on quitte un autre logiciel. Les colonnes sont séparées par une tabulation, un point-virgule ou une virgule. ComptaFlow trouve lequel."
+        ],
+        [
+         "**Excel/CSV**",
+         ".xlsx, .xls, .xlsm, .ods, .csv",
+         "Un tableau fait dans Excel ou LibreOffice."
+        ],
+        [
+         "**XML**",
+         ".xml",
+         "Un export de certains logiciels."
+        ],
+        [
+         "**HTML**",
+         ".html, .htm",
+         "Une page web contenant un tableau."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Le fichier … ne correspond pas au format choisi »** : vous avez choisi Texte et donné un fichier Excel, ou l'inverse. Changez le **Format** à côté du fichier et recommencez."
+      },
+      {
+       "type": "sous",
+       "texte": "Si vous avez une ligne de titres"
+      },
+      {
+       "type": "texte",
+       "texte": "ComptaFlow la reconnaît quand les titres ressemblent à ceux qu'il connaît, comme « Numéro de compte », « Intitulé du compte », « Code journal ». Il ne l'importe pas. Si vos titres sont différents (« Compte », « Nom »), il peut la prendre pour une vraie ligne : elle apparaît alors en premier dans la page de contrôle. Supprimez-la avec la corbeille."
+      },
+      {
+       "type": "sous",
+       "texte": "Partir d'un modèle"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Sur la page d'importation, cliquez sur [[Imports en cours]].",
+        "Descendez jusqu'à **Besoin d'aide ?**. Quatre modèles Excel sont à télécharger : plan comptable, codes journaux, écritures, tiers.",
+        "Remplissez le modèle, enregistrez-le, puis importez-le."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Vous venez d'un autre logiciel ? Demandez-lui un export en **texte** ou en **Excel**, puis importez ce fichier. L'ordre de ses colonnes n'a pas d'importance : vous direz à ComptaFlow laquelle est laquelle. Un fichier sorti de ComptaFlow avec **Exportation de données** se réimporte tel quel."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-le-plan-comptable",
+     "titre": "Importer le plan comptable",
+     "chemin": "Import / Export › Importation de données › Référentiels",
+     "pourquoi": "C'est le premier import. Il est détaillé geste par geste : les suivants lui ressemblent beaucoup.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Le fichier"
+      },
+      {
+       "type": "figure",
+       "legende": "Un petit plan comptable prêt à importer",
+       "taille": "plein",
+       "image": {
+        "fichier": "exemple-plan.webp",
+        "largeur": 1600,
+        "hauteur": 335
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Colonne",
+        "Obligatoire",
+        "Ce qu'on y met"
+       ],
+       "lignes": [
+        [
+         "Numéro de compte",
+         "Oui",
+         "601000. Trop court, il reçoit des zéros à droite ; trop long, il est coupé."
+        ],
+        [
+         "Intitulé du compte",
+         "Oui",
+         "Le nom du compte. Une ligne sans nom est refusée."
+        ],
+        [
+         "Saisie analytique",
+         "Non",
+         "Oui ou Non. Avec Oui, la répartition s'ouvre toute seule en saisie."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 1 : donner le fichier"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Dans la carte **Plan comptable**, cliquez sur **Choisir un fichier** et prenez votre fichier.",
+        "Juste à côté, choisissez le **Format**.",
+        "Cliquez sur [[Charger et associer les colonnes]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Donner le fichier",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-fichier.webp",
+        "largeur": 1600,
+        "hauteur": 654
+       },
+       "reperes": [
+        [
+         1,
+         "Votre fichier : son nom s'affiche ici."
+        ],
+        [
+         2,
+         "Le format, le même que le fichier."
+        ],
+        [
+         3,
+         "[[Charger et associer les colonnes]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 2 : associer les colonnes"
+      },
+      {
+       "type": "texte",
+       "texte": "À gauche, ce que ComptaFlow veut savoir. À droite, la colonne de votre fichier où il le trouvera. Cette page s'appelle le **mappage**, ou mapping."
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Regardez l'**aperçu du fichier**, en bas : ce sont vos premières lignes.",
+        "Sur la ligne **Numéro de compte**, vérifiez que la colonne choisie est bien celle des numéros. Sinon, ouvrez la liste et prenez la bonne.",
+        "Faites pareil pour **Intitulé du compte**, puis pour **Saisie analytique**.",
+        "Une information n'existe pas dans votre fichier ? Laissez « Ignorer cette colonne ». Seules les lignes avec une étoile rouge sont obligatoires.",
+        "Cliquez sur [[Valider le mappage]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Associer les colonnes",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-mappage.webp",
+        "largeur": 1600,
+        "hauteur": 958
+       },
+       "reperes": [
+        [
+         1,
+         "La colonne de votre fichier, pour chaque information."
+        ],
+        [
+         2,
+         "L'aperçu de vos lignes, pour vérifier."
+        ],
+        [
+         3,
+         "[[Valider le mappage]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 3 : lire la page de contrôle"
+      },
+      {
+       "type": "texte",
+       "texte": "ComptaFlow a lu toutes vos lignes. Il vous dit combien sont bonnes et combien sont à corriger. Dans notre exemple, le fichier contient exprès quatre erreurs."
+      },
+      {
+       "type": "figure",
+       "legende": "Le haut de la page de contrôle",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-plan-bilan.webp",
+        "largeur": 1600,
+        "hauteur": 779
+       },
+       "reperes": [
+        [
+         1,
+         "Le rapport : quels problèmes ont été trouvés."
+        ],
+        [
+         2,
+         "Les compteurs : lignes bonnes, lignes à corriger, comptes déjà présents."
+        ],
+        [
+         3,
+         "La légende des couleurs."
+        ],
+        [
+         4,
+         "[[Ajouter une ligne]] : pour un compte oublié."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Ce que vous voyez",
+        "Ce que ça veut dire"
+       ],
+       "lignes": [
+        [
+         "Point vert",
+         "La ligne est prête. Rien à faire."
+        ],
+        [
+         "Point rouge",
+         "La ligne est à corriger ou à supprimer. La case en cause est rosée."
+        ],
+        [
+         "Point orange, EXISTE DÉJÀ",
+         "Ce compte est déjà dans votre plan. ComptaFlow l'ignore et garde le vôtre. Rien à faire."
+        ]
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les lignes du fichier",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-plan-lignes.webp",
+        "largeur": 1600,
+        "hauteur": 687
+       },
+       "reperes": [
+        [
+         1,
+         "Deux lignes bonnes. 6275 est devenu 627500."
+        ],
+        [
+         2,
+         "Un compte qui existe déjà : il est ignoré."
+        ],
+        [
+         3,
+         "Quatre lignes à corriger."
+        ],
+        [
+         4,
+         "Pour chaque ligne : le crayon corrige, l'œil explique, la corbeille supprime."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 4 : corriger"
+      },
+      {
+       "type": "texte",
+       "texte": "Vous ne comprenez pas une erreur ? Cliquez sur l'**œil** de la ligne. Le bas de la fenêtre, **Anomalies détectées**, explique le problème. Cliquez sur [[Fermer]]."
+      },
+      {
+       "type": "figure",
+       "legende": "L'œil : comprendre une erreur",
+       "taille": "petit",
+       "image": {
+        "fichier": "import-ligne-detail.webp",
+        "largeur": 1300,
+        "hauteur": 1983
+       },
+       "reperes": [
+        [
+         1,
+         "Le problème, écrit en toutes lettres."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Il manque un numéro ou un nom ? Cliquez sur le **crayon**, tapez ce qui manque, puis cliquez sur [[Enregistrer]]."
+      },
+      {
+       "type": "figure",
+       "legende": "Le crayon : corriger une ligne",
+       "taille": "petit",
+       "image": {
+        "fichier": "import-ligne-modifier.webp",
+        "largeur": 1300,
+        "hauteur": 1004
+       },
+       "reperes": [
+        [
+         1,
+         "Le numéro qui manquait."
+        ],
+        [
+         2,
+         "L'intitulé."
+        ],
+        [
+         3,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "La ligne est en double ou inutile ? Cliquez sur la **corbeille**, puis sur [[Oui, supprimer]]. Elle quitte l'import ; votre fichier, lui, n'est pas touché."
+      },
+      {
+       "type": "figure",
+       "legende": "La corbeille : retirer une ligne",
+       "taille": "petit",
+       "image": {
+        "fichier": "import-ligne-supprimer.webp",
+        "largeur": 1300,
+        "hauteur": 905
+       },
+       "reperes": [
+        [
+         1,
+         "[[Oui, supprimer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "Numéro de compte manquant",
+         "Crayon, tapez le numéro. Ou corbeille si la ligne ne sert à rien."
+        ],
+        [
+         "L'intitulé du compte est obligatoire",
+         "Crayon, tapez le nom du compte."
+        ],
+        [
+         "Doublon interne dans le fichier",
+         "Le même numéro est écrit deux fois. Gardez une ligne et supprimez l'autre, ou donnez-lui un autre numéro."
+        ],
+        [
+         "Longueur incorrecte",
+         "Crayon, écrivez le numéro avec le bon nombre de chiffres."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Beaucoup d'erreurs ? Cliquez sur [[Exporter Erreurs]] : vous recevez un fichier Excel des lignes en rouge. Corrigez votre fichier de départ, puis recommencez l'import. C'est souvent plus rapide que ligne par ligne."
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 5 : valider"
+      },
+      {
+       "type": "texte",
+       "texte": "Quand il n'y a plus de rouge, un bandeau vert apparaît : **Plan Comptable Conforme !**"
+      },
+      {
+       "type": "figure",
+       "legende": "Tout est bon",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-plan-conforme.webp",
+        "largeur": 1600,
+        "hauteur": 804
+       },
+       "reperes": [
+        [
+         1,
+         "Le bandeau vert : vous pouvez valider."
+        ],
+        [
+         2,
+         "Plus aucune erreur : le compteur est à 0."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Descendez en bas de la page et cliquez sur [[Lancer la migration finale]]. Tant qu'il reste une erreur, ce bouton est pâle et ne répond pas.",
+        "Le message « Migration en cours… » s'affiche. Attendez, sans fermer la page."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le bas de la page : les boutons",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-plan-pret.webp",
+        "largeur": 1600,
+        "hauteur": 636
+       },
+       "reperes": [
+        [
+         1,
+         "[[Lancer la migration finale]] : enregistre tout."
+        ],
+        [
+         2,
+         "[[Exporter existants]] : la liste des comptes déjà présents."
+        ],
+        [
+         3,
+         "[[Annuler l'import]] : abandonne, rien n'est enregistré."
+        ],
+        [
+         4,
+         "[[Retour au mapping]] : revient au choix des colonnes."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 6 : lire le rapport"
+      },
+      {
+       "type": "figure",
+       "legende": "Le rapport",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-rapport.webp",
+        "largeur": 1600,
+        "hauteur": 755
+       },
+       "reperes": [
+        [
+         1,
+         "**Importation Réussie**."
+        ],
+        [
+         2,
+         "Le nombre de comptes ajoutés."
+        ],
+        [
+         3,
+         "[[Terminer]] : ferme le rapport."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Les totaux débit et crédit restent à 0 : c'est normal, vous avez importé des comptes et non des écritures."
+      },
+      {
+       "type": "sous",
+       "texte": "Où voir le résultat"
+      },
+      {
+       "type": "texte",
+       "texte": "Ouvrez **Paramétrage comptable › Modèle de Plan** et cherchez un de vos comptes avec le filtre **COMPTE** ou **INTITULÉ**. S'il y est, c'est gagné : passez aux tiers."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-les-tiers",
+     "titre": "Importer les tiers",
+     "chemin": "Import / Export › Importation de données › Référentiels",
+     "pourquoi": "Vos clients, vos fournisseurs et vos salariés. À faire après le plan comptable, car chaque tiers est rattaché à un compte.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Le fichier"
+      },
+      {
+       "type": "figure",
+       "legende": "Une petite liste de tiers prête à importer",
+       "taille": "plein",
+       "image": {
+        "fichier": "exemple-tiers.webp",
+        "largeur": 1600,
+        "hauteur": 298
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Colonne",
+        "Obligatoire",
+        "Ce qu'on y met"
+       ],
+       "lignes": [
+        [
+         "N° tiers",
+         "Non",
+         "Votre ancien numéro. ComptaFlow en crée un nouveau et garde l'ancien en mémoire."
+        ],
+        [
+         "Intitulé",
+         "Oui",
+         "Le nom du client, du fournisseur ou du salarié."
+        ],
+        [
+         "Type",
+         "Non",
+         "Trouvé tout seul d'après le compte."
+        ],
+        [
+         "Compte général",
+         "Oui",
+         "401000 pour un fournisseur, 411000 pour un client. Il doit exister dans votre plan."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Donner le fichier et associer les colonnes"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Dans la carte **Plan tiers**, choisissez le fichier et le format, puis cliquez sur [[Charger et associer les colonnes]].",
+        "Vérifiez les quatre colonnes avec l'aperçu, puis cliquez sur [[Valider le mappage]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Associer les colonnes des tiers",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-tiers-mappage.webp",
+        "largeur": 1600,
+        "hauteur": 939
+       },
+       "reperes": [
+        [
+         1,
+         "ComptaFlow prévient : les numéros sont refaits à votre réglage."
+        ],
+        [
+         2,
+         "Les quatre colonnes à vérifier."
+        ],
+        [
+         3,
+         "[[Valider le mappage]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Votre fournisseur FEXPAP devient par exemple 400059. L'ancien numéro reste écrit dessous (« Original »). Plus tard, si un fichier d'écritures parle de FEXPAP, ComptaFlow saura que c'est lui."
+      },
+      {
+       "type": "sous",
+       "texte": "Contrôler et corriger"
+      },
+      {
+       "type": "figure",
+       "legende": "Le haut de la page de contrôle",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-tiers-bilan.webp",
+        "largeur": 1600,
+        "hauteur": 751
+       },
+       "reperes": [
+        [
+         1,
+         "La ligne de titres a été reconnue : elle n'est pas importée."
+        ],
+        [
+         2,
+         "Un compte qui manque : cliquez dessus pour le créer."
+        ],
+        [
+         3,
+         "Les compteurs."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Un compte général n'existe pas encore ? Pas besoin de tout recommencer. Cliquez sur le bouton rouge qui porte son numéro."
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Vérifiez le **Numéro de Compte**.",
+        "Remplacez l'**Intitulé du Compte** par un vrai nom.",
+        "Cliquez sur [[Créer]]. Toutes les lignes qui attendaient ce compte passent au vert."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Créer un compte sans quitter l'import",
+       "taille": "petit",
+       "image": {
+        "fichier": "import-compte-creer.webp",
+        "largeur": 1300,
+        "hauteur": 956
+       },
+       "reperes": [
+        [
+         1,
+         "Le numéro du compte."
+        ],
+        [
+         2,
+         "Son nom."
+        ],
+        [
+         3,
+         "[[Créer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "Les lignes : chaque erreur est écrite sous le nom",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-tiers-lignes.webp",
+        "largeur": 1600,
+        "hauteur": 506
+       },
+       "reperes": [
+        [
+         1,
+         "Deux tiers prêts, avec leur nouveau numéro."
+        ],
+        [
+         2,
+         "Trois lignes à corriger."
+        ],
+        [
+         3,
+         "Le crayon, l'œil et la corbeille."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "La colonne B (Intitulé) est vide",
+         "Crayon, tapez le nom du tiers. Ou supprimez la ligne."
+        ],
+        [
+         "La colonne D contient « … », qui n'est pas un numéro de compte",
+         "Crayon, tapez 401000 (fournisseur) ou 411000 (client)."
+        ],
+        [
+         "La colonne A contient « … », qui ne dit pas s'il s'agit d'un fournisseur ou d'un client",
+         "Remplissez le compte général : ComptaFlow en déduit le type."
+        ],
+        [
+         "Le compte collectif … n'existe pas",
+         "Cliquez sur le bouton rouge du haut de la page pour le créer."
+        ],
+        [
+         "Le numéro « … » apparaît plusieurs fois dans le fichier",
+         "Gardez une seule ligne pour ce tiers, ou changez le numéro."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Sur une ligne marquée **NON GÉNÉRÉ**, retapez l'ancien numéro du tiers dans la fenêtre du crayon en même temps que le compte. Sinon l'ancien numéro est perdu, et un fichier d'écritures qui l'utilise ne le retrouvera pas."
+      },
+      {
+       "type": "sous",
+       "texte": "Valider"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Attendez le bandeau vert **Tiers Prêts pour l'Importation !**",
+        "En bas de la page, cliquez sur [[Lancer la migration finale]], puis sur [[Terminer]] dans le rapport."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les tiers sont prêts",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-tiers-pret.webp",
+        "largeur": 1600,
+        "hauteur": 638
+       },
+       "reperes": [
+        [
+         1,
+         "Le bandeau vert."
+        ],
+        [
+         2,
+         "Plus aucune erreur."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "**Où voir le résultat** : **Paramétrage comptable › Modèle de Tiers**. Vérifiez deux ou trois noms et leur compte."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-les-codes-journaux",
+     "titre": "Importer les codes journaux",
+     "chemin": "Import / Export › Importation de données › Référentiels",
+     "pourquoi": "Achats, ventes, banque, caisse, opérations diverses. Attention aux banques et aux caisses : chacune a besoin de son compte.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Le fichier"
+      },
+      {
+       "type": "figure",
+       "legende": "Une petite liste de journaux prête à importer",
+       "taille": "plein",
+       "image": {
+        "fichier": "exemple-journaux.webp",
+        "largeur": 1600,
+        "hauteur": 294
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Colonne",
+        "Obligatoire",
+        "Ce qu'on y met"
+       ],
+       "lignes": [
+        [
+         "Code journal",
+         "Oui",
+         "ACH, VEN, BQ… Il est mis à la longueur choisie : ZB1 devient ZB01."
+        ],
+        [
+         "Intitulé",
+         "Oui",
+         "Le nom du journal."
+        ],
+        [
+         "Type",
+         "Non",
+         "Achats, Ventes, Banque, Caisse… Trouvé tout seul s'il manque."
+        ],
+        [
+         "Compte de trésorerie",
+         "Pour une banque ou une caisse",
+         "Le compte de classe 5 : 521001 pour une banque, 571100 pour une caisse. Il doit exister dans votre plan."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Donner le fichier et associer les colonnes"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Dans la carte **Codes journaux**, choisissez le fichier et le format, puis cliquez sur [[Charger et associer les colonnes]].",
+        "Vérifiez les colonnes. Regardez bien **Compte Trésorerie** : c'est celle que l'on oublie.",
+        "Cliquez sur [[Valider le mappage]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Associer les colonnes des journaux",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-journaux-mappage.webp",
+        "largeur": 1600,
+        "hauteur": 929
+       },
+       "reperes": [
+        [
+         1,
+         "Le type : ComptaFlow le trouve d'après le code ou le compte."
+        ],
+        [
+         2,
+         "Le compte de trésorerie."
+        ],
+        [
+         3,
+         "[[Valider le mappage]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Contrôler et corriger"
+      },
+      {
+       "type": "figure",
+       "legende": "Le haut de la page de contrôle",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-journaux-bilan.webp",
+        "largeur": 1600,
+        "hauteur": 760
+       },
+       "reperes": [
+        [
+         1,
+         "Les problèmes trouvés."
+        ],
+        [
+         2,
+         "Les compteurs."
+        ],
+        [
+         3,
+         "[[Suppression Totale Erreurs]] : retire d'un coup toutes les lignes rouges."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "Les lignes des journaux",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-journaux-lignes.webp",
+        "largeur": 1600,
+        "hauteur": 481
+       },
+       "reperes": [
+        [
+         1,
+         "Deux journaux prêts."
+        ],
+        [
+         2,
+         "Une caisse dont le compte n'existe pas, et une banque sans compte."
+        ],
+        [
+         3,
+         "Le crayon, l'œil et la corbeille."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur le crayon de la ligne rouge.",
+        "Vérifiez le **Code Journal** : tapez-le avec toute sa longueur, ZC01 et non ZC1.",
+        "Dans **Compte (Classe 5)**, choisissez le compte de la banque ou de la caisse.",
+        "Il n'est pas dans la liste ? Cliquez sur **+ Créer**, tapez son numéro et son nom.",
+        "Cochez **Caisse** ou **Banque**, puis cliquez sur [[Enregistrer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Corriger un journal",
+       "taille": "petit",
+       "image": {
+        "fichier": "import-journal-modifier.webp",
+        "largeur": 1300,
+        "hauteur": 1657
+       },
+       "reperes": [
+        [
+         1,
+         "Le compte de la banque ou de la caisse."
+        ],
+        [
+         2,
+         "**+ Créer** : si le compte n'existe pas encore."
+        ],
+        [
+         3,
+         "Caisse ou banque."
+        ],
+        [
+         4,
+         "[[Enregistrer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "Compte de trésorerie manquant",
+         "Crayon, choisissez le compte de classe 5."
+        ],
+        [
+         "Compte Inconnu : Le compte … n'existe pas",
+         "Crayon, choisissez un autre compte, ou créez-le avec **+ Créer**."
+        ],
+        [
+         "Doublon interne dans le fichier",
+         "Le même code est écrit deux fois : supprimez une des deux lignes."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Valider"
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Pour les journaux, [[Lancer la migration finale]] répond même s'il reste du rouge : **les lignes en erreur sont alors laissées de côté, sans message**. Regardez toujours le compteur **Erreurs détectées** avant de cliquer. Il doit être à 0."
+      },
+      {
+       "type": "figure",
+       "legende": "Les journaux sont prêts",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-journaux-pret.webp",
+        "largeur": 1600,
+        "hauteur": 803
+       },
+       "reperes": [
+        [
+         1,
+         "« Félicitations ! Aucune erreur détectée. »"
+        ],
+        [
+         2,
+         "Le compteur d'erreurs est à 0."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Cliquez sur [[Lancer la migration finale]], puis sur [[Terminer]] dans le rapport."
+      },
+      {
+       "type": "texte",
+       "texte": "**Où voir le résultat** : **Paramétrage comptable › Modèle des Journaux**."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-le-plan-analytique-facultatif",
+     "titre": "Importer le plan analytique (facultatif)",
+     "chemin": "Import / Export › Importation de données › Référentiels",
+     "pourquoi": "Seulement si vous suivez vos résultats par agence, par chantier ou par projet. Sinon, passez au chapitre suivant.",
+     "blocs": [
+      {
+       "type": "texte",
+       "texte": "Cet import est plus court : il n'y a ni mappage, ni page de contrôle. Les quatre colonnes doivent donc être **dans cet ordre**."
+      },
+      {
+       "type": "figure",
+       "legende": "Un petit plan analytique prêt à importer",
+       "taille": "plein",
+       "image": {
+        "fichier": "exemple-analytique.webp",
+        "largeur": 1600,
+        "hauteur": 220
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Colonne",
+        "Ce qu'on y met"
+       ],
+       "lignes": [
+        [
+         "A : N° plan analytique",
+         "Le numéro de l'axe : 1, 2… **L'axe doit déjà exister.**"
+        ],
+        [
+         "B : Abrégé",
+         "Un nom court"
+        ],
+        [
+         "C : Intitulé",
+         "Le nom complet de la section"
+        ],
+        [
+         "D : N° compte analytique",
+         "Le code de la section"
+        ]
+       ]
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Créez d'abord vos axes dans **Analytique › Axes analytiques**.",
+        "Dans la carte **Plan analytique**, cliquez si vous voulez sur **Modèle Excel** pour partir d'un fichier tout prêt.",
+        "Choisissez votre fichier.",
+        "Laissez **Axe(s)** sur « Selon le N° plan ». Choisissez un axe seulement si toutes les lignes vont dans le même.",
+        "Cliquez sur [[Importer le plan analytique]]. L'import se fait tout de suite."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "La carte du plan analytique",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-analytique.webp",
+        "largeur": 1300,
+        "hauteur": 615
+       },
+       "reperes": [
+        [
+         1,
+         "**Modèle Excel** : un fichier tout prêt."
+        ],
+        [
+         2,
+         "Votre fichier."
+        ],
+        [
+         3,
+         "L'axe, si vous voulez l'imposer."
+        ],
+        [
+         4,
+         "[[Importer le plan analytique]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "Le résultat s'affiche dans Sections analytiques",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-analytique-resultat.webp",
+        "largeur": 1600,
+        "hauteur": 803
+       },
+       "reperes": [
+        [
+         1,
+         "Combien de sections ont été créées, mises à jour ou ignorées."
+        ],
+        [
+         2,
+         "Les lignes refusées, avec la raison."
+        ],
+        [
+         3,
+         "La nouvelle section, dans son axe."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "erreur",
+       "texte": "**« Aucun axe n'a le code … »** : l'axe de cette ligne n'existe pas. Créez-le dans **Axes analytiques**, puis réimportez le même fichier. Les sections déjà là sont mises à jour, rien n'est effacé ni doublé."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-les-ecritures",
+     "titre": "Importer les écritures",
+     "chemin": "Import / Export › Importation de données › Mouvements (écritures)",
+     "pourquoi": "Reprendre les écritures d'un ancien logiciel ou d'un tableau Excel. C'est l'import le plus utile, et celui qui demande le plus de soin.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Avant de commencer"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "L'exercice qui va recevoir les écritures est **créé et ouvert**.",
+        "Le nombre de caractères est réglé.",
+        "Les comptes, les tiers et les journaux sont importés ou créés."
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Le fichier"
+      },
+      {
+       "type": "texte",
+       "texte": "Une ligne du fichier = une ligne d'écriture. Les lignes d'une même pièce portent le même **N° pièce**. Dans chaque pièce, le total du débit est égal au total du crédit."
+      },
+      {
+       "type": "figure",
+       "legende": "Deux pièces prêtes à importer",
+       "taille": "plein",
+       "image": {
+        "fichier": "exemple-ecritures.webp",
+        "largeur": 1600,
+        "hauteur": 292
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Colonne",
+        "Ce qu'on y met"
+       ],
+       "lignes": [
+        [
+         "A : Date",
+         "050926, 05092026, 05/09/2026, 2026-09-05 ou une date Excel"
+        ],
+        [
+         "B : N° pièce",
+         "Le numéro qui regroupe les lignes d'une même écriture"
+        ],
+        [
+         "C : Journal",
+         "L'ancien code ou le nouveau : ZA ou ZA01"
+        ],
+        [
+         "D : Référence",
+         "Le numéro de la facture ou du chèque"
+        ],
+        [
+         "E : Compte",
+         "601000"
+        ],
+        [
+         "F : Libellé",
+         "Ce que raconte l'écriture : Achat petit matériel"
+        ],
+        [
+         "G : Débit",
+         "1500, 1 500 ou 1500,50"
+        ],
+        [
+         "H : Crédit",
+         "Pareil"
+        ],
+        [
+         "I : Tiers",
+         "L'ancien numéro ou le nouveau : FEXPAP ou 400059"
+        ],
+        [
+         "J et K",
+         "Seulement pour l'analytique : N° plan et N° section"
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Si la date, le journal, le numéro de pièce ou la référence est vide sur une ligne, ComptaFlow reprend celui de la ligne d'au-dessus."
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 1 : donner le fichier"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur l'onglet **Mouvements (écritures)**.",
+        "Bloc **1 Paramètres** : choisissez le **Format du fichier**.",
+        "Choisissez l'**Exercice qui reçoit les écritures**. Vérifiez deux fois : c'est l'erreur la plus fréquente.",
+        "Bloc **2 Fichier** : choisissez votre fichier.",
+        "Cliquez sur [[Lancer l'analyse]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Donner le fichier d'écritures",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-ecritures-fichier.webp",
+        "largeur": 1600,
+        "hauteur": 494
+       },
+       "reperes": [
+        [
+         1,
+         "L'onglet **Mouvements (écritures)**."
+        ],
+        [
+         2,
+         "Le format."
+        ],
+        [
+         3,
+         "L'exercice."
+        ],
+        [
+         4,
+         "Le fichier."
+        ],
+        [
+         5,
+         "[[Lancer l'analyse]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 2 : associer les colonnes"
+      },
+      {
+       "type": "texte",
+       "texte": "Si votre fichier suit l'ordre A, B, C… du tableau, tout est déjà associé. Sinon, choisissez la bonne colonne sur chaque ligne. ComptaFlow retient votre choix : au prochain import du même modèle, il le proposera."
+      },
+      {
+       "type": "figure",
+       "legende": "Associer les colonnes des écritures",
+       "taille": "moyen",
+       "image": {
+        "fichier": "import-ecritures-mappage.webp",
+        "largeur": 1600,
+        "hauteur": 1719
+       },
+       "reperes": [
+        [
+         1,
+         "ComptaFlow dit s'il a reconnu votre fichier."
+        ],
+        [
+         2,
+         "Une colonne pour chaque information. Laissez « Ignorer » pour l'analytique si vous n'en avez pas."
+        ],
+        [
+         3,
+         "[[Valider le mappage]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Une colonne semble mauvaise ? ComptaFlow vous arrête avant d'aller plus loin et dit laquelle."
+      },
+      {
+       "type": "figure",
+       "legende": "Une colonne mal choisie",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-mappage-erreur.webp",
+        "largeur": 1600,
+        "hauteur": 805
+       },
+       "reperes": [
+        [
+         1,
+         "L'explication : ici, la colonne du débit contient du texte."
+        ],
+        [
+         2,
+         "[[Continuer quand même]] : seulement si vous êtes sûr de vous."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Ne cliquez pas sur [[Continuer quand même]] pour gagner du temps. Corrigez la colonne et validez de nouveau : dix secondes ici évitent des centaines de lignes rouges après."
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 3 : lire la page de contrôle"
+      },
+      {
+       "type": "texte",
+       "texte": "ComptaFlow vérifie chaque ligne, chaque pièce et chaque journal. En haut, il range les problèmes par cause et dit quoi faire."
+      },
+      {
+       "type": "figure",
+       "legende": "Le haut de la page de contrôle",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-ecritures-bilan.webp",
+        "largeur": 1600,
+        "hauteur": 909
+       },
+       "reperes": [
+        [
+         1,
+         "Ce qui manque : un clic pour le créer."
+        ],
+        [
+         2,
+         "Le résumé."
+        ],
+        [
+         3,
+         "**Ce qui bloque, et quoi faire** : la cause, les lignes du fichier et la solution."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 4 : corriger, dans cet ordre"
+      },
+      {
+       "type": "texte",
+       "texte": "**D'abord, créez ce qui manque.** Cliquez sur [[Créer Journal]], [[Créer Compte]] ou [[Créer Tiers]]. Dans la fenêtre, vérifiez le numéro proposé : il n'est pas toujours celui de votre fichier. Corrigez-le, tapez le nom, puis cliquez sur [[Créer]]."
+      },
+      {
+       "type": "figure",
+       "legende": "Créer le compte qui manque",
+       "taille": "petit",
+       "image": {
+        "fichier": "import-compte-rapide.webp",
+        "largeur": 1300,
+        "hauteur": 1183
+       },
+       "reperes": [
+        [
+         1,
+         "Le numéro proposé : ici 699100, alors que le fichier dit 699900. Corrigez-le."
+        ],
+        [
+         2,
+         "Le nom du compte."
+        ],
+        [
+         3,
+         "[[Créer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "Ensuite, reprenez les lignes rouges dans cet ordre."
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Corrigez les pièces déséquilibrées** : débit et crédit ne sont pas égaux. Le crayon change le montant, l'œil montre tout le détail.",
+        "**Traitez les dates hors exercice.** La ligne est d'une autre année : corrigez la date, ou supprimez toutes les lignes de cette pièce.",
+        "**Finissez par ce qui reste**, ligne par ligne."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les lignes et leurs messages",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-ecritures-lignes.webp",
+        "largeur": 1600,
+        "hauteur": 509
+       },
+       "reperes": [
+        [
+         1,
+         "Les erreurs de chaque ligne, écrites sous le libellé."
+        ],
+        [
+         2,
+         "Le crayon, l'œil et la corbeille. Sur certaines lignes, un + crée ce qui manque."
+        ],
+        [
+         3,
+         "[[Suppression Totale]] : retire toutes les lignes rouges."
+        ],
+        [
+         4,
+         "[[Exporter Erreurs]] : la liste en Excel."
+        ],
+        [
+         5,
+         "[[Ajouter une ligne]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "**Une seule pièce fausse met tout son journal en rouge.** Ne vous affolez pas, et n'utilisez pas [[Suppression Totale]] à ce moment-là : vous jetteriez aussi les bonnes lignes. Corrigez d'abord la pièce déséquilibrée. Le reste redevient vert tout seul."
+      },
+      {
+       "type": "sous",
+       "texte": "Étape 5 : valider"
+      },
+      {
+       "type": "figure",
+       "legende": "Tout est équilibré",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-ecritures-pret.webp",
+        "largeur": 1600,
+        "hauteur": 770
+       },
+       "reperes": [
+        [
+         1,
+         "« Ecritures équilibrées et valides ! »"
+        ],
+        [
+         2,
+         "Plus aucune erreur."
+        ],
+        [
+         3,
+         "Vos lignes, toutes au vert."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur [[Lancer la migration finale]], en bas de la page.",
+        "Attendez la fin sans fermer la page. Un gros fichier peut demander plusieurs minutes.",
+        "Le rapport s'affiche. Vérifiez que le **Total débit** est égal au **Total crédit**, et que ces totaux sont ceux de votre ancien logiciel.",
+        "Cliquez sur [[Terminer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Le rapport de l'import",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-ecritures-rapport.webp",
+        "largeur": 1600,
+        "hauteur": 908
+       },
+       "reperes": [
+        [
+         1,
+         "**Importation Réussie**."
+        ],
+        [
+         2,
+         "Les totaux : ils doivent être égaux."
+        ],
+        [
+         3,
+         "**Comptabilité Équilibrée !**"
+        ],
+        [
+         4,
+         "[[Terminer]]."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "sous",
+       "texte": "Où voir le résultat"
+      },
+      {
+       "type": "texte",
+       "texte": "Ouvrez **Traitement › Liste des écritures** et cherchez une de vos références. Les écritures importées sont déjà **validées**."
+      },
+      {
+       "type": "figure",
+       "legende": "Les écritures importées",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-ecritures-liste.webp",
+        "largeur": 1600,
+        "hauteur": 614
+       },
+       "reperes": [
+        [
+         1,
+         "La recherche : tapez une référence."
+        ],
+        [
+         2,
+         "**VALIDÉ** : l'écriture compte déjà dans vos états."
+        ],
+        [
+         3,
+         "Le nouveau numéro, et votre ancien numéro dessous."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "**N'importez jamais deux fois le même fichier d'écritures** : tout serait en double. Sur la page de contrôle, si vos lignes portent « Existe déjà », arrêtez-vous et cliquez sur [[Annuler l'import]]. Trop tard ? Le chapitre « Annuler un import déjà validé » répare tout."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-les-soldes-de-depart",
+     "titre": "Importer les soldes de départ",
+     "chemin": "Import / Export › Importation de données › Mouvements (écritures)",
+     "pourquoi": "L'entreprise existait déjà l'an dernier ? Reprenez ses soldes. Sans eux, le bilan commence à zéro.",
+     "blocs": [
+      {
+       "type": "texte",
+       "texte": "Les soldes de départ s'importent comme des écritures, avec le même chemin. Seul le fichier est particulier : une seule grande pièce, qui reprend le solde de chaque compte de bilan (classes 1 à 5) au dernier jour de l'année précédente."
+      },
+      {
+       "type": "figure",
+       "legende": "Des soldes de départ prêts à importer",
+       "taille": "plein",
+       "image": {
+        "fichier": "exemple-soldes.webp",
+        "largeur": 1600,
+        "hauteur": 304
+       },
+       "reperes": [],
+       "zooms": []
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "**Date** : le premier jour de l'exercice, 010126 pour 2026.",
+        "**N° pièce** : le même partout, par exemple AN1.",
+        "**Journal** : **RAN**, le journal des reports à nouveau.",
+        "**Compte** : une ligne par compte. Pour les clients et les fournisseurs, une ligne par tiers.",
+        "**Débit** ou **Crédit** : le solde, du bon côté. L'autre case reçoit 0.",
+        "**Vérifiez le total** : la somme des débits est égale à la somme des crédits."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "astuce",
+       "texte": "Ne mettez ni les charges (classe 6) ni les produits (classe 7) : ils repartent de zéro chaque année. Le résultat de l'an dernier va dans un compte 13, ou dans le compte où il a été affecté."
+      },
+      {
+       "type": "sous",
+       "texte": "Importer"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Suivez les étapes du chapitre « Importer les écritures » : onglet **Mouvements (écritures)**, format, exercice, fichier, [[Lancer l'analyse]].",
+        "Validez les colonnes, puis corrigez s'il y a du rouge.",
+        "Au bandeau vert, cliquez sur [[Lancer la migration finale]], puis sur [[Terminer]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Les soldes sont prêts",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-soldes.webp",
+        "largeur": 1600,
+        "hauteur": 776
+       },
+       "reperes": [
+        [
+         1,
+         "« Ecritures équilibrées et valides ! »"
+        ],
+        [
+         2,
+         "Le journal RAN, au premier jour de l'exercice."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "texte",
+       "texte": "**Où voir le résultat** : **Pilotage › Balance**. Comparez-la avec la balance de l'an dernier, compte par compte. **Pilotage › Bilan Actif/Passif** doit être équilibré."
+      }
+     ]
+    },
+    {
+     "ancre": "importer-un-releve-bancaire",
+     "titre": "Importer un relevé bancaire",
+     "chemin": "Immo & Banque › Rapprochement Bancaire",
+     "pourquoi": "Ce fichier-là ne crée pas d'écritures. Il sert à comparer la banque et votre comptabilité.",
+     "blocs": [
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Téléchargez le relevé du mois sur le site de votre banque, en Excel ou en CSV. Un PDF ne marche pas.",
+        "Ouvrez **Immo & Banque › Rapprochement Bancaire** et choisissez le journal de la banque.",
+        "Choisissez le fichier. Formats acceptés : .xlsx, .xls, .ods, .csv et .txt.",
+        "Vérifiez les colonnes Date, Libellé, Débit et Crédit, tapez le solde de fin de période, puis cliquez sur [[Rapprocher]]."
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Tout le détail, avec les images, est au chapitre « Le rapprochement bancaire ». Sur la page **Imports en cours**, la carte **Import Bancaire** porte la mention « Bientôt » : elle ne s'ouvre pas encore."
+      }
+     ]
+    },
+    {
+     "ancre": "reprendre-ou-abandonner-un-import-en-route",
+     "titre": "Reprendre ou abandonner un import en route",
+     "chemin": "Import / Export › Importation de données › Imports en cours",
+     "pourquoi": "Le téléphone sonne, il est tard, il manque un document : vous pouvez fermer la page. Votre import vous attend, avec ses corrections.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Reprendre"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Sur la page d'importation, cliquez sur [[Imports en cours]], en haut à droite.",
+        "Descendez jusqu'à **Historique des Importations**.",
+        "Sur la ligne de votre fichier, cliquez sur le petit triangle : la page de contrôle se rouvre là où vous l'aviez laissée."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "L'historique des imports",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-encours.webp",
+        "largeur": 1600,
+        "hauteur": 255
+       },
+       "reperes": [
+        [
+         1,
+         "Le triangle : reprendre l'import."
+        ],
+        [
+         2,
+         "La corbeille : effacer un import que vous ne finirez pas."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Mot affiché",
+        "Ce que ça veut dire"
+       ],
+       "lignes": [
+        [
+         "processing",
+         "En attente : à reprendre et à valider."
+        ],
+        [
+         "error",
+         "Il reste des lignes à corriger."
+        ],
+        [
+         "committed",
+         "Validé : les données sont dans votre comptabilité."
+        ],
+        [
+         "annulé",
+         "Import validé, puis retiré."
+        ]
+       ]
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "Un seul import en attente par type : si vous donnez un nouveau fichier de comptes, l'ancien import de comptes non terminé peut être effacé. Finissez l'un avant de commencer l'autre. Et chacun ne voit que ses propres imports, pas ceux de ses collègues."
+      },
+      {
+       "type": "sous",
+       "texte": "Abandonner"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Sur la page de contrôle, cliquez sur [[Annuler l'import]], en bas, puis confirmez.",
+        "Le message « Importation annulée avec succès. » s'affiche. Rien n'a été enregistré."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "L'import est abandonné",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-annule.webp",
+        "largeur": 1600,
+        "hauteur": 335
+       },
+       "reperes": [
+        [
+         1,
+         "Le message de confirmation."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "attention",
+       "texte": "La corbeille de l'historique sert aux imports **en attente**. Pour un import **validé**, ne l'utilisez pas : elle n'enlève pas les écritures. Suivez plutôt le chapitre suivant."
+      }
+     ]
+    },
+    {
+     "ancre": "annuler-un-import-deja-valide",
+     "titre": "Annuler un import déjà validé",
+     "chemin": "Gouvernance › Annulation d'imports",
+     "pourquoi": "Mauvais fichier, mauvais exercice, fichier importé deux fois : on retire tout l'import d'un coup, sans toucher au reste.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Un import d'écritures ou de soldes"
+      },
+      {
+       "type": "etapes",
+       "debut": 1,
+       "etapes": [
+        "Cliquez sur **Gouvernance**, puis sur **Annulation d'imports**.",
+        "Trouvez votre import : regardez le nom du **fichier**, la **date** et le nombre d'**écritures**.",
+        "Cliquez sur [[Annuler]], à droite de la ligne. Rien n'est encore retiré : une fenêtre s'ouvre.",
+        "Lisez la fenêtre. Le nombre d'écritures et les totaux doivent être ceux de votre fichier.",
+        "C'est bien lui ? Cliquez sur [[Retirer ces écritures]]. Un doute ? Cliquez sur [[Ne rien faire]]."
+       ]
+      },
+      {
+       "type": "figure",
+       "legende": "Vérifier avant de retirer",
+       "taille": "moyen",
+       "image": {
+        "fichier": "import-annulation.webp",
+        "largeur": 1300,
+        "hauteur": 967
+       },
+       "reperes": [
+        [
+         1,
+         "Combien d'écritures l'import a créées, et combien sont retrouvées."
+        ],
+        [
+         2,
+         "[[Retirer ces écritures]] : définitif."
+        ],
+        [
+         3,
+         "[[Ne rien faire]] : ferme la fenêtre."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "figure",
+       "legende": "L'import est annulé",
+       "taille": "plein",
+       "image": {
+        "fichier": "import-annulation-faite.webp",
+        "largeur": 1600,
+        "hauteur": 559
+       },
+       "reperes": [
+        [
+         1,
+         "Le message dit combien d'écritures sont parties. Celles d'avant sont intactes."
+        ],
+        [
+         2,
+         "La ligne porte maintenant **Annulé**."
+        ]
+       ],
+       "zooms": []
+      },
+      {
+       "type": "note",
+       "genre": "info",
+       "texte": "Ensuite, corrigez votre fichier et importez-le de nouveau."
+      },
+      {
+       "type": "sous",
+       "texte": "Des comptes, des tiers ou des journaux importés par erreur"
+      },
+      {
+       "type": "texte",
+       "texte": "La page **Annulation d'imports** ne concerne que les écritures. Pour le reste, allez dans **Paramétrage comptable**, ouvrez **Modèle de Plan**, **Modèle de Tiers** ou **Modèle des Journaux**, et supprimez les lignes en trop avec la corbeille. Un compte, un tiers ou un journal qui porte des écritures ne peut pas être supprimé : annulez d'abord l'import d'écritures."
+      }
+     ]
+    },
+    {
+     "ancre": "les-messages-d-erreur-d-un-import-et-quoi-faire",
+     "titre": "Les messages d'erreur d'un import, et quoi faire",
+     "chemin": "Page de contrôle de l'import",
+     "pourquoi": "Tous les messages que vous pouvez rencontrer, rangés selon le moment où ils apparaissent. Le vôtre n'y est pas ? Cliquez sur l'œil de la ligne : l'explication complète s'y trouve. Si vous restez bloqué, envoyez une capture d'écran au support.",
+     "blocs": [
+      {
+       "type": "sous",
+       "texte": "Quand vous donnez le fichier"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "Le fichier … ne correspond pas au format choisi",
+         "Changez le **Format**, ou enregistrez votre fichier dans le bon format."
+        ],
+        [
+         "Choisissez un exercice ouvert de l'entreprise pour recevoir les écritures",
+         "Choisissez l'exercice. La liste est vide ? Créez l'exercice, ou rouvrez-le."
+        ],
+        [
+         "Aucune donnée n'a pu être extraite",
+         "Le fichier est vide, ou les données ne sont pas sur la première feuille Excel."
+        ],
+        [
+         "Format XML illisible",
+         "Le fichier est abîmé. Demandez un nouvel export, ou passez par Excel."
+        ],
+        [
+         "Le mapping ne correspond pas au contenu du fichier",
+         "Une colonne est mal choisie. Le message dit laquelle : corrigez-la."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Comptes, tiers et journaux"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "Numéro de compte manquant",
+         "Crayon, tapez le numéro."
+        ],
+        [
+         "L'intitulé du compte est obligatoire",
+         "Crayon, tapez le nom."
+        ],
+        [
+         "Longueur incorrecte : attendu … chiffres",
+         "Mettez le bon nombre de chiffres, ou revoyez le réglage."
+        ],
+        [
+         "Doublon interne dans le fichier",
+         "Supprimez une des deux lignes."
+        ],
+        [
+         "Cette ligne contient des titres de colonnes",
+         "Supprimez la ligne avec la corbeille."
+        ],
+        [
+         "Le compte collectif … n'existe pas",
+         "Créez-le avec le bouton rouge du haut de la page."
+        ],
+        [
+         "Compte de trésorerie manquant",
+         "Crayon, choisissez le compte de la banque ou de la caisse."
+        ],
+        [
+         "Compte Inconnu : Le compte … n'existe pas",
+         "Crayon, choisissez un autre compte ou créez-le."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Écritures et soldes de départ"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "Compte inconnu",
+         "Créez le compte avec [[Créer Compte]], ou corrigez le numéro avec le crayon."
+        ],
+        [
+         "Journal inconnu",
+         "Créez-le avec [[Créer Journal]], ou importez vos journaux d'abord."
+        ],
+        [
+         "Tiers inconnu",
+         "Créez-le avec [[Créer Tiers]], ou importez vos tiers d'abord."
+        ],
+        [
+         "Pièce déséquilibrée",
+         "Débit et crédit ne sont pas égaux dans cette pièce. Corrigez le montant, ou ajoutez la ligne oubliée."
+        ],
+        [
+         "Journal déséquilibré",
+         "Vient presque toujours d'une pièce déséquilibrée. Corrigez-la, le journal suit."
+        ],
+        [
+         "Date hors exercice",
+         "La date est d'une autre année. Corrigez-la, ou importez dans le bon exercice."
+        ],
+        [
+         "Date manquante, Format de date invalide, Jour invalide",
+         "Écrivez la date comme 05/09/2026. Si toutes les dates sont fausses, la colonne est mal associée."
+        ],
+        [
+         "Ligne vide : Débit et Crédit sont nuls",
+         "Supprimez la ligne, ou vérifiez les colonnes du débit et du crédit."
+        ],
+        [
+         "Compte manquant, Journal manquant",
+         "La case est vide dans le fichier. Crayon, complétez."
+        ],
+        [
+         "Numéro de facture / référence ou numéro de saisie manquant",
+         "Donnez au moins un des deux numéros."
+        ],
+        [
+         "Section analytique introuvable",
+         "Importez ou créez d'abord vos sections analytiques."
+        ]
+       ]
+      },
+      {
+       "type": "sous",
+       "texte": "Après le clic final"
+      },
+      {
+       "type": "tableau",
+       "tete": [
+        "Message",
+        "Ce qu'il faut faire"
+       ],
+       "lignes": [
+        [
+         "L'import n'a pas pu aller au bout et rien n'a été enregistré",
+         "Votre comptabilité n'a pas bougé. Réessayez une fois. Si cela revient, envoyez au support le **numéro de l'import** écrit dans le message."
+        ],
+        [
+         "Le numéro … existe déjà dans ce dossier",
+         "Quelqu'un a créé ce numéro entre-temps. Changez-le sur la ligne, ou supprimez la ligne."
+        ],
+        [
+         "Certains caractères sont illisibles (accents ou symboles spéciaux)",
+         "Rouvrez le fichier, enregistrez-le en **CSV UTF-8** ou en Excel, puis recommencez."
+        ],
+        [
+         "Le texte de la colonne … est trop long",
+         "Raccourcissez le texte : 255 caractères au plus."
+        ],
+        [
+         "La colonne … est vide",
+         "Complétez la case, ou supprimez la ligne."
+        ]
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "titre": "Passer les écritures",
    "sous": "Le travail de tous les jours",
    "intro": [
@@ -3003,21 +4846,8 @@
        "texte": "**Analyse Comptable IA** a trois onglets : **Chat IA** (posez une question, joignez un relevé ou un tableau Excel), **Historique** (vos analyses passées) et **Projets** (un dossier avec ses fichiers et vos consignes). **Assistant IA Premium** propose plusieurs experts : choisissez-en un, tapez votre question et envoyez. Le trombone joint un fichier, le micro permet de dicter."
       },
       {
-       "type": "figure",
-       "legende": "Quand l'IA n'est pas dans l'abonnement",
-       "taille": "plein",
-       "image": {
-        "fichier": "ia-verrouillee.webp",
-        "largeur": 1600,
-        "hauteur": 791
-       },
-       "reperes": [
-        [
-         1,
-         "Le menu est gris avec un cadenas. Écrivez au support pour l'activer."
-        ]
-       ],
-       "zooms": []
+       "type": "texte",
+       "texte": "Ces pages sont grises dans le menu, avec un cadenas ? L'IA n'est pas comprise dans votre abonnement. L'ajouter concerne le support."
       },
       {
        "type": "figure",
@@ -4832,17 +6662,12 @@
        "texte": "Annuler un import"
       },
       {
-       "type": "etapes",
-       "debut": 1,
-       "etapes": [
-        "Ouvrez **Annulation d'imports**.",
-        "Sur la ligne du mauvais import, cliquez sur [[Annuler]]. Vous pouvez aussi en cocher plusieurs, puis [[Annuler la sélection]].",
-        "Lisez le résumé, puis cliquez sur [[Retirer ces écritures]]."
-       ]
+       "type": "texte",
+       "texte": "Un mauvais fichier d'écritures a été validé ? Ouvrez **Annulation d'imports**, cliquez sur [[Annuler]] en face du bon import, puis sur [[Retirer ces écritures]]. Seules les écritures de cet import partent. Tout le chemin est au chapitre « Annuler un import déjà validé »."
       },
       {
        "type": "figure",
-       "legende": "Annuler un import",
+       "legende": "La liste des imports",
        "taille": "plein",
        "image": {
         "fichier": "annulation-imports.webp",
@@ -4860,11 +6685,6 @@
         ]
        ],
        "zooms": []
-      },
-      {
-       "type": "note",
-       "genre": "info",
-       "texte": "Seules les écritures de cet import partent. Tout ce que vous aviez avant reste en place."
       }
      ]
     },
