@@ -719,6 +719,15 @@ Route::get('/dashboard-compta', [ComptaDashboardController::class, 'index'])->na
         // --- NOUVEAUX TUNNEL D'IMPORTATION (DÉPLACÉ HORS CONFIG) ---
         Route::get('/import/hub', [App\Http\Controllers\Admin\AdminConfigController::class, 'importHub'])->name('import.hub');
         Route::post('/import/upload', [App\Http\Controllers\Admin\AdminConfigController::class, 'importUpload'])->name('import.upload')->middleware('permission:admin.config.external_import');
+        // Dossier Sage 100 complet (.mae), lu dans le navigateur et envoyé par lots.
+        Route::prefix('import/dossier-sage')->name('import.sage.')->middleware('permission:admin.config.external_import')->group(function () {
+            Route::post('/etat', [App\Http\Controllers\Admin\ImportDossierSageController::class, 'etat'])->name('etat');
+            Route::post('/ouvrir', [App\Http\Controllers\Admin\ImportDossierSageController::class, 'ouvrir'])->name('ouvrir');
+            Route::post('/{id}/ecritures', [App\Http\Controllers\Admin\ImportDossierSageController::class, 'ecritures'])->whereNumber('id')->name('ecritures');
+            Route::post('/{id}/terminer', [App\Http\Controllers\Admin\ImportDossierSageController::class, 'terminer'])->whereNumber('id')->name('terminer');
+            Route::post('/{id}/{nature}', [App\Http\Controllers\Admin\ImportDossierSageController::class, 'referentiel'])
+                ->whereNumber('id')->whereIn('nature', ['comptes', 'tiers', 'journaux', 'sections'])->name('referentiel');
+        });
         Route::get('/import/mapping/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'importMapping'])->name('import.mapping');
         Route::post('/import/process-mapping/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'processMapping'])->name('import.process_mapping')->middleware('permission:admin.config.external_import');
         Route::get('/import/staging/{id}', [App\Http\Controllers\Admin\AdminConfigController::class, 'importStaging'])->name('import.staging');

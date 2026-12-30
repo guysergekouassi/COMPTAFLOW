@@ -211,7 +211,7 @@
                                                     </td>
                                                     <td>
                                                         <span class="badge bg-label-info text-[10px] uppercase">
-                                                            {{ $imp->type == 'initial' ? 'Plan/Tiers' : ($imp->type == 'journals' ? 'Journaux' : ($imp->type == 'courant' ? 'Écritures' : 'Autre')) }}
+                                                            {{ $imp->type == 'initial' ? 'Plan/Tiers' : ($imp->type == 'journals' ? 'Journaux' : ($imp->type == 'courant' ? 'Écritures' : ($imp->type == 'sage_mae' ? 'Dossier Sage' : 'Autre'))) }}
                                                         </span>
                                                     </td>
                                                     <td>
@@ -227,7 +227,12 @@
                                                     </td>
                                                     <td class="text-end">
                                                         <div class="d-flex justify-content-end gap-2">
-                                                            @if($imp->status != 'completed')
+                                                            @if($imp->type == 'sage_mae')
+                                                                <a href="{{ $imp->status == 'committed' ? route('admin.import.report.view', $imp->id) : route('admin.config.external_import') }}"
+                                                                   class="btn btn-icon btn-sm btn-label-primary rounded-pill shadow-sm" title="{{ $imp->status == 'committed' ? 'Voir le rapport' : 'Déposer le fichier à nouveau pour reprendre' }}">
+                                                                    <i class="fa-solid {{ $imp->status == 'committed' ? 'fa-eye' : 'fa-play' }} text-[10px]"></i>
+                                                                </a>
+                                                            @elseif($imp->status != 'completed')
                                                                 <a href="{{ $imp->status == 'upload' ? route('admin.import.mapping', $imp->id) : route('admin.import.staging', $imp->id) }}" 
                                                                    class="btn btn-icon btn-sm btn-label-primary rounded-pill shadow-sm" title="Reprendre">
                                                                     <i class="fa-solid fa-play text-[10px]"></i>

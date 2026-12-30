@@ -54,7 +54,7 @@ class JournalLisible
     public const CHAMPS_TECHNIQUES = [
         'id', 'created_at', 'updated_at', 'deleted_at', 'user_id', 'company_id', 'password', 'remember_token',
         'is_online', 'habilitations', 'activation_token', 'activation_token_expires_at', 'google_id', 'avatar',
-        'profile_photo_path', 'cle_selflow', 'operation_selflow', 'import_staging_id', 'journaux_saisis_id',
+        'profile_photo_path', 'cle_selflow', 'operation_selflow', 'cle_sage', 'empreinte_sage', 'import_staging_id', 'journaux_saisis_id',
         'selflow_sync_key', 'selflow_sync_key_hash', 'selflow_sync_key_chiffree', 'selflow_sync_key_hash_precedente',
         'gestionsites_sync_key_hash', 'gestionsites_sync_key_chiffree', 'raw_data', 'mapping', 'metadata',
         'supervised_companies', 'created_by_id', 'parent_company_id', 'pack_id',

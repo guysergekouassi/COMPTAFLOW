@@ -71,6 +71,13 @@ class AnnulationImport
             }
         }
 
+        if ($motif = self::empechementSage($imports)) {
+            $apercu['avec'] = $motif[1];
+            $apercu['motif'] = $motif[0];
+
+            return $apercu;
+        }
+
         $requete = self::requete($imports);
         $ids = (clone $requete)->pluck('ecriture_comptables.id');
         $apercu['trouvees'] = $ids->count();
@@ -154,6 +161,36 @@ class AnnulationImport
         });
 
         return $apercu + ['retirees' => $ids->count()];
+    }
+
+    /**
+     * Un dossier Sage redéposé complète et modifie ce qu'un dépôt précédent a
+     * créé : retirer l'un sans l'autre laisserait des pièces déséquilibrées.
+     * Les dépôts s'annulent donc du dernier au premier, ou ensemble.
+     *
+     * @return array{0: string, 1: int[]}|null
+     */
+    private static function empechementSage(Collection $imports): ?array
+    {
+        $sage = $imports->where('type', Sage\ImportDossierSage::TYPE);
+        if ($sage->isEmpty()) {
+            return null;
+        }
+        $depots = ImportStaging::where('company_id', $imports->first()->company_id)
+            ->where('type', Sage\ImportDossierSage::TYPE)->where('status', 'committed')
+            ->orderBy('id')->get(['id', 'metadata']);
+        $suivants = $depots->where('id', '>', $sage->min('id'))->whereNotIn('id', $sage->pluck('id'))->pluck('id')->values()->all();
+        if ($suivants) {
+            return ['Ce dossier Sage a été déposé de nouveau après cet import (n° ' . implode(', ', $suivants) . ') : cochez aussi ces imports pour les annuler ensemble.', $suivants];
+        }
+        $premier = $sage->sortBy('id')->first();
+        $touchees = (int) data_get($premier->metadata, 'sage.compte.modifiees', 0) + (int) data_get($premier->metadata, 'sage.retirees', 0);
+        $precedents = $depots->where('id', '<', $premier->id)->pluck('id')->values()->all();
+        if ($touchees && $precedents) {
+            return ["L'import n° {$premier->id} a aussi modifié ou retiré {$touchees} écriture(s) d'un dépôt précédent : cochez aussi l'import n° " . end($precedents) . ' pour les annuler ensemble.', [end($precedents)]];
+        }
+
+        return null;
     }
 
     /** Écritures déclarées créées par l'import. */

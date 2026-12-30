@@ -38,6 +38,7 @@ class CascadeSuppression
         'code_journals' => 'code(s) journal',
         'plan_comptables' => 'compte(s) du plan comptable',
         'plan_tiers' => 'compte(s) de tiers',
+        'sage_correspondances' => 'correspondance(s) avec un dossier Sage',
         'balances' => 'balance(s) enregistrée(s)',
         'balances_tiers' => 'balance(s) des tiers enregistrée(s)',
         'grand_livres' => 'grand(s) livre(s) enregistré(s)',

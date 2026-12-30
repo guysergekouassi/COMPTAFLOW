@@ -43,21 +43,26 @@
                             </div>
                         </div>
 
-                        <div class="ie-etapes">
-                            <div class="ie-etape"><b>1</b><span>Configurer d'abord<small>Nombre de caractères des comptes, tiers et journaux</small></span></div>
-                            <div class="ie-etape"><b>2</b><span>Charger le fichier<small>Choisir le format qui correspond au fichier</small></span></div>
-                            <div class="ie-etape"><b>3</b><span>Associer les colonnes<small>Proposé d'office, modifiable</small></span></div>
-                            <div class="ie-etape"><b>4</b><span>Vérifier puis valider<small>Aperçu, corrections, création</small></span></div>
-                        </div>
-
                         <ul class="nav ie-onglets" role="tablist">
-                            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabReferentiels" type="button"><i class="fa-solid fa-database me-2"></i>Référentiels</button></li>
+                            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabDossierSage" type="button"><i class="fa-solid fa-box-archive me-2"></i>Dossier Sage (.mae)</button></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReferentiels" type="button"><i class="fa-solid fa-database me-2"></i>Référentiels</button></li>
                             <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabMouvements" type="button"><i class="fa-solid fa-right-left me-2"></i>Mouvements (écritures)</button></li>
                         </ul>
 
                         <div class="tab-content p-0 bg-transparent shadow-none border-0">
+                            {{-- ===== DOSSIER SAGE COMPLET ===== --}}
+                            <div class="tab-pane fade show active" id="tabDossierSage">
+                                @include('admin.config.partials.depot_dossier_sage')
+                            </div>
+
                             {{-- ===== RÉFÉRENTIELS ===== --}}
-                            <div class="tab-pane fade show active" id="tabReferentiels">
+                            <div class="tab-pane fade" id="tabReferentiels">
+                                <div class="ie-etapes">
+                                    <div class="ie-etape"><b>1</b><span>Configurer d'abord<small>Nombre de caractères des comptes, tiers et journaux</small></span></div>
+                                    <div class="ie-etape"><b>2</b><span>Charger le fichier<small>Choisir le format qui correspond au fichier</small></span></div>
+                                    <div class="ie-etape"><b>3</b><span>Associer les colonnes<small>Proposé d'office, modifiable</small></span></div>
+                                    <div class="ie-etape"><b>4</b><span>Vérifier puis valider<small>Aperçu, corrections, création</small></span></div>
+                                </div>
                                 <div class="ie-encart ambre mb-3">
                                     <i class="fa-solid fa-triangle-exclamation me-1"></i>
                                     Avant d'importer, réglez dans la configuration le <strong>nombre de caractères</strong> des numéros de compte, des tiers et des codes journaux, et les types : les numéros importés sont mis à ce format (l'original est conservé). Ordre conseillé : plan comptable, tiers, journaux, plan analytique, puis écritures.
