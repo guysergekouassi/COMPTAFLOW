@@ -24,16 +24,17 @@ jobs:
       - run: node --test "tests/js/*.test.mjs"
       - name: SQLite
         if: always()
-        run: vendor/bin/phpunit --filter 'ImportDossierSageTest|AnnulationImportTest|ImportFiableTest'
+        run: vendor/bin/phpunit --filter 'ImportDossierSageTest|AnnulationImportTest|ImportFiableTest|ComptesAnalytiquesTest'
       - name: MySQL
         if: always()
         env: { DB_CONNECTION: mysql, DB_HOST: 127.0.0.1, DB_DATABASE: comptaflow_test, DB_USERNAME: root, DB_PASSWORD: '' }
-        run: php artisan migrate:fresh --force -q && vendor/bin/phpunit -c phpunit.mysql.xml --filter 'ImportDossierSageTest|AnnulationImportTest'
+        run: php artisan migrate:fresh --force -q && vendor/bin/phpunit -c phpunit.mysql.xml --filter 'ImportDossierSageTest|AnnulationImportTest|ComptesAnalytiquesTest'
       - name: Ecran
         if: always()
         env: { DB_CONNECTION: mysql, DB_HOST: 127.0.0.1, DB_DATABASE: comptaflow_test, DB_USERNAME: root, DB_PASSWORD: '', SESSION_DRIVER: file, CACHE_STORE: file, QUEUE_CONNECTION: sync, APP_URL: 'http://127.0.0.1:8000', PHP_CLI_SERVER_WORKERS: 4 }
         run: |
           mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs
+          (npm ci || npm install) >/dev/null 2>&1; npm run build 2>&1 | tail -3
           php artisan migrate:fresh --force -q
           php artisan tinker --execute="require '.github/temporaire/semer.php';"
           cat >> routes/web.php <<'R'
@@ -43,7 +44,7 @@ jobs:
           (php -d upload_max_filesize=2M -d post_max_size=8M artisan serve --host 127.0.0.1 --port 8000 > /tmp/serveur.log 2>&1 &)
           npm install --no-save --prefix /tmp/pw playwright@1.55 >/dev/null 2>&1; mkdir -p node_modules && cp -r /tmp/pw/node_modules/* node_modules/
           sleep 3
-          node .github/temporaire/ecran.mjs /tmp/ecran || (tail -50 /tmp/serveur.log; tail -80 storage/logs/laravel.log; exit 1)
+          node .github/temporaire/ecran.mjs /tmp/ecran || (tail -20 /tmp/serveur.log; grep -h 'local.ERROR' storage/logs/laravel*.log | cut -c1-500 | tail -8; exit 1)
           rm -f /tmp/ecran/*.mae
       - uses: actions/upload-artifact@v4
         if: always()
@@ -60,5 +61,5 @@ jobs:
         with: { php-version: '8.4', extensions: 'bcmath, gd, intl, mbstring, pdo_sqlite, zip', tools: 'composer:v2' }
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate --force
-      - run: vendor/bin/phpunit --no-progress > /tmp/s.txt 2>&1; c=$?; grep -nE -A12 '^[0-9]+\) ' /tmp/s.txt | cut -c1-600 | head -200; tail -5 /tmp/s.txt; exit $c
+      - run: vendor/bin/phpunit --no-progress > /tmp/s.txt 2>&1 && c=0 || c=$?; grep -nE -A12 '^[0-9]+\) ' /tmp/s.txt | cut -c1-600 | head -200; tail -5 /tmp/s.txt; exit $c
         shell: bash

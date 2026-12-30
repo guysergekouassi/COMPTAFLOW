@@ -17,7 +17,16 @@ const aller = async () => { await p.goto(B + '/admin/config/external-import', { 
 const depose = async (f, attente = 'rapport', temps = 600000) => { await aller(); const t = Date.now(); await p.setInputFiles('#sm-fichier', f); await p.waitForSelector(`#sage-mae [data-r=${attente}]:not([hidden])`, { timeout: temps }); console.log('###', f, attente, Date.now() - t, 'ms\n' + await p.innerText('#sage-mae [data-r=' + attente + ']')); };
 const photo = (n, plein = true) => p.screenshot({ path: dir + '/' + n + '.png', fullPage: plein });
 await aller(); await photo('1-depot');
-await depose(dir + '/un.mae'); await photo('2-rapport');
+await depose(dir + '/un.mae'); await p.click('[data-r=rapport] summary'); await photo('2-rapport');
+const regles = async (n) => { await p.goto(B + '/analytique/regles'); await p.waitForSelector('#comptes-analytiques'); await photo(n); };
+await regles('2a-regles');
+await p.click('[data-an-compte] >> nth=0 >> button'); await p.waitForSelector('.ventilation-row'); await p.waitForTimeout(900); await photo('2b-completer', false);
+console.log('lignes proposées', await p.$$eval('.ventilation-row', (l) => l.map((x) => [x.querySelector('select').selectedOptions[0].textContent.trim().replace(/\s+/g, ' '), x.querySelector('input').value, x.querySelector('.usage-section').textContent])));
+const pct = await p.$$('.pourcentage-input'); await pct[0].fill('60'); await pct[1].fill('40'); await Promise.all([p.waitForNavigation(), p.click('#submitBtn')]); await photo('2c-enregistree');
+await p.click('[data-an-compte] >> nth=0 >> button'); await p.waitForFunction(() => document.querySelector('.pourcentage-input')?.value);
+console.log('règle relue', await p.$$eval('.pourcentage-input', (l) => l.map((x) => x.value)), await p.innerText('#totalPercentageDisplay'));
+await p.fill('#anChercher', 'sud'); await p.selectOption('#anRegle', 'non'); console.log('filtre', await p.$$eval('[data-an-compte]', (l) => l.filter((x) => !x.hidden).map((x) => x.cells[0].innerText)));
+await p.setViewportSize({ width: 390, height: 844 }); await regles('2d-regles-telephone'); await p.setViewportSize({ width: 1360, height: 1100 });
 await depose(dir + '/un.mae');
 await depose(dir + '/deux.mae', 'questions'); await photo('3-questions');
 await p.click('[data-r=continuer]'); await p.waitForSelector('#sage-mae [data-r=rapport]:not([hidden])'); console.log(await p.innerText('[data-r=rapport]')); await photo('4-mise-a-jour');
