@@ -193,6 +193,24 @@
         if (c.ventilations) ligne('Ventilations analytiques : ' + nb(c.ventilations) + '.');
         if (!r.sage.nb_ecarts) ligne('Contrôle : mêmes nombres d\'écritures, mêmes débits et mêmes crédits que dans Sage, pour chaque exercice et chaque journal.');
         corps.append(liste);
+        const ana = r.comptes_analytiques || [];
+        if (ana.length) {
+            const x = r.sage.analytiques_sans_regle;
+            ligne('Comptes analytiques : ' + pluriel(ana.length, 'repéré', 'repérés') + ' dans les écritures. '
+                + (x ? pluriel(x, 'n\'a pas', 'n\'ont pas') + ' encore de règle de ventilation.' : 'Tous ont leur règle de ventilation.'));
+            const d2 = el('details');
+            d2.append(el('summary', 'Voir les comptes analytiques et leurs sections'));
+            const t = el('table', null, 'ie-tableau'), h = el('tr');
+            ['Compte', 'Intitulé', 'Lignes ventilées', 'Sections (nombre de lignes)'].forEach((c) => h.append(el('th', c)));
+            t.append(h);
+            ana.forEach(([num, lib, ventilees, lignes, sections]) => {
+                const tr = el('tr');
+                [num, lib, nb(ventilees) + ' sur ' + nb(lignes), sections.map(([code, axe, n]) => code + ' (' + axe + ') ' + nb(n)).join(', ')].forEach((c) => tr.append(el('td', c)));
+                t.append(tr);
+            });
+            const s = el('div', null, 'table-responsive'); s.append(t); d2.append(s); corps.append(d2);
+            if (cfg.regles) { const a = el('a', 'Compléter les règles de ventilation', 'ie-lien'); a.href = cfg.regles; const p = el('p'); p.append(a); corps.append(p); }
+        }
         if (r.sage.nb_ecarts) {
             corps.append(el('p', 'Différences avec Sage (écritures refusées, gardées, ou retouchées dans ComptaFlow) :'));
             const t = el('table', null, 'ie-tableau'), h = el('tr');

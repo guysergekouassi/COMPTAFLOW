@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\PlanComptable;
 use App\Models\SectionAnalytique;
 use App\Models\RegleVentilation;
+use App\Services\Analytique\ComptesAnalytiques;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -18,18 +19,27 @@ class VentilationController extends Controller
     {
         $companyId = Session::get('current_company_id') ?? auth()->user()->company_id;
         
-        // Get Class 6 & 7 accounts
+        // Les comptes repérés dans les écritures, avec leurs sections : à compléter.
+        $analytiques = app(ComptesAnalytiques::class)->liste((int) $companyId);
+
+        $usages = [];
+        foreach ($analytiques as $c) {
+            $usages[$c['id']] = ['ventilees' => $c['ventilees'], 'sections' => array_map(fn ($x) => [$x['id'], $x['lignes']], $c['sections'])];
+        }
+
+        // Comptes 6 et 7, et tout autre compte déjà analytique.
         $accounts = PlanComptable::where('company_id', $companyId)
-            ->where(function($q) {
+            ->where(function ($q) use ($analytiques) {
                 $q->where('numero_de_compte', 'like', '6%')
-                  ->orWhere('numero_de_compte', 'like', '7%');
+                  ->orWhere('numero_de_compte', 'like', '7%')
+                  ->orWhereIn('id', array_column($analytiques, 'id'));
             })
             ->orderBy('numero_de_compte')
             ->get();
 
         $sections = SectionAnalytique::where('company_id', $companyId)->with('axe')->get();
 
-        return view('analytique.regles.index', compact('accounts', 'sections'));
+        return view('analytique.regles.index', compact('accounts', 'sections', 'analytiques', 'usages'));
     }
 
     public function storeRule(Request $request)

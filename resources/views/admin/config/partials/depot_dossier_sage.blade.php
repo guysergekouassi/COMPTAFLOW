@@ -6,6 +6,7 @@
         'jeton' => csrf_token(),
         'entreprise' => (int) session('current_company_id', auth()->user()->company_id),
         'lecteur' => $smVersion('lecteur-mae.js'),
+        'regles' => auth()->user()->hasPermission('analytique.regles.index') ? route('analytique.regles.index') . '#comptes-analytiques' : null,
     ];
 @endphp
 <style>
@@ -41,6 +42,9 @@
     .sm-rapport.sm-attention { background: #fffbeb; border-color: #fcd34d; color: #451a03; }
     #sage-mae .sm-rapport p { color: inherit; font-weight: 700; margin: 10px 0 4px; }
     .sm-rapport strong { font-size: 16px; }
+    .sm-rapport details { margin: 0 0 12px; }
+    .sm-rapport summary { cursor: pointer; font-weight: 700; }
+    .sm-rapport details .table-responsive { max-height: 340px; overflow: auto; margin-top: 8px; background: #fff; }
     .sm-remarques { font-size: 13px; color: #78350f; }
 </style>
 <div id="sage-mae" data-config='@json($smConfig, JSON_HEX_APOS | JSON_HEX_TAG | JSON_HEX_AMP)'>
