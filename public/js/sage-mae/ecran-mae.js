@@ -48,9 +48,9 @@
                 await new Promise((f) => setTimeout(f, essai * 3000)); continue;
             }
             const j = await r.json().catch(() => ({}));
-            throw Error(r.status === 419 || r.status === 401
+            throw Object.assign(Error(r.status === 419 || r.status === 401
                 ? 'Votre session a expiré. Rechargez la page et déposez le fichier à nouveau.'
-                : j.message || 'Le serveur a répondu avec une erreur (' + r.status + '). Déposez le fichier à nouveau.');
+                : j.message || 'Le serveur a répondu avec une erreur (' + r.status + '). Déposez le fichier à nouveau.'), { statut: r.status });
         }
     }
 
@@ -296,11 +296,20 @@
             const paquets = L.enLots(diff.pieces, TAILLE_LOT);
             const total = diff.pieces.reduce((s, p) => s + p.length, 0);
             let faites = 0;
-            for (const lot of paquets) {
+            while (paquets.length) {
+                const lot = paquets.shift();
                 etape('Écritures : ' + nb(faites) + ' sur ' + nb(total), 0.35 + 0.6 * (total ? faites / total : 1));
-                await envoyer(base + '/ecritures', {
-                    pieces: lot.map((p) => [p[0].x, p.filter((e) => regles[e.x] !== 'reports' || !e.r).map(L.versServeur)]),
-                });
+                try {
+                    await envoyer(base + '/ecritures', {
+                        pieces: lot.map((p) => [p[0].x, p.filter((e) => regles[e.x] !== 'reports' || !e.r).map(L.versServeur)]),
+                    });
+                } catch (e) {
+                    // Envoi trop lourd pour ce serveur : le même lot, en deux fois.
+                    if (e.statut !== 413 || lot.length < 2) throw e;
+                    const milieu = lot.length >> 1;
+                    paquets.unshift(lot.slice(0, milieu), lot.slice(milieu));
+                    continue;
+                }
                 faites += lot.reduce((s, p) => s + p.length, 0);
             }
 
