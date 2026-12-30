@@ -110,3 +110,47 @@ test('les lots gardent les pièces entières', () => {
     assert.equal(lots.flat().length, d.pieces.length);
     assert.ok(lots.every((l) => l.length === 1 || l.flat().length <= 4));
 });
+
+/** Une pièce de deux lignes à chaque date. */
+function dossierSur(exercices, dates) {
+    let no = 0;
+    const ligne = (date, cpt, m) => ({ no: ++no, jo: 'OD', date, piece: String(no), ref: 'R' + date, cpt, lib: 'Essai', ...m });
+    return { ...negoceFictif(), exercices, ecritures: dates.flatMap((d) => [ligne(d, '571000', { debit: 100.1 }), ligne(d, '521000', { credit: 100.1 })]) };
+}
+const annee = (a) => [a + '-01-01', a + '-12-31'];
+const dates = (d) => d.exercices.map((x) => [x.debut, x.fin, x.lignes]);
+
+test('un dossier de quatre ou cinq exercices est lu en entier', () => {
+    for (const annees of [[2023, 2024, 2025, 2026], [2022, 2023, 2024, 2025, 2026]]) {
+        const d = lire(dossierSur(annees.map(annee), annees.flatMap((a) => [a + '-01-01', a + '-12-31'])));
+        assert.deepEqual(dates(d), annees.map((a) => [...annee(a), 4]));
+        assert.deepEqual([d.anomalies, d.ecartees.length], [[], 0]);
+    }
+});
+
+test('un exercice décalé, ou de plus de douze mois, garde ses dates', () => {
+    const ex = [['2023-10-01', '2024-12-31'], ['2025-01-01', '2025-06-30'], ['2025-07-01', '2026-06-30']];
+    const d = lire(dossierSur(ex, ['2023-10-01', '2024-12-31', '2025-06-30', '2025-07-01', '2026-06-30']));
+    assert.deepEqual(dates(d), [[...ex[0], 4], [...ex[1], 2], [...ex[2], 4]]);
+});
+
+test('au-delà des cinq exercices de la fiche, les autres sont déduits et rien ne se perd', () => {
+    const d = lire(dossierSur([2022, 2023, 2024, 2025, 2026].map(annee), ['2019-03-01', '2021-12-31', '2022-01-01', '2027-01-15']));
+    assert.deepEqual(dates(d).filter((x) => x[2]), [[...annee(2019), 2], [...annee(2021), 2], [...annee(2022), 2], [...annee(2027), 2]]);
+    assert.equal(d.anomalies.length, 3);
+
+    // Exercices de juillet à juin : une année civile en mordrait deux.
+    const juillet = [2021, 2022, 2023, 2024, 2025].map((a) => [a + '-07-01', a + 1 + '-06-30']);
+    const j = lire(dossierSur(juillet, ['2019-06-30', '2020-07-01', '2021-06-30', '2021-07-01', '2026-07-01']));
+    assert.deepEqual(dates(j).filter((x) => x[2]), [['2018-07-01', '2019-06-30', 2], ['2020-07-01', '2021-06-30', 4], ['2021-07-01', '2022-06-30', 2], ['2026-07-01', '2027-06-30', 2]]);
+    assert.equal(j.pieces.flat().length, 10);
+
+    // Un trou entre deux exercices connus.
+    const t = lire(dossierSur([annee(2022), ['2023-04-01', '2024-03-31']], ['2023-02-10']));
+    assert.deepEqual(dates(t)[1], ['2023-01-01', '2023-03-31', 2]);
+});
+
+test('sans exercice dans la fiche, chaque année civile des écritures en devient un', () => {
+    const d = lire(dossierSur([], ['2023-05-01', '2024-05-01', '2025-05-01', '2026-05-01']));
+    assert.deepEqual(dates(d), [2023, 2024, 2025, 2026].map((a) => [...annee(a), 2]));
+});

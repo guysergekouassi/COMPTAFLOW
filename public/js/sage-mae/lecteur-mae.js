@@ -211,13 +211,15 @@
                 if (a && z && z > a && bon(jour(a)) && bon(jour(z))) exercices.push({ debut: iso(jour(a)), fin: iso(jour(z)) });
             }
         }
-        const horsExercice = new Set();
-        for (const e of ecritures) if (!exercices.some((x) => e.date >= x.debut && e.date <= x.fin)) horsExercice.add(e.date.slice(0, 4));
-        for (const a of horsExercice) {
-            // Une année que la fiche du dossier ne donne pas : l'année civile,
-            // sauf si elle mordrait sur un exercice connu.
-            const x = { debut: a + '-01-01', fin: a + '-12-31' };
-            if (!exercices.some((y) => y.debut <= x.fin && y.fin >= x.debut)) exercices.push(x);
+        // La fiche ne donne que cinq exercices. Une écriture plus ancienne ou plus
+        // récente reçoit le sien, dans la suite des exercices connus.
+        const horsFiche = new Set();
+        for (const e of ecritures) if (!exercices.some((x) => e.date >= x.debut && e.date <= x.fin)) horsFiche.add(e.date);
+        for (const date of [...horsFiche].sort()) {
+            if (exercices.some((x) => date >= x.debut && date <= x.fin)) continue;
+            const x = exerciceDeduit(date, exercices);
+            exercices.push(x);
+            if (f) anomalies.push('Exercice du ' + x.debut.split('-').reverse().join('/') + ' au ' + x.fin.split('-').reverse().join('/') + ' : absent de la fiche du dossier Sage, ses dates sont déduites des écritures. Vérifiez-les.');
         }
         exercices.sort((x, y) => (x.debut < y.debut ? -1 : 1));
         if (!ecritures.length && !comptes.length) {
@@ -260,6 +262,33 @@
             fichier: nomFichier || '', nom, exercices, comptes, tiers, journaux, sections,
             pieces, ecartees, ventilations, nulles, anomalies, cleParContenu: doublons > 0,
         };
+    }
+
+    /** « 2025-06-30 » décalé de tant de mois ou de jours. */
+    function decaler(date, mois, jours) {
+        const [a, m, d] = date.split('-').map(Number);
+        return new Date(Date.UTC(a, m - 1 + mois, d + jours)).toISOString().slice(0, 10);
+    }
+
+    /**
+     * L'exercice d'une date que la fiche ne couvre pas : douze mois, à la suite
+     * des exercices connus et sans en mordre un. Sans repère, l'année civile.
+     */
+    function exerciceDeduit(date, connus) {
+        const avant = connus.filter((x) => x.fin < date).sort((x, y) => (x.fin > y.fin ? -1 : 1))[0];
+        const apres = connus.filter((x) => x.debut > date).sort((x, y) => (x.debut < y.debut ? -1 : 1))[0];
+        if (avant) {
+            let debut = decaler(avant.fin, 0, 1);
+            for (let suivant; (suivant = decaler(debut, 12, 0)) <= date;) debut = suivant;
+            const fin = decaler(debut, 12, -1);
+            return { debut, fin: apres && fin >= apres.debut ? decaler(apres.debut, 0, -1) : fin };
+        }
+        if (apres) {
+            let suite = apres.debut;
+            for (let precedent; (precedent = decaler(suite, -12, 0)) > date;) suite = precedent;
+            return { debut: decaler(suite, -12, 0), fin: decaler(suite, 0, -1) };
+        }
+        return { debut: date.slice(0, 4) + '-01-01', fin: date.slice(0, 4) + '-12-31' };
     }
 
     /**

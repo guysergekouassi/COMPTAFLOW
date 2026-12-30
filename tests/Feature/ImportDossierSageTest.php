@@ -341,4 +341,23 @@ class ImportDossierSageTest extends TestCase
             ->assertSee('Déposer le fichier .mae ici')->assertSee('lecteur-mae.js')
             ->assertSee('Charger et associer les colonnes')->assertSee("Lancer l'analyse", false);
     }
+
+    public function test_cinq_exercices_absents_sont_crees_avec_leurs_dates_meme_decales(): void
+    {
+        $dates = [['2020-10-01', '2021-12-31'], ['2022-01-01', '2022-06-30'], ['2022-07-01', '2023-06-30'], ['2023-07-01', '2024-06-30'], ['2024-07-01', '2025-06-30']];
+        $d = ['nom' => 'NEGOCE FICTIF DU LAC', 'exercices' => array_map(fn ($x) => ['debut' => $x[0], 'fin' => $x[1], 'premier' => $x[0], 'dernier' => $x[1]], $dates)];
+
+        $etat = $this->appeler('etat', $d)->assertOk()->json();
+        $this->assertSame(array_fill(0, 5, 'a_creer'), array_column($etat['exercices'], 'statut'));
+
+        $this->ouvrir($d);
+        $crees = ExerciceComptable::withoutGlobalScopes()->where('company_id', $this->entreprise->id)
+            ->where('id', '!=', $this->exercice2026->id)->orderBy('date_debut')->get();
+        $this->assertSame($dates, $crees->map(fn ($e) => [$e->date_debut->toDateString(), $e->date_fin->toDateString()])->all());
+
+        // Rouvrir le même dossier retrouve les cinq, sans en créer d'autres.
+        $this->assertSame(array_fill(0, 5, 'ouvert'), array_column($this->appeler('etat', $d)->json('exercices'), 'statut'));
+        $this->ouvrir($d);
+        $this->assertSame(6, ExerciceComptable::withoutGlobalScopes()->where('company_id', $this->entreprise->id)->count());
+    }
 }
