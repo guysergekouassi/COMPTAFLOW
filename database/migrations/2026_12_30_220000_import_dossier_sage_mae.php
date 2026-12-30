@@ -32,7 +32,11 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('company_id')->constrained('companies')->onDelete('cascade');
                 $table->string('nature', 10); // compte, tiers, journal, axe, section
-                $table->string('code', 40);
+                $code = $table->string('code', 40);
+                if (in_array(Schema::getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+                    // Sage distingue « CLE » et « CLÉ » : la base aussi.
+                    $code->collation('utf8mb4_bin');
+                }
                 $table->unsignedBigInteger('cible_id');
                 $table->string('empreinte', 20)->nullable();
                 $table->timestamps();
