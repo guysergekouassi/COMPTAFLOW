@@ -579,6 +579,10 @@ final class ImportDossierSage
             'errors' => $erreurs, 'warnings' => array_values($avertissements),
         ];
         $sage = ['compte' => $compte, 'referentiel' => $referentiel, 'ecarts' => array_slice($ecarts, 0, 40), 'nb_ecarts' => count($ecarts), 'restantes' => $restantes] + $retirees;
+        // Les comptes que le dossier ventile, tels que ComptaFlow les connaît maintenant.
+        $analytiques = array_values(array_filter(app(ComptesAnalytiques::class)->liste($this->company->id), fn ($c) => $c['ventilees'] > 0));
+        $sage['analytiques'] = count($analytiques);
+        $sage['analytiques_sans_regle'] = count(array_filter($analytiques, fn ($c) => !$c['regle']));
         $import->update([
             'status' => 'committed',
             'error_log' => sprintf('Dossier Sage : %d écriture(s) créée(s), %d mise(s) à jour, %d déjà là.', $compte['creees'], $compte['modifiees'], $compte['reconnues'] + $compte['identiques']),
@@ -596,7 +600,9 @@ final class ImportDossierSage
             Log::warning("Import Sage n° {$import->id} : trace d'audit impossible : " . $e->getMessage());
         }
 
-        return $rapport + ['sage' => $sage];
+        return $rapport + ['sage' => $sage, 'comptes_analytiques' => array_map(fn ($c) => [
+            $c['numero'], $c['intitule'], $c['ventilees'], $c['lignes'], array_map(fn ($x) => [$x['code'], $x['axe'], $x['lignes']], $c['sections']),
+        ], $analytiques)];
     }
 
     /** Retire les écritures disparues de Sage, archivées une à une, sauf les pièces lettrées, pointées ou liées. */

@@ -320,7 +320,8 @@ class ImportDossierSageTest extends TestCase
         $this->assertSame([$deux->id], $seul['avec']);
         $this->assertFalse(AnnulationImport::apercu(collect([$deux]))['possible'], 'Il a aussi modifié des écritures du premier.');
 
-        AnnulationImport::annuler(collect([$un, $deux]), $this->admin->id);
+        // Relus, comme à l'écran : le second dépôt a retiré deux écritures du premier.
+        AnnulationImport::annuler(collect([$un->refresh(), $deux->refresh()]), $this->admin->id);
         $this->assertSame(0, $this->ecritures()->count());
 
         // Et le dossier peut être déposé à nouveau.
@@ -359,5 +360,26 @@ class ImportDossierSageTest extends TestCase
         $this->assertSame(array_fill(0, 5, 'ouvert'), array_column($this->appeler('etat', $d)->json('exercices'), 'statut'));
         $this->ouvrir($d);
         $this->assertSame(6, ExerciceComptable::withoutGlobalScopes()->where('company_id', $this->entreprise->id)->count());
+    }
+
+    public function test_le_rapport_dit_quels_comptes_sont_analytiques_et_un_nouveau_depot_garde_les_regles(): void
+    {
+        $r = $this->deposer('un');
+        $comptes = array_column($r['comptes_analytiques'], null, 0);
+        $this->assertSame(['60100000', '70100000'], array_map('strval', array_keys($comptes)));
+        $this->assertSame([2, 2], [$r['sage']['analytiques'], $r['sage']['analytiques_sans_regle']]);
+        $this->assertSame([1, 2], [$comptes['60100000'][2], $comptes['60100000'][3]], 'Une ligne ventilée sur deux.');
+        $this->assertCount(3, $comptes['60100000'][4]);
+        $this->assertSame(0, DB::table('regles_ventilation')->where('company_id', $this->entreprise->id)->count());
+
+        $achats = PlanComptable::where('company_id', $this->entreprise->id)->where('numero_original', '601000')->firstOrFail();
+        $this->assertTrue((bool) $achats->saisie_analytique);
+        $section = DB::table('sections_analytiques')->where('company_id', $this->entreprise->id)->value('id');
+        DB::table('regles_ventilation')->insert(['company_id' => $this->entreprise->id, 'plan_comptable_id' => $achats->id, 'section_id' => $section, 'pourcentage_defaut' => 100]);
+
+        $r = $this->deposer('deux');
+        $this->assertSame([2, 1], [$r['sage']['analytiques'], $r['sage']['analytiques_sans_regle']]);
+        $this->assertSame([[$achats->id, $section]], DB::table('regles_ventilation')->where('company_id', $this->entreprise->id)
+            ->get(['plan_comptable_id', 'section_id'])->map(fn ($x) => [(int) $x->plan_comptable_id, (int) $x->section_id])->all());
     }
 }
