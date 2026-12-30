@@ -74,8 +74,9 @@ final class ImportDossierSage
             [$exercice, $statut] = $this->exercicePour($x);
             $etat = ['statut' => $statut, 'intitule' => $exercice?->intitule, 'connues' => (object) [], 'presentes' => [], 'autres' => 0, 'reports' => 0];
             if ($exercice && in_array($statut, ['ouvert', 'cloture'], true)) {
-                $base = DB::table('ecriture_comptables')->where('company_id', $this->company->id)
-                    ->where('exercices_comptables_id', $exercice->id);
+                // Colonnes nommées avec leur table : la jointure plus bas en a d'homonymes.
+                $base = DB::table('ecriture_comptables')->where('ecriture_comptables.company_id', $this->company->id)
+                    ->where('ecriture_comptables.exercices_comptables_id', $exercice->id);
                 $prefixe = $exercice->id . '|';
                 $connues = [];
                 foreach ((clone $base)->whereNotNull('cle_sage')->pluck('empreinte_sage', 'cle_sage') as $cle => $empreinte) {
