@@ -320,7 +320,8 @@ class ImportDossierSageTest extends TestCase
         $this->assertSame([$deux->id], $seul['avec']);
         $this->assertFalse(AnnulationImport::apercu(collect([$deux]))['possible'], 'Il a aussi modifié des écritures du premier.');
 
-        AnnulationImport::annuler(collect([$un, $deux]), $this->admin->id);
+        // Relus, comme à l'écran : le second dépôt a retiré deux écritures du premier.
+        AnnulationImport::annuler(collect([$un->refresh(), $deux->refresh()]), $this->admin->id);
         $this->assertSame(0, $this->ecritures()->count());
 
         // Et le dossier peut être déposé à nouveau.
