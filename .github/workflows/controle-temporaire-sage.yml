@@ -49,17 +49,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ecran, path: /tmp/ecran }
-  complete:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { ref: [verif-import-sage] } }
-    env: { APP_LOCALE: fr }
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: '${{ matrix.ref }}' }
-      - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', extensions: 'bcmath, gd, intl, mbstring, pdo_sqlite, zip', tools: 'composer:v2' }
-      - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: cp .env.example .env && php artisan key:generate --force
-      - run: vendor/bin/phpunit --no-progress > /tmp/s.txt 2>&1 && c=0 || c=$?; grep -nE -A12 '^[0-9]+\) ' /tmp/s.txt | cut -c1-600 | head -200; tail -5 /tmp/s.txt; exit $c
-        shell: bash
